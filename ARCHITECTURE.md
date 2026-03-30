@@ -1,0 +1,554 @@
+# ARCHITECTURE.md — Valdruun Engineering Specification
+
+This document maps every game system from the GDD to its C++ implementation.
+Read alongside `CLAUDE.md` and the game bible documents.
+
+---
+
+## 1. Project Setup
+
+### UE5 Project Configuration
+- Project name: `Valdruun`
+- Default map: `Content/Maps/Firstaria` (starting zone)
+- Game mode: `AVValdruunGameMode`
+- Player controller: `AVValdruunPlayerController`
+- Game instance: `UVValdruunGameInstance` (persists across levels)
+- Game state: `AVValdruunGameState`
+
+### Module Structure
+The game uses a single primary module `Valdruun` with the following `Build.cs` dependencies:
+```
+PublicDependencyModuleNames: Core, CoreUObject, Engine, InputCore,
+    EnhancedInput, UMG, SlateCore, Slate, GameplayTasks, AIModule
+```
+
+---
+
+## 2. Combat System
+
+### VCombatComponent
+**File:** `Source/Valdruun/Combat/VCombatComponent.h/.cpp`
+**Attached to:** All characters (protagonist, companions, enemies)
+**Purpose:** Manages the ATB+ turn system, action economy, and combat state.
+
+```
+Key members:
+- TurnQueue: TArray<AVBaseCharacter*>     // Ordered by SPD stat
+- BurstBar: float (0.0–100.0)            // Individual per character
+- bIsInBurstPhase: bool
+- BurstPhaseDuration: float              // 4–6 seconds, extended at Lv10
+- PrimaryActionUsed: bool
+- ReactionActionUsed: bool
+- QuickActionUsed: bool
+
+Key functions:
+- BeginTurn()         // Called when this character's turn starts
+- EndTurn()           // Called when actions are exhausted or player confirms
+- TriggerBurstPhase() // Called when BurstBar reaches 100
+- AddBurstCharge(float Amount)
+- ResetActionsForNewTurn()
+```
+
+### VBreakSystem
+**File:** `Source/Valdruun/Combat/VBreakSystem.h/.cpp`
+**Purpose:** Manages enemy Null Shield layers and Stagger state.
+
+```
+Key members:
+- ShieldLayers: TArray<EVElementType>    // Current shield stack
+- bIsStaggered: bool
+- StaggerTurnsRemaining: int32
+- DamageMultiplierWhileStaggered: float  // 1.5x
+
+Key functions:
+- TryBreakLayer(EVElementType AttackElement) -> bool
+- ApplyStagger()
+- TickStagger()       // Called on each enemy turn start
+- GetLayerCount() -> int32
+- AdjustLayersForDifficulty(EVDifficulty Difficulty)
+```
+
+### VStatusEffectManager
+**File:** `Source/Valdruun/Combat/VStatusEffectManager.h/.cpp`
+**Purpose:** Applies, ticks, and removes all 14 status effects.
+
+```cpp
+UENUM(BlueprintType)
+enum class EVStatusEffect : uint8
+{
+    None,
+    Bleed,        // 5% max HP/turn, 3 turns, cleared by Antidote
+    Poison,       // 3% max HP/turn, 3 turns, cleared by Antidote
+    Burn,         // 4% max HP/turn, 3 turns, cleared by water skill/Antidote
+    Stun,         // Lose all actions, 1 turn, cleared by Clearstone
+    Dizzy,        // -30% accuracy, 2 turns, cleared by Clearstone
+    Frozen,       // No actions + next phys hit +50% dmg, cleared by fire
+    Blind,        // -40% accuracy + no HP view, 2 turns, cleared by Clearstone
+    Slow,         // SPD halved, acts last, 2 turns, cleared by speed buff
+    Paranoia,     // Attacks random entity, 1 turn
+    NullriftStack,// Stacking debuff (max 5), -20% all stats per stack
+    Stagger,      // Enemy-only: lose turn + 1.5x damage received, 2 turns
+    Frenzy,       // +50% ATK -30% DEF, until stacks clear
+    Brunt,        // DEF -15%, 3 turns
+    Echo          // Copies next skill used against bearer, 2 turns
+};
+
+struct FVStatusEffectInstance
+{
+    EVStatusEffect Type;
+    int32 TurnsRemaining;
+    int32 Stacks;           // For NullriftStack only
+    AActor* Instigator;     // Who applied it
+};
+```
+
+### VBurstSystem
+**File:** `Source/Valdruun/Combat/VBurstSystem.h/.cpp`
+**Purpose:** Manages the Burst Phase — the real-time free attack window.
+
+```
+BurstPhase rules:
+- Window duration: 4.0 seconds base (5.0 at Level 10)
+- During Burst Phase: player chains attacks freely
+- Enemy AI is paused during Burst Phase
+- Music Layer 4 activates on entry, fades 1.2s on exit
+- Burst Bar resets to 0 after Burst Phase ends
+```
+
+### VMomentumGauge
+**File:** `Source/Valdruun/Combat/VMomentumGauge.h/.cpp`
+**Purpose:** Team-wide shared resource, fills via kills/Breaks/chains.
+
+```
+- Current: float (0.0–100.0)
+- Fills on: enemy kill (+15), Break (+20), chain reaction (+10)
+- Depleted by: Ultimate skills and Forbidden Techniques
+- Shared across all 3 active party members
+- Displayed as a separate bar beneath party HP bars
+```
+
+---
+
+## 3. Character System
+
+### VBaseCharacter
+**File:** `Source/Valdruun/Characters/VBaseCharacter.h/.cpp`
+**Inherits from:** ACharacter
+**Purpose:** Shared base for protagonist, companions, and enemies.
+
+```
+Core stats (FVCharacterStats struct):
+- MaxHP, CurrentHP
+- MaxMP, CurrentMP
+- ATK, DEF, SPD, MAG, RES
+- Level (1–30, extended to 50 in NG+)
+- CurrentXP, XPToNextLevel
+
+Components attached:
+- VCombatComponent
+- VStatusEffectManager
+- VInventoryComponent (protagonist and companions only)
+
+Key functions:
+- TakeDamage(float Amount, EVElementType Element, AActor* Instigator)
+- Heal(float Amount)
+- UseMP(float Amount) -> bool   // Returns false if insufficient MP
+- Die()
+- LevelUp()
+- GetStatWithModifiers() -> FVCharacterStats  // Applies all buffs/debuffs
+```
+
+### VProtagonist
+**File:** `Source/Valdruun/Characters/VProtagonist.h/.cpp`
+**Inherits from:** VBaseCharacter
+**Purpose:** Player character with Shadow state and creation system.
+
+```
+Shadow state:
+- bIsShadow: bool = true at game start
+- Shadow material is a Material Parameter Collection
+- Eye-light particles are a Niagara system on the character
+- ResolveFromShadow() called when character creation completes
+- Triggers: material transition (12 frames / 0.4 seconds)
+
+Half-race system:
+- PrimaryRace: EVRaceType
+- SecondaryRace: EVRaceType (the half component)
+- Both racial passives active simultaneously (see Level 15 unlock)
+- HalfRaceComponent manages dual passive logic
+
+Creation data (set during character creation screen):
+- CharacterName: FString
+- ChosenRace: EVRaceType
+- ChosenClass: EVClassType
+- ChosenWeapon: EVWeaponType
+- OriginChoice: int32 (0–3, sets starting reputation bonuses)
+```
+
+### VCharacterStats
+**File:** `Source/Valdruun/Characters/VCharacterStats.h`
+**Purpose:** Stat growth tables and level-up calculation.
+
+```
+Growth grades: S, A, B, C, D
+Each grade maps to a per-level stat increase amount.
+
+XP curve (cumulative):
+Lv2: 100 | Lv5: 1500 | Lv10: 8000 | Lv15: 22500
+Lv20: 50000 | Lv25: 92000 | Lv30: 145000
+
+Skill Points per level: 2 base + 1 bonus every 5 levels
+Total by Lv30: 66 SP
+
+Landmark level bonuses:
+Lv5:  Second weapon slot unlocked
+Lv10: Burst Phase +1 second
+Lv15: Half-race second passive activates
+Lv20: Class Mastery (+15% strongest stat)
+Lv25: Forbidden Technique unlockable
+Lv30: Full Mastery (one stat permanent S treatment)
+```
+
+---
+
+## 4. Class & Skill System
+
+### VClassBase
+**File:** `Source/Valdruun/Classes/VClassBase.h/.cpp`
+**Purpose:** Base for all 11 player classes.
+
+```
+11 classes:
+Ruinedge, Mirrorclad, Gravewarden, Loomcaster, Nullhunter,
+Spiritcaller, Veilthread, Voidtracker, Stormcaller,
+ResonanceBlade, BloodriteHealer
+
+Each class has:
+- ClassType: EVClassType
+- SkillTree: UVSkillTree*         // 8 nodes across 5 tiers
+- RecommendedWeapons: TArray<EVWeaponType>
+- StatGrowthProfile: FVStatGrowthProfile
+```
+
+### VSkillNode (Data Asset)
+**File:** `Source/Valdruun/Classes/VSkillNode.h`
+**Inherits from:** UDataAsset
+
+```
+Properties:
+- NodeID: FName
+- NodeName: FText
+- Description: FText
+- Tier: int32 (1–5)
+- SPCost: int32
+- MPCost: float
+- Prerequisites: TArray<FName>   // IDs of required prior nodes
+- NodeType: EVSkillNodeType      // Standard, Signature, Forbidden
+- MinLevel: int32                // Forbidden = 25+
+
+EVSkillNodeType:
+- Standard    // Normal skill
+- Signature   // Tier 4, costs 3 SP, unlocks at Lv16+
+- Forbidden   // Tier 5, costs 5 SP, unlocks at Lv25+, uses All MP
+- Mastery     // Weapon tree capstone
+```
+
+---
+
+## 5. World Systems
+
+### VLeyLineSubsystem
+**File:** `Source/Valdruun/World/VLeyLineSubsystem.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Manages the ley line network state and Nullrift spread.
+
+```
+NullriftLevel per zone: float (0.0–1.0)
+- 0.0: Clean
+- 0.25: Stage 1 — slight desaturation, silver motes
+- 0.5:  Stage 2 — 50% desaturation, vein patterns on terrain
+- 0.75: Stage 3 — heavy desaturation, cracking terrain
+- 1.0:  Stage 4 — The Hush state, total desaturation
+
+Effects at runtime:
+- Drives the NullriftIntensity material parameter
+- Modifies ambient audio bass filter (0.0–1.0 maps to AudioFilterCutoff)
+- Spell misfire chance = NullriftLevel * 0.4 (40% at max corruption)
+- NullriftStack accumulation rate scaled by zone level
+```
+
+### VTimeSubsystem
+**File:** `Source/Valdruun/World/VTimeSubsystem.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** 24-minute day cycle, time-of-day effects.
+
+```
+TimeOfDay: float (0.0 = midnight, 0.5 = noon, wraps 0.0–1.0)
+RealSecondsPerGameDay: float = 1440.0 (24 minutes, configurable)
+
+Time zones:
+Dawn  (0.25–0.33): Markets opening, some quests only trigger here
+Day   (0.33–0.75): Full activity, all shops open
+Dusk  (0.75–0.83): Ferali prayers, Fae rituals, some enemies emerge
+Night (0.83–0.25): Reduced NPCs, night encounters
+
+Pauses during: combat, cutscenes, menus, dungeons (dungeons are timeless)
+```
+
+### VWaystoneSubsystem
+**File:** `Source/Valdruun/World/VWaystoneSubsystem.h/.cpp`
+**Purpose:** Fast travel charge management and beacon registry.
+
+```
+MaxCharges: int32 = 6 (upgradeable to 10 via Vethran artifact)
+CurrentCharges: int32
+UnlockedBeacons: TSet<FName>    // Beacon IDs the player has activated
+
+FastTravel(FName DestinationID) -> bool
+- Returns false if: no charges, destination not unlocked, quest lock active
+- Deducts 1 charge on success
+- Does not advance time
+
+RestoreCharges()   // Called on inn rest — restores to MaxCharges
+```
+
+---
+
+## 6. Quest System
+
+### VQuestManager
+**File:** `Source/Valdruun/Quests/VQuestManager.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Central hub for all quest state.
+
+```
+ActiveQuests: TArray<FVQuestInstance>
+CompletedQuests: TSet<FName>
+DecisionFlags: TMap<FName, int32>   // Major choices stored here
+
+SetFlag(FName FlagName, int32 Value)
+GetFlag(FName FlagName) -> int32
+IsQuestComplete(FName QuestID) -> bool
+StartQuest(FName QuestID)
+CompleteQuestObjective(FName QuestID, FName ObjectiveID)
+
+Major decision flags (examples):
+- "MissingMiller_Choice": 0=arrested, 1=informant, 2=escaped
+- "KaelBossFight_Path": 0=said nothing, 1=path B, 2=path C (true ending), 3=path D
+- "TrueEnding_Eligible": 0 or 1
+- "KaelsEmber_Obtained": 0 or 1
+```
+
+### VCityStanding
+**File:** `Source/Valdruun/Quests/VCityStanding.h/.cpp`
+**Purpose:** Per-city reputation system, 6 tiers.
+
+```cpp
+UENUM(BlueprintType)
+enum class EVStandingLevel : uint8
+{
+    Exiled      = 0,   // Guards attack on sight
+    Suspicious  = 1,   // Prices +20%, limited quest access
+    Neutral     = 2,   // Standard access
+    Known       = 3,   // Minor perks
+    Honored     = 4,   // Discounts, priority intel
+    Revered     = 5    // Secret shop, hidden quests, NPC recruitment
+};
+
+9 cities tracked independently:
+Fraterna, Traderna, Firstaria, Irongate, Tidegate,
+Dawnmere, Duskfall, Cloudfall, Maulvast, Scorchwall
+
+Starting standing varies by race — stored in race definition data assets.
+```
+
+---
+
+## 7. Companion System
+
+### VCompanionManager
+**File:** `Source/Valdruun/Companions/VCompanionManager.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Manages the full companion roster, active party, and bench XP.
+
+```
+8 companions: Keth, Seriva, Voss, Sylara, Cassin, Talvara, Essa, Davan
+ActiveParty: TArray<UVCompanionData*>   // Max 2 (protagonist not included)
+BenchCompanions: TArray<UVCompanionData*>
+
+Rules:
+- Active party members: 100% XP
+- Bench companions: 50% XP
+- Swap only at inns
+- Removing companion does NOT affect approval
+```
+
+### VApprovalSystem
+**File:** `Source/Valdruun/Companions/VApprovalSystem.h/.cpp`
+**Purpose:** Tracks companion approval (invisible to player).
+
+```
+ApprovalValues: TMap<FName, int32>   // CompanionID -> 0–100
+
+Thresholds:
+0–30:   Guarded — minimal dialogue, personal quest locked
+31–60:  Open — personal quest unlocks, pre-boss advice
+61–85:  Trusted — backstory cutscene, approval-locked skill
+86–100: Bond — Bond Item recipe unlocks, alternate ending access
+
+Each companion's approval axis (what they care about):
+Keth:   Sincerity and fairness
+Cassin: Strategic correctness
+Voss:   Honesty and follow-through
+Sylara: Integrity and the natural world
+Seriva: Operational competence
+Talvara: Accountability and growth
+Essa:   Loyalty and humor
+Davan:  Justice and moral clarity
+```
+
+---
+
+## 8. Save System
+
+### VValdruunSaveGame
+**File:** `Source/Valdruun/Save/VValdruunSaveGame.h`
+**Inherits from:** USaveGame
+
+```
+Saved data:
+- ProtagonistData: FVProtagonistSaveData
+- CompanionData: TArray<FVCompanionSaveData>
+- QuestFlags: TMap<FName, int32>
+- CityStanding: TMap<FName, int32>
+- InventoryData: FVInventorySaveData
+- WorldState: FVWorldSaveData    // Nullrift levels, unlocked beacons, etc.
+- PlaytimeSeconds: float
+- CurrentChapter: int32
+- Difficulty: EVDifficulty
+- UnlockedBeacons: TArray<FName>
+- MemoryStonesCollected: TArray<FName>
+- ResonanceDiscsCollected: int32
+- ApprovalValues: TMap<FName, int32>
+- TrueEndingEligible: bool
+- DecisionFlags: TMap<FName, int32>
+
+3 manual slots + 1 auto slot = 4 total save files.
+Slot names: "SaveSlot_0", "SaveSlot_1", "SaveSlot_2", "SaveSlot_Auto"
+```
+
+### Auto-Save Triggers
+Auto-save fires on:
+1. Chapter transitions
+2. Post-boss fight (after reward screen dismissal)
+3. First visit to any city (FName-keyed, fires once per city)
+4. Every 15 real-world minutes (timer in VValdruunGameInstance)
+
+---
+
+## 9. Difficulty System
+
+### VDifficultySubsystem
+**File:** `Source/Valdruun/World/VDifficultySubsystem.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Live difficulty values read by all scaling systems.
+
+```
+IMPORTANT: All scaling reads from this subsystem at runtime.
+Never cache difficulty at spawn time — it can change at any inn.
+
+GetEnemyHPMultiplier() -> float
+GetEnemyATKMultiplier() -> float
+GetPartyHPMultiplier() -> float
+GetBurstBarFillMultiplier() -> float
+GetNullShieldModifier() -> int32    // -1, 0, or +1
+GetNullriftAccumulationMultiplier() -> float
+
+Chapter scaling multiplier also lives here:
+GetChapterScalingMultiplier(int32 Chapter) -> float
+```
+
+---
+
+## 10. Implementation Priority Order
+
+Build systems in this exact order — each one depends on the previous:
+
+```
+Phase 1 — Foundation (build this first)
+  1. VGameConstants.h          All magic numbers in one place
+  2. VElementType enum         Used everywhere
+  3. VStatusEffect enum        Used by combat
+  4. VCharacterStats struct    Used by all characters
+  5. VValdruunGameInstance     Persistent game state holder
+  6. VDifficultySubsystem      Read by all scaling
+
+Phase 2 — Characters
+  7. VBaseCharacter            Everything inherits from this
+  8. VProtagonist              Player character + shadow state
+  9. VCompanionData            Data asset for companion definitions
+
+Phase 3 — Combat
+  10. VStatusEffectManager     Needed by combat component
+  11. VBreakSystem             Needed by combat component
+  12. VBurstSystem             Needed by combat component
+  13. VMomentumGauge           Team-wide, needs characters exist
+  14. VCombatComponent         Pulls all combat systems together
+
+Phase 4 — World
+  15. VTimeSubsystem           Independent, can build anytime
+  16. VLeyLineSubsystem        Depends on zones existing
+  17. VWaystoneSubsystem       Depends on map data
+
+Phase 5 — Progression
+  18. VSkillNode (DataAsset)   Independent data definition
+  19. VSkillTree               References VSkillNode
+  20. VClassBase               References VSkillTree
+  21. VApprovalSystem          Companion relationships
+  22. VCompanionManager        Full roster management
+
+Phase 6 — Quests & Economy
+  23. VCityStanding            Independent
+  24. VQuestManager            References flags and standing
+  25. VGuildPost               References quest manager
+  26. VInventoryComponent      Item management
+  27. VCraftingSystem          References inventory
+
+Phase 7 — Save
+  28. VValdruunSaveGame        References all above systems
+  29. VSaveManager             Orchestrates save/load
+
+Phase 8 — UI (last, wraps everything)
+  30. VHUD                     Combat HUD
+  31. VWorldMapWidget          Map + fast travel
+  32. VSkillTreeWidget         Skill tree browser
+  33. VInventoryWidget         Inventory screen
+```
+
+---
+
+## 11. UE5-Specific Notes for Beginners
+
+**What is a UPROPERTY?**
+Makes a C++ variable visible to UE5's Blueprint system, editor, and serialization.
+Always add this to any variable Blueprints need to read or the save system needs to store.
+
+**What is a UFUNCTION?**
+Makes a C++ function callable from Blueprints.
+Add BlueprintCallable for functions Blueprints can call.
+Add BlueprintPure for getters (no side effects).
+
+**What is a Subsystem?**
+A UE5 singleton that lives for the duration of a specific scope (game instance, world, etc.).
+UGameInstanceSubsystem lives as long as the game runs — perfect for persistent systems like QuestManager, TimeSubsystem, DifficultySubsystem.
+
+**What is a DataAsset?**
+A UE5 content object that holds data without logic.
+Perfect for: skill definitions, item definitions, quest definitions.
+You create them in the editor and reference them in C++.
+All Valdruun data definitions (skills, items, companions) should be DataAssets.
+
+**What is a GameplayTag?**
+A hierarchical string identifier (e.g., "Status.Bleed", "Element.Fire").
+UE5's preferred way to identify game concepts without hardcoded strings.
+Consider using these for status effects and elements in later phases.
