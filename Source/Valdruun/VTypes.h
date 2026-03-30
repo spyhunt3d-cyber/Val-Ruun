@@ -1,0 +1,359 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "VTypes.generated.h"
+
+/**
+ * VTypes.h
+ *
+ * All shared enums and structs for Valdruun.
+ * Include this file anywhere you need game-wide type definitions.
+ * No logic lives here — only data type definitions.
+ */
+
+
+// =========================================================
+// ELEMENT SYSTEM
+// =========================================================
+
+/**
+ * The nine elemental types in Valdruun.
+ * Each of the 9 kingdoms has one primary element.
+ * Null is the Seraphveil's anti-element — it erases rather than destroys.
+ */
+UENUM(BlueprintType)
+enum class EVElementType : uint8
+{
+    Ice     UMETA(DisplayName = "Ice"),
+    Fire    UMETA(DisplayName = "Fire"),
+    Water   UMETA(DisplayName = "Water"),
+    Earth   UMETA(DisplayName = "Earth"),
+    Air     UMETA(DisplayName = "Air"),
+    Light   UMETA(DisplayName = "Light"),
+    Shadow  UMETA(DisplayName = "Shadow"),
+    Null    UMETA(DisplayName = "Null"),    // Seraphveil element — bypasses resistances
+    None    UMETA(DisplayName = "None")    // Non-elemental physical attacks
+};
+
+
+// =========================================================
+// STATUS EFFECTS
+// =========================================================
+
+/**
+ * All 14 status effects. See VGameConstants.h for numeric values.
+ * Applied and ticked by VStatusEffectManager.
+ */
+UENUM(BlueprintType)
+enum class EVStatusEffect : uint8
+{
+    None,
+    Bleed,          // 5% max HP/turn, 3 turns
+    Poison,         // 3% max HP/turn, 3 turns
+    Burn,           // 4% max HP/turn, 3 turns — fire-based
+    Stun,           // Lose all actions, 1 turn
+    Dizzy,          // -30% accuracy, 2 turns
+    Frozen,         // No actions; next physical hit +50% damage
+    Blind,          // -40% accuracy, cannot see enemy HP, 2 turns
+    Slow,           // SPD halved, acts last, 2 turns
+    Paranoia,       // Attacks random entity (friend or foe), 1 turn
+    NullriftStack,  // Stacking debuff (max 5), -20% all stats per stack
+    Stagger,        // Enemy-only: lose turn + 1.5x damage received, 2 turns
+    Frenzy,         // +50% ATK -30% DEF until stacks clear
+    Brunt,          // DEF -15%, 3 turns
+    Echo            // Copies next skill used against bearer, 2 turns
+};
+
+
+// =========================================================
+// DIFFICULTY
+// =========================================================
+
+/**
+ * Three difficulty modes. Changeable at any inn, any time.
+ * All achievements available on all difficulties.
+ */
+UENUM(BlueprintType)
+enum class EVDifficulty : uint8
+{
+    WovenPath   UMETA(DisplayName = "The Woven Path"),   // Easy
+    Unveiled    UMETA(DisplayName = "The Unveiled"),     // Normal
+    Nullborn    UMETA(DisplayName = "The Nullborn")      // Hard
+};
+
+
+// =========================================================
+// RACES
+// =========================================================
+
+/**
+ * The 8 playable races. Each has a half-race variant.
+ * Half-race is chosen on Screen 2 of character creation.
+ */
+UENUM(BlueprintType)
+enum class EVRaceType : uint8
+{
+    Rimvael     UMETA(DisplayName = "Rimvael"),      // Ice kingdom
+    Aethori     UMETA(DisplayName = "Aethori"),      // Air kingdom
+    Maren       UMETA(DisplayName = "Maren"),        // Water kingdom
+    Embral      UMETA(DisplayName = "Embral"),        // Fire kingdom
+    Dwarf       UMETA(DisplayName = "Dwarf"),         // Earth/Durmghal
+    LuminaeFae  UMETA(DisplayName = "Luminae Fae"),  // Light kingdom
+    Umbrel      UMETA(DisplayName = "Umbrel"),        // Shadow kingdom
+    Ferali      UMETA(DisplayName = "Ferali")         // Beastkin/Ferakhul
+};
+
+/**
+ * Half-race variant names for each race.
+ * The player selects one of these on character creation Screen 2.
+ */
+UENUM(BlueprintType)
+enum class EVHalfRaceType : uint8
+{
+    Frostkin    UMETA(DisplayName = "Frostkin"),    // Half-Rimvael
+    Galeborn    UMETA(DisplayName = "Galeborn"),    // Half-Aethori
+    Tidesoul    UMETA(DisplayName = "Tidesoul"),    // Half-Maren
+    Ashblood    UMETA(DisplayName = "Ashblood"),    // Half-Embral
+    Stonemarked UMETA(DisplayName = "Stonemarked"), // Half-Dwarf
+    Glimmerborn UMETA(DisplayName = "Glimmerborn"),// Half-Fae
+    Veilborn    UMETA(DisplayName = "Veilborn"),    // Half-Umbrel
+    Wildheart   UMETA(DisplayName = "Wildheart")   // Half-Ferali
+};
+
+
+// =========================================================
+// CLASSES
+// =========================================================
+
+/**
+ * The 11 playable classes.
+ * See docs/game-bible for full skill trees.
+ */
+UENUM(BlueprintType)
+enum class EVClassType : uint8
+{
+    Ruinedge        UMETA(DisplayName = "Ruinedge"),
+    Mirrorclad      UMETA(DisplayName = "Mirrorclad"),
+    Gravewarden     UMETA(DisplayName = "Gravewarden"),
+    Loomcaster      UMETA(DisplayName = "Loomcaster"),
+    Nullhunter      UMETA(DisplayName = "Nullhunter"),
+    Spiritcaller    UMETA(DisplayName = "Spiritcaller"),
+    Veilthread      UMETA(DisplayName = "Veilthread"),
+    Voidtracker     UMETA(DisplayName = "Voidtracker"),
+    Stormcaller     UMETA(DisplayName = "Stormcaller"),
+    ResonanceBlade  UMETA(DisplayName = "Resonance Blade"),
+    BloodriteHealer UMETA(DisplayName = "Bloodrite Healer")
+};
+
+
+// =========================================================
+// WEAPONS
+// =========================================================
+
+/**
+ * The 13 playable weapons.
+ * Plus Void Blade and Bone Lance as rare mid-game discoverable weapons.
+ */
+UENUM(BlueprintType)
+enum class EVWeaponType : uint8
+{
+    // Blades
+    Longsword,
+    Greatsword,
+    DualBlades,
+    Runesword,
+    // Ranged
+    Shortbow,
+    SpiritRifle,
+    ThrowingKnives,
+    // Impact
+    WarHammer,
+    BattleAxe,
+    Gauntlets,
+    // Polearms & Staves
+    Spear,
+    BattleStaff,
+    OracleStaff,
+    // Special (found mid-game, not starting weapons)
+    VoidBlade       UMETA(DisplayName = "Void Blade"),
+    BoneLance       UMETA(DisplayName = "Bone Lance")
+};
+
+
+// =========================================================
+// COMBAT ROW POSITIONS
+// =========================================================
+
+/**
+ * The three battlefield rows.
+ * Damage multipliers per row are in VGameConstants.h.
+ */
+UENUM(BlueprintType)
+enum class EVBattleRow : uint8
+{
+    Vanguard    UMETA(DisplayName = "Vanguard"),   // Front — full melee damage
+    Mid         UMETA(DisplayName = "Mid"),         // Middle — reduced melee, full magic
+    Rearguard   UMETA(DisplayName = "Rearguard")   // Back — minimal melee, full ranged
+};
+
+
+// =========================================================
+// SKILL NODE TYPES
+// =========================================================
+
+UENUM(BlueprintType)
+enum class EVSkillNodeType : uint8
+{
+    Standard,   // Normal skill node
+    Signature,  // Tier 4, 3 SP cost, unlocks at Lv16+
+    Forbidden,  // Tier 5, 5 SP cost, unlocks at Lv25+, uses all MP
+    Mastery     // Weapon tree capstone
+};
+
+
+// =========================================================
+// CITY STANDING
+// =========================================================
+
+/**
+ * Reputation levels with each city. Independent per city.
+ * See VGameConstants.h for price modifiers.
+ */
+UENUM(BlueprintType)
+enum class EVStandingLevel : uint8
+{
+    Exiled      = 0 UMETA(DisplayName = "Exiled"),      // Guards attack on sight
+    Suspicious  = 1 UMETA(DisplayName = "Suspicious"),  // Prices +20%
+    Neutral     = 2 UMETA(DisplayName = "Neutral"),     // Standard access
+    Known       = 3 UMETA(DisplayName = "Known"),       // Minor perks
+    Honored     = 4 UMETA(DisplayName = "Honored"),     // Discounts, priority
+    Revered     = 5 UMETA(DisplayName = "Revered")      // Full access + secrets
+};
+
+
+// =========================================================
+// CHARACTER STATS STRUCT
+// =========================================================
+
+/**
+ * All base stats for a character.
+ * Used by VBaseCharacter and serialized in the save system.
+ */
+USTRUCT(BlueprintType)
+struct FVCharacterStats
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float MaxHP = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float CurrentHP = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float MaxMP = 50.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float CurrentMP = 50.0f;
+
+    /** Physical attack power */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float ATK = 10.0f;
+
+    /** Physical defense */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float DEF = 10.0f;
+
+    /** Speed — determines turn order in combat */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float SPD = 10.0f;
+
+    /** Magic attack power */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float MAG = 10.0f;
+
+    /** Elemental resistance */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float RES = 10.0f;
+
+    /** Current level (1–30 standard, 1–50 in NG+) */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+    int32 Level = 1;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+    float CurrentXP = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+    float XPToNextLevel = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+    int32 SkillPointsAvailable = 0;
+};
+
+
+// =========================================================
+// STATUS EFFECT INSTANCE
+// =========================================================
+
+/**
+ * A single active status effect on a character.
+ * The StatusEffectManager holds a TArray of these per character.
+ */
+USTRUCT(BlueprintType)
+struct FVStatusEffectInstance
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category = "Status Effect")
+    EVStatusEffect Type = EVStatusEffect::None;
+
+    /** Turns remaining before this effect expires (0 = permanent until cleared) */
+    UPROPERTY(BlueprintReadOnly, Category = "Status Effect")
+    int32 TurnsRemaining = 0;
+
+    /** For NullriftStack only — current stack count */
+    UPROPERTY(BlueprintReadOnly, Category = "Status Effect")
+    int32 Stacks = 1;
+
+    /** Who applied this effect (for damage attribution) */
+    UPROPERTY(BlueprintReadOnly, Category = "Status Effect")
+    TWeakObjectPtr<AActor> Instigator;
+};
+
+
+// =========================================================
+// COMPANION IDs (as FNames for use in maps)
+// =========================================================
+
+// Use these constants when referencing companions by ID.
+// Avoids typos from raw string literals throughout the codebase.
+namespace VCompanionIDs
+{
+    const FName Keth        = FName("Keth");
+    const FName Seriva      = FName("Seriva");
+    const FName Voss        = FName("Voss");
+    const FName Sylara      = FName("Sylara");
+    const FName Cassin      = FName("Cassin");
+    const FName Talvara     = FName("Talvara");
+    const FName Essa        = FName("Essa");
+    const FName Davan       = FName("Davan");
+}
+
+
+// =========================================================
+// CITY IDs
+// =========================================================
+
+namespace VCityIDs
+{
+    const FName Firstaria   = FName("Firstaria");
+    const FName Traderna    = FName("Traderna");
+    const FName Fraterna    = FName("Fraterna");
+    const FName Irongate    = FName("Irongate");
+    const FName Tidegate    = FName("Tidegate");
+    const FName Dawnmere    = FName("Dawnmere");
+    const FName Duskfall    = FName("Duskfall");
+    const FName Cloudfall   = FName("Cloudfall");
+    const FName Maulvast    = FName("Maulvast");
+    const FName Scorchwall  = FName("Scorchwall");
+}

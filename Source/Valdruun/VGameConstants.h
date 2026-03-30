@@ -1,0 +1,394 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * VGameConstants.h
+ *
+ * Central location for ALL numeric constants used in Valdruun.
+ * Never hardcode numbers anywhere else in the codebase.
+ * If you need a new constant, add it here with a clear comment.
+ *
+ * Organized by system. See ARCHITECTURE.md for full context.
+ */
+
+namespace ValdruunConstants
+{
+    // =========================================================
+    // COMBAT — ATB+ System
+    // =========================================================
+
+    /** How full the Burst Bar must be to trigger Burst Phase (0–100) */
+    constexpr float BurstBarMax = 100.0f;
+
+    /** Burst Phase window duration in seconds (base, before Level 10 bonus) */
+    constexpr float BurstPhaseDurationBase = 4.0f;
+
+    /** Bonus seconds added to Burst Phase at Level 10 */
+    constexpr float BurstPhaseDurationLv10Bonus = 1.0f;
+
+    /** How much the Burst Bar fills when you deal damage (base, before modifiers) */
+    constexpr float BurstFillOnDamageDealt = 8.0f;
+
+    /** How much the Burst Bar fills when you take damage */
+    constexpr float BurstFillOnDamageTaken = 4.0f;
+
+    /** How much the Burst Bar fills on a perfect parry */
+    constexpr float BurstFillOnPerfectParry = 20.0f;
+
+
+    // =========================================================
+    // COMBAT — Break & Stagger System
+    // =========================================================
+
+    /** Damage multiplier applied while an enemy is Staggered */
+    constexpr float StaggerDamageMultiplier = 1.5f;
+
+    /** How many turns Stagger lasts on an enemy */
+    constexpr int32 StaggerDurationTurns = 2;
+
+
+    // =========================================================
+    // COMBAT — Momentum Gauge
+    // =========================================================
+
+    /** Maximum value of the team-wide Momentum Gauge */
+    constexpr float MomentumGaugeMax = 100.0f;
+
+    /** Momentum added on enemy kill */
+    constexpr float MomentumOnKill = 15.0f;
+
+    /** Momentum added on completing a Break (all shields depleted) */
+    constexpr float MomentumOnBreak = 20.0f;
+
+    /** Momentum added on triggering a chain reaction */
+    constexpr float MomentumOnChain = 10.0f;
+
+
+    // =========================================================
+    // POSITIONING — Row Damage Multipliers
+    // =========================================================
+
+    /** Melee damage from Vanguard row */
+    constexpr float MeleeDamageVanguard = 1.0f;
+
+    /** Melee damage from Mid row */
+    constexpr float MeleeDamageMid = 0.6f;
+
+    /** Melee damage from Rearguard row */
+    constexpr float MeleeDamageRearguard = 0.3f;
+
+    /** Magic damage from Vanguard row */
+    constexpr float MagicDamageVanguard = 0.8f;
+
+    /** Magic damage from Mid and Rearguard rows */
+    constexpr float MagicDamageMidRear = 1.0f;
+
+    /** Defense bonus for Mid row (additive %) */
+    constexpr float DefenseBonusMid = 0.05f;
+
+    /** Defense bonus for Rearguard row (additive %) */
+    constexpr float DefenseBonusRearguard = 0.10f;
+
+
+    // =========================================================
+    // STATUS EFFECTS — Damage Values
+    // =========================================================
+
+    /** Bleed: percentage of max HP dealt per turn */
+    constexpr float BleedDamagePerTurn = 0.05f;
+
+    /** Bleed duration in turns */
+    constexpr int32 BleedDuration = 3;
+
+    /** Poison: percentage of max HP dealt per turn */
+    constexpr float PoisonDamagePerTurn = 0.03f;
+
+    /** Poison duration in turns */
+    constexpr int32 PoisonDuration = 3;
+
+    /** Burn: percentage of max HP dealt per turn */
+    constexpr float BurnDamagePerTurn = 0.04f;
+
+    /** Burn duration in turns */
+    constexpr int32 BurnDuration = 3;
+
+    /** Stun: number of turns all actions are lost */
+    constexpr int32 StunDuration = 1;
+
+    /** Dizzy: accuracy reduction (additive %) */
+    constexpr float DizzyAccuracyPenalty = 0.30f;
+
+    /** Dizzy duration in turns */
+    constexpr int32 DizzyDuration = 2;
+
+    /** Frozen: damage bonus on next physical hit while frozen */
+    constexpr float FrozenPhysicalBonusDamage = 0.50f;
+
+    /** Blind: accuracy reduction */
+    constexpr float BlindAccuracyPenalty = 0.40f;
+
+    /** Blind duration in turns */
+    constexpr int32 BlindDuration = 2;
+
+    /** Slow: SPD multiplier while slowed */
+    constexpr float SlowSPDMultiplier = 0.5f;
+
+    /** Slow duration in turns */
+    constexpr int32 SlowDuration = 2;
+
+    /** Brunt: DEF reduction (additive %) */
+    constexpr float BruntDefPenalty = 0.15f;
+
+    /** Brunt duration in turns */
+    constexpr int32 BruntDuration = 3;
+
+    /** Echo duration in turns */
+    constexpr int32 EchoDuration = 2;
+
+    /** NullriftStack: max stacks before full corruption */
+    constexpr int32 NullriftMaxStacks = 5;
+
+    /** NullriftStack: stat penalty per stack (all stats, additive %) */
+    constexpr float NullriftStatPenaltyPerStack = 0.20f;
+
+    /** Frenzy: ATK bonus */
+    constexpr float FrenzyATKBonus = 0.50f;
+
+    /** Frenzy: DEF penalty */
+    constexpr float FrenzyDEFPenalty = 0.30f;
+
+
+    // =========================================================
+    // CHARACTER PROGRESSION
+    // =========================================================
+
+    /** Standard level cap */
+    constexpr int32 LevelCapStandard = 30;
+
+    /** New Game+ level cap */
+    constexpr int32 LevelCapNewGamePlus = 50;
+
+    /** Skill points awarded per level */
+    constexpr int32 SkillPointsPerLevel = 2;
+
+    /** Bonus skill point every N levels */
+    constexpr int32 SkillPointBonusInterval = 5;
+
+    /** Signature skill SP cost */
+    constexpr int32 SignatureSkillSPCost = 3;
+
+    /** Forbidden Technique SP cost */
+    constexpr int32 ForbiddenTechniqueSPCost = 5;
+
+    /** Minimum level to unlock Forbidden Technique */
+    constexpr int32 ForbiddenTechniqueMinLevel = 25;
+
+    /** Class Mastery stat bonus at Level 20 (additive %) */
+    constexpr float ClassMasteryStatBonus = 0.15f;
+
+    /** XP multiplier for benched companions */
+    constexpr float BenchXPMultiplier = 0.5f;
+
+    /** Primal Surge (Wildheart): stat bonus when below this HP % */
+    constexpr float PrimalSurgeTriggerHPPercent = 0.30f;
+
+    /** Primal Surge: stat bonus amount (all stats) */
+    constexpr float PrimalSurgeStatBonus = 0.25f;
+
+    /** Primal Surge: duration in turns */
+    constexpr int32 PrimalSurgeDuration = 2;
+
+    /** Embral Ashblood: fire damage bonus */
+    constexpr float AshbloodFireDamageBonus = 0.12f;
+
+    /** Embral Ashblood: fire damage received reduction */
+    constexpr float AshbloodFireResistance = 0.20f;
+
+    /** Stonemarked (Dwarf): base defense bonus */
+    constexpr float StonemarkedDefenseBonus = 18.0f;
+
+    /** Glimmerborn: action slot bonus at full HP */
+    constexpr int32 GlimbornFullHPBonusActions = 1;
+
+    /** Tidesoul: physical attack phase-dodge chance */
+    constexpr float TidesoulPhaseDodgeChance = 0.15f;
+
+    /** Stagger damage multiplier for NullHunter vs Archon cores */
+    constexpr float NullhunterArchonCoreMultiplier = 3.0f;
+
+
+    // =========================================================
+    // COMPANION SYSTEM
+    // =========================================================
+
+    /** Maximum companions in active party (not counting protagonist) */
+    constexpr int32 MaxActiveCompanions = 2;
+
+    /** Total recruitable companions */
+    constexpr int32 TotalCompanions = 8;
+
+    /** Approval threshold: Guarded -> Open */
+    constexpr int32 ApprovalThresholdOpen = 31;
+
+    /** Approval threshold: Open -> Trusted */
+    constexpr int32 ApprovalThresholdTrusted = 61;
+
+    /** Approval threshold: Trusted -> Bond */
+    constexpr int32 ApprovalThresholdBond = 86;
+
+    /** Maximum approval value */
+    constexpr int32 ApprovalMax = 100;
+
+    /** Total campfire scenes in the game */
+    constexpr int32 TotalCampfireScenes = 28;
+
+
+    // =========================================================
+    // WORLD — Time System
+    // =========================================================
+
+    /** How many real-world seconds make one in-game day (24 minutes) */
+    constexpr float RealSecondsPerGameDay = 1440.0f;
+
+    /** Dawn starts at this normalized time (0.0–1.0, 0.25 = 6AM) */
+    constexpr float DawnStartTime = 0.25f;
+
+    /** Day starts at this normalized time */
+    constexpr float DayStartTime = 0.333f;
+
+    /** Dusk starts at this normalized time */
+    constexpr float DuskStartTime = 0.75f;
+
+    /** Night starts at this normalized time */
+    constexpr float NightStartTime = 0.833f;
+
+
+    // =========================================================
+    // WORLD — Fast Travel (Waystones)
+    // =========================================================
+
+    /** Default Waystone charge cap */
+    constexpr int32 WaystoneChargesDefault = 6;
+
+    /** Upgraded Waystone charge cap (via Vethran artifact) */
+    constexpr int32 WaystoneChargesUpgraded = 10;
+
+    /** Charges consumed per fast travel */
+    constexpr int32 WaystoneCostPerTravel = 1;
+
+
+    // =========================================================
+    // WORLD — Nullrift
+    // =========================================================
+
+    /** Nullrift level (0.0–1.0) above which spells begin to misfire */
+    constexpr float NullriftMisfireThreshold = 0.25f;
+
+    /** Maximum spell misfire chance at full Nullrift (1.0) */
+    constexpr float NullriftMaxMisfireChance = 0.40f;
+
+    /** Nullrift accumulation rate multiplier on The Nullborn difficulty */
+    constexpr float NullriftHardModeMultiplier = 1.40f;
+
+    /** Total Null Anchors on the continent */
+    constexpr int32 TotalNullAnchors = 9;
+
+
+    // =========================================================
+    // ECONOMY
+    // =========================================================
+
+    /** Inn rest cost in hamlet-tier cities (e.g. Firstaria) */
+    constexpr int32 InnCostHamlet = 50;
+
+    /** Inn rest cost in capital-tier cities (e.g. Fraterna) */
+    constexpr int32 InnCostCapital = 200;
+
+    /** Camp rest HP/MP restore percentage (no inn available) */
+    constexpr float CampRestRestorePercent = 0.60f;
+
+    /** Camp rest: chance of dawn encounter */
+    constexpr float CampDawnEncounterChance = 0.20f;
+
+    /** Fettlewick price premium above standard shop prices */
+    constexpr float FettlewickPricePremium = 1.20f;
+
+    /** Suspicious city standing: shop price penalty */
+    constexpr float SuspiciousShopPremium = 1.20f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Woven Path (Easy)
+    // =========================================================
+
+    constexpr float EasyEnemyHPMultiplier    = 0.70f;
+    constexpr float EasyEnemyATKMultiplier   = 0.60f;
+    constexpr float EasyPartyHPMultiplier    = 1.30f;
+    constexpr float EasyBurstFillMultiplier  = 1.40f;
+    constexpr int32 EasyNullShieldModifier   = -1;    // One fewer shield layer
+    constexpr float EasyNullriftMultiplier   = 0.50f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Unveiled (Normal)
+    // =========================================================
+
+    constexpr float NormalEnemyHPMultiplier    = 1.00f;
+    constexpr float NormalEnemyATKMultiplier   = 1.00f;
+    constexpr float NormalPartyHPMultiplier    = 1.00f;
+    constexpr float NormalBurstFillMultiplier  = 1.00f;
+    constexpr int32 NormalNullShieldModifier   = 0;
+    constexpr float NormalNullriftMultiplier   = 1.00f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Nullborn (Hard)
+    // =========================================================
+
+    constexpr float HardEnemyHPMultiplier    = 1.40f;
+    constexpr float HardEnemyATKMultiplier   = 1.50f;
+    constexpr float HardPartyHPMultiplier    = 0.80f;
+    constexpr float HardBurstFillMultiplier  = 0.75f;
+    constexpr int32 HardNullShieldModifier   = +1;    // One extra shield layer
+    constexpr float HardNullriftMultiplier   = 1.40f;
+    constexpr float HardBurstPhasePenalty    = -1.0f; // Burst window -1 second
+    constexpr float HardCampRestPercent      = 0.40f; // Camp only restores 40%
+
+
+    // =========================================================
+    // SHADOW PROTAGONIST
+    // =========================================================
+
+    /** How many frames the shadow-to-character transition takes */
+    constexpr int32 ShadowResolutionFrames = 12;
+
+    /** Duration of shadow resolution in seconds (at 30fps) */
+    constexpr float ShadowResolutionDuration = 0.4f;
+
+    /** Number of edge mote particles emitted per second from shadow */
+    constexpr float ShadowMoteEmissionRate = 10.0f;
+
+    /** Duration motes persist before fading (seconds) */
+    constexpr float ShadowMoteFadeDuration = 0.3f;
+
+
+    // =========================================================
+    // SAVE SYSTEM
+    // =========================================================
+
+    /** Number of manual save slots */
+    constexpr int32 ManualSaveSlots = 3;
+
+    /** Auto-save interval in real-world seconds (15 minutes) */
+    constexpr float AutoSaveIntervalSeconds = 900.0f;
+
+
+    // =========================================================
+    // MUSIC — Sevenfold Motif
+    // =========================================================
+
+    /** Total notes in the Sevenfold Motif */
+    constexpr int32 SevenfoldTotalNotes = 7;
+
+} // namespace ValdruunConstants
