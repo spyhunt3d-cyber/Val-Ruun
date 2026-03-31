@@ -885,4 +885,121 @@ namespace ValdruunConstants
      */
     constexpr float PetNullriftFlickerAmplitude = 0.35f;
 
+    // =========================================================
+    // CAMERA CONSTANTS (Phase 17)
+    // =========================================================
+
+    /**
+     * Pitch angle of the exploration camera from horizontal (isometric 3/4 view).
+     * Negative because UE5 pitch is positive-up; we tilt the camera downward.
+     * Art Direction § 3: "Camera angle: 55 degrees from horizontal."
+     */
+    constexpr float CameraExplorationPitchDegrees = -55.0f;
+
+    /**
+     * Field of view for both the exploration and base combat cameras (degrees).
+     * Art Direction § 3: "Field of view: 60 degrees."
+     */
+    constexpr float CameraExplorationFOV = 60.0f;
+
+    /**
+     * Interpolation speed used to approximate the 0.15-second soft follow lag.
+     * VInterpTo uses a velocity-based formula — this speed value causes the camera
+     * to close ~63% of the remaining gap per second, giving a natural 0.15s feel.
+     * Art Direction § 3: "Soft follow lag: 0.15 second catch-up."
+     */
+    constexpr float CameraFollowLagSpeed = 6.67f;   // ≈ 1.0 / 0.15
+
+    /**
+     * Depth of field aperture (f-stop) for the exploration camera.
+     * Lower values = more blur. 5.6 gives moderate DOF with foreground elements
+     * softly blurred while the protagonist plane stays sharp.
+     * Art Direction § 3: "Depth of field: moderate, foreground elements slightly blurred."
+     */
+    constexpr float CameraExplorationDOFFstop = 5.6f;
+
+    /**
+     * Time (seconds) to blend from the exploration camera to the combat camera
+     * when an ATB+ encounter begins.
+     */
+    constexpr float CameraExplorationToCombatBlendTime = 0.5f;
+
+    /**
+     * Time (seconds) to blend back from combat to the exploration camera
+     * when combat ends. Slightly slower for a calmer return feel.
+     */
+    constexpr float CameraCombatToExplorationBlendTime = 0.6f;
+
+    /**
+     * Extra distance (cm) the combat camera pulls back along its arm vector
+     * compared to the exploration position, to fit all three battle rows in frame.
+     */
+    constexpr float CameraCombatPullbackDistance = 350.0f;
+
+    /**
+     * Field of view used during boss fights. Wider than the standard FOV to
+     * prevent large boss sprites from clipping at the frame edges.
+     */
+    constexpr float CameraBossFightFOV = 75.0f;
+
+    /**
+     * Time (seconds) for the combat camera to smoothly pan and focus on the
+     * character whose ATB turn has just begun.
+     */
+    constexpr float CameraFocusBlendTime = 0.35f;
+
+    /**
+     * Distance (cm) the combat camera pushes in toward the active character
+     * when their Burst Phase activates. Creates a dramatic close-up effect.
+     */
+    constexpr float CameraBurstPushInDistance = 200.0f;
+
+    /**
+     * Time (seconds) for the Burst Phase push-in move.
+     * Fast and punchy — should feel like a cut-in, not a slow drift.
+     */
+    constexpr float CameraBurstPushInTime = 0.2f;
+
+    /**
+     * Time (seconds) for the camera to pull back to the overview position
+     * when a Burst Phase ends. Slightly slower than the push-in.
+     */
+    constexpr float CameraBurstPullBackTime = 0.4f;
+
+    /**
+     * Time (seconds) for the camera to pull back during a boss phase transition.
+     * The pull-back reveals the full field before the new phase begins.
+     */
+    constexpr float CameraBossPhaseTransitionPullBackTime = 0.6f;
+
+    /**
+     * Time (seconds) for the camera to push back in after the boss phase pull-back.
+     */
+    constexpr float CameraBossPhaseTransitionPushInTime = 0.4f;
+
+    /**
+     * Time (seconds) for the smooth camera transition when entering or
+     * exiting a building interior. Short enough to feel instant, long enough
+     * to avoid a jarring cut.
+     */
+    constexpr float CameraBuildingTransitionTime = 0.3f;
+
+    /**
+     * Scale multiplier applied when playing the light camera shake (heavy attacks).
+     * 0.3 = subtle rumble — reinforces impact without distracting from the action.
+     */
+    constexpr float CameraShakeLightScale = 0.3f;
+
+    /**
+     * Scale multiplier applied when playing the medium camera shake (Stagger).
+     * 0.65 = noticeable hit — communicates the weight of breaking all shields.
+     */
+    constexpr float CameraShakeMediumScale = 0.65f;
+
+    /**
+     * Scale multiplier applied when playing the heavy camera shake (Burst Phase activation).
+     * 1.0 = full intensity — the most dramatic moment in a standard combat encounter.
+     */
+    constexpr float CameraShakeHeavyScale = 1.0f;
+
 } // namespace ValdruunConstants
