@@ -653,4 +653,44 @@ namespace ValdruunConstants
      */
     constexpr int32 TotalCraftingDisciplines    = 3;
 
+
+    // =========================================================
+    // INPUT SYSTEM
+    // =========================================================
+
+    /**
+     * How long the player must hold the Skip button to skip a cutscene (seconds).
+     * GDD § 13 — Accessibility: hold to skip prevents accidental dismissal.
+     * VPlayerController uses this with a timer handle on the SkipCutscene action.
+     */
+    constexpr float CutsceneSkipHoldSeconds     = 3.0f;
+
+    /**
+     * Priority value for the Exploration input mapping context.
+     * Lower number = lower priority. Exploration is the baseline context.
+     * In UE5 Enhanced Input, higher int value wins when contexts conflict.
+     */
+    constexpr int32 InputPriorityExploration    = 0;
+
+    /**
+     * Priority value for the Combat input mapping context.
+     * Replaces Exploration during battles — different actions, same priority tier.
+     * Combat and Exploration never coexist; one is always removed before adding the other.
+     */
+    constexpr int32 InputPriorityCombat         = 0;
+
+    /**
+     * Priority value for the Menu input mapping context.
+     * Stacked on top of Exploration or Combat so menus can intercept
+     * Navigate/Confirm/Cancel without removing the base context.
+     */
+    constexpr int32 InputPriorityMenu           = 10;
+
+    /**
+     * Priority value for the Cutscene input mapping context.
+     * Very high so it overrides everything and only SkipCutscene passes through.
+     * Cutscene context replaces all other contexts — none are stacked beneath it.
+     */
+    constexpr int32 InputPriorityCutscene       = 100;
+
 } // namespace ValdruunConstants
