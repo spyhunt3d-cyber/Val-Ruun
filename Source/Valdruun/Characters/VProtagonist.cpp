@@ -3,8 +3,9 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 
-// Phase 5 TODO: Uncomment when VHalfRaceComponent is implemented.
-// #include "VHalfRaceComponent.h"
+// VHalfRaceComponent manages the dual racial passive system (primary + secondary).
+// The component is created in the constructor and initialized via CompleteCharacterCreation().
+#include "VHalfRaceComponent.h"
 
 // Niagara TODO: Add "Niagara" to PrivateDependencyModuleNames in Valdruun.Build.cs,
 // then uncomment the include below to use UNiagaraComponent at runtime.
@@ -22,8 +23,9 @@ AVProtagonist::AVProtagonist()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 
-	// Phase 5 TODO: Create the HalfRaceComponent once that file exists.
-	// HalfRaceComponent = CreateDefaultSubobject<UVHalfRaceComponent>(TEXT("HalfRaceComponent"));
+	// Create the racial passive component. Initialize() is called later from
+	// CompleteCharacterCreation() after the player has chosen their race.
+	HalfRaceComponent = CreateDefaultSubobject<UVHalfRaceComponent>(TEXT("HalfRaceComponent"));
 
 	// The EyeLightComponent for the white eye-lights is created here but
 	// requires the Niagara module in Build.cs before it can be used.
@@ -212,9 +214,12 @@ void AVProtagonist::CompleteCharacterCreation(
 		*UEnum::GetValueAsString(ChosenWeapon),
 		OriginChoice);
 
-	// Phase 5 TODO: Tell VHalfRaceComponent which races were chosen so it can
-	// set up the dual passive system.
-	// if (HalfRaceComponent) { HalfRaceComponent->Initialize(PrimaryRace, SecondaryRace); }
+	// Initialize the racial passive component with the chosen races.
+	// Primary passive activates immediately; secondary dormant until Level 15.
+	if (HalfRaceComponent)
+	{
+		HalfRaceComponent->Initialize(PrimaryRace, SecondaryRace);
+	}
 
 	// Phase 6 TODO: Apply OriginChoice reputation bonuses via VCityStanding or VQuestManager.
 	// The four bonuses are:
@@ -274,12 +279,14 @@ void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
 	switch (NewLevel)
 	{
 	case 15:
-		// Lv15: The half-race second passive activates permanently.
-		// Phase 5 TODO: Tell VHalfRaceComponent to activate the secondary passive.
-		// if (HalfRaceComponent) { HalfRaceComponent->ActivateSecondaryPassive(); }
+		// Lv15: Activate the half-race secondary passive permanently.
+		// VHalfRaceComponent::OnSecondaryPassiveActivated() fires for Blueprint VFX.
+		if (HalfRaceComponent)
+		{
+			HalfRaceComponent->ActivateSecondaryPassive();
+		}
 		UE_LOG(LogTemp, Log,
-			TEXT("AVProtagonist [%s]: Lv15 — Half-race secondary passive active. "
-			     "(Phase 5: VHalfRaceComponent activation pending.)"),
+			TEXT("AVProtagonist [%s]: Lv15 — Half-race secondary passive activated."),
 			*GetName());
 		break;
 
