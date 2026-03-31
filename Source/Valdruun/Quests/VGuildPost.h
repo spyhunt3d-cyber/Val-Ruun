@@ -188,6 +188,13 @@ public:
     UFUNCTION(BlueprintPure, Category = "Guild")
     bool IsCommissionActive(FName QuestID) const;
 
+    /**
+     * Returns the IDs of all commissions currently in progress.
+     * VSaveManager calls this to serialize ActiveCommissionIDs into the save file.
+     */
+    UFUNCTION(BlueprintPure, Category = "Guild")
+    TArray<FName> GetActiveCommissionIDs() const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT

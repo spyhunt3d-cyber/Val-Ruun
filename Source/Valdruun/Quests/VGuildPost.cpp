@@ -255,6 +255,13 @@ bool UVGuildPost::IsCommissionActive(FName QuestID) const
     return ActiveCommissionIDs.Contains(QuestID);
 }
 
+TArray<FName> UVGuildPost::GetActiveCommissionIDs() const
+{
+    // Convert TSet to TArray for serialization — TSet is not directly
+    // serializable in save game UPROPERTY fields.
+    return ActiveCommissionIDs.Array();
+}
+
 
 // =============================================================================
 // SAVE / LOAD SUPPORT
