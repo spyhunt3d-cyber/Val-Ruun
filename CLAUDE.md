@@ -222,10 +222,11 @@ See GDD technical doc for full scaling table per chapter.
 ## Current Build Status
 
 **Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI)
+**Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
 **Next task:** Phase 13
 
 UE5 project is created and all foundation C++ is written.
-Total: **97 source files**, **~29,000 lines** of C++.
+Total: **105 source files**, **~31,000 lines** of C++.
 
 ---
 
@@ -302,6 +303,11 @@ Source/Valdruun/AI/VEnemyAIController.h/.cpp
 Source/Valdruun/AI/VEnemyCharacter.h/.cpp
 Source/Valdruun/AI/VBossCharacter.h/.cpp
 Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
+
+Source/Valdruun/Combat/VChainReactionSystem.h/.cpp
+Source/Valdruun/Characters/VCompanion.h/.cpp
+Source/Valdruun/Characters/VHalfRaceComponent.h/.cpp
+Source/Valdruun/World/VDungeonZone.h/.cpp
 ```
 
 ---
@@ -351,6 +357,7 @@ Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
 - `VCompanionManager` — UGameInstanceSubsystem; RecruitedCompanions (TSet); ActiveParty (TArray, max 2); GrantXPToAll (active=full, bench=0.5x)
 - `VApprovalSystem` — UGameInstanceSubsystem; ModifyApproval only broadcasts on tier boundary crossings; SetApproval is PRIVATE/SILENT (used only on load); seeds all 8 companions at 0 in Initialize
 - `VCampfireSystem` — UGameInstanceSubsystem; FVCampfireScene struct (SceneID, CompanionID_A, B, MinApprovalTier, PrerequisiteQuestID, ExpiryQuestID); RegisteredScenes NOT serialized; PlayedScenes IS serialized; TriggerInnRest fires first eligible scene
+- `VCompanion` (Architecture Fix) — AVBaseCharacter subclass; EVCompanionMode enum (Exploration/Combat) in VCompanion.h; CompanionDataAsset (UVCompanionData), CompanionID (FName key for all subsystem lookups); SetCompanionMode() disables Tick on →Combat, re-enables on →Exploration, sets BattleRow from data, fires OnModeChanged; InitializeFromData() caches ID/name/row/level, fires OnCompanionInitialized; GetApprovalTier()/GetIsAtLeastTier() read VApprovalSystem via GetGameInstance()->GetSubsystem; Tick follow-AI: AddMovementInput toward ProtagonistLocation+FollowOffset, dead zone=FollowAcceptanceRadius (50cm), max speed=FollowSpeed (300 cm/s); stub UPROPERTYs for AnimationState (Phase 18), EquipmentComponent (Phase 22), SkillStateTracker (Phase 26) — forward-declared, always null until those phases; CachedProtagonist is TWeakObjectPtr<AActor>
 
 ### Phase 8 — Save
 - `VDecisionFlag.h` — VDecisionFlags namespace of FName constants (no raw strings elsewhere); KaelBossFight_Path, KaelsEmber_Obtained, TrueEnding_Eligible, MissingMiller_Choice, SevenfoldMotif_Bits, CascadeMechanism_Choice
@@ -387,6 +394,9 @@ Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
 - `VGameFlowManager` — UGameInstanceSubsystem; 8 flow paths; TransitionToState() is the only place CurrentFlowState is written; SetChapter() propagates chapter to VDifficultySubsystem (adds 1 for 1-based) and AVValdruunGameState; OnLevelLoaded() determines state from level name (L_MainMenu/L_OpeningCinematic/gameplay); chapter display names are a static array in .cpp (placeholder names, update from GDD); True Ending check evaluates 6 conditions: KaelBossFight_Path==2, KaelsEmber_Obtained==1, TrueEnding_Eligible==1, NoxvaelDossier_Delivery==1, CascadeMechanism_Choice==2, ≥2 Bond companions; game over behavior is difficulty-driven — Woven Path auto-revives (no state change), Normal/Hard transition to GameOver state; Finale chapter (8) queues bPendingTrueEndingCheck instead of loading a new level; SyncChapterToLevelSystems() called from OnLevelLoaded() to push state into freshly-loaded level actors
 - Chapter indices: 0=Prologue, 1–7=Chapters 1–7, 8=Finale (VGameFlowManager 0-based) vs VDifficultySubsystem 1-based (always +1 when passing to VDifficultySubsystem)
 
+### Phase 2 Additions — VHalfRaceComponent (Architecture Fix, was VHalfRacePassiveManager subsystem)
+- `VHalfRaceComponent` — UActorComponent on AVProtagonist ONLY (companions use fixed class stat profiles); Initialize(EVRaceType, EVHalfRaceType) called from CompleteCharacterCreation(); ActivateSecondaryPassive() called from ApplyLandmarkBonus(15) — permanent once set; ApplyRacialModifiers(FVCharacterStats&) applies primary passives always, secondary only when bSecondaryPassiveActive; primary passives: Rimvael(+8 RES), Aethori(+5 SPD), Maren(+5 RES), Embral(+ATK×6%), Dwarf(+DEF×0.5 of constant), LuminaeFae(+6 RES +20 HP), Umbrel(+7 RES), Ferali(+6 ATK +15 HP); secondary passives: Frostkin(+20 RES), Galeborn(+8 SPD), Tidesoul(dodge via GetDodgeChanceBonus()=0.15), Ashblood(+ATK×12%), Stonemarked(+StonemarkedDefenseBonus=18 DEF), Glimmerborn(bonus action via HasBonusActionAtFullHP()), Veilborn(+14 RES), Wildheart(Primal Surge: +ATK×25% +DEF×25% when HP<PrimalSurgeTriggerHPPercent, reads owner BaseStats directly); VProtagonist.cpp was updated to uncomment 3 lines: #include, CreateDefaultSubobject in constructor, Initialize()/ActivateSecondaryPassive() calls
+
 ### Phase 12 — Enemy AI
 - `EVEnemyTier` enum — defined in VEnemyData.h; 9 tiers: F/E/D/C/B/A/S/SS/EX (weakest → Seraphveil)
 - `FVBossPhaseData` struct — defined in VEnemyData.h; HPThresholdPercent (0.0–1.0), NewShieldElements, TransitionStatusEffect; stored in UVEnemyData::PhaseTransitions (max 2 entries = 3 phases)
@@ -397,6 +407,12 @@ Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
 - `AVBossCharacter` — AVEnemyCharacter subclass; CurrentPhaseIndex (0-based, never decrements); TotalPhaseTransitions cached from data (max 2); TakeDamage override calls CheckPhaseTransition() after Super; CheckPhaseTransition scans PhaseTransitions[CurrentPhaseIndex] — fires ExecutePhaseTransition if HP ≤ threshold; ExecutePhaseTransition: increments index, resets shields via BreakSystem->InitializeShields(), calls ApplyStatusToParty(), fires OnPhaseTransition(NewPhase) BlueprintImplementableEvent; ApplyStatusToParty iterates TurnQueue, skips enemies and dead, applies status to alive party members; warns if Tier < S
 - `AVRiftbornCharacter` — AVEnemyCharacter subclass; BeginPlay binds ApplyNullriftAura to CombatComponent->OnTurnBegun; ApplyNullriftAura fires when Character==this, iterates TurnQueue, skips enemies and dead, applies 1 NullriftStack to each alive party member via StatusEffectManager->ApplyEffect(); fires OnNullriftAuraPulsed() BlueprintImplementableEvent; warns if EnemyDataAsset->bIsRiftborn is false
 - Party member identification across all AI/enemy files: Cast<AVEnemyCharacter>(Character) == nullptr → it's a party member (no separate party registry needed)
+
+### Architecture Fix — VChainReactionSystem (Phase 34)
+- `VChainReactionSystem` — UActorComponent on the BATTLE MANAGER actor (not on characters); FVChainEvent struct (ElementUsed, StatusApplied, Attacker TWeakObjectPtr, Target TWeakObjectPtr); FVChainPattern struct (ChainID, DisplayName, RequiredStatus, TriggerElement, bRequireDifferentAttacker); RegisterPattern()/ClearAllPatterns() called at battle start; RecordSkillEvent() called by VCombatComponent/Blueprint after every skill — builds FVChainEvent, calls FindMatchingPattern BEFORE appending to history (uses prior events only), then appends (capped at MaxChainHistoryDepth=16); FindMatchingPattern: (1) element matches Pattern.TriggerElement or None, (2) target HasEffect(RequiredStatus), (3) if bRequireDifferentAttacker scans backward for prior event on same target by different attacker that applied RequiredStatus; OnChainReactionDetected delegate fires (ChainID, Attacker, Target) — battle manager is responsible for bonus effects, momentum award (MomentumOnChain=10), and chain banner display; ClearEventHistory() called at start of each combat round; no Tick
+
+### Architecture Fix — VDungeonZone (Phase 37)
+- `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick
 
 ---
 
