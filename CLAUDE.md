@@ -120,6 +120,16 @@ Source/Valdruun/
 │   ├── VApprovalSystem         Invisible approval, thresholds
 │   └── VCampfireSystem         Scene trigger, pair tracking
 │
+├── Pets/
+│   ├── VPetData              Pet definition data asset (one per pet)
+│   ├── VPetFollowerSubsystem Unlock state, spawn, save integration (GameInstanceSubsystem)
+│   └── VPetCompanionActor    In-world pet actor — breadcrumb follow, state machine, Niagara
+│
+├── Cinematics/
+│   ├── VCinematicData        Cinematic definition DataAsset (TypeA/TypeB, panels, flags)
+│   ├── VCinematicManager     GameInstanceSubsystem — orchestrates all cinematic playback
+│   └── VCutsceneWidget       UUserWidget — TypeB illustrated-panel display + voiceover
+│
 ├── Save/
 │   ├── VValdruunSaveGame       Save structure, 3 slots + auto
 │   ├── VDecisionFlag           Major choice flag definitions
@@ -223,10 +233,10 @@ See GDD technical doc for full scaling table per chapter.
 
 **Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 15
+**Next task:** Phase 16 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **113 source files**, **~34,000 lines** of C++.
+Total: **~121 source files**, **~37,500 lines** of C++ (estimate after Phase 15 cinematic).
 
 ---
 
@@ -320,6 +330,14 @@ Source/Valdruun/Audio/VMusicLayer.h
 Source/Valdruun/Audio/VAudioManager.h/.cpp
 Source/Valdruun/Audio/VSevenfoldTracker.h/.cpp
 Source/Valdruun/Audio/VSpineEventSoundMap.h/.cpp
+
+Source/Valdruun/Pets/VPetData.h
+Source/Valdruun/Pets/VPetFollowerSubsystem.h/.cpp
+Source/Valdruun/Pets/VPetCompanionActor.h/.cpp
+
+Source/Valdruun/Cinematics/VCinematicData.h
+Source/Valdruun/Cinematics/VCinematicManager.h/.cpp
+Source/Valdruun/Cinematics/VCutsceneWidget.h/.cpp
 ```
 
 ---
@@ -443,6 +461,48 @@ Source/Valdruun/Audio/VSpineEventSoundMap.h/.cpp
 - `UVSevenfoldTracker` — UGameInstanceSubsystem; EVMotifScene enum (OpeningCinematic/BramRevelation/FirstArchonDefeat/KaelEmberDrop/NewGamePlus/TrueEnding); NoteAudioAssets TArray (7 entries, editor-assigned); CachedNoteBitmask int32 (7 bits); persisted as VDecisionFlags::SevenfoldMotif_Bits in VQuestManager; NotifyMotifAppearance marks notes heard, broadcasts OnMotifNotesPlayed(NoteIndices, Scene) and OnAllMotifNotesHeard (once); GetNotesForScene: OpeningCinematic={0,1}, BramRevelation={0,1,2}, FirstArchonDefeat={0,1,2,3}, KaelEmberDrop={0,1,2,3,6} (note 7 early), NewGamePlus={0-6} (Blueprint adds 0.5s pause before index 6), TrueEnding={0-6}; bAllNotesHeardEventFired prevents re-fire on loaded saves
 - `UVSpineEventSoundMap` — UDataAsset (Patch C); FVSpineEventSoundEntry USTRUCT (SpineEventName, SoundAssets TArray, SurfaceVariants TMap<FName,USoundBase*>, VolumeMultiplier, PitchVariance [0.0–0.5], AttenuationAsset); FindEntry(FString) linear search; static PickRandomSound skips null entries; static PickSoundForSurface checks SurfaceVariants first, falls back to PickRandomSound; static GetRandomizedPitch returns 1.0 + RandRange(-variance, +variance); VAnimationStateComponent (Phase 18) will hold the reference to this asset and call dispatch logic
 
+### Phase 15 — Cosmetic Pet Companion System
+Two cosmetic pets follow the protagonist through the overworld. No combat role. No approval. Purely visual + narrative.
+
+Pets:
+- **Kenai** (Nekomata three-tailed cat, black + amber eyes) — unlocked in Maren ruins zone, early game. Quest flag: `"Pet_Kenai_Unlocked"` = 1. Trigger: player enters zone boundary `"MarenRuins_Kelp"`. `bFlickersNearNullrift = true` — reacts to deep corruption visually.
+- **Diesel** (Barghest phantom hound, black and white) — unlocked Chapter 6 (The Frozen Record, Vethkarr) after Archon Valdris defeated. Quest flag: `"Pet_Diesel_Unlocked"` = 1. Trigger: fires after `"Ch6_ArchonValdris_Defeated"` flag fires (reward screen dismissed). `bFlickersNearNullrift = false` — immune to Nullrift; her black fur absorbs it.
+
+- `VPetData` — UDataAsset; one per pet; all fields editor-assigned (PetID, PetType, DisplayName, bFlickersNearNullrift, UnlockFlagName)
+- `VPetFollowerSubsystem` — UGameInstanceSubsystem; unlock/active state, spawn/despawn, save integration; `UnlockPet(FName)`, `ActivatePet(FName)`, `DeactivatePet(FName)`, `SpawnActivePets()`, `DespawnAllPets()`; integrates with VValdruunSaveGame (UnlockedPetIDs + ActivePetIDs TArrays)
+- `VPetCompanionActor` — AActor; breadcrumb trail follower (circular buffer of protagonist positions, targets index 55 back); EVPetState state machine (Inactive/Following/Idle/PickedUp); teleports if >PetTeleportDistanceThreshold (1200cm) from target; Niagara flicker controlled by Nullrift level when bFlickersNearNullrift; BlueprintImplementableEvents: OnPetInitialized, OnPetEnteredIdle, OnPetResumedFollowing
+
+Enums added to VTypes.h: `EVPetType` (Cat/Dog), `EVPetState` (Inactive/Following/Idle/PickedUp)
+
+Constants added to VGameConstants.h: PetFollowDistanceDefault=180, PetBreadcrumbHistorySeconds=3.0, PetBreadcrumbTargetIndex=55, PetMoveSpeed=220, PetIdleTimeoutSeconds=4.0, PetTeleportDistanceThreshold=1200, KenaiTailWispEmissionRate=8.0, DieselSpectralGlowIntensity=2.4, PetNullriftFlickerAmplitude=0.35
+
+Save additions in VValdruunSaveGame.h: `UnlockedPetIDs TArray<FName>`, `ActivePetIDs TArray<FName>` (on FVWorldSaveData)
+
+Build.cs: "Paper2D" and "Niagara" added to PublicDependencyModuleNames
+
+IMPORTANT — breadcrumb follow (NOT NavMesh): protagonist world positions pushed into circular buffer every tick; pet targets position [55] back; pure position interpolation, no AI pathing.
+
+IMPORTANT — combat: pets are overworld only. `DespawnAllPets()` called in VGameFlowManager pre-combat hook; `SpawnActivePets()` called in post-combat return hook.
+
+IMPORTANT — DataAsset (not DataTable): only 2 pets with asset references (Niagara systems, flipbooks, materials) — DataTables cannot hold asset refs directly. Use DA_Pet_Kenai / DA_Pet_Diesel.
+
+### Phase 15 — Cinematic System (VCinematicManager + VCutsceneWidget)
+- `EVCinematicType` — defined in VCinematicData.h; TypeA (in-engine LevelSequence) vs TypeB (illustrated still panels)
+- `FCinematicPanel` — USTRUCT; PanelTexture, SubtitleText, VoiceAsset, DisplayDuration (default 8.0s); BeatFlagName (quest flag set on panel complete); bTriggerSevenfoldMotif + MotifScene (fires VSevenfoldTracker on completion — beat 6 of opening cinematic uses EVMotifScene::OpeningCinematic)
+- `UVCinematicData` — UDataAsset; CinematicID, CinematicType, bCanSkip (false on first-play opening), SkipHoldDuration (informational — PlayerController uses global constant), Panels TArray (TypeB), SequenceAsset ULevelSequence* (TypeA), OnCompleteFlagName+Value
+- `UVCinematicManager` — UGameInstanceSubsystem; PlayCinematic(UVCinematicData*), SkipCurrentCinematic(), IsPlayingCinematic(), NotifyTypeASequenceComplete() (called by Blueprint when TypeA ends), NotifyBeatCompleted(int32) (TypeA: called by Blueprint at scripted beats; TypeB: called automatically per panel); delegates: OnCinematicStarted, OnCinematicBeatCompleted, OnCinematicEnded, OnTypeACinematicRequested; CutsceneWidgetClass TSubclassOf<> must be set in Blueprint subclass; binds to PlayerController::OnSkipCutsceneConfirmed if bCanSkip=true; calls VQuestManager::SetFlag for beat flags and completion flag; EndCinematic() restores Exploration input context and broadcasts OnCinematicEnded
+- `UVCutsceneWidget` — UUserWidget (Abstract); PlayPanels(UVCinematicData*), SkipToEnd(), NotifyAllPanelsDisplayed() (called by Blueprint after closing animation); NativeTick drives panel display timer + cross-fade timer; panel advances only when BOTH timer done AND voiceover done (prevents advancing mid-sentence); OnFadeComplete increments panel index; delegates: OnPanelAdvanced(int32), OnPanelSequenceComplete; BlueprintImplementableEvents: OnPanelDisplayed(Texture, Text, bShowShadowVoid), OnFadeToNextPanel(), OnAllPanelsComplete(); bShowShadowVoid=true for opening cinematic panels at index >=4 (beats 5+6 show the shadow figure per art direction § 5)
+- `VGameConstants.h` additions — CinematicPanelFadeSeconds=0.3f, OpeningCinematicBeatCount=6
+- `Valdruun.Build.cs` additions — "MovieScene", "LevelSequence" (TypeA), "Paper2D", "Niagara" (pets)
+
+Opening cinematic DataAsset setup (6 panels, TypeB, bCanSkip=false):
+  Panel[0]: Beat 1 — continent overview; BeatFlagName="OpeningBeat1_Seen"
+  Panel[1]: Beat 2 — Seraphveil arrival; BeatFlagName="OpeningBeat2_Seen"
+  Panel[2]: Beat 3 — Silver Convergence; BeatFlagName="OpeningBeat3_Seen"
+  Panel[3]: Beat 4 — The Hush / Elder Bram; BeatFlagName="OpeningBeat4_Seen"
+  Panel[4]: Beat 5 — Shadow Protagonist walks; BeatFlagName="OpeningBeat5_Seen"; bShowShadowVoid=true
+  Panel[5]: Beat 6 — Title card; BeatFlagName="OpeningBeat6_Seen"; bTriggerSevenfoldMotif=true, MotifScene=OpeningCinematic
+
 ### Architecture Fix — VDungeonZone (Phase 37)
 - `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick
 
@@ -470,6 +530,11 @@ When asked to add a new item / skill / enemy / NPC:
 When implementing a system that reads game data (damage formulas, shop prices,
 drop tables, quest rewards, NPC lines), look up the value via the appropriate
 DataTable at runtime — never embed the numbers directly in code.
+
+**Exception — Pet system (Phase 15):** Pets use UDataAsset per-pet (DA_Pet_Kenai,
+DA_Pet_Diesel), NOT DataTables. There are only 2 pets and they hold direct asset
+references (Niagara systems, flipbooks, materials) that DataTables cannot store.
+This is correct and intentional — same pattern as UVCompanionData.
 
 ---
 

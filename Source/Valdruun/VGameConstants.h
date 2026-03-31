@@ -753,4 +753,136 @@ namespace ValdruunConstants
      */
     constexpr float DialoguePortraitCrossfadeSeconds = 0.15f;
 
+
+    // =========================================================
+    // CINEMATICS (Phase 15 — Cinematic System)
+    // =========================================================
+
+    /**
+     * Duration in seconds of the cross-fade transition between two TypeB
+     * illustrated still panels. Long enough to register as a smooth cut,
+     * short enough not to interrupt the voiceover timing.
+     * Art direction doc § 5: "ukiyo-e panels — full-screen wipe."
+     */
+    constexpr float CinematicPanelFadeSeconds = 0.3f;
+
+    /**
+     * The number of story beats in the opening cinematic.
+     * GDD § 6 Opening Sequence: 6 beats from continent overview to title card.
+     * Used to validate beat indices and size beat-flag arrays.
+     */
+    constexpr int32 OpeningCinematicBeatCount = 6;
+
+
+    // =========================================================
+    // OVERWORLD PARTY TRAIL — Breadcrumb Follow System (Phase 15B)
+    // =========================================================
+
+    /**
+     * How many seconds of protagonist position history the trail subsystem stores.
+     * At 60fps × 5s = 300 cached positions. Followers sample positions deep in this
+     * buffer so each party member appears to walk the exact path the player walked.
+     * PartyTrailHistorySeconds × 60 = MaxHistorySize (300).
+     */
+    constexpr float PartyTrailHistorySeconds = 5.0f;
+
+    /**
+     * How many history positions separate each trail slot.
+     * Slot 0 (CompanionSlot0) reads index 55 (≈0.9s behind at 60fps).
+     * Slot 1 (CompanionSlot1) reads index 110, PetSlot0 = 165, PetSlot1 = 220.
+     * Higher spacing = larger visual gap between characters in the line.
+     */
+    constexpr int32 TrailSlotIndexSpacing = 55;
+
+    /**
+     * Left/right offset from the trail path for each follower (UE units = cm).
+     * Prevents followers from stacking on top of one another on a straight path.
+     * Negative = left of direction, positive = right of direction.
+     */
+    constexpr float CompanionSlot0LateralOffset = -55.0f;  // Companion 1 — slightly left
+    constexpr float CompanionSlot1LateralOffset =  55.0f;  // Companion 2 — slightly right
+    constexpr float PetSlot0LateralOffset        =  35.0f;  // Kenai — right of Companion 1
+    constexpr float PetSlot1LateralOffset        = -35.0f;  // Diesel — left of Companion 2
+
+    /**
+     * How fast a companion moves toward its breadcrumb trail target position (cm/s).
+     * Slightly faster than old direct-follow speed to allow natural path-tracking
+     * without the companion falling behind on curves.
+     */
+    constexpr float CompanionOverworldFollowSpeed = 310.0f;
+
+    /**
+     * Distance (cm) at which the companion stops closing the gap to its trail target.
+     * Prevents micro-jitter when the companion is close enough.
+     * Reduced from previous FollowAcceptanceRadius (50) to keep tight trail formation.
+     */
+    constexpr float CompanionFollowAcceptanceRadius = 60.0f;
+
+    /**
+     * Distance (cm) beyond which a companion teleports instantly to its trail position.
+     * Prevents companions getting stuck behind level geometry during level loads.
+     */
+    constexpr float CompanionTeleportDistanceThreshold = 1800.0f;
+
+
+    // =========================================================
+    // PET FOLLOWER CONSTANTS (Phase 15)
+    // =========================================================
+
+    /**
+     * Base follow distance behind the player (cm).
+     * Individual pet offset is stored in UVPetData::FollowOffset — this is the
+     * fallback if no data asset is assigned.
+     */
+    constexpr float PetFollowDistanceDefault = 180.0f;
+
+    /**
+     * How many history positions back the pet targets in the trail.
+     * PetSlot0 = index 165 (three slots back at TrailSlotIndexSpacing=55).
+     * PetBreadcrumbTargetIndex is kept for reference; the actual index comes from
+     * EVTrailSlot via VOverworldFollowSubsystem::GetBreadcrumbIndexForSlot().
+     */
+    constexpr int32 PetBreadcrumbTargetIndex = 55;
+
+    /**
+     * How fast the pet sprite moves toward its trail target position (cm/s).
+     * Pets are smaller and slower than companions — they appear to trot rather than walk.
+     */
+    constexpr float PetMoveSpeed = 220.0f;
+
+    /**
+     * Seconds the protagonist must be stationary before the pet transitions to Idle (sits).
+     * 4 seconds gives the player time to read a sign or pause briefly without the pet sitting.
+     */
+    constexpr float PetIdleTimeoutSeconds = 4.0f;
+
+    /**
+     * Distance (cm) beyond which a pet teleports instantly to the protagonist.
+     * Shorter than CompanionTeleportDistanceThreshold — pets are more fragile
+     * about geometry and should snap back quickly.
+     */
+    constexpr float PetTeleportDistanceThreshold = 1200.0f;
+
+    /**
+     * Niagara particle emission rate for Kenai's three tail wisps (particles/second).
+     * Art Direction § 3: bioluminescent blue-green wisp, 8 particles/s creates
+     * a sparse, ghost-light effect without overwhelming the background.
+     */
+    constexpr float KenaiTailWispEmissionRate = 8.0f;
+
+    /**
+     * Emissive intensity multiplier for Diesel's white spectral markings.
+     * 1.0 = no extra glow, 2.4 = strong bloom in Rimvael's 8000K ice lighting.
+     * Art Direction § 3: markings match aurora palette (#A8D4F0).
+     */
+    constexpr float DieselSpectralGlowIntensity = 2.4f;
+
+    /**
+     * How strongly Kenai's sprite alpha pulses when near Nullrift Stage 3+.
+     * 0.0 = no flicker, 1.0 = full flicker. Diesel is always 0.0 (immune).
+     * Applied as a sine-wave modulation: Alpha = 1.0 - (sin(Time) * Amplitude).
+     * At Stage 4 (full Nullrift), amplitude is doubled.
+     */
+    constexpr float PetNullriftFlickerAmplitude = 0.35f;
+
 } // namespace ValdruunConstants
