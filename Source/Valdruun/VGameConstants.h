@@ -525,6 +525,45 @@ namespace ValdruunConstants
 
 
     // =========================================================
+    // MUSIC — Adaptive Layer System (Phase 14)
+    // =========================================================
+
+    /**
+     * Seconds for Layer 2 (melody) to fade in when combat starts.
+     * GDD § 21 — "activates on COMBAT_START, 0.8s fade in"
+     */
+    constexpr float MusicLayer2FadeInSeconds = 0.8f;
+
+    /**
+     * Seconds for Layer 3 (percussion) to fade in on the first shield Break.
+     * GDD § 21 — "activates on FIRST_BREAK, 0.4s fade in"
+     */
+    constexpr float MusicLayer3FadeInSeconds = 0.4f;
+
+    /**
+     * Seconds for Layer 4 (full orchestral) to fade out when Burst Phase ends.
+     * GDD § 21 — "fades out 1.2s on Burst end"
+     * Layer 4 activates instantly (0.0s fade in) on Burst Phase start.
+     */
+    constexpr float MusicLayer4FadeOutSeconds = 1.2f;
+
+    /**
+     * Volume floor applied to the bass Sound Class at full Nullrift corruption.
+     * At NullriftLevel = 1.0, bass is this fraction of its normal volume.
+     * 0.05 = near silence — only the Resonance Disc hum remains audible.
+     * GDD § 21 — "At 1.0: near silence, only Resonance Disc hum audible."
+     */
+    constexpr float NullriftAudioBassMinVolume = 0.05f;
+
+    /**
+     * The Nullrift level at which the bass filter begins to take effect.
+     * Below this threshold the audio remains unaffected.
+     * Matches NullriftMisfireThreshold — both effects activate at Stage 1.
+     */
+    constexpr float NullriftAudioFilterOnsetLevel = 0.25f;
+
+
+    // =========================================================
     // MUSIC — Sevenfold Motif
     // =========================================================
 

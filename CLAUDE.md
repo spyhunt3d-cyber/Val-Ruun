@@ -223,10 +223,10 @@ See GDD technical doc for full scaling table per chapter.
 
 **Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 14
+**Next task:** Phase 15
 
 UE5 project is created and all foundation C++ is written.
-Total: **105 source files**, **~31,000 lines** of C++.
+Total: **113 source files**, **~34,000 lines** of C++.
 
 ---
 
@@ -315,6 +315,11 @@ Source/Valdruun/Dialogue/VDialogueData.h/.cpp
 Source/Valdruun/Dialogue/VSpeakerDisplayData.h/.cpp
 Source/Valdruun/Dialogue/VDialogueManager.h/.cpp
 Source/Valdruun/Dialogue/VDialogueWidget.h/.cpp
+
+Source/Valdruun/Audio/VMusicLayer.h
+Source/Valdruun/Audio/VAudioManager.h/.cpp
+Source/Valdruun/Audio/VSevenfoldTracker.h/.cpp
+Source/Valdruun/Audio/VSpineEventSoundMap.h/.cpp
 ```
 
 ---
@@ -429,6 +434,14 @@ Source/Valdruun/Dialogue/VDialogueWidget.h/.cpp
 - `UVDialogueWidget` — UUserWidget; binds OnNodeDisplayed+OnDialogueEnded delegates in NativeConstruct, unbinds in NativeDestruct; auto-advance countdown ticks in NativeTick (paused while bVoiceAudioPlaying); TrySkipVoiceLine stops UAudioComponent and clears bVoiceAudioPlaying manually (OnAudioFinishedNative does NOT fire on Stop()); GetDisplayChoiceText returns "[Action]" when IsProtagonistShadow; BlueprintImplementableEvents: OnNodeDisplayed(DialogueText, SpeakerName, bHasChoices), RefreshPortrait(SpeakerData, ExpressionKey, bShowShadow), RebuildChoiceButtons, OnDialogueEnded, SetAutoAdvanceBarVisible(bVisible, TotalSeconds)
 - `FVSettingsSaveData` additions — bDialogueAutoAdvance (default false), DialogueAutoAdvanceSeconds (default 3.0f); read by VDialogueWidget in NativeConstruct via VValdruunGameInstance::GetCurrentSettings()
 - `VGameConstants.h` additions — DialogueAutoAdvanceSeconds=3.0f, DialoguePortraitCrossfadeSeconds=0.15f
+
+### Phase 14 — Audio Manager + Patch C (Spine Event Sound Map)
+- `VGameConstants.h` additions — MusicLayer2FadeInSeconds=0.8f, MusicLayer3FadeInSeconds=0.4f, MusicLayer4FadeOutSeconds=1.2f, NullriftAudioBassMinVolume=0.05f, NullriftAudioFilterOnsetLevel=0.25f
+- `VTypes.h` additions — VKingdomIDs namespace (Selmyra/Rimvael/Aethori/MarenCourt/Embral/Durmghal/Lumaveth/Noxvael/Ferakhul)
+- `VMusicLayer.h` — EVMusicLayerIndex enum (Layer1_Ambient/Layer2_Melody/Layer3_Percussion/Layer4_Orchestral); FVMusicLayerData USTRUCT (LayerIndex, SoundAsset, DefaultFadeInSeconds, DefaultFadeOutSeconds); UVRegionalMusicData DataAsset (KingdomID, DisplayName, Layers TArray exactly 4 entries, ResonanceDiscHumAsset, ArchonBattleOverride)
+- `UVAudioManager` — UGameInstanceSubsystem; Initialize creates 4 UAudioComponents (MusicLayerComponents) + ArchonOverrideComponent + ResonanceDiscHumComponent, binds VLeyLineSubsystem::OnNullriftLevelChanged; SetCurrentKingdom crossfades all layers; Notify-pattern for combat (NotifyCombatStarted→Layer2, NotifyFirstBreakOccurred→Layer3 once-per-fight, NotifyBurstPhaseStarted→Layer4 instant, NotifyBurstPhaseEnded→Layer4 1.2s fade, NotifyCombatEnded→fades 2/3/4); StartArchonBattleMusic/ResumeAdaptiveMusic for boss fights; ApplyNullriftBassFilter uses SetSoundMixClassOverride on NullriftBassSoundClass, lerp from 1.0 to NullriftAudioBassMinVolume for levels above NullriftAudioFilterOnsetLevel (0.25); Resonance Disc hum plays at Stage 4 corruption; bLayer4Active guards double-trigger; bFirstBreakFiredThisCombat resets on NotifyCombatStarted; SetCurrentPlayerZone(FName) must be called by level actors when the player enters a zone (HandleNullriftLevelChanged compares ZoneID against CurrentPlayerZoneID)
+- `UVSevenfoldTracker` — UGameInstanceSubsystem; EVMotifScene enum (OpeningCinematic/BramRevelation/FirstArchonDefeat/KaelEmberDrop/NewGamePlus/TrueEnding); NoteAudioAssets TArray (7 entries, editor-assigned); CachedNoteBitmask int32 (7 bits); persisted as VDecisionFlags::SevenfoldMotif_Bits in VQuestManager; NotifyMotifAppearance marks notes heard, broadcasts OnMotifNotesPlayed(NoteIndices, Scene) and OnAllMotifNotesHeard (once); GetNotesForScene: OpeningCinematic={0,1}, BramRevelation={0,1,2}, FirstArchonDefeat={0,1,2,3}, KaelEmberDrop={0,1,2,3,6} (note 7 early), NewGamePlus={0-6} (Blueprint adds 0.5s pause before index 6), TrueEnding={0-6}; bAllNotesHeardEventFired prevents re-fire on loaded saves
+- `UVSpineEventSoundMap` — UDataAsset (Patch C); FVSpineEventSoundEntry USTRUCT (SpineEventName, SoundAssets TArray, SurfaceVariants TMap<FName,USoundBase*>, VolumeMultiplier, PitchVariance [0.0–0.5], AttenuationAsset); FindEntry(FString) linear search; static PickRandomSound skips null entries; static PickSoundForSurface checks SurfaceVariants first, falls back to PickRandomSound; static GetRandomizedPitch returns 1.0 + RandRange(-variance, +variance); VAnimationStateComponent (Phase 18) will hold the reference to this asset and call dispatch logic
 
 ### Architecture Fix — VDungeonZone (Phase 37)
 - `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick
