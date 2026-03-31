@@ -99,25 +99,84 @@ cd valdruun
 - [x] Repository structure initialized
 - [x] UE5 project created
 - [x] UnrealClaude plugin installed
-- [x] Phase 1 — Core C++ foundation (VGameConstants.h, VTypes.h, Build.cs)
-- [x] Phase 2 — Character system (VBaseCharacter, VProtagonist)
-- [x] Phase 3 — Combat system (VStatusEffectManager, VBreakSystem, VBurstSystem, VMomentumGauge, VCombatComponent)
-- [x] Phase 4 — World systems (VDifficultySubsystem, VLeyLineSubsystem, VTimeSubsystem, VWeatherSystem, VWaystoneSubsystem)
-- [x] Phase 5 — Classes & skill trees (VSkillNode, VSkillTree, VClassBase, VWeaponSkillTree)
-- [x] Phase 6 — Items & economy (VItemData, VWeaponData, VInventoryComponent, VCraftingSystem, VQuestData, VQuestManager, VGuildPost, VCityStanding)
-- [x] Phase 7 — Companion system (VCompanionData, VCompanionManager, VApprovalSystem, VCampfireSystem)
-- [x] Phase 8 — Save system (VDecisionFlag, VValdruunSaveGame, VSaveManager)
-- [x] Phase 9 — UI foundation (VHUD, VInventoryWidget, VSkillTreeWidget, VWorldMapWidget)
-- [x] Phase 9B — Menu system (VValdruunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget)
-- [x] Phase 10 — Input system (VInputConfig, VValdruunInputComponent, VPlayerController, VInputMappingContext)
-- [x] Phase 11 — Game flow manager (VValdruunGameMode, VValdruunGameState, VGameFlowManager)
-- [x] Phase 12 — Enemy AI (VEnemyData, VEnemyAIController, VEnemyCharacter, VBossCharacter, VRiftbornCharacter)
-- [x] Architecture fixes — VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone
-- [x] Phase 13 — Dialogue system (VDialogueManager, VDialogueWidget, VDialogueData, VSpeakerDisplayData + Patch B speaker portraits)
-- [x] Phase 14 — Audio manager (VAudioManager, VSevenfoldTracker, VSpineEventSoundMap + Patch C Spine sound map)
-- [x] Phase 15 — Cosmetic pet companions (VPetData, VPetFollowerSubsystem, VPetCompanionActor) + Cinematic system (VCinematicData, VCinematicManager, VCutsceneWidget)
-- [x] Phase 15B — Overworld party breadcrumb trail (VOverworldFollowSubsystem)
-- [x] Phase 16 — XP and level-up flow (VExperienceManager, VLevelUpData, VLevelUpWidget)
+
+### Phase Progress
+
+| Phase | Name | Status |
+|-------|------|--------|
+| 1 | Foundation (VGameConstants, VTypes, Build.cs) | ✅ Complete |
+| 2 | Characters (VBaseCharacter, VProtagonist) | ✅ Complete |
+| 3 | Combat System | ✅ Complete |
+| 4 | Classes & Skills | ✅ Complete |
+| 5 | World Systems | ✅ Complete |
+| 6 | Quests & Economy | ✅ Complete |
+| 7 | Companions | ✅ Complete |
+| 8 | Save System | ✅ Complete |
+| 9 | UI Foundation | ✅ Complete |
+| 9B | Menu System | ✅ Complete |
+| 10 | Input System | ✅ Complete |
+| 11 | Game Flow Manager | ✅ Complete |
+| 12 | Enemy AI | ✅ Complete |
+| 13 | Dialogue System | ✅ Complete |
+| 14 | Audio Manager | ✅ Complete |
+| 15 | Cinematic System | ✅ Complete |
+| 16 | XP & Level Up | ✅ Complete |
+| 17 | Camera System | ⏳ Pending |
+| 18 | Interaction System | ⏳ Pending |
+| 19 | Party Swap Screen | ⏳ Pending |
+| 20 | Minimap & Compass | ⏳ Pending |
+| 21 | Achievement Tracker | ⏳ Pending |
+| 22 | Bestiary | ⏳ Pending |
+| 23 | Memory Stone System | ⏳ Pending |
+| 24 | Codex / Lore | ⏳ Pending |
+| 25 | Spawn System | ⏳ Pending |
+| 26 | NPC System | ⏳ Pending |
+| 27 | Loot System | ⏳ Pending |
+| 28 | Gold & Currency Manager | ⏳ Pending |
+| 29 | Shop Transaction System | ⏳ Pending |
+| 30 | Combat Rewards Screen | ⏳ Pending |
+| 31 | Character Creation Screen | ⏳ Pending |
+| 32 | Battle Formation Screen | ⏳ Pending |
+| 33 | Combat Turn Order Widget | ⏳ Pending |
+| 34 | Chain Reaction Tracker | ⏳ Pending |
+| 35 | Skill State Tracker | ⏳ Pending |
+| 36 | Zone & Level Manager | ⏳ Pending |
+| 37 | Dungeon Manager | ⏳ Pending |
+| 38 | Map Reveal System | ⏳ Pending |
+| 39 | Null Anchor Tracker | ⏳ Pending |
+| 40 | Cascade Finale System | ⏳ Pending |
+| 41 | New Game Plus Manager | ⏳ Pending |
+| 42 | Chapter State Machine | ⏳ Pending |
+| 43 | True Ending Tracker | ⏳ Pending |
+| 44 | Veilbound Detection System | ⏳ Pending |
+| 45 | Unveiled Rank System | ⏳ Pending |
+| 46 | Fast Travel Screen | ⏳ Pending |
+| 47 | Overworld Encounter Zone | ⏳ Pending |
+| 48 | Data Asset Population | ⏳ Pending |
+| 49 | Damage Calculation & Elemental Table | ⏳ Pending |
+| 50 | Skill Effect Executor | ⏳ Pending |
+| 51 | Party Buff Stack Manager | ⏳ Pending |
+| 52 | Half-Race Passive Manager | ⏳ Pending |
+| 53 | Resonance Magic System | ⏳ Pending |
+| 54 | Rumor Board & Personal Quests | ⏳ Pending |
+| 55 | UI Remaining Systems | ⏳ Pending |
+| 56 | Technical Systems | ⏳ Pending |
+| 57 | Chapter Announcement System | ⏳ Pending |
+| 58 | Equipment System | ⏳ Pending |
+| 59 | Blueprint Event Hook Library ⭐ | ⏳ Pending |
+| 60 | Animation State Driver ⭐ | ⏳ Pending |
+| 61 | NPC Navigation System | ⏳ Pending |
+| 62 | Tutorial System | ⏳ Pending |
+| 63 | Loading Screen & Credits | ⏳ Pending |
+| 64 | Combat Utility Systems | ⏳ Pending |
+| 65 | Settings & DataTable Integration ⭐ | ⏳ Pending |
+| 66 | Music Crossfade & Fettlewick Scheduler | ⏳ Pending |
+| 67 | Pause, Game Over & First Boot | ⏳ Pending |
+| 68 | Button Prompts & Inventory Sort | ⏳ Pending |
+| 69 | Quest HUD, Subtitle Sync & Platform Hooks | ⏳ Pending |
+| 70 | Character Page & Progression Display | ⏳ Pending |
+
+> Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
 ---
 
