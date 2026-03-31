@@ -291,6 +291,28 @@ IMPORTANT — Phase 38 placeholder: `AVLeyBeaconInteractable::Interact_Implement
 - IMPORTANT — CloseSwapScreen() unbinds all OnCardClicked delegates before RemoveFromParent to prevent stale callbacks
 - IMPORTANT — Blueprint setup: create BP_VPartySwapWidget, assign CompanionCardWidgetClass and all 8 DisplayDataAssets entries. Call OpenSwapScreen() before AddToViewport. Open from AVInnInteractable::OnRestComplete Blueprint event.
 
+### Phase 20 — Minimap and Compass
+
+**New files:** `Source/Valdruun/UI/VMapIconData.h/.cpp`, `VMinimapWidget.h/.cpp`, `VCompassWidget.h/.cpp`
+
+**VGameConstants.h additions (Phase 20):** `MinimapScaleDefault` (1.0), `MinimapScaleMin` (0.5), `MinimapScaleMax` (2.0), `MinimapWorldRadius` (2000cm = 20m), `MinimapTintLerpSpeed` (2.0/s), `CompassDisplayFOV` (90°), `CompassPOIRevealAngle` (90°), `CompassPOIMaxDistance` (10000cm = 100m), `CompassMaxVisiblePOIs` (8)
+
+- `EVMapIconType` — enum (uint8, 12 values): Inn, GuildPost, LeyBeacon, QuestObjective, Chest, NPC, Enemy, BossZone, CityGate, Protagonist, Companion, Pet
+- `FVMapIconEntry` — USTRUCT: IconTexture (UTexture2D*), TintColor (FLinearColor), SizeScale (0.25–3.0), RenderPriority (0–100), bPulses (bool), bAlwaysVisible (bool)
+- `UVMapIconData` — UDataAsset; `IconEntries TMap<uint8, FVMapIconEntry>` (key = EVMapIconType cast to uint8); `GetIconEntry(EVMapIconType)` — warns on miss, returns default; `KingdomTints TMap<FName, FLinearColor>` (9 kingdoms from art direction doc § 3 environmental lighting table); `GetKingdomTint(FName)` — Verbose log on miss, returns DefaultTint (#0E1A2E); 4 texture slots: MinimapBackgroundTexture, MinimapMaskTexture, CompassBarTexture, CompassNeedleTexture
+
+- `FVMinimapMarker` — USTRUCT: MarkerID (FName), IconType (EVMapIconType), WorldPosition (FVector), Label (FText), bVisible (bool)
+- `UVMinimapWidget` — Abstract UUserWidget; actor self-registration pattern (RegisterMarker/UnregisterMarker/UpdateMarkerPosition/SetMarkerVisible) — no TActorIterator polling; marker registry is TMap<FName, FVMinimapMarker>; `WorldToMinimapPosition(FVector)` returns normalized [-1,1] 2D (UE X→North = NormalizedY negative DeltaX, UE Y→East = NormalizedX DeltaY); `GetBearingToPosition(FVector)` uses `Fmod(90 - atan2_degrees + 360, 360)` — same formula in VCompassWidget; kingdom tint lerps in NativeTick at MinimapTintLerpSpeed; NativeConstruct binds VWaystoneSubsystem::OnBeaconUnlocked + VQuestManager::OnQuestStarted/OnQuestCompleted; `HandleBeaconUnlocked` finds marker with matching ID and sets bVisible=true (beacons register hidden); `HandleQuestCompleted` clears ActiveQuestObjectiveWorldPos; quest objective position is set externally by level scripts via `SetActiveQuestObjectivePosition(FVector)` — no world position in VQuestData (Phase 38 integration point); `GetProtagonistFacingAngle()` returns pawn actor rotation yaw normalized 0–360; `GetNormalizedTimeOfDay()` and `GetCurrentTimeZone()` read VTimeSubsystem; BlueprintImplementableEvents: OnMinimapVisibilityChanged(bool), OnMinimapTick(), OnKingdomChanged(FName, FLinearColor)
+
+- `FVCompassPOI` — USTRUCT: MarkerID, IconType, BearingDegrees, DistanceCm, Label
+- `UVCompassWidget` — Abstract UUserWidget; reads marker data from `MinimapReference (TObjectPtr<UVMinimapWidget>)` — no independent marker registry; `GetFacingYaw()` reads CachedProtagonist actor rotation yaw, normalized 0–360; `GetCompassScrollFraction()` = GetFacingYaw() / 360.0f (UV offset for scrolling bar material); `GetQuestObjectiveBearing()` uses atan2(DeltaY, DeltaX) same bearing formula as minimap; `GetQuestObjectiveDistanceText()` formats as "142m" or "1.4km" using cm/100/1000; `BearingToCompassPosition(float)` = 0.5 + (ShortestAngleDelta(FacingYaw, Bearing) / CompassDisplayFOV) — returns values outside [0,1] for off-screen; `GetQuestObjectiveCompassPosition(bool& bOutIsOffScreen)` clamps to [0,1] and sets bOutIsOffScreen flag; `GetVisiblePOIs()` — filters AllMarkers by angular offset (|ShortestAngleDelta| ≤ CompassPOIRevealAngle/2) AND distance (≤ CompassPOIMaxDistance), excludes QuestObjective and Protagonist types, sorts by DistanceCm ascending, truncates to CompassMaxVisiblePOIs; `static ShortestAngleDelta(A, B)` — `Fmod(B-A+540, 360) - 180` → result in (-180, 180]; BlueprintImplementableEvents: OnCompassVisibilityChanged(bool), OnCompassTick()
+
+IMPORTANT — Quest objective world position: VQuestData has no world position. Level scripts/quest triggers must call `MinimapWidget->SetActiveQuestObjectivePosition(FVector)` when a new objective becomes active. This is a Phase 38 (World Map) integration point.
+
+IMPORTANT — Beacon visibility: LeyBeacon markers should be registered with `bVisible = false` by AVLeyBeaconInteractable (so undiscovered beacons do not spoil their location). HandleBeaconUnlocked() reveals them when VWaystoneSubsystem fires.
+
+IMPORTANT — Blueprint setup: Create BP_VMinimapWidget (child of UVMinimapWidget), assign MapIconData. Create BP_VCompassWidget (child of UVCompassWidget), assign MapIconData and MinimapReference. VGameFlowManager Blueprint bindings call SetMinimapVisible/SetCompassVisible on flow state changes.
+
 <!-- ============================================================
      FUTURE PHASES — add new phase entries above this line.
      Copy the template from the top of this file.
