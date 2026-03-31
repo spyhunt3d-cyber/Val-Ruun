@@ -409,6 +409,10 @@ Read it when you need to understand what a specific system does or what was deci
 
 @docs/claude-phases.md
 
+**Phase 1–10 archive:** `docs/claude-phases-archive.md` — read only when modifying a foundational
+system (combat math, character base class, world subsystems, save structure, UI foundation, input).
+Not auto-imported; open it manually if needed.
+
 ---
 
 ## When In Doubt
