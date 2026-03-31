@@ -420,6 +420,38 @@ struct FVSettingsSaveData
 };
 
 
+/**
+ * FVBestiarySaveData
+ *
+ * Serializes the player's bestiary progress (Phase 22).
+ * Tracks which enemy types have been encountered and how many times
+ * each has been defeated. Restored into VBestiaryManager on load.
+ */
+USTRUCT(BlueprintType)
+struct FVBestiarySaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * EnemyIDs of all enemy types the player has encountered at least once.
+     * An entry here means the bestiary slot shows the full illustration and
+     * lore text rather than a silhouette. Unlocked on first encounter
+     * (first time an AVEnemyCharacter with this EnemyID calls BeginPlay).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedEnemyIDs;
+
+    /**
+     * How many times each enemy type has been defeated this playthrough.
+     * Key = EnemyID (FName). Value = total defeat count.
+     * Incremented by AVEnemyCharacter::Die() via VBestiaryManager::NotifyEnemyDefeated().
+     * Shown as "Defeated: N" in the bestiary detail view.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, int32> DefeatCounts;
+};
+
+
 // =============================================================================
 // MAIN SAVE GAME OBJECT
 // =============================================================================
@@ -711,4 +743,20 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Achievements")
     TArray<FName> UnlockedAchievementIDs;
-};
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BESTIARY (Phase 22)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Bestiary progress: which enemy types have been encountered and how
+     * many times each has been defeated.
+     *
+     * Restored into VBestiaryManager via LoadFromSaveGame() on load.
+     * Populated by VBestiaryManager::SaveToSaveGame() before writing.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Bestiary")
+    FVBestiarySaveData BestiaryData;
+
+}; // UVValdruunSaveGame

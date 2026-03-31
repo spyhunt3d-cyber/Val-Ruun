@@ -337,6 +337,134 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // DISPLAY (Patch F — Phase 22 Bestiary)
+    //
+    // Visual and text data used by the HUD, bestiary, battle UI, and
+    // defeat screens. None of these fields affect combat logic — they are
+    // purely presentation data. Assign in the editor after filling in stats.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Small portrait texture shown in the ATB+ turn queue strip.
+     * Should be a tight crop of the enemy sprite at roughly 64×64 px.
+     * Used by VHUD to display the enemy's turn icon alongside party members.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    TObjectPtr<UTexture2D> PortraitTexture;
+
+    /**
+     * Full bestiary illustration — the detailed art shown in the enemy's
+     * bestiary entry after it is unlocked by first encounter.
+     * Recommended size: 512×512 or 512×768 (portrait orientation).
+     *
+     * Before the entry is unlocked, VBestiaryWidget shows a silhouette
+     * of this texture instead (via a desaturate + darken material param).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    TObjectPtr<UTexture2D> BestiaryIllustration;
+
+    /**
+     * What this creature looked like BEFORE Nullrift corruption — shown
+     * as a secondary image in the bestiary entry for Riftborn enemies.
+     * Only meaningful when bIsRiftborn is true. Leave null for normal enemies.
+     *
+     * Example: A Riftborn Ice Wolf's BeforeCorruptionTexture shows the
+     * healthy wolf; the BestiaryIllustration shows the corrupted form.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display",
+        meta = (EditCondition = "bIsRiftborn"))
+    TObjectPtr<UTexture2D> BeforeCorruptionTexture;
+
+    /**
+     * Badge tint color for this enemy's tier badge in the bestiary grid.
+     * Assign a distinct color per tier so the player can scan visually.
+     * Suggested palette (fill in the editor):
+     *   F = #7A7A7A (grey)    E = #9DB87A (muted green)
+     *   D = #78A8C8 (blue)    C = #C8A84A (gold)
+     *   B = #C87050 (orange)  A = #9870C8 (purple)
+     *   S = #D45050 (red)     SS = #500050 (deep purple)
+     *   EX = #C8A800 (bright gold)
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    FLinearColor TierBadgeColor = FLinearColor(0.5f, 0.5f, 0.5f, 1.0f);
+
+    /**
+     * Icon texture for the primary element — shown next to the element name
+     * in the turn queue tooltip and bestiary entry.
+     * Should match the PrimaryElement field above.
+     * Leave null for PrimaryElement == None (physical-only enemies).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    TObjectPtr<UTexture2D> ElementIconTexture;
+
+    /**
+     * One to two sentences of in-world flavor text for the bestiary entry.
+     * Written in third person, present tense, as if from a naturalist's field
+     * notes. Example: "The Vethkarrn Ice Shard hovers on razor winds, carving
+     * prey with crystallised breath. Sailors call it the 'sky-knife.'"
+     *
+     * Shown in full after the entry is unlocked. Hidden before unlock.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display|Bestiary")
+    FText BestiaryLoreText;
+
+    /**
+     * Short location description shown under the zone name in the bestiary.
+     * Example: "Found in glacial tundra north of Vethkarr."
+     * Example: "Lurks in the flooded ruins of the Maren Coast."
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display|Bestiary")
+    FText BestiaryLocationText;
+
+    /**
+     * For Riftborn enemies only: the name of the original creature type
+     * before Nullrift corruption transformed it.
+     * Shown as "Formerly: [OriginalCreatureType]" in the bestiary entry.
+     * Example: "Dire Wolf", "Mountain Bear", "Selmyra Forest Sprite"
+     *
+     * Leave empty for non-Riftborn enemies. Only editable when bIsRiftborn is true.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display|Bestiary",
+        meta = (EditCondition = "bIsRiftborn"))
+    FText OriginalCreatureType;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // VISUAL EFFECTS (Patch F — Phase 22 Bestiary)
+    //
+    // Particle systems for combat visual feedback. Referenced by Blueprint
+    // to spawn the correct VFX at the right moment. Leave null to use the
+    // default system-wide fallback particles.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Particle effect played when this enemy dies.
+     * Blueprint should spawn this at the enemy's world position and then
+     * call Die() (or let Die() fire after the animation ends).
+     * Null = use the default death burst defined in the Blueprint base class.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects")
+    TObjectPtr<UParticleSystem> DeathParticleSystem;
+
+    /**
+     * Particle effect played when this enemy takes damage (any hit).
+     * Typically a small impact flash at the hit location.
+     * Null = no per-enemy override; Blueprint base class handles generic hit.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects")
+    TObjectPtr<UParticleSystem> HitParticleSystem;
+
+    /**
+     * Particle effect played when this enemy is Staggered (all Null Shield
+     * layers broken). Should be more dramatic than the normal hit effect —
+     * the player just achieved a Break, which is a major combat milestone.
+     * Null = use the default stagger burst defined in the Blueprint base class.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects")
+    TObjectPtr<UParticleSystem> StaggerParticleSystem;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // REWARDS
     // ─────────────────────────────────────────────────────────────────────
 

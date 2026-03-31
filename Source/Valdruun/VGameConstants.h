@@ -1150,4 +1150,43 @@ namespace ValdruunConstants
      */
     constexpr int32 AchievementWidgetZOrder = 20;
 
+
+    // =========================================================
+    // BESTIARY SYSTEM (Phase 22)
+    // =========================================================
+
+    /**
+     * Z-order at which the bestiary widget is added to the viewport.
+     * Higher than the main HUD (10) so it appears on top of combat info.
+     * Lower than achievement popups (20) and pause menu (100) so those
+     * can still render over an open bestiary.
+     */
+    constexpr int32 BestiaryWidgetZOrder = 15;
+
+    /**
+     * Number of columns in the bestiary grid layout.
+     * At 4 columns a standard 16:9 screen fits cards at a comfortable
+     * read size. Blueprint can override this for different aspect ratios.
+     */
+    constexpr int32 BestiaryGridColumnCount = 4;
+
+    /**
+     * Total number of unique enemy types that have bestiary entries.
+     * Used to validate that BP_VBestiaryManager has all entries assigned
+     * and to size progress displays ("12 / BestiaryTotalEntryCount").
+     *
+     * Update this value whenever a new DA_Bestiary_ asset is created.
+     * Phase 22 placeholder — fill in after all DA_Bestiary_ assets are created in the editor.
+     */
+    constexpr int32 BestiaryTotalEntryCount = 0;   // TODO: update when DA_Bestiary_ assets exist
+
+    /**
+     * Minimum Nullrift corruption level (0.0–1.0) in a zone at which
+     * Riftborn enemy variants can appear in place of their base creature.
+     * At or above this level, the spawner can choose the Riftborn version.
+     * Below this level, only the base creature spawns.
+     * (Used by level Blueprint spawn logic — stored here as a named constant.)
+     */
+    constexpr float BestiaryRiftbornSpawnNullriftThreshold = 0.40f;
+
 } // namespace ValdruunConstants

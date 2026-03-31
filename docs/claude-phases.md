@@ -293,3 +293,62 @@ IMPORTANT — Blueprint setup: Create BP_VAchievementWidget (child of Abstract U
 IMPORTANT — TheLongWay achievement: the player must complete the entire game WITHOUT using fast travel. bFastTravelEverUsed is permanently set on the first VWaystoneSubsystem fast-travel event. Not persisted directly — if the player loads a save that already has TheLongWay in UnlockedIDs, it was already granted; if not, bFastTravelEverUsed state resets on load (new session) but the achievement can't be granted again without completing the finale with no prior fast travel.
 
 IMPORTANT — Beacon count (MemoryKeeper): TotalLeyBeaconCount = 31 is hardcoded in VAchievementManager.cpp. Phase 38 TODO: replace with a beacon registry DataTable query.
+
+### Phase 22 — Bestiary + Patch F (Enemy Display Data)
+
+**New files:** `Source/Valdruun/Codex/VBestiaryData.h`, `VBestiaryManager.h/.cpp`, `VBestiaryWidget.h/.cpp`
+**New files:** `Source/Valdruun/AI/VBossDisplayData.h`
+**Modified files:** `VEnemyData.h` (Patch F display + VFX fields), `VEnemyCharacter.h/.cpp` (bestiary notify calls), `VValdruunSaveGame.h` (FVBestiarySaveData struct + field), `VGameConstants.h` (4 bestiary constants)
+
+**VTypes.h additions:** none (EVEnemyTier was already in VEnemyData.h)
+**VGameConstants.h additions (Phase 22):** `BestiaryWidgetZOrder` (15), `BestiaryGridColumnCount` (4), `BestiaryTotalEntryCount` (0 — placeholder until DA_Bestiary_ assets exist), `BestiaryRiftbornSpawnNullriftThreshold` (0.40f)
+
+#### Patch F — UVEnemyData additions (VEnemyData.h)
+Two new sections added before the REWARDS section:
+- **DISPLAY:** `PortraitTexture`, `BestiaryIllustration`, `BeforeCorruptionTexture` (EditCondition: bIsRiftborn), `TierBadgeColor` (FLinearColor, default grey), `ElementIconTexture`, `BestiaryLoreText` (FText), `BestiaryLocationText` (FText), `OriginalCreatureType` (FText, EditCondition: bIsRiftborn)
+- **VISUAL EFFECTS:** `DeathParticleSystem`, `HitParticleSystem`, `StaggerParticleSystem` (all `TObjectPtr<UNiagaraSystem>`)
+- NOTE: `bIsRiftborn` already existed — NOT duplicated
+
+#### UVBossDisplayData (new UDataAsset — VBossDisplayData.h)
+- Asset naming: `DA_BossDisplay_<BossID>`
+- Key fields: BossID, BossTitle, bIsArchon, ArchonIndex (1–7 story order), ArchonElementColor, PhaseNames TArray<FText>, PhaseTransitionTextures TArray<UTexture2D*>, BossPortraitTexture, BossFullIllustration, DefeatQuoteText
+- ArchonIndex story order: 1=Selmyra, 2=Durmghal, 3=Ferakhul, 4=Embral, 5=Maren, 6=Vethkarr (Valdris), 7=Kael/True Archon
+
+#### UVBestiaryData (new UDataAsset)
+- Asset naming: `DA_Bestiary_<EnemyID>`; one per enemy type
+- Key fields: EnemyDataRef (UVEnemyData*, REQUIRED), BossDisplayData (optional, Archons only), ElementWeaknesses/Resistances/Immunities TArrays, KingdomIDs TArray<FName> (for filter), TrueEndingLoreExtension + TrueEndingFlagName + TrueEndingFlagMinValue (Kael's entry only)
+
+#### UVBestiaryManager (UGameInstanceSubsystem)
+- Designer-assigned `TArray<TObjectPtr<UVBestiaryData>> BestiaryDataAssets` (set in BP_VBestiaryManager class defaults — same pattern as VExperienceManager::LevelUpDataAssets)
+- Delegate: `FVOnBestiaryEntryUnlocked(FName UnlockedEnemyID)` → `OnEntryUnlocked`
+- Internal state: `TMap<FName, TObjectPtr<UVBestiaryData>> EntryMap` (built from array in Initialize()), `TSet<FName> UnlockedEntries`, `TMap<FName, int32> DefeatCountMap`
+- `Initialize()` — builds EntryMap from BestiaryDataAssets; logs warnings for null/duplicate/no-ref entries
+- `NotifyEnemyEncountered(FName)` — de-duplicates via TSet; fires OnEntryUnlocked on first encounter only; safe to call every spawn
+- `NotifyEnemyDefeated(FName)` — FindOrAdd + increment on DefeatCountMap
+- Filter sentinels: EVEnemyTier::EX = "All Tiers", NAME_None = "All Kingdoms", EVElementType::None = "All Elements"
+- `GetFilteredEntries()` — skips each filter when its sentinel value is passed
+- `SaveToSaveGame()` / `LoadFromSaveGame()` — copies TSet↔TArray, TMap; load does NOT re-fire OnEntryUnlocked
+- IMPORTANT — `FVBestiarySaveData` is defined in `VValdruunSaveGame.h` (all save structs live there). VBestiaryManager.h has only `class UVValdruunSaveGame;` forward declaration.
+
+#### UVBestiaryWidget (Abstract UUserWidget)
+- `FVBestiaryFilterState` USTRUCT — TierFilter (default EX), KingdomFilter (default NAME_None), ElementFilter (default None), bUnlockedOnly (default false)
+- Grid mode / detail mode — `bDetailModeActive` + `CurrentDetailEnemyID`
+- `ShowEntryDetail(FName)` — calls ShouldShowTrueEndingLore(), fires OnEntrySelected (Entry, bIsUnlocked, DefeatCount, bShowTrueEnding)
+- `ShouldShowTrueEndingLore()` — checks non-empty lore text, non-None flag name, VQuestManager::GetFlag() >= MinValue
+- `GetDiscoveryProgressText()` — formats as "{X} / {Total}" via FText::Format
+- `HandleEntryUnlocked(FName)` (UFUNCTION) — bound via AddDynamic in NativeConstruct, unbound via RemoveDynamic in NativeDestruct; fires OnNewEntryUnlockedWhileOpen
+- BlueprintImplementableEvents: OnBestiaryOpened, OnBestiaryClosed, OnFilterChanged, OnEntrySelected(Entry, bIsUnlocked, DefeatCount, bShowTrueEnding), OnGridModeResumed, OnNewEntryUnlockedWhileOpen(FName)
+
+#### AVEnemyCharacter integration
+- `NotifyBestiaryEncountered()` — called at end of InitializeFromData() (Step 9); gets VBestiaryManager via GetGameInstance()->GetSubsystem<>; logs Verbose if manager absent
+- `NotifyBestiaryDefeated()` — called in Die() before Super::Die() so EnemyDataAsset is still valid; same subsystem lookup pattern
+
+#### Save data
+- `FVBestiarySaveData` struct added to VValdruunSaveGame.h (before UVValdruunSaveGame class): `TArray<FName> UnlockedEnemyIDs`, `TMap<FName, int32> DefeatCounts`
+- `FVBestiarySaveData BestiaryData` field added to UVValdruunSaveGame class (Phase 22 section)
+
+IMPORTANT — Blueprint setup: Create BP_VBestiaryManager (child of UVBestiaryManager), assign all DA_Bestiary_* DataAssets. Create BP_VBestiaryWidget (child of Abstract UVBestiaryWidget). Call VSaveManager::SaveToSaveGame/LoadFromSaveGame via BestiaryManager's Save/Load functions.
+
+IMPORTANT — Silhouette mode: locked entries (not yet encountered) show desaturated BestiaryIllustration + "???" name. VBestiaryWidget calls IsEntryUnlocked() to decide display mode — the manager de-duplicates so only the first spawn of each EnemyID fires the unlock event.
+
+IMPORTANT — BestiaryTotalEntryCount constant is 0 (placeholder). Update in VGameConstants.h once all DA_Bestiary_ assets exist in the editor. Do NOT hardcode the actual count in C++ logic — use BestiaryManager::GetTotalEntryCount() at runtime.
