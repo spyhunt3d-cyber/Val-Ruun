@@ -221,11 +221,11 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager)
-**Next task:** Phase 12
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI)
+**Next task:** Phase 13
 
 UE5 project is created and all foundation C++ is written.
-Total: **88 source files**, **~26,500 lines** of C++.
+Total: **97 source files**, **~29,000 lines** of C++.
 
 ---
 
@@ -296,6 +296,12 @@ Config/Input/VInputMappingContext.h
 Source/Valdruun/VValdruunGameMode.h/.cpp
 Source/Valdruun/VValdruunGameState.h/.cpp
 Source/Valdruun/VGameFlowManager.h/.cpp
+
+Source/Valdruun/AI/VEnemyData.h
+Source/Valdruun/AI/VEnemyAIController.h/.cpp
+Source/Valdruun/AI/VEnemyCharacter.h/.cpp
+Source/Valdruun/AI/VBossCharacter.h/.cpp
+Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
 ```
 
 ---
@@ -380,6 +386,17 @@ Source/Valdruun/VGameFlowManager.h/.cpp
 - `VValdruunGameState` — AGameStateBase subclass; mirrors VGameFlowManager state for in-level actors; holds CurrentFlowState/CurrentChapter/LastInnName; SetFlowState/SetCurrentChapter/SetLastInnName called by VGameFlowManager; IsInGameplay() returns true only for Exploring or Combat; broadcasts OnFlowStateChanged + OnChapterChanged delegates
 - `VGameFlowManager` — UGameInstanceSubsystem; 8 flow paths; TransitionToState() is the only place CurrentFlowState is written; SetChapter() propagates chapter to VDifficultySubsystem (adds 1 for 1-based) and AVValdruunGameState; OnLevelLoaded() determines state from level name (L_MainMenu/L_OpeningCinematic/gameplay); chapter display names are a static array in .cpp (placeholder names, update from GDD); True Ending check evaluates 6 conditions: KaelBossFight_Path==2, KaelsEmber_Obtained==1, TrueEnding_Eligible==1, NoxvaelDossier_Delivery==1, CascadeMechanism_Choice==2, ≥2 Bond companions; game over behavior is difficulty-driven — Woven Path auto-revives (no state change), Normal/Hard transition to GameOver state; Finale chapter (8) queues bPendingTrueEndingCheck instead of loading a new level; SyncChapterToLevelSystems() called from OnLevelLoaded() to push state into freshly-loaded level actors
 - Chapter indices: 0=Prologue, 1–7=Chapters 1–7, 8=Finale (VGameFlowManager 0-based) vs VDifficultySubsystem 1-based (always +1 when passing to VDifficultySubsystem)
+
+### Phase 12 — Enemy AI
+- `EVEnemyTier` enum — defined in VEnemyData.h; 9 tiers: F/E/D/C/B/A/S/SS/EX (weakest → Seraphveil)
+- `FVBossPhaseData` struct — defined in VEnemyData.h; HPThresholdPercent (0.0–1.0), NewShieldElements, TransitionStatusEffect; stored in UVEnemyData::PhaseTransitions (max 2 entries = 3 phases)
+- `UVEnemyData` — UDataAsset; EnemyID, DisplayName, Tier, PrimaryElement, bIsRiftborn; BaseHP/ATK/DEF/SPD/MAG/RES; BaseShieldElements; PreferredStatusEffect, bCanHealSelf, HealSelfHPThreshold; PhaseTransitions; XPReward, GoldReward; HP/ATK scaled by difficulty+chapter, DEF/SPD/MAG/RES NOT scaled (difficulty should increase offense not defense)
+- `EVAIActionType` enum — defined in VEnemyAIController.h; BasicAttack/ElementalSkill/StatusSkill/DefensiveSkill/HealSelf; passed to BlueprintImplementableEvent ExecuteAITurn()
+- `AVEnemyAIController` — AAIController subclass; binds HandleTurnBegun to CombatComponent->OnTurnBegun on Possess, unbinds on UnPossess; SelectTarget: Woven Path=random, Normal/Hard=lowest CurrentHP; SelectAction: Easy=random(Basic/Elemental), Normal=Status→Elemental→Basic, Hard=HealSelf→Status→Elemental; ExecuteAITurn is BlueprintImplementableEvent — Blueprint handles skill execution + EndTurn; no NavMesh (turn-based)
+- `AVEnemyCharacter` — AVBaseCharacter subclass; EnemyDataAsset assigned in editor; InitializeFromData() called from BeginPlay(); scales MaxHP=BaseHP×HPMult×ChapterMult, ATK=BaseATK×ATKMult×ChapterMult; CurrentHP set to MaxHP; calls BreakSystem->InitializeShields(BaseShieldElements, Difficulty); Die() override grants XP via VCompanionManager::GrantXPToAll(), logs gold (TODO Phase 12B: wire to VInventoryComponent); GetHPPercent() returns CurrentHP/MaxHP clamped [0,1]
+- `AVBossCharacter` — AVEnemyCharacter subclass; CurrentPhaseIndex (0-based, never decrements); TotalPhaseTransitions cached from data (max 2); TakeDamage override calls CheckPhaseTransition() after Super; CheckPhaseTransition scans PhaseTransitions[CurrentPhaseIndex] — fires ExecutePhaseTransition if HP ≤ threshold; ExecutePhaseTransition: increments index, resets shields via BreakSystem->InitializeShields(), calls ApplyStatusToParty(), fires OnPhaseTransition(NewPhase) BlueprintImplementableEvent; ApplyStatusToParty iterates TurnQueue, skips enemies and dead, applies status to alive party members; warns if Tier < S
+- `AVRiftbornCharacter` — AVEnemyCharacter subclass; BeginPlay binds ApplyNullriftAura to CombatComponent->OnTurnBegun; ApplyNullriftAura fires when Character==this, iterates TurnQueue, skips enemies and dead, applies 1 NullriftStack to each alive party member via StatusEffectManager->ApplyEffect(); fires OnNullriftAuraPulsed() BlueprintImplementableEvent; warns if EnemyDataAsset->bIsRiftborn is false
+- Party member identification across all AI/enemy files: Cast<AVEnemyCharacter>(Character) == nullptr → it's a party member (no separate party registry needed)
 
 ---
 

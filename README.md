@@ -110,7 +110,8 @@ cd valdruun
 - [x] Phase 9B — Menu system (VValdruunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget)
 - [x] Phase 10 — Input system (VInputConfig, VValdruunInputComponent, VPlayerController, VInputMappingContext)
 - [x] Phase 11 — Game flow manager (VValdruunGameMode, VValdruunGameState, VGameFlowManager)
-- [ ] Phase 12 — Pending
+- [x] Phase 12 — Enemy AI (VEnemyData, VEnemyAIController, VEnemyCharacter, VBossCharacter, VRiftbornCharacter)
+- [ ] Phase 13 — Pending
 
 ---
 
@@ -118,8 +119,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | 88 |
-| Total lines of C++ | ~26,500 |
+| C++ source files | 97 |
+| Total lines of C++ | ~29,000 |
 | Game subsystems (UGameInstanceSubsystem) | 12 |
 | Actor components | 5 |
 | Data asset types (UDataAsset) | 6 |
@@ -141,8 +142,8 @@ The following systems from CLAUDE.md's module structure are not yet implemented:
 
 ## Next Steps
 
-1. Phase 12 — wire Blueprint visual implementations for all UI widgets
-2. Battle manager actor (spawns combatants, calls SetCombatContext on VHUD)
+1. Phase 13 — Battle Manager actor (spawns combatants, builds TurnQueue, calls SetCombatContext on VHUD)
+2. Wire Blueprint visual implementations for all UI widgets
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
 
