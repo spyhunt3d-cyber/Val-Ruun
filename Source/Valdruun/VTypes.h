@@ -549,3 +549,59 @@ enum class EVTrailSlot : uint8
     PetSlot0        UMETA(DisplayName = "Pet Slot 0"),         // Kenai (or first active pet)
     PetSlot1        UMETA(DisplayName = "Pet Slot 1")          // Diesel (or second active pet)
 };
+
+
+// =========================================================
+// ACHIEVEMENT SYSTEM (Phase 21)
+// =========================================================
+
+/**
+ * The nine categories that group the 22 achievements in Valdruun.
+ * Displayed as filter tabs in the achievement menu screen.
+ * Each category has a matching UVAchievementCategoryData DataAsset.
+ */
+UENUM(BlueprintType)
+enum class EVAchievementCategory : uint8
+{
+    Story           UMETA(DisplayName = "Story"),           // Completing the main narrative
+    Choice          UMETA(DisplayName = "Choice"),          // Major decision outcomes
+    Relationship    UMETA(DisplayName = "Relationship"),    // Companion approval milestones
+    Combat          UMETA(DisplayName = "Combat"),          // Battle-specific feats
+    Exploration     UMETA(DisplayName = "Exploration"),     // World discovery and collection
+    Guild           UMETA(DisplayName = "Guild"),           // Unveiled Network progression
+    Challenge       UMETA(DisplayName = "Challenge"),       // Difficult optional conditions
+    Secret          UMETA(DisplayName = "Secret"),          // Hidden — shows ??? until unlocked
+    Endgame         UMETA(DisplayName = "Endgame")          // Finale and NG+ milestones
+};
+
+/**
+ * Rarity tier for an achievement — determines the weight and visual flair
+ * of the unlock notification.
+ *
+ * Rarity does NOT affect gameplay — it is purely a prestige indicator.
+ * All achievements available on all difficulty settings (GDD § 4.1).
+ */
+UENUM(BlueprintType)
+enum class EVAchievementRarity : uint8
+{
+    Common  UMETA(DisplayName = "Common"),   // Standard — story milestones and basics
+    Rare    UMETA(DisplayName = "Rare"),     // Requires noticeable effort or care
+    Epic    UMETA(DisplayName = "Epic"),     // Challenging or missable feats
+    Secret  UMETA(DisplayName = "Secret")   // Hidden achievements — always Epic level
+};
+
+/**
+ * Which popup animation plays when this achievement is unlocked.
+ * VAchievementWidget Blueprint selects the animation based on this value.
+ *
+ *  Standard  — Simple slide-in, icon + name, standard duration
+ *  Dramatic  — Longer pause, full-screen flash for a beat (blocked by bReducedVisualEffects)
+ *  Secret    — Special reveal animation showing ??? then dissolving to the real name
+ */
+UENUM(BlueprintType)
+enum class EVUnlockAnimation : uint8
+{
+    Standard    UMETA(DisplayName = "Standard"),    // Normal unlock notification
+    Dramatic    UMETA(DisplayName = "Dramatic"),    // Epic/story beats — brief screen flash
+    Secret      UMETA(DisplayName = "Secret")       // Secrets: ??? → reveal animation
+};

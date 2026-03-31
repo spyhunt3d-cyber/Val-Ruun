@@ -692,4 +692,23 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Settings")
     FVSettingsSaveData SettingsData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // ACHIEVEMENTS (Phase 21)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * AchievementIDs of every achievement the player has unlocked.
+     * Restored into VAchievementManager::UnlockedAchievements on load.
+     *
+     * Achievements are account-wide on Steam/Xbox/PlayStation — they cannot
+     * be revoked once granted even if the save is deleted. This array is
+     * the in-save mirror that the achievement menu reads; the platform layer
+     * holds the authoritative unlock state.
+     *
+     * Max entries: ValdruunConstants::AchievementTotalCount (22).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Achievements")
+    TArray<FName> UnlockedAchievementIDs;
 };

@@ -231,12 +231,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 21 (TBD)
+**Next task:** Phase 22 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~161 source files**, **~48,500 lines** of C++ (estimate after Phase 20).
+Total: **~167 source files**, **~51,000 lines** of C++ (estimate after Phase 21).
 
 ---
 
@@ -363,6 +363,11 @@ Source/Valdruun/UI/VPartySwapWidget.h/.cpp
 Source/Valdruun/UI/VMapIconData.h/.cpp
 Source/Valdruun/UI/VMinimapWidget.h/.cpp
 Source/Valdruun/UI/VCompassWidget.h/.cpp
+
+Source/Valdruun/Achievements/VAchievementData.h
+Source/Valdruun/Achievements/VAchievementCategoryData.h
+Source/Valdruun/Achievements/VAchievementManager.h/.cpp
+Source/Valdruun/Achievements/VAchievementWidget.h/.cpp
 ```
 
 ---
