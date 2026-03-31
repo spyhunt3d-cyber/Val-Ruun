@@ -100,6 +100,12 @@ protected:
     virtual void BeginPlay() override;
 
     /**
+     * Unregisters this companion from VExperienceManager on level unload or actor destroy.
+     * Prevents the character registry from holding a stale pointer.
+     */
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+    /**
      * Drives the follow-protagonist behavior in Exploration mode.
      * Disabled during Combat mode and re-enabled on mode switch back.
      */

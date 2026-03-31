@@ -231,12 +231,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 16 (TBD)
+**Next task:** Phase 17 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~121 source files**, **~37,500 lines** of C++ (estimate after Phase 15 cinematic).
+Total: **~126 source files**, **~39,000 lines** of C++ (estimate after Phase 16).
 
 ---
 
@@ -340,6 +340,10 @@ Source/Valdruun/World/VOverworldFollowSubsystem.h/.cpp
 Source/Valdruun/Cinematics/VCinematicData.h
 Source/Valdruun/Cinematics/VCinematicManager.h/.cpp
 Source/Valdruun/Cinematics/VCutsceneWidget.h/.cpp
+
+Source/Valdruun/Progression/VLevelUpData.h/.cpp
+Source/Valdruun/Progression/VExperienceManager.h/.cpp
+Source/Valdruun/Progression/VLevelUpWidget.h/.cpp
 ```
 
 ---
@@ -514,6 +518,15 @@ Opening cinematic DataAsset setup (6 panels, TypeB, bCanSkip=false):
 - `VCompanionManager` — `AddToParty()` and `RemoveFromParty()` both call `Trail->RefreshCompanionSlots()` after broadcasting OnPartyChanged
 - `VPetFollowerSubsystem::SpawnActivePets()` calls `Trail->RefreshPetSlots()` after spawning
 - `VGameFlowManager::TransitionToState()` — on Combat/ChapterTransition: `PetSub->DespawnAllPets()` + `Trail->ClearHistory()`; on Exploring: `PetSub->SpawnActivePets()` + `Trail->RefreshCompanionSlots()`
+
+### Phase 16 — XP and Level-Up Flow
+- `EVXPSourceType` — defined in VLevelUpData.h; 3 values: Combat/Quest/Exploration; passed to GrantXP() for logging context
+- `FVLevelUpResult` — USTRUCT; CharacterID, CharacterDisplayName, OldLevel, NewLevel, StatDelta (FVCharacterStats — delta values new−old), SkillPointsAwarded, LandmarkBonusText, bIsProtagonist; passed to widget and broadcast on OnLevelUpQueued delegate
+- `UVLevelUpData` — UDataAsset; one per class; ClassType, ClassDisplayName, ClassThemeColor, LevelUpBannerTexture; static `GetSkillPointsForLevel(int32)` — returns 2 base + 1 bonus every 5 levels; static `GetLandmarkBonusText(int32)` — returns flavor text for landmark levels (5/10/15/20/25/30), empty for others; lives in Source/Valdruun/Progression/
+- `UVExperienceManager` — UGameInstanceSubsystem; single XP entry point for the entire game; `RegisterCharacter(FName, AVBaseCharacter*, FText)` called from BeginPlay of protagonist + companion actors; `UnregisterCharacter(FName)` called from EndPlay; `GrantXP(float BaseXP, EVXPSourceType)` gives protagonist 100% directly, then calls `VCompanionManager::GrantXPToAll` for companion distribution (active=100%, bench=50%); `HandleCompanionXPGranted` bound to VCompanionManager::OnCompanionXPGranted — calls AddXP() on registered companion actors; `GiveXPToCharacter()` snapshots BaseStats before calling AddXP(), detects level-up via OldLevel != NewLevel, calls BuildAndEnqueueResult; `BuildAndEnqueueResult()` computes StatDelta field-by-field (new−old), ComputeTotalSPGained loops each level for SP, GetLandmarkTextForRange scans {30,25,20,15,10,5} highest-first; protagonist result always enqueued first (index 0); `ProcessNextPendingLevelUp()` creates widget via CreateWidget<>, AddToViewport(10), calls InitializeForResult; `NotifyLevelUpDismissed()` calls RemoveFromParent on active widget, shows next queued or clears bDisplayingLevelUp; LevelUpWidgetClass + LevelUpDataAssets are UPROPERTY assigned in Blueprint subclass of VExperienceManager
+- `UVLevelUpWidget` — Abstract UUserWidget; `InitializeForResult(FVLevelUpResult)` stores result + fires BlueprintImplementableEvent OnLevelUpDataReady; `OnContinuePressed()` fires OnDismissRequested then calls ExpMgr->NotifyLevelUpDismissed(); fallback RemoveFromParent if subsystem missing; GetCurrentResult() pure query; lives in Source/Valdruun/Progression/
+- VProtagonist + VCompanion — both amended: BeginPlay registers with VExperienceManager, EndPlay unregisters; prevents stale TWeakObjectPtr in CharacterRegistry
+- VEnemyCharacter::Die() — amended: replaced VCompanionManager::GrantXPToAll direct call with VExperienceManager::GrantXP(XPReward, Combat) — protagonist was previously never receiving combat XP
 
 ### Architecture Fix — VDungeonZone (Phase 37)
 - `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick

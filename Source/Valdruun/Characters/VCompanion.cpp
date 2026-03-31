@@ -14,6 +14,10 @@
 // VGameConstants — CompanionOverworldFollowSpeed, CompanionFollowAcceptanceRadius.
 #include "VGameConstants.h"
 
+// VExperienceManager — companions register here at BeginPlay so GrantXP() can call
+// AddXP() on each companion actor and detect level-ups for widget display (Phase 16).
+#include "Progression/VExperienceManager.h"
+
 // GameFramework headers for protagonist lookup and movement.
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -84,9 +88,47 @@ void AVCompanion::BeginPlay()
             *GetName());
     }
 
+    // Register with VExperienceManager so GrantXP() can call AddXP() on this actor.
+    // CompanionID must already be set (done above via InitializeFromData()).
+    // If CompanionID is None, the registration is silently skipped — the
+    // error from InitializeFromData() above is sufficient.
+    if (!CompanionID.IsNone())
+    {
+        if (UGameInstance* GI = GetGameInstance())
+        {
+            if (UVExperienceManager* ExpMgr = GI->GetSubsystem<UVExperienceManager>())
+            {
+                // Use the companion's display name for the level-up widget header.
+                const FText DisplayName = CompanionDataAsset
+                    ? FText::FromString(CompanionDataAsset->CompanionID.ToString())
+                    : FText::FromName(CompanionID);
+
+                ExpMgr->RegisterCharacter(CompanionID, this, DisplayName);
+            }
+        }
+    }
+
     // All companions begin in Exploration mode — they are physical world actors
     // until the battle manager switches them to Combat mode.
     CurrentMode = EVCompanionMode::Exploration;
+}
+
+void AVCompanion::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    // Unregister from VExperienceManager so the character registry does not hold
+    // a stale weak pointer to a destroyed companion actor.
+    if (!CompanionID.IsNone())
+    {
+        if (UGameInstance* GI = GetGameInstance())
+        {
+            if (UVExperienceManager* ExpMgr = GI->GetSubsystem<UVExperienceManager>())
+            {
+                ExpMgr->UnregisterCharacter(CompanionID);
+            }
+        }
+    }
+
+    Super::EndPlay(EndPlayReason);
 }
 
 void AVCompanion::Tick(float DeltaTime)

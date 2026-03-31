@@ -6,6 +6,11 @@
 #include "World/VDifficultySubsystem.h"
 #include "Companions/VCompanionManager.h"
 
+// VExperienceManager is the single XP entry point (Phase 16).
+// Die() routes XP through it so the protagonist and companions all receive XP
+// and level-up detection fires correctly.
+#include "Progression/VExperienceManager.h"
+
 // UE5 helper to reach the game instance from any actor.
 #include "Kismet/GameplayStatics.h"
 
@@ -140,23 +145,25 @@ void AVEnemyCharacter::Die()
     if (EnemyDataAsset)
     {
         // ── Grant XP ─────────────────────────────────────────────────────
-        // VCompanionManager handles XP distribution:
-        //   Active party members receive full XP.
-        //   Bench companions receive 0.5x (ValdruunConstants::BenchXPMultiplier).
+        // VExperienceManager is the single XP entry point (Phase 16).
+        // It distributes XP to both the protagonist (directly) and all companions
+        // (via VCompanionManager::GrantXPToAll), handles the active/bench split,
+        // detects level-ups, and queues VLevelUpWidget display.
         UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
-        UVCompanionManager* CompMgr = GI ? GI->GetSubsystem<UVCompanionManager>() : nullptr;
+        UVExperienceManager* ExpMgr = GI ? GI->GetSubsystem<UVExperienceManager>() : nullptr;
 
-        if (CompMgr)
+        if (ExpMgr)
         {
-            CompMgr->GrantXPToAll(static_cast<float>(EnemyDataAsset->XPReward));
+            ExpMgr->GrantXP(static_cast<float>(EnemyDataAsset->XPReward),
+                            EVXPSourceType::Combat);
         }
         else
         {
-            // Log the XP value so it doesn't silently disappear during development.
+            // Log the XP value so it doesn't silently vanish during development.
             UE_LOG(LogTemp, Warning,
-                TEXT("AVEnemyCharacter::Die — '%s': VCompanionManager not found. "
+                TEXT("AVEnemyCharacter::Die — '%s': VExperienceManager not found. "
                      "XP reward of %d was NOT granted. "
-                     "This is expected if companions are not yet set up (early development)."),
+                     "This is expected during early development before Phase 16 subsystems are live."),
                 *GetNameSafe(this),
                 EnemyDataAsset->XPReward);
         }
