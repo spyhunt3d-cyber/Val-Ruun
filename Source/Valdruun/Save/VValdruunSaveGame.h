@@ -570,6 +570,22 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "Companions")
     TArray<FName> PlayedCampfireSceneIDs;
 
+    /**
+     * Pet IDs that the player has unlocked (Kenai, Diesel).
+     * Restored into VPetFollowerSubsystem::UnlockedPetIDs via ApplySaveData().
+     * Empty at game start — pets are unlocked through specific quest triggers.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FName> UnlockedPetIDs;
+
+    /**
+     * Pet IDs currently set to follow the protagonist (at most 2).
+     * Restored into VPetFollowerSubsystem::ActivePetIDs via ApplySaveData().
+     * Ordered: index 0 → PetSlot0, index 1 → PetSlot1.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FName> ActivePetIDs;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // QUESTS & FLAGS

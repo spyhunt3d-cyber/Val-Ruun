@@ -7,6 +7,10 @@
 // The component is created in the constructor and initialized via CompleteCharacterCreation().
 #include "VHalfRaceComponent.h"
 
+// VOverworldFollowSubsystem — receives the protagonist's position each frame
+// to build the shared breadcrumb trail used by all party followers (Phase 15B).
+#include "World/VOverworldFollowSubsystem.h"
+
 // Niagara TODO: Add "Niagara" to PrivateDependencyModuleNames in Valdruun.Build.cs,
 // then uncomment the include below to use UNiagaraComponent at runtime.
 // #include "NiagaraComponent.h"
@@ -79,7 +83,20 @@ void AVProtagonist::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// Only execute transition logic when ResolveFromShadow() has started.
+	// Push our current world position into the shared party trail buffer.
+	// This MUST run at the top of every tick — before companions or pets read
+	// GetTrailPosition() — so all followers are reading this frame's updated data.
+	// Tick is disabled until ResolveFromShadow() enables it (after character creation),
+	// so the trail only starts recording once the protagonist has a visible form.
+	if (UVOverworldFollowSubsystem* Trail =
+	        GetGameInstance()
+	            ? GetGameInstance()->GetSubsystem<UVOverworldFollowSubsystem>()
+	            : nullptr)
+	{
+		Trail->UpdateTrail();
+	}
+
+	// Only execute shadow transition logic when ResolveFromShadow() has started.
 	if (!bIsResolvingFromShadow)
 	{
 		return;
@@ -104,10 +121,12 @@ void AVProtagonist::Tick(float DeltaTime)
 	// Check if the transition has finished.
 	if (ShadowResolutionProgress >= 1.0f)
 	{
-		// Transition complete — clean up state and disable the tick again.
+		// Transition complete — clear shadow state.
+		// NOTE: We do NOT disable Tick here. Tick must remain active for
+		// VOverworldFollowSubsystem::UpdateTrail() to keep recording position
+		// history every frame for the party follower trail (Phase 15B).
 		bIsResolvingFromShadow = false;
 		bIsShadow              = false;
-		SetActorTickEnabled(false);
 
 		// Deactivate the eye-light Niagara system — shadow is gone.
 		// Niagara TODO: Uncomment once UNiagaraComponent is available:

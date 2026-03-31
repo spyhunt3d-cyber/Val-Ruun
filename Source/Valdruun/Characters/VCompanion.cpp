@@ -8,6 +8,12 @@
 // Full header needed because we read fields from it in InitializeFromData().
 #include "Companions/VCompanionData.h"
 
+// VOverworldFollowSubsystem — provides the shared breadcrumb trail position for this frame.
+#include "World/VOverworldFollowSubsystem.h"
+
+// VGameConstants — CompanionOverworldFollowSpeed, CompanionFollowAcceptanceRadius.
+#include "VGameConstants.h"
+
 // GameFramework headers for protagonist lookup and movement.
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -94,58 +100,86 @@ void AVCompanion::Tick(float DeltaTime)
         return;
     }
 
-    // Re-attempt protagonist lookup if the cache is invalid.
-    // This can happen if the protagonist was not yet possessed when BeginPlay ran.
-    if (!CachedProtagonist.IsValid())
-    {
-        if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
-        {
-            CachedProtagonist = PC->GetPawn();
-        }
+    // Acquire the shared breadcrumb trail subsystem.
+    // All party followers share one position history buffer (owned by this subsystem).
+    UVOverworldFollowSubsystem* Trail = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVOverworldFollowSubsystem>()
+        : nullptr;
 
-        // Still invalid — skip this frame rather than crash.
-        if (!CachedProtagonist.IsValid())
-        {
-            return;
-        }
+    if (!Trail)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AVCompanion [%s]: Tick — VOverworldFollowSubsystem not found. "
+                 "Follow behavior inactive this frame."),
+            *GetName());
+        return;
+    }
+
+    // ── Determine which trail slot this companion occupies ────────────────
+    // VOverworldFollowSubsystem::RefreshCompanionSlots() assigns companions to
+    // CompanionSlot0 (first in active party) and CompanionSlot1 (second).
+    // We query which slot has us as its owner. Default to Slot0 if unregistered
+    // (edge case during the first frame after spawn, before RefreshCompanionSlots runs).
+    EVTrailSlot MySlot = EVTrailSlot::CompanionSlot0;
+    if (Trail->GetCompanionInSlot(EVTrailSlot::CompanionSlot1) == this)
+    {
+        MySlot = EVTrailSlot::CompanionSlot1;
+    }
+
+    // ── Wait until the history buffer is deep enough for this slot ────────
+    // During the first ~0.9s after level load (slot0) or ~1.8s (slot1), the
+    // history doesn't have enough frames yet — skip movement until it's ready.
+    if (!Trail->IsSlotReady(MySlot))
+    {
+        return;
     }
 
     // ── Compute the target follow position ────────────────────────────────
-    // The follow target is the protagonist's current location offset by FollowOffset.
-    // FollowOffset is in world space and set per companion (or per party slot by VCompanionManager).
-    const FVector ProtagonistLocation = CachedProtagonist->GetActorLocation();
-    const FVector TargetLocation      = ProtagonistLocation + FollowOffset;
+    // GetTrailPosition returns the protagonist's world position from the history
+    // index for this slot, plus the slot's lateral offset (left/right spread).
+    // This is the exact position this companion should be standing at right now.
+    const FVector TargetLocation  = Trail->GetTrailPosition(MySlot);
+    const FVector CurrentLocation = GetActorLocation();
+    const float   DistanceToTarget = FVector::Dist(CurrentLocation, TargetLocation);
+
+    // ── Teleport if too far behind ────────────────────────────────────────
+    // If the companion has fallen behind by more than CompanionTeleportDistanceThreshold
+    // (e.g. level geometry blocked them), snap to the trail position to recover.
+    if (DistanceToTarget > ValdruunConstants::CompanionTeleportDistanceThreshold)
+    {
+        SetActorLocation(TargetLocation);
+        bIsAtFollowPosition = true;
+
+        UE_LOG(LogTemp, Warning,
+            TEXT("AVCompanion [%s]: Teleported to trail position — fell %.0f cm behind. "
+                 "Check for geometry traps near %s."),
+            *GetName(), DistanceToTarget, *TargetLocation.ToString());
+        return;
+    }
 
     // ── Check the dead zone ───────────────────────────────────────────────
-    // If we are already within FollowAcceptanceRadius, treat ourselves as "at position".
-    // This prevents micro-jitter when standing still next to the protagonist.
-    const FVector CurrentLocation   = GetActorLocation();
-    const float   DistanceToTarget  = FVector::Dist(CurrentLocation, TargetLocation);
-
-    if (DistanceToTarget <= FollowAcceptanceRadius)
+    // Within CompanionFollowAcceptanceRadius (60 cm), treat as "at position".
+    // Prevents micro-jitter when the protagonist is stationary.
+    if (DistanceToTarget <= ValdruunConstants::CompanionFollowAcceptanceRadius)
     {
-        // We are close enough — play Idle, do not move.
         bIsAtFollowPosition = true;
         return;
     }
 
-    // We have a gap to close — play Walk.
+    // ── Move toward the trail target ──────────────────────────────────────
+    // AddMovementInput respects CharacterMovementComponent collision, avoidance,
+    // and step-up — safer than SetActorLocation for an ACharacter.
     bIsAtFollowPosition = false;
 
-    // ── Move toward target using the character movement component ─────────
-    // Compute the normalized direction to the target and scale it by FollowSpeed.
-    // AddMovementInput() respects the character movement component's collision,
-    // avoidance, and navmesh — safer than SetActorLocation().
     const FVector Direction = (TargetLocation - CurrentLocation).GetSafeNormal();
     AddMovementInput(Direction, 1.0f);
 
-    // Clamp max speed to FollowSpeed so the companion doesn't sprint to catch up.
-    // We apply this via the movement component directly rather than SetMaxWalkSpeed
-    // permanently, so we do not stomp the Blueprint's configured max speed.
+    // Set max walk speed from constants — applied each tick so it stays consistent
+    // even if something else temporarily changed MaxWalkSpeed (e.g. a status effect).
     UCharacterMovementComponent* MoveComp = GetCharacterMovement();
     if (MoveComp)
     {
-        MoveComp->MaxWalkSpeed = FollowSpeed;
+        MoveComp->MaxWalkSpeed = ValdruunConstants::CompanionOverworldFollowSpeed;
     }
 }
 

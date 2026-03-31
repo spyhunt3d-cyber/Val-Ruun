@@ -16,6 +16,7 @@
 #include "VWaystoneSubsystem.h"
 #include "VTimeSubsystem.h"
 #include "VDifficultySubsystem.h"
+#include "Pets/VPetFollowerSubsystem.h"
 
 
 // =============================================================================
@@ -484,6 +485,13 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         SaveGame->PlayedCampfireSceneIDs = CampfireSystem->GetAllPlayedSceneIDs();
     }
 
+    // ── Pet Follower Subsystem (Phase 15) ─────────────────────────────────────
+    UVPetFollowerSubsystem* PetSub = GI->GetSubsystem<UVPetFollowerSubsystem>();
+    if (PetSub)
+    {
+        PetSub->GetSaveData(SaveGame->UnlockedPetIDs, SaveGame->ActivePetIDs);
+    }
+
     // ── Guild Post ────────────────────────────────────────────────────────────
     UVGuildPost* GuildPost = GI->GetSubsystem<UVGuildPost>();
     if (GuildPost)
@@ -626,6 +634,15 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     if (CampfireSystem)
     {
         CampfireSystem->RestoreFromSaveData(SaveGame->PlayedCampfireSceneIDs);
+    }
+
+    // ── Pet Follower Subsystem (Phase 15) ─────────────────────────────────────
+    UVPetFollowerSubsystem* PetSub = GI->GetSubsystem<UVPetFollowerSubsystem>();
+    if (PetSub)
+    {
+        // ApplySaveData restores unlock and active state silently —
+        // no OnPetUnlocked event fires and no dialogue timer starts.
+        PetSub->ApplySaveData(SaveGame->UnlockedPetIDs, SaveGame->ActivePetIDs);
     }
 
     // ── Guild Post ────────────────────────────────────────────────────────────

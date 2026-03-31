@@ -160,6 +160,17 @@ public:
     UFUNCTION(BlueprintPure, Category = "Companions")
     int32 GetActivePartyCount() const;
 
+    /**
+     * Returns true if the companion is currently in the active party.
+     * Semantically identical to IsInParty() — exists as a clearly named accessor
+     * for external systems (e.g. VPetFollowerSubsystem) that need to check whether
+     * a companion is available to speak (must be active to deliver a reaction line).
+     *
+     * @param CompanionID  The companion to check.
+     */
+    UFUNCTION(BlueprintPure, Category = "Companions")
+    bool IsCompanionActive(FName CompanionID) const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // XP DISTRIBUTION

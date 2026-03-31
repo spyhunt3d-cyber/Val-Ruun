@@ -231,7 +231,7 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
 **Next task:** Phase 16 (TBD)
 
@@ -334,6 +334,8 @@ Source/Valdruun/Audio/VSpineEventSoundMap.h/.cpp
 Source/Valdruun/Pets/VPetData.h
 Source/Valdruun/Pets/VPetFollowerSubsystem.h/.cpp
 Source/Valdruun/Pets/VPetCompanionActor.h/.cpp
+
+Source/Valdruun/World/VOverworldFollowSubsystem.h/.cpp
 
 Source/Valdruun/Cinematics/VCinematicData.h
 Source/Valdruun/Cinematics/VCinematicManager.h/.cpp
@@ -502,6 +504,16 @@ Opening cinematic DataAsset setup (6 panels, TypeB, bCanSkip=false):
   Panel[3]: Beat 4 — The Hush / Elder Bram; BeatFlagName="OpeningBeat4_Seen"
   Panel[4]: Beat 5 — Shadow Protagonist walks; BeatFlagName="OpeningBeat5_Seen"; bShowShadowVoid=true
   Panel[5]: Beat 6 — Title card; BeatFlagName="OpeningBeat6_Seen"; bTriggerSevenfoldMotif=true, MotifScene=OpeningCinematic
+
+### Phase 15B — Overworld Party Breadcrumb Trail
+- `UVOverworldFollowSubsystem` — UGameInstanceSubsystem; single `TArray<FVector> PositionHistory` (max 300 entries at 60fps) owned here; `UpdateTrail()` called from VProtagonist::Tick every frame — pushes protagonist world position, pops oldest when over cap; `GetTrailPosition(EVTrailSlot)` returns history[slot_ordinal × 55] + lateral offset; `RefreshCompanionSlots()` maps active party order to CompanionSlot0/1; `RefreshPetSlots()` maps active pets to PetSlot0/1; `GetCompanionInSlot(EVTrailSlot)` returns the AVCompanion* assigned to that slot; `ClearHistory()` empties the buffer (called on combat entry / chapter transition)
+- `EVTrailSlot` — defined in VTypes.h; CompanionSlot0/CompanionSlot1/PetSlot0/PetSlot1; ordinal × 55 = history look-back index
+- Lateral offsets (cm): CompanionSlot0 = -55, CompanionSlot1 = +55, PetSlot0 = +35, PetSlot1 = -35
+- `VCompanion.cpp` Tick — replaced legacy AddMovementInput toward protagonist with trail-based version: queries `Trail->GetTrailPosition(MySlot)`, applies dead zone (CompanionFollowAcceptanceRadius), `AddMovementInput` toward target, teleport if > CompanionTeleportDistanceThreshold
+- `VProtagonist.cpp` Tick — calls `Trail->UpdateTrail()` at top of every Tick; `SetActorTickEnabled(false)` removed from shadow resolution completion so trail recording persists
+- `VCompanionManager` — `AddToParty()` and `RemoveFromParty()` both call `Trail->RefreshCompanionSlots()` after broadcasting OnPartyChanged
+- `VPetFollowerSubsystem::SpawnActivePets()` calls `Trail->RefreshPetSlots()` after spawning
+- `VGameFlowManager::TransitionToState()` — on Combat/ChapterTransition: `PetSub->DespawnAllPets()` + `Trail->ClearHistory()`; on Exploring: `PetSub->SpawnActivePets()` + `Trail->RefreshCompanionSlots()`
 
 ### Architecture Fix — VDungeonZone (Phase 37)
 - `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick
