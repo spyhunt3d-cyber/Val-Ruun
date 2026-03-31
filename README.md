@@ -98,15 +98,54 @@ cd valdruun
 - [x] Repository structure initialized
 - [x] UE5 project created
 - [x] UnrealClaude plugin installed
-- [x] Phase 1 Core C++ Setup (VGameConstants.h, VTypes.h, Build.cs)
-- [x] Phase 2 Character system (VBaseCharacter, VProtagonist)
-- [ ] Phase 3 — Combat system
-- [ ] Phase 4 — Classes & skills
-- [ ] Phase 5 — World systems
-- [ ] Phase 6 — Quests & economy
-- [ ] Phase 7 — Companions
-- [ ] Phase 8 — Save system
-- [ ] Phase 9 — UI
+- [x] Phase 1 — Core C++ foundation (VGameConstants.h, VTypes.h, Build.cs)
+- [x] Phase 2 — Character system (VBaseCharacter, VProtagonist)
+- [x] Phase 3 — Combat system (VStatusEffectManager, VBreakSystem, VBurstSystem, VMomentumGauge, VCombatComponent)
+- [x] Phase 4 — World systems (VDifficultySubsystem, VLeyLineSubsystem, VTimeSubsystem, VWeatherSystem, VWaystoneSubsystem)
+- [x] Phase 5 — Classes & skill trees (VSkillNode, VSkillTree, VClassBase, VWeaponSkillTree)
+- [x] Phase 6 — Items & economy (VItemData, VWeaponData, VInventoryComponent, VCraftingSystem, VQuestData, VQuestManager, VGuildPost, VCityStanding)
+- [x] Phase 7 — Companion system (VCompanionData, VCompanionManager, VApprovalSystem, VCampfireSystem)
+- [x] Phase 8 — Save system (VDecisionFlag, VValdruunSaveGame, VSaveManager)
+- [x] Phase 9 — UI foundation (VHUD, VInventoryWidget, VSkillTreeWidget, VWorldMapWidget)
+- [ ] Phase 10 — In progress
+- [ ] Phase 11 — Pending
+
+---
+
+## Architecture Stats
+
+| Metric | Count |
+|--------|-------|
+| C++ source files | 66 |
+| Total lines of C++ | ~18,300 |
+| Game subsystems (UGameInstanceSubsystem) | 11 |
+| Actor components | 5 |
+| Data asset types (UDataAsset) | 6 |
+| UUserWidget screens | 3 |
+| Save structs | 6 |
+
+---
+
+## In Progress — Phase 10
+
+Phase 10 is currently being implemented. See `ARCHITECTURE.md` for the full spec.
+
+Remaining systems not yet created (listed in CLAUDE.md module structure):
+- `Combat/VChainReactionSystem` — cross-skill combo detection
+- `Characters/VCompanion` — companion actor class with approval/campfire wiring
+- `Characters/VHalfRaceComponent` — dual racial passive management
+- `World/VDungeonZone` — zone structure, checkpoint beacons
+
+---
+
+## Next Steps
+
+1. Complete Phase 10 per ARCHITECTURE.md spec
+2. Phase 11 — wire Blueprint visual implementations for all UI widgets
+3. Battle manager actor (spawns combatants, calls SetCombatContext on VHUD)
+4. Level streaming and campfire trigger volumes
+5. First playable prototype: combat encounter in Firstaria
+
 ---
 
 ## License
