@@ -121,7 +121,7 @@ cd valdruun
 | 14 | Audio Manager | ✅ Complete |
 | 15 | Cinematic System | ✅ Complete |
 | 16 | XP & Level Up | ✅ Complete |
-| 17 | Camera System | ⏳ Pending |
+| 17 | Camera System | ✅ Complete |
 | 18 | Interaction System | ⏳ Pending |
 | 19 | Party Swap Screen | ⏳ Pending |
 | 20 | Minimap & Compass | ⏳ Pending |
