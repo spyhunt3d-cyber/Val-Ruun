@@ -286,6 +286,25 @@ namespace ValdruunConstants
 
 
     // =========================================================
+    // SETTINGS — Day Length Options
+    // =========================================================
+
+    /**
+     * Player-selectable day length options, in real minutes per in-game day.
+     * The GDD (§ 6) lists 12/24/36 as the original options; playtesting updated
+     * the default to 48 minutes (RealSecondsPerGameDay = 2880s below).
+     * The three settings therefore use 24/48/72 so Normal always matches the
+     * runtime constant and Short/Long are proportional halves.
+     *
+     * VTimeSubsystem reads VValdruunGameInstance::GetDayLengthSeconds() at runtime
+     * rather than this constant directly, so settings changes take effect immediately.
+     */
+    constexpr int32 DayLengthShortMinutes  = 24;   // Fast cycle  (1440 s per game day)
+    constexpr int32 DayLengthNormalMinutes = 48;   // Normal cycle (2880 s — matches below)
+    constexpr int32 DayLengthLongMinutes   = 72;   // Slow cycle  (4320 s per game day)
+
+
+    // =========================================================
     // WORLD — Time System
     // =========================================================
 

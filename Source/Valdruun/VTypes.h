@@ -295,6 +295,40 @@ enum class EVStandingLevel : uint8
 
 
 // =========================================================
+// ACCESSIBILITY
+// =========================================================
+
+/**
+ * Colorblind display modes (GDD § 13 — Accessibility).
+ * When active, all color-coded game elements (Null Shield gems, status icons,
+ * element indicators) use colorblind-safe palettes.
+ * Blueprint/Material Parameter Collections respond to VValdruunGameInstance::OnSettingsChanged.
+ */
+UENUM(BlueprintType)
+enum class EVColorblindMode : uint8
+{
+    None         UMETA(DisplayName = "None"),           // Default palette
+    Protanopia   UMETA(DisplayName = "Protanopia"),     // Red-weak — reds appear dark
+    Deuteranopia UMETA(DisplayName = "Deuteranopia"),   // Green-weak — greens appear dark
+    Tritanopia   UMETA(DisplayName = "Tritanopia")      // Blue-yellow — blues appear green
+};
+
+/**
+ * Text size options (GDD § 13 — Accessibility).
+ * Applied globally to all UMG text via VValdruunGameInstance::GetTextSizeMultiplier().
+ * Scale multipliers: Small=0.80, Normal=1.00, Large=1.20, ExtraLarge=1.50.
+ */
+UENUM(BlueprintType)
+enum class EVTextSize : uint8
+{
+    Small       UMETA(DisplayName = "Small (80%)"),
+    Normal      UMETA(DisplayName = "Normal (100%)"),
+    Large       UMETA(DisplayName = "Large (120%)"),
+    ExtraLarge  UMETA(DisplayName = "Extra Large (150%)")
+};
+
+
+// =========================================================
 // CHARACTER STATS STRUCT
 // =========================================================
 
