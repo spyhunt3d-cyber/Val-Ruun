@@ -1189,4 +1189,24 @@ namespace ValdruunConstants
      */
     constexpr float BestiaryRiftbornSpawnNullriftThreshold = 0.40f;
 
+
+    // =========================================================
+    // MEMORY STONES (Phase 23)
+    // =========================================================
+
+    /**
+     * Total number of Memory Stones in Valdruun.
+     * The complete 31-stone set tells the full history of the final
+     * 40 years of Vethran civilization. Stone 31 is Aveth's message.
+     * GDD § 1 — The Vethran Civilization.
+     */
+    constexpr int32 MemoryStoneTotal = 31;
+
+    /**
+     * Z-order for the Memory Stone gallery widget.
+     * Renders above the Collections menu (8) and minimap (5),
+     * below bestiary detail (15) and achievement popups (20).
+     */
+    constexpr int32 MemoryStoneWidgetZOrder = 12;
+
 } // namespace ValdruunConstants

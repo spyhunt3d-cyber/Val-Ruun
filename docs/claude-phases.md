@@ -352,3 +352,55 @@ IMPORTANT — Blueprint setup: Create BP_VBestiaryManager (child of UVBestiaryMa
 IMPORTANT — Silhouette mode: locked entries (not yet encountered) show desaturated BestiaryIllustration + "???" name. VBestiaryWidget calls IsEntryUnlocked() to decide display mode — the manager de-duplicates so only the first spawn of each EnemyID fires the unlock event.
 
 IMPORTANT — BestiaryTotalEntryCount constant is 0 (placeholder). Update in VGameConstants.h once all DA_Bestiary_ assets exist in the editor. Do NOT hardcode the actual count in C++ logic — use BestiaryManager::GetTotalEntryCount() at runtime.
+
+### Phase 23 — Memory Stone System + Patch G (Visual Data)
+
+**New files:** `Source/Valdruun/Codex/VMemoryStoneData.h`, `VMemoryStoneManager.h/.cpp`, `VMemoryStoneWidget.h/.cpp`
+**Modified files:** `VValdruunSaveGame.h` (MemoryStonesPlayed field on FVWorldSaveData), `VGameConstants.h` (MemoryStoneTotal=31, MemoryStoneWidgetZOrder=12)
+
+**VGameConstants.h additions (Phase 23):** `MemoryStoneTotal` (31), `MemoryStoneWidgetZOrder` (12)
+**VTypes.h additions:** none
+**Build.cs additions:** none
+
+#### UVMemoryStoneData (new UDataAsset — Patch G fields included)
+- Asset naming: `DA_MemoryStone_01` through `DA_MemoryStone_31`
+- Core fields: StoneID (FName), StoneTitle (FText), SequenceNumber (int32 1–31), KingdomID (FName — use VKingdomIDs namespace constants), PlaybackContent (UVCinematicData* TypeB), Duration (float, informational), SetsFlag (FName — set on first play via VQuestManager)
+- Sevenfold Motif fields: bTriggersSevenfoldMotif (bool), MotifScene (EVMotifScene, EditCondition), SevenfoldNotesPlayed (TArray<int32>, informational/display only — 0-based note indices)
+- Stone 31 (Aveth's message): bTriggersSevenfoldMotif=true, MotifScene=FirstArchonDefeat (notes 1–4)
+- Patch G display fields: ThumbnailTexture (256×256 gallery image), GlowColor (FLinearColor, element-coded — Vethran/Null stones use off-white #E8E8E0), UnplayedIndicatorIcon, KingdomIconTexture
+- Patch G panel fields: PanelTextures (mirrors PlaybackContent panels, for gallery preview), PanelDurations (mirrors panel DisplayDurations), NarratorVoiceAsset (convenience reference)
+- Patch G audio: AmbientMusicDuringPlayback (faded in/out by VAudioManager during playback)
+- NOTE: bHasBeenPlayed is NOT on the data asset — tracked in save data (FVWorldSaveData::MemoryStonesPlayed)
+- NOTE: Kingdom is FName via VKingdomIDs namespace (not an EVKingdom enum — that does not exist; kingdoms use FName across the codebase)
+
+#### UVMemoryStoneManager (UGameInstanceSubsystem)
+- Designer-assigned `TArray<TObjectPtr<UVMemoryStoneData>> StoneDataAssets` (set in BP_VMemoryStoneManager class defaults — same pattern as VBestiaryManager)
+- Delegates: `FVOnMemoryStoneCollected(FName CollectedStoneID)`, `FVOnMemoryStonePlaybackStarted(FName PlayingStoneID)`, `FVOnAllMemoryStonesCollected` (no params)
+- Internal state: `TMap<FName, TObjectPtr<UVMemoryStoneData>> StoneMap` (built in Initialize()), `TSet<FName> CollectedStones`, `TSet<FName> PlayedStones`, `bool bAllStonesCollectedEventFired`
+- `CollectStone(FName)` — de-duplicates via TSet; fires OnStoneCollected; fires OnAllMemoryStonesCollected once when Num() >= 31
+- `PlayStone(FName)` — 8-step: validate collected → lookup data → validate PlaybackContent → broadcast OnStonePlaybackStarted → VCinematicManager::PlayCinematic → add to PlayedStones → SetFlag (first play only, checks existing value) → VSevenfoldTracker::NotifyMotifAppearance (if bTriggersSevenfoldMotif)
+- `GetAllStonesOrdered()` — Algo::Sort by SequenceNumber ascending; includes both collected and uncollected (widget decides display mode)
+- `AreAllStonesCollected()` — compares against ValdruunConstants::MemoryStoneTotal (31)
+- `SaveToSaveGame()` / `LoadFromSaveGame()` — TSet→TArray for collected + played; load sets bAllStonesCollectedEventFired=true if 31 already collected (no re-fire)
+
+#### Save data
+- `MemoryStonesCollected TArray<FName>` already existed in `FVWorldSaveData` (Phase 8)
+- `MemoryStonesPlayed TArray<FName>` added to `FVWorldSaveData` (Phase 23)
+
+#### UVMemoryStoneWidget (Abstract UUserWidget)
+- Grid mode only (no separate detail mode toggle — detail panel slides in within the same screen)
+- `OpenGallery()` — calls GetAllStonesOrdered(), fires OnGalleryOpened(AllStones); Blueprint builds full 31-slot grid
+- `HandleStoneClicked(FName)` — collected → fires OnStoneEntrySelected(Data, bIsCollected=true, bHasBeenPlayed); uncollected → fires OnLockedStoneClicked(ID)
+- `PlaySelectedStone()` — routes to VMemoryStoneManager::PlayStone(SelectedStoneID); no-op if none selected
+- `RefreshSelectedEntry()` — re-fires OnStoneEntrySelected with updated played state; call from Blueprint's OnCinematicEnded binding
+- `GetProgressText()` — formats "X of 31 Collected" using ValdruunConstants::MemoryStoneTotal
+- `HandleStoneCollected(FName)` (UFUNCTION) — bound via AddDynamic in NativeConstruct, unbound via RemoveDynamic in NativeDestruct; fires OnNewStoneCollectedWhileOpen + OnProgressUpdated
+- BlueprintImplementableEvents: OnGalleryOpened(AllStones), OnGalleryClosed, OnStoneEntrySelected(StoneData, bIsCollected, bHasBeenPlayed), OnLockedStoneClicked(StoneID), OnNewStoneCollectedWhileOpen(NewStoneID), OnProgressUpdated(CollectedCount, TotalCount)
+
+IMPORTANT — Stone 31 (Aveth's message): sets SetsFlag="MemStone_Aveth_Heard"; bTriggersSevenfoldMotif=true; MotifScene=FirstArchonDefeat (same note set 1–4). This is the only stone that triggers the Sevenfold Motif.
+
+IMPORTANT — Playback routing: VMemoryStoneManager calls VCinematicManager::PlayCinematic(Stone->PlaybackContent). The stone's UVCinematicData TypeB asset handles all panel timing, voiceover, and skip gating. VMemoryStoneManager marks the stone as played immediately on PlayStone() call (not after cinematic ends) — skipping still counts as played.
+
+IMPORTANT — Kingdom field uses FName (VKingdomIDs namespace), not an EVKingdom enum. EVKingdom does not exist in this codebase.
+
+IMPORTANT — Blueprint setup: Create BP_VMemoryStoneManager (child of UVMemoryStoneManager), assign all 31 DA_MemoryStone_* DataAssets. Create BP_VMemoryStoneWidget (child of Abstract UVMemoryStoneWidget). Open gallery from the Collections menu (alongside the Bestiary). MemoryStoneWidgetZOrder = 12.
