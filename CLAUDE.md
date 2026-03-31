@@ -221,11 +221,11 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system)
-**Next task:** Phase 11
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager)
+**Next task:** Phase 12
 
 UE5 project is created and all foundation C++ is written.
-Total: **82 source files**, **~23,500 lines** of C++.
+Total: **88 source files**, **~26,500 lines** of C++.
 
 ---
 
@@ -292,6 +292,10 @@ Source/Valdruun/Input/VInputConfig.h
 Source/Valdruun/Input/VValdruunInputComponent.h/.cpp
 Source/Valdruun/Input/VPlayerController.h/.cpp
 Config/Input/VInputMappingContext.h
+
+Source/Valdruun/VValdruunGameMode.h/.cpp
+Source/Valdruun/VValdruunGameState.h/.cpp
+Source/Valdruun/VGameFlowManager.h/.cpp
 ```
 
 ---
@@ -369,6 +373,13 @@ Config/Input/VInputMappingContext.h
 - `VPlayerController` — APlayerController subclass; InputComponentClass set to UVValdruunInputComponent in constructor; context rules: Exploration+Combat mutually exclusive (ClearAll+Add), Menu stacks on top (Add only), Cutscene replaces all (ClearAll+Add); bMenuContextActive tracks whether Menu is stacked; cutscene skip: bSkipHoldInProgress + SkipHoldElapsedSeconds accumulated in Tick, ExecuteSkipCutscene() fires OnSkipCutsceneConfirmed when ≥ CutsceneSkipHoldSeconds (3.0); all actions broadcast delegates — no direct calls to combat/UI systems; MoveForward/MoveRight broadcast as FVector2D.X; SelectTarget/Navigate are FVector2D axis actions
 - `VGameConstants.h` additions — CutsceneSkipHoldSeconds=3.0, InputPriorityExploration=0, InputPriorityCombat=0, InputPriorityMenu=10, InputPriorityCutscene=100
 - `Config/Input/VInputMappingContext.h` — documentation-only header (not compiled); full key binding tables for all 4 contexts (KB/mouse + gamepad); editor setup checklist; Value Type notes (1D float for movement, 2D for navigate/target, bool for all buttons)
+
+### Phase 11 — Game Flow Manager
+- `EVGameFlowState` enum — defined in VGameFlowManager.h (not VTypes.h); 12 states: Booting/MainMenu/OpeningCinematic/CharacterCreation/Exploring/Combat/Cutscene/ChapterTransition/BossReward/GameOver/TrueEndingCheck/Credits
+- `VValdruunGameMode` — AGameModeBase subclass; constructor sets PlayerControllerClass/DefaultPawnClass/GameStateClass/HUDClass; BeginPlay calls VGameFlowManager::OnLevelLoaded(); GetFlowManager() helper via GetGameInstance()->GetSubsystem<>
+- `VValdruunGameState` — AGameStateBase subclass; mirrors VGameFlowManager state for in-level actors; holds CurrentFlowState/CurrentChapter/LastInnName; SetFlowState/SetCurrentChapter/SetLastInnName called by VGameFlowManager; IsInGameplay() returns true only for Exploring or Combat; broadcasts OnFlowStateChanged + OnChapterChanged delegates
+- `VGameFlowManager` — UGameInstanceSubsystem; 8 flow paths; TransitionToState() is the only place CurrentFlowState is written; SetChapter() propagates chapter to VDifficultySubsystem (adds 1 for 1-based) and AVValdruunGameState; OnLevelLoaded() determines state from level name (L_MainMenu/L_OpeningCinematic/gameplay); chapter display names are a static array in .cpp (placeholder names, update from GDD); True Ending check evaluates 6 conditions: KaelBossFight_Path==2, KaelsEmber_Obtained==1, TrueEnding_Eligible==1, NoxvaelDossier_Delivery==1, CascadeMechanism_Choice==2, ≥2 Bond companions; game over behavior is difficulty-driven — Woven Path auto-revives (no state change), Normal/Hard transition to GameOver state; Finale chapter (8) queues bPendingTrueEndingCheck instead of loading a new level; SyncChapterToLevelSystems() called from OnLevelLoaded() to push state into freshly-loaded level actors
+- Chapter indices: 0=Prologue, 1–7=Chapters 1–7, 8=Finale (VGameFlowManager 0-based) vs VDifficultySubsystem 1-based (always +1 when passing to VDifficultySubsystem)
 
 ---
 
