@@ -221,12 +221,11 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9
-**Phase in progress:** 10
-**Next task after Phase 10:** Phase 11
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system)
+**Next task:** Phase 11
 
 UE5 project is created and all foundation C++ is written.
-Total: **66 source files**, **~18,300 lines** of C++.
+Total: **82 source files**, **~23,500 lines** of C++.
 
 ---
 
@@ -283,6 +282,16 @@ Source/Valdruun/UI/VHUD.h/.cpp
 Source/Valdruun/UI/VInventoryWidget.h/.cpp
 Source/Valdruun/UI/VSkillTreeWidget.h/.cpp
 Source/Valdruun/UI/VWorldMapWidget.h/.cpp
+Source/Valdruun/UI/VValdruunGameInstance.h/.cpp
+Source/Valdruun/UI/VMainMenuWidget.h/.cpp
+Source/Valdruun/UI/VPauseMenuWidget.h/.cpp
+Source/Valdruun/UI/VSettingsWidget.h/.cpp
+Source/Valdruun/UI/VSaveLoadWidget.h/.cpp
+
+Source/Valdruun/Input/VInputConfig.h
+Source/Valdruun/Input/VValdruunInputComponent.h/.cpp
+Source/Valdruun/Input/VPlayerController.h/.cpp
+Config/Input/VInputMappingContext.h
 ```
 
 ---
@@ -343,6 +352,48 @@ Source/Valdruun/UI/VWorldMapWidget.h/.cpp
 - `VInventoryWidget` — UUserWidget; SetInventoryComponent; RefreshDisplay reads owner level for Slot 2 gate; TryEquipWeapon/UnequipWeapon delegate to VInventoryComponent
 - `VSkillTreeWidget` — UUserWidget; SetSkillTree caches level+SP; TryUnlockNode passes CachedAvailableSP by ref for auto-deduction; CanUnlockNode is pure query
 - `VWorldMapWidget` — UUserWidget; NativeConstruct gets VWaystoneSubsystem + binds 3 delegates; NativeDestruct unbinds; RequestFastTravel delegates to subsystem; HandleFastTravelCompleted fires OnFastTravelConfirmed for Blueprint level-load
+
+### Phase 9B — Menu System
+- `VTypes.h` additions — EVColorblindMode (None/Protanopia/Deuteranopia/Tritanopia) + EVTextSize (Small/Normal/Large/ExtraLarge) enums
+- `VGameConstants.h` additions — DayLengthShortMinutes=24, DayLengthNormalMinutes=48, DayLengthLongMinutes=72
+- `VValdruunSaveGame.h` addition — FVSettingsSaveData struct (Difficulty, ColorblindMode, TextSize, bSubtitlesEnabled, bReducedVisualEffects, DayLengthMinutes) + SettingsData field on save class
+- `VValdruunGameInstance` — UGameInstance subclass (NOT a subsystem — persists across level loads); Init loads settings from "SaveSlot_Settings" dedicated slot; VLevelNames namespace (L_MainMenu/L_OpeningCinematic/L_Firstaria); ApplySettings calls VDifficultySubsystem::SetDifficulty + broadcasts OnSettingsChanged; SaveCurrentSettings always writes dedicated slot + active slot if loaded; GetTextSizeMultiplier/GetDayLengthSeconds convert enum→float at runtime; lives in UI/ folder
+- `VMainMenuWidget` — checks all 4 slots via VSaveManager::DoesSaveExist in RefreshSaveState; MostRecentSaveSlot is lowest-index occupied slot (timestamp comparison deferred to Phase 10); overlay pattern: fires BP events OpenSaveLoadScreen/OpenSettingsScreen for overlays
+- `VPauseMenuWidget` — NativeConstruct pauses playtime via VSaveManager; NativeDestruct resumes ONLY if bPausedPlaytime is true (prevents double-resume); OnQuitToMenuPressed checks IsDirty() → ShowUnsavedChangesDialog or ExecuteReturnToMenu; SaveAndReturnToMenu defaults to slot 0 for unsaved new games (slot == -1)
+- `VSettingsWidget` — snapshot pattern: OriginalSettings captured at NativeConstruct; PendingSettings mutated by Set* functions; ApplyAndSave calls ApplySettings+SaveCurrentSettings then fires OnSettingsApplied; RevertChanges discards PendingSettings and fires OnSettingsReverted(OriginalSettings); SetPendingDayLength validates 24/48/72 only
+- `VSaveLoadWidget` — EVSaveLoadMode enum (Save/Load); FVSaveSlotDisplayData struct for slot rows; Save mode: occupied slot→ShowOverwriteConfirmation, empty→ExecuteSave directly; auto-save slot (3) is not writable in Save mode; RefreshSlotDisplayData reads ChapterDisplayName/PlaytimeSeconds/bTrueEndingEligible directly from UVValdruunSaveGame (no nested Meta struct); FormatPlaytime converts seconds→"HH:MM"
+
+### Phase 10 — Input System
+- `VInputConfig.h` — UDataAsset; all UInputAction* (21 total: 9 combat, 7 exploration, 4 menu, 1 cutscene) + 4 UInputMappingContext* references (IMC_Exploration/Combat/Menu/Cutscene); EVInputContext enum (None/Exploration/Combat/Menu/Cutscene) defined here
+- `VValdruunInputComponent` — UEnhancedInputComponent subclass; BindActionSafe<> template: logs error + skips if action is null (prevents crash on missing DataAsset slot); static helpers AddMappingContext/RemoveMappingContext/ClearAllMappingContexts use FModifyContextOptions.bForceImmediately=true for instant transitions
+- `VPlayerController` — APlayerController subclass; InputComponentClass set to UVValdruunInputComponent in constructor; context rules: Exploration+Combat mutually exclusive (ClearAll+Add), Menu stacks on top (Add only), Cutscene replaces all (ClearAll+Add); bMenuContextActive tracks whether Menu is stacked; cutscene skip: bSkipHoldInProgress + SkipHoldElapsedSeconds accumulated in Tick, ExecuteSkipCutscene() fires OnSkipCutsceneConfirmed when ≥ CutsceneSkipHoldSeconds (3.0); all actions broadcast delegates — no direct calls to combat/UI systems; MoveForward/MoveRight broadcast as FVector2D.X; SelectTarget/Navigate are FVector2D axis actions
+- `VGameConstants.h` additions — CutsceneSkipHoldSeconds=3.0, InputPriorityExploration=0, InputPriorityCombat=0, InputPriorityMenu=10, InputPriorityCutscene=100
+- `Config/Input/VInputMappingContext.h` — documentation-only header (not compiled); full key binding tables for all 4 contexts (KB/mouse + gamepad); editor setup checklist; Value Type notes (1D float for movement, 2D for navigate/target, bool for all buttons)
+
+---
+
+## DataTable Pipeline (Phase 48)
+
+All game data lives in UE5 DataTables editable in the editor.
+**DO NOT hardcode game data in C++.**
+**DO NOT recreate data that belongs in DataTables.**
+
+DataTables defined in `VDataTableRegistry.h` (Phase 48):
+```
+DT_Items          DT_Weapons        DT_Skills         DT_Enemies
+DT_Quests         DT_NPCs           DT_Zones          DT_Companions
+DT_ChapterScaling DT_ShopInventory  DT_LootTables     DT_Credits
+DT_Tutorials      DT_Tips           DT_Dialogue       DT_Rumors
+```
+
+When asked to add a new item / skill / enemy / NPC:
+- Define the row struct in C++ **if new fields are needed**
+- Tell Brenden to fill in the actual data values in the UE5 editor
+- **Do NOT hardcode the actual data values in C++**
+
+When implementing a system that reads game data (damage formulas, shop prices,
+drop tables, quest rewards, NPC lines), look up the value via the appropriate
+DataTable at runtime — never embed the numbers directly in code.
 
 ---
 
