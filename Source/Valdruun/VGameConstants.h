@@ -289,8 +289,17 @@ namespace ValdruunConstants
     // WORLD — Time System
     // =========================================================
 
-    /** How many real-world seconds make one in-game day (24 minutes) */
-    constexpr float RealSecondsPerGameDay = 1440.0f;
+    /**
+     * How many real-world seconds make one in-game day.
+     * Set to 2880.0 (48 real minutes per game day).
+     *
+     * Reasoning: playtesting showed that 24 minutes (1440s) made the day cycle
+     * feel too rushed — quest time gates and day/night NPC schedules didn't give
+     * the player enough time to complete activities before the window closed.
+     * 48 minutes gives each time zone (Dawn, Day, Dusk, Night) roughly 8–16
+     * real minutes of breathing room, which matches the pacing of the content.
+     */
+    constexpr float RealSecondsPerGameDay = 2880.0f;
 
     /** Dawn starts at this normalized time (0.0–1.0, 0.25 = 6AM) */
     constexpr float DawnStartTime = 0.25f;
@@ -323,17 +332,88 @@ namespace ValdruunConstants
     // WORLD — Nullrift
     // =========================================================
 
-    /** Nullrift level (0.0–1.0) above which spells begin to misfire */
+    /**
+     * Nullrift level (0.0–1.0) at which Stage 1 begins.
+     * Also the threshold above which spells begin to misfire.
+     * Stage 1: slight desaturation, silver motes appear.
+     */
     constexpr float NullriftMisfireThreshold = 0.25f;
+    constexpr float NullriftStage1Threshold  = 0.25f;   // Alias — same value, different intent
+
+    /** Stage 2 threshold: 50% desaturation, vein patterns on terrain */
+    constexpr float NullriftStage2Threshold  = 0.50f;
+
+    /** Stage 3 threshold: heavy desaturation, cracking terrain */
+    constexpr float NullriftStage3Threshold  = 0.75f;
+
+    /** Stage 4 threshold: The Hush state — total desaturation (== 1.0) */
+    constexpr float NullriftStage4Threshold  = 1.00f;
 
     /** Maximum spell misfire chance at full Nullrift (1.0) */
     constexpr float NullriftMaxMisfireChance = 0.40f;
 
-    /** Nullrift accumulation rate multiplier on The Nullborn difficulty */
-    constexpr float NullriftHardModeMultiplier = 1.40f;
+    /** Nullrift accumulation rate on The Woven Path (Easy) */
+    constexpr float NullriftEasyMultiplier   = 0.50f;
+
+    /** Nullrift accumulation rate on The Unveiled (Normal) */
+    constexpr float NullriftNormalMultiplier = 1.00f;
+
+    /** Nullrift accumulation rate on The Nullborn (Hard) */
+    constexpr float NullriftHardModeMultiplier  = 1.40f;
+    constexpr float NullriftHardMultiplier      = 1.40f;   // Alias for VDifficultySubsystem
 
     /** Total Null Anchors on the continent */
     constexpr int32 TotalNullAnchors = 9;
+
+
+    // =========================================================
+    // WORLD — Weather System
+    // =========================================================
+
+    /**
+     * Element bonus multiplier when a spell matches the active weather.
+     * e.g. Rain -> Water spells +10%, Storm -> Air spells +10%.
+     */
+    constexpr float WeatherElementBonus = 0.10f;
+
+    /**
+     * Element penalty multiplier when a spell is countered by the weather.
+     * e.g. Rain -> Fire spells -10%.
+     */
+    constexpr float WeatherElementPenalty = 0.10f;
+
+    /** Accuracy penalty (additive) imposed by Fog and Sandstorm weather */
+    constexpr float WeatherFogAccuracyPenalty = 0.15f;
+
+    /** Additional accuracy penalty imposed by Blizzard (on top of Fog penalty) */
+    constexpr float WeatherBlizzardAccuracyPenalty = 0.10f;
+
+
+    // =========================================================
+    // WORLD — Chapter Scaling (VDifficultySubsystem)
+    // =========================================================
+
+    /** Total story chapters. Index = Chapter - 1 in ChapterScalingValues. */
+    constexpr int32 TotalGameChapters = 10;
+
+    /**
+     * Enemy stat scaling multiplier per chapter.
+     * Multiplied on top of difficulty multipliers for late-game power ramp.
+     * Index 0 = Chapter 1 (no bonus), Index 9 = Chapter 10 (full ramp).
+     * Applied to enemy HP and ATK only — party stats are not chapter-scaled.
+     */
+    constexpr float ChapterScalingValues[TotalGameChapters] = {
+        1.00f,   // Chapter 1  — baseline, no scaling
+        1.10f,   // Chapter 2
+        1.22f,   // Chapter 3
+        1.36f,   // Chapter 4
+        1.52f,   // Chapter 5
+        1.70f,   // Chapter 6
+        1.90f,   // Chapter 7
+        2.12f,   // Chapter 8
+        2.36f,   // Chapter 9
+        2.60f    // Chapter 10 — endgame
+    };
 
 
     // =========================================================
