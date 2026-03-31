@@ -399,6 +399,24 @@ struct FVSettingsSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Settings")
     int32 DayLengthMinutes = 48;
+
+    /**
+     * Whether dialogue lines advance automatically after a delay (no player input required).
+     * Applies only to linear nodes (NPC-only lines). Choice nodes always wait for input.
+     * Default false — players must press Confirm to advance dialogue by default.
+     * VDialogueWidget reads this to enable/disable its auto-advance countdown timer.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Dialogue")
+    bool bDialogueAutoAdvance = false;
+
+    /**
+     * How many seconds before a linear dialogue node auto-advances when bDialogueAutoAdvance is on.
+     * Matches ValdruunConstants::DialogueAutoAdvanceSeconds.
+     * Stored here so the player can adjust it via the settings screen in a later patch.
+     * Default: 3.0 seconds — enough time to read a typical NPC line aloud.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Dialogue")
+    float DialogueAutoAdvanceSeconds = 3.0f;
 };
 
 
