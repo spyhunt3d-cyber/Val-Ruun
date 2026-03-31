@@ -331,6 +331,20 @@ Half-Race Rule: Half-race passive always active. Inherit one skill from each par
 
 Reference the Technical GDD (Section 3) for complete mechanical specifications.
 
+**Damage Formula (Phase 49 — VDamageCalculator):** All damage in Valdruun passes through a single VDamageCalculator class to ensure consistent application of every modifier. The formula is:
+
+```
+Final Damage = Base ATK
+             × Skill Multiplier      (1.0–4.0 depending on tier and node)
+             × Row Modifier          (Vanguard 1.0 / Mid 0.6 / Rearguard 0.3 for melee)
+             × Elemental Modifier    (0.5 resist / 1.0 neutral / 1.5 weakness / 2.0 Null bypass)
+             × Stagger Bonus         (1.5 if target is Staggered)
+             × Difficulty Multiplier (read live from VDifficultySubsystem at time of hit)
+             × Chapter Scaling       (1.0–2.6 per VGameConstants chapter array)
+```
+
+The calculator is a pure-function C++ class — no state, no UPROPERTY fields. Every combat system that deals damage calls through it. This ensures difficulty changes take effect immediately, even mid-battle.
+
 ---
 
 # SECTION 9: DIFFICULTY SYSTEM
@@ -469,7 +483,9 @@ Equipment tiers: Iron / Bronze / Silver / Gold / Resonant / Null-forged
 
 Key materials: Glacial Crystal, Ember Stone, Riftborn Shard, Resonant Ore, Moonveil Silk, Shadow Essence, Tidecrystal, Primal Fang, Nullrite Shard, Ancient Plate
 
-Bond Items: 1 unique craftable item per companion, unlocked after completing their personal quest. Requires the protagonist to be partied with that companion to use.
+Bond Items: 1 unique craftable item per companion, unlocked after completing their personal quest. Requires the protagonist to be partied with that companion to use. The Bond Item recipe is added to the Blacksmithing or Enchanting discipline automatically when the personal quest's final flag is set — the player does not need to find or purchase it. This is the primary mechanical reward for completing a companion's personal quest chain and reaching Bond-tier approval. Each Bond Item is tied to that companion's element and identity; they are not transferable between companions.
+
+**DataTable Integration (Phase 48):** From Phase 48 onward, crafting recipe definitions, ingredient requirements, discipline level gates, and Bond Item unlock conditions are stored in UDataTable assets loaded through VDataTableRegistry rather than hardcoded C++ structs. This allows balance adjustments to crafting economy (material costs, output values) without a code recompile.
 
 ---
 
@@ -480,6 +496,10 @@ Shop tiers scale from Iron (Firstaria) to Resonant (secret kingdom capitals)
 Fettlewick the Traveling Merchant: appears between chapters, rotating unique stock, 20% above standard prices but better trade-in rates
 
 Black Market (Unveiled-Exclusive): Nullward Tonic (180 UM), Null Antidote (400 UM), Resonance Disc (250 UM), Burst Tonic (120 UM), Veilbound Identification Kit (600 UM)
+
+**Soft Lock Prevention (Phase 65):** The game enforces a minimum gold floor per zone through VSoftLockManager. If the player's gold falls below the cheapest available inn rest cost in their current zone (read dynamically from a DataTable at Phase 48+), the next enemy kill guarantees a drop covering that minimum. This is invisible to the player — there is no UI indicator or pop-up. The mechanic only activates in zones where no free rest option exists. Dungeon zones (which are timeless and have no inn) are exempt; the Dungeon Beacon warp system handles death/soft-lock recovery there.
+
+**DataTable Integration (Phase 48):** Shop stock, item prices, chapter-tier shop availability, and enemy gold drop rates are all DataTable-driven from Phase 48 onward. The values documented in the Technical GDD (§ 8.2 Gold Income by Chapter) are the initial DataTable targets and remain accurate as design intent.
 
 ---
 
@@ -519,6 +539,31 @@ Notable:
 
 ---
 
+---
+
+# BUILD STATUS
+
+**C++ Architecture:** 69-phase build sequence. See Technical GDD Part 16 for the complete phase table.
+
+**Phases complete (as of current build):** 1–11
+- Phase 1: Foundation (VGameConstants, VTypes)
+- Phase 2: Character Base (VBaseCharacter, VProtagonist)
+- Phase 3: Combat Components (full ATB+ system)
+- Phase 4: World Subsystems (5 GameInstanceSubsystems)
+- Phase 5: Classes & Skill Trees (11 classes, SP system)
+- Phase 6: Items & Economy (full item/quest/guild/standing systems)
+- Phase 7: Companion System (roster, approval, campfire)
+- Phase 8: Save System (3 manual slots + auto-save)
+- Phase 9: UI Foundation (HUD, inventory, skill tree, map)
+- Phase 10: Menu System (main menu, pause, settings, save/load, game instance)
+- Phase 11: Input System (Enhanced Input, 4 contexts, controller + keyboard)
+
+**Phases planned:** 12–69 (see Technical GDD Part 16)
+
+**Total C++ source files:** 82 | **Approximate lines:** ~23,500
+
+---
+
 END OF MASTER GAME BIBLE
-Document Version: 1.0
+Document Version: 1.0 (Updated — 69-phase architecture)
 Status: Complete Design Foundation — Ready for Pre-Production

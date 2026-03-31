@@ -372,6 +372,10 @@ Favor: non-currency reputation with individual NPCs. Unlocks discounts, secret s
 
 Economy tuned so side-quest completion enables Silver-tier equipment 1 chapter before it becomes the standard. Grinding is intentionally low-ceiling — enemy respawns occur after chapter transitions only.
 
+**Soft Lock Prevention (Phase 65):** A minimum gold floor is enforced by VSoftLockManager. If the player falls below the cost of the cheapest inn rest in their current zone (dynamically read from VGameConstants), the next enemy kill is guaranteed to drop enough gold to cover it. This prevents the "broke and under-leveled, can't rest" soft lock without telegraphing the mechanic to the player. The floor is per-zone so it scales with the chapter.
+
+**DataTable Integration (Phase 48):** From Phase 48 onward, enemy drop rates, shop stock tables, and gold income values are driven by UDataTable assets loaded through VDataTableRegistry, not hardcoded constants. This allows post-ship balance patches without a code change. The values in the table above represent the initial DataTable targets, not hardcoded constants.
+
 ---
 
 ## PART 9: DUNGEON DESIGN STANDARDS
@@ -512,3 +516,137 @@ Per chapter release gate:
 - Opening cinematic: verify skip function does not activate on first playthrough
 - Waystone charges: verify restore correctly on inn rest, not on entry to inn
 - NG+ Carry Forward: verify all listed items transfer, all listed items reset
+- Pause/unpause: verify VTimeSubsystem, VWeatherSystem, and enemy spawn timers all freeze on pause and resume correctly — no accumulated delta on unpause
+- First boot flag: verify VFirstBootManager sets the "first launch" flag after the opening cinematic completes, not on game launch — ensures prologue is locked only on the literal first run
+- Button prompts: verify VButtonPromptWidget swaps keyboard/gamepad icons within one frame of input device change (controller connect/disconnect or mouse-move-after-gamepad)
+- DataTable load: verify VDataTableRegistry successfully loads all registered DataTable assets at startup; log errors for any missing asset references before gameplay begins
+- Settings slot isolation: verify player settings (difficulty, colorblind, text size, subtitles, reduced VFX) save to SaveSlot_Settings and NOT to the active game slot — game slot settings data only writes on manual save, not on settings change
+- Soft lock prevention: verify VSoftLockManager gold floor triggers at the correct per-zone threshold and does NOT trigger if the player has sufficient gold (false positive check)
+
+---
+
+## PART 15: UI SYSTEMS AND SCREENS
+
+This section documents all UMG widget screens implemented across the 69-phase build that are not covered in the core HUD section (PART 3).
+
+### Core Menu Screens (Phases 9–10)
+- **VMainMenuWidget** — New Game / Continue / Load Game / Settings / Quit. Continue enabled only when a save slot exists; loads the most recently modified slot automatically.
+- **VPauseMenuWidget** — Resume / Save / Load / Settings / Quit to Main Menu. Pauses playtime tracking while open. Checks VSaveManager::IsDirty() before allowing quit without a confirmation dialog.
+- **VSettingsWidget** — Difficulty selector (live via VDifficultySubsystem), colorblind mode (3 types), text size (4 tiers), subtitles toggle, reduced VFX toggle, day length (24/48/72 min). Snapshot-revert pattern: changes are staged as pending and only committed when the player confirms.
+- **VSaveLoadWidget** — Displays all 4 save slots (3 manual + 1 auto-save) with chapter name, formatted playtime (HH:MM), and True Ending indicator. Save mode requires overwrite confirmation on occupied slots. Auto-save slot is display-only in Save mode.
+- **VWorldMapWidget** — Interactive world map with Waystone fast-travel pins. Charge display updates live via VWaystoneSubsystem delegate.
+
+### Combat HUD (Phase 9)
+- **VHUD** — Party HP/MP bars, scrolling turn queue, individual Burst Bars, team Momentum Gauge, enemy Null Shield gems (color-coded by element), status effect icons. All visual rendering implemented in Blueprint via DrawHUD() BlueprintImplementableEvent hooks. Element color table matches PART 3 shield gem spec.
+
+### Inventory & Progression Screens (Phase 9)
+- **VInventoryWidget** — Item grid, weapon slots (slot 2 gated at Level 5), gold/Unveiled Marks display. Updates live from VInventoryComponent delegates.
+- **VSkillTreeWidget** — Class tree and weapon tree side-by-side. SP counter updates in real-time as nodes are selected. Locked nodes show level requirement or missing prerequisite.
+
+### Combat Flow Screens (Phase 33)
+- **VBattleRewardScreen** — Post-combat XP fanfare, Level Up overlay with stat gains, SP award popup, item drop list. Dismissable after animation completes.
+
+### Dialogue & Narrative UI (Phase 22)
+- **VDialogueWidget** — Speaker portrait, subtitle line, speaker name tag. Choice buttons (up to 4) shown for decision-flag branching moments. Font size scales with text size setting.
+
+### Chapter Announcement (Phase 57)
+- **VChapterAnnouncementWidget** — Full-screen title card shown at the start of each chapter. Displays chapter number, chapter name, and the hosting kingdom's crest. Background uses a Type B illustrated still panel (see Art Direction § 5) with a soft Nullrift particle overlay for corrupted-zone chapters. Fades in over 1.5 seconds, holds for 3 seconds, fades out. Skippable with any button press.
+
+### Loading Screen (Phase 63)
+- **VLoadingScreen** — Shown during zone transitions (async level streaming). Displays a kingdom-specific hand-painted art illustration (one per kingdom — see Art Direction § 7). Includes a progress bar at the bottom, a rotating Valdruun sigil, and a contextual lore tip drawn from a DataTable. If loading completes before the minimum display time (1.5 seconds), the screen holds until the timer expires to prevent flicker.
+
+### Game Over Screen (Phase 67)
+- **VGameOverWidget** — Displays on full party death. Full-screen deep dark (#0A0C14). Centered text: **"The Unveiled Fall"** in Druun Script at Large text size. Soft silver-white Nullrift ambient particle field behind the text (matching the #E0DEDE Nullrift UI indicator color). Two options after a 2-second delay: **Try Again** (reload from last Beacon checkpoint) and **Return to Last Save** (load from most recent save slot). No music — only the Nullrift ambient audio modifier (bass-stripped silence). See Art Direction § 4 for full visual spec.
+
+### First Boot Sequence (Phase 67)
+- **VFirstBootManager** — Manages first-launch behavior. On the very first run: the main menu is not shown immediately. Instead, an accessibility pre-screen appears (text size, subtitles, colorblind mode) before any gameplay begins. After the player confirms accessibility settings, the main menu loads and the opening cinematic is locked to play in full (skip disabled for this first playthrough). VFirstBootManager writes a flag to the settings save slot after cinematic completion to ensure this sequence only runs once.
+
+### Button Prompt System (Phase 68)
+- **VButtonPromptWidget** — Inline widget placed wherever a button prompt is needed in the UI (e.g., "Press [A] to Confirm"). Automatically swaps between keyboard/mouse icon set and gamepad icon set based on the last active input device. Device detection is driven by AVValdruunPlayerController's input context events — a mouse movement or keyboard keypress switches to KB icons; any gamepad button press switches to controller icons. Swap is instantaneous (no animation).
+- **VButtonPromptLibrary** — A UDataAsset holding all button icon textures organized by device (Keyboard, Xbox Gamepad, PlayStation Gamepad) and action name. The library is queried by VButtonPromptWidget at construction time and whenever device type changes. Future platform-specific builds swap only the library asset.
+
+### Quest Tracker HUD (Phase 69)
+- **VQuestTrackerWidget** — A persistent overlay in the top-right of the exploration HUD (not shown in combat or cutscenes). Displays the currently tracked active quest's name and the text of its current objective. An optional distance indicator (compass-style arrow) points toward the quest's world marker when one is registered. The player can cycle through tracked quests with a button shortcut. Automatically hides during combat (CombatContext active), cutscenes (CutsceneContext active), and menus (MenuContext active). Re-appears when ExplorationContext is restored.
+
+### Notification System (Phase 60)
+- **VNotificationWidget** — A stack-based toast queue in the corner of the HUD. Supports message types: Save Confirmed, Auto-Save, Quest Started, Quest Complete, Level Up (outside combat), Item Obtained. Messages fade in over 0.3 seconds, hold for 2 seconds, fade out over 0.5 seconds. Maximum 3 visible at once; older messages are dismissed if the queue overflows.
+
+---
+
+## PART 16: BUILD ARCHITECTURE — 69 PHASES
+
+The complete C++ build sequence for Valdruun. Each phase depends on all prior phases.
+
+**Implemented phases (1–11)** are marked complete. Phases 12–69 are planned.
+
+| Phase | System | Key Classes | Status |
+|-------|--------|-------------|--------|
+| 1 | Foundation | VGameConstants.h, VTypes.h | ✓ Complete |
+| 2 | Character Base | VBaseCharacter, VProtagonist | ✓ Complete |
+| 3 | Combat Components | VStatusEffectManager, VBreakSystem, VBurstSystem, VMomentumGauge, VCombatComponent | ✓ Complete |
+| 4 | World Subsystems | VDifficultySubsystem, VLeyLineSubsystem, VTimeSubsystem, VWeatherSystem, VWaystoneSubsystem | ✓ Complete |
+| 5 | Classes & Skill Trees | VSkillNode, VSkillTree, VClassBase, VWeaponSkillTree | ✓ Complete |
+| 6 | Items & Economy | VItemData, VWeaponData, VInventoryComponent, VCraftingSystem, VQuestData, VQuestManager, VGuildPost, VCityStanding | ✓ Complete |
+| 7 | Companion System | VCompanionData, VCompanionManager, VApprovalSystem, VCampfireSystem | ✓ Complete |
+| 8 | Save System | VDecisionFlag, VValdruunSaveGame, VSaveManager | ✓ Complete |
+| 9 | UI Foundation | VHUD, VInventoryWidget, VSkillTreeWidget, VWorldMapWidget | ✓ Complete |
+| 10 | Menu System | VValdruunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget | ✓ Complete |
+| 11 | Input System | VInputConfig, VValdruunInputComponent, VPlayerController | ✓ Complete |
+| 12 | Chain Reaction System | VChainReactionSystem | Planned |
+| 13 | Companion Actor | VCompanion (actor class with approval/campfire wiring) | Planned |
+| 14 | Half-Race Component | VHalfRaceComponent (dual racial passives, Level 15 unlock) | Planned |
+| 15 | Dungeon Zone | VDungeonZone (zone structure, checkpoint beacons, timeless flag) | Planned |
+| 16 | Game Mode & State | VGameMode, VGameState (match lifecycle, team roster) | Planned |
+| 17 | Battle Manager | VBattleManager (encounter lifecycle, combatant spawning, turn queue host) | Planned |
+| 18 | Enemy Base & AI | VEnemyBase, VEnemyTurnDecision (weighted skill selection, difficulty scaling) | Planned |
+| 19 | Boss AI | VBossAI (multi-phase desperation patterns, stagger recovery, Null Anchor integration) | Planned |
+| 20 | Skill Executor | VSkillExecutor (targeting resolution, damage application, status triggers, VFX events) | Planned |
+| 21 | Dialogue Manager | VDialogueManager (line sequencing, flag checks, approval-gated variants) | Planned |
+| 22 | Dialogue Widget | VDialogueWidget (portrait, subtitle, choice buttons) | Planned |
+| 23 | NPC Base & Schedules | VNPCBase, VNPCScheduler (time-of-day positions, standing gate) | Planned |
+| 24 | Quest Triggers | VQuestTrigger (collision-driven quest start/completion, flag writes) | Planned |
+| 25 | Chapter Manager | VChapterManager (chapter transitions, name updates, auto-save trigger) | Planned |
+| 26 | Inn System | VInnSystem (rest, campfire evaluation, Waystone restore, playtime) | Planned |
+| 27 | Shop System | VShopSystem (buy/sell, standing-based price modifier, Exiled block) | Planned |
+| 28 | Cinematic Manager | VCinematicManager (Level Sequence integration, skip delegate binding) | Planned |
+| 29 | Combat Camera | VCombatCameraManager (exploration↔combat transition, skill zoom, Burst wide-shot) | Planned |
+| 30 | Null Anchor Arena | VNullAnchorActor (boss zone, Nullrift field emitter, post-defeat collapse VFX) | Planned |
+| 31 | Waystone Actor | VWaystoneActor (world beacon, activation, broadcast to VWaystoneSubsystem) | Planned |
+| 32 | Loot System | VLootTable, VTreasureChest, VPickupActor (randomized drops, Gold pile) | Planned |
+| 33 | Post-Combat Reward | VBattleRewardScreen (XP fanfare, Level Up overlay, SP popup, item list) | Planned |
+| 34 | Memory Stones | VMemoryStoneActor, VMemoryStoneWidget (31 collectibles, lore log) | Planned |
+| 35 | Resonance Discs | VResonanceDiscActor (12 Vethran collectibles, Resonance Magic breadcrumbs) | Planned |
+| 36 | Party Swap Widget | VPartySwapWidget (bench/active swap, active-party max 2 validation) | Planned |
+| 37 | Crafting Widget | VCraftingWidget (recipe browser, discipline gate, ingredient checker) | Planned |
+| 38 | Shop Widget | VShopWidget (buy/sell interface, standing tier indicator, gold balance) | Planned |
+| 39 | Campfire & Approval UI | VCampfireWidget, VApprovalToastWidget (scene overlay, tier-change notification) | Planned |
+| 40 | Codex & Bestiary | VCodexManager, VBestiaryManager, VCodexWidget, VBestiaryWidget | Planned |
+| 41 | World Map Data | VWorldMapData (zone metadata, discover/unlock state, Nullrift overlay) | Planned |
+| 42 | Zone Streaming | VZoneStreamingManager (async level streaming, Nullrift-variant skybox swap) | Planned |
+| 43 | Enemy Spawn System | VEnemySpawner (encounter tables by zone/chapter/difficulty, respawn suppression) | Planned |
+| 44 | Ley Line & Weather Actors | VLeyLineActor, VWeatherActor (world-space VFX, corruption overlay shader) | Planned |
+| 45 | Dungeon Beacon Actor | VBeaconActor (respawn registration, party-wipe teleport to last beacon) | Planned |
+| 46 | NPC Dialogue Integration | Wire all named NPCs to VDialogueManager, standing/flag variant routing | Planned |
+| 47 | Companion Quest Integration | Personal quest triggers, approval-gated Bond Item recipe unlocks | Planned |
+| 48 | Data Table Registry | VDataTableRegistry (centralized UDataTable loading: items, enemies, dialogue, rewards) | Planned |
+| 49 | Damage Calculator | VDamageCalculator (formula: ATK × skill multiplier × row × element × stagger × difficulty × chapter) | Planned |
+| 50 | Balance Pass I | Enemy HP/ATK calibration, XP curve tuning, gold drop rate audit using DataTable data | Planned |
+| 51 | Localization Framework | VLocalizationSubsystem (string tables, per-language font overrides, Old Druun display) | Planned |
+| 52 | Achievement System | VAchievementManager (30 achievements, platform trophy API, NG+ exclusives) | Planned |
+| 53 | Controller Remapping | VRemapWidget (per-action key binding override, conflict detection, save to settings slot) | Planned |
+| 54 | Photo Mode | VPhotoModeComponent (pause free-camera, depth-of-field, sprite hide toggle) | Planned |
+| 55 | Audio Manager | VAudioManager (4-layer adaptive music switching, SFX bank management, Sevenfold motif) | Planned |
+| 56 | Performance Profiling | VProfilingSubsystem (frame budget tracking, subsystem tick logging, QA memory hooks) | Planned |
+| 57 | Chapter Announcement Widget | VChapterAnnouncementWidget (full-screen title card, kingdom crest, Nullrift particle overlay) | Planned |
+| 58 | Cutscene Subtitle Widget | VSubtitleWidget (speaker tag, text size scaling, reduced-VFX mode compliance) | Planned |
+| 59 | Tutorial Overlay | VTutorialWidget (context-sensitive tip bubbles: Break, Burst, row switching) | Planned |
+| 60 | Notification System | VNotificationWidget (stack-based toast queue: save, quest, level up, item obtained) | Planned |
+| 61 | New Game Plus Manager | VNGPlusManager (carry-forward selection, NG+ flag, Level 50 cap unlock) | Planned |
+| 62 | Speedrun Mode | VSpeedrunComponent (opt-in timer, category selection, chapter splits, IGT display) | Planned |
+| 63 | Loading Screen | VLoadingScreen (kingdom art per zone, progress bar, lore tip from DataTable) | Planned |
+| 64 | Transition Screen | VTransitionWidget (black fade with Valdruun sigil for non-cinematic transitions) | Planned |
+| 65 | Soft Lock Prevention | VSoftLockManager (gold floor guarantee, death-warp to last beacon, Exiled exit) | Planned |
+| 66 | Balance Pass II | Final difficulty curve audit, True Ending gate conditions, NG+ content sweep | Planned |
+| 67 | Game Over Screen & First Boot | VGameOverWidget ("The Unveiled Fall"), VFirstBootManager (first-launch flag, accessibility pre-screen, prologue lock) | Planned |
+| 68 | Button Prompt System | VButtonPromptWidget (dynamic icon swap), VButtonPromptLibrary (all icon assets) | Planned |
+| 69 | Quest Tracker HUD | VQuestTrackerWidget (active quest overlay, objective text, distance indicator, context-hide) | Planned |

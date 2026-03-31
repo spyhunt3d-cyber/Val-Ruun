@@ -118,6 +118,42 @@ Enemy Null Shield layers are shown as gem-shaped icons above enemy sprites, colo
 - Body text (dialogue, item descriptions): A clean, readable humanist sans-serif with generous line spacing
 - Numbers (damage, HP): Tabular figures, slightly condensed, always right-aligned
 
+### Button Prompt Icon System (Phase 68)
+
+All in-UI button prompts (e.g., "Press [A] to Confirm", "Hold [B] to Skip") use a unified icon system that automatically swaps between keyboard/mouse and gamepad icon sets based on the last active input device.
+
+**Icon Art Specification:**
+- All button prompt icons are 32×32 pixel sprites (scaled up 2x for display at 64×64)
+- Keyboard key icons: dark slate background (#0E1A2E), key outline in warm gold (#C4960A), key letter/symbol in off-white (#E8E4D8)
+- Xbox gamepad face buttons: standard Xbox coloring (A=green, B=red, X=blue, Y=yellow) with dark outline
+- PlayStation gamepad face buttons: standard PlayStation coloring (Cross=blue, Circle=red, Square=pink, Triangle=green)
+- Trigger/bumper icons: simplified silhouette of the controller shape with the relevant trigger highlighted in gold
+- D-Pad icons: directional arrow on dark background
+
+**Device Detection and Swap:**
+- The system detects input device in real-time from VPlayerController input events
+- A mouse movement or any keyboard key press switches the visible icon set to Keyboard/Mouse
+- Any gamepad button press switches to the appropriate Gamepad set (Xbox vs. PlayStation detected from UE5's platform input type)
+- The swap is instantaneous — no animation or transition
+- Icons are loaded from VButtonPromptLibrary (a UDataAsset), making it trivial to add a Nintendo Switch icon set in a future platform build
+
+**Usage in UI:**
+- Icons appear inline with button prompt text using a Rich Text Block in UMG
+- The Druun Script font's clean geometry pairs naturally with the icon's angular button shapes
+- In all menus, prompts appear at the bottom of the screen in a single row, smaller than body text, in warm grey (#9A9080) so they recede visually when not actively needed
+
+### Game Over Screen (Phase 67)
+
+The game over screen intentionally contrasts with the game's normal dark-but-warm aesthetic. Where the rest of the UI uses slate blue panels and gold accents, the game over screen uses pure void.
+
+**Visual Specification:**
+- Background: Full-screen solid #0A0C14 (the Shadow Protagonist's silhouette color — intentional callback)
+- Centered text: **"The Unveiled Fall"** in Druun Script at Large size (120% scale), color #E8E4D8 (off-white)
+- Subtext beneath after 1-second delay: a single line of flavor text from a pool of 12 rotating phrases (each references a different aspect of Valdruun's world — never generic "You Died" language)
+- Ambient particle field: a slow-drifting field of silver-white (#E0DEDE) particles — identical to the Nullrift UI indicator color — filling the entire screen at very low density (approximately 40 particles visible at once). These are the same dark motes from the Shadow Protagonist, rendered in inverted color. The visual implication: the player's shadow has scattered.
+- No music. The adaptive audio system plays only the Nullrift ambient modifier at maximum corruption level — bass-stripped near-silence with faint resonance hum.
+- UI options (appear after 2 seconds): **Try Again** and **Return to Last Save** — both in standard body text, no buttons or borders. Pressing them is the only interaction available.
+
 ---
 
 ## 5. Cutscene Art Direction
@@ -194,6 +230,35 @@ Unity HDRP is a viable alternative with a more accessible development environmen
 - Enemy types: ~60 sprite sets (including variants)
 - Boss sprites (unique high-detail): 20 (7 Archons + 13 zone bosses)
 - Total estimated sprite sheets: ~130
+
+### Loading Screen Kingdom Illustrations (Phase 63)
+
+One hand-painted illustration is produced per kingdom, displayed full-screen during zone transitions into that kingdom. These are static images, not animated — the loading progress bar and a rotating lore tip overlay on top of the illustration.
+
+**Art Style:**
+Consistent with Type B illustrated still panels (Section 5) — ukiyo-e-influenced, 1920×1080, fully hand-painted. Each illustration is a single iconic establishing view of the destination kingdom, painted with the kingdom's dominant light temperature from the Environmental Lighting table (Section 3).
+
+**Per-Kingdom Subject:**
+
+| Kingdom | Illustration Subject | Dominant Color |
+|---------|---------------------|----------------|
+| Selmyra | Firstaria at golden hour — market square, terracotta rooftops, warm afternoon sun cutting across stone cobbles | 4800K warm white |
+| Rimvael | The glacier interior entry hall — carved blue-white ice walls, aurora faintly visible through a distant opening in the ice ceiling | 8000K ice blue |
+| Aethori | The sky island's outer edge — a suspended bridge leading to cloud-stone spires, pale gold sky, the continent far below in haze | 6500K neutral |
+| Maren (surface) | The harbor at low tide — coral-reinforced piers, tidal marks on barnacled stone, ocean grey-blue horizon | 6000K cool white |
+| Maren (deep) | The abyssal reef — total darkness except self-illuminated coral clusters and bioluminescent creatures, no horizon, infinite impossible blue-teal | Custom bioluminescent |
+| Embral | The caldera approach — basalt road descending into the volcanic basin, lava-lit amber sky, obsidian spires framing the path | 2200K fire/lava |
+| Durmghal | The deepest ring — a twelve-story-high carved ceiling above a grand underground plaza, crystal formations providing the only light in blue-white bloom | 7000K cave light |
+| Lúmaveth | The Firstlight grove entry — organic archway of living wood, gold-and-pink blossom petals drifting, a path of warm light visible ahead | 3800K warm gold |
+| Noxvael | The inverted city overview — buildings hanging from the ceiling above, the "ground" an empty void below, ghost-light fungal blue-white illuminating the impossible cityscape | 1800K ghost-light |
+| Ferakhul | Maulvast from a distance — the colossal tree filling the frame, the city built into and around its bark at multiple levels, communal fire-gold light dotting the canopy at dusk | 5200K filtered green |
+
+**Technical Notes:**
+- Maren has two illustrations — one for the surface zone transition, one for the deep zone transition
+- Total: 10 illustrations (9 kingdoms + 1 Maren deep variant)
+- The loading bar is a thin horizontal line at the bottom edge — warm gold (#C4960A), consistent with the UI accent color, so it reads against any kingdom's color palette
+- Lore tips are displayed in body text font, off-white (#E8E4D8), centered at the bottom of the screen above the loading bar
+- No loading screen is shown for the Main Menu or for fast travel within the same zone
 
 ---
 
