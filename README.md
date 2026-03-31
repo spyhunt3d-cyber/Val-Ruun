@@ -196,7 +196,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 17 (TBD) — next system per phase schedule
+1. Phase 18 (TBD) — next system per phase schedule
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
