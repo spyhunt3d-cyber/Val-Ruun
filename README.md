@@ -127,7 +127,7 @@ cd valdruun
 | 20 | Minimap & Compass | ✅ Complete |
 | 21 | Achievement System + Patch E | ✅ Complete |
 | 22 | Bestiary + Patch F (Enemy Display Data) | ✅ Complete |
-| 23 | Memory Stone System | ⏳ Pending |
+| 23 | Memory Stone System + Patch G | ✅ Complete |
 | 24 | Codex / Lore | ⏳ Pending |
 | 25 | Spawn System | ⏳ Pending |
 | 26 | NPC System | ⏳ Pending |
@@ -184,12 +184,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~179 |
-| Total lines of C++ | ~54,500 |
-| Game subsystems (UGameInstanceSubsystem) | 16 |
+| C++ source files | ~184 |
+| Total lines of C++ | ~56,000 |
+| Game subsystems (UGameInstanceSubsystem) | 17 |
 | Actor components | 8 |
-| Data asset types (UDataAsset) | 18 |
-| UUserWidget screens | 14 |
+| Data asset types (UDataAsset) | 19 |
+| UUserWidget screens | 15 |
 | Save structs | 8 |
 
 ---

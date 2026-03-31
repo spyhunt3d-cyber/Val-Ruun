@@ -277,9 +277,20 @@ struct FVWorldSaveData
     /**
      * Memory Stones collected by the player (31 total in the game).
      * Key = Stone ID (FName). Tracked for lore log and achievement.
+     * UVMemoryStoneManager serializes CollectedStones TSet into this array.
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     TArray<FName> MemoryStonesCollected;
+
+    /**
+     * Memory Stones the player has played back at least once.
+     * Used by the gallery to show or hide the UnplayedIndicatorIcon glow.
+     * A stone can be collected without being played (player sees the icon).
+     * Once played, the glow disappears permanently.
+     * UVMemoryStoneManager serializes PlayedStones TSet into this array (Phase 23).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> MemoryStonesPlayed;
 
     /**
      * How many Resonance Discs the player has found.
