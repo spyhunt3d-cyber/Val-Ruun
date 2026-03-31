@@ -512,4 +512,126 @@ namespace ValdruunConstants
     /** Total notes in the Sevenfold Motif */
     constexpr int32 SevenfoldTotalNotes = 7;
 
+
+    // =========================================================
+    // QUEST SYSTEM — XP Rewards by Tier (GDD § 5.1)
+    // =========================================================
+
+    /** Iron-tier commission: fixed XP reward */
+    constexpr int32 QuestXP_Iron         = 200;
+
+    /** Bronze-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_BronzeMin    = 350;
+
+    /** Bronze-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_BronzeMax    = 600;
+
+    /** Silver-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_SilverMin    = 800;
+
+    /** Silver-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_SilverMax    = 1200;
+
+    /** Gold-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_GoldMin      = 2000;
+
+    /** Gold-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_GoldMax      = 3500;
+
+    /** Black Mark commission: minimum XP reward (highest-risk guild jobs) */
+    constexpr int32 QuestXP_BlackMarkMin = 4000;
+
+    /** Black Mark commission: maximum XP reward */
+    constexpr int32 QuestXP_BlackMarkMax = 6000;
+
+    /** XP awarded for exploration discoveries (50–150 range; use 100 as baseline) */
+    constexpr int32 ExplorationXP_Base   = 100;
+
+
+    // =========================================================
+    // INVENTORY & EQUIPMENT (GDD § 5.2)
+    // =========================================================
+
+    /** Number of weapon slots available before Level 5 */
+    constexpr int32 DefaultWeaponSlots      = 1;
+
+    /** Maximum weapon slots (second slot unlocks at SecondWeaponSlotLevel) */
+    constexpr int32 MaxWeaponSlots          = 2;
+
+    /** Character level at which the second weapon slot unlocks (GDD § 5.2) */
+    constexpr int32 SecondWeaponSlotLevel   = 5;
+
+    /** Default maximum item stack size for stackable consumables */
+    constexpr int32 DefaultMaxStackSize     = 99;
+
+
+    // =========================================================
+    // CITY STANDING — Price Modifiers (GDD § 7.5)
+    // =========================================================
+
+    /**
+     * Shop price discount (subtracted from 1.0) at Honored standing.
+     * Final price = BasePrice × (1.0 - HonoredShopDiscount)
+     */
+    constexpr float HonoredShopDiscount     = 0.10f;   // -10% at Honored
+
+    /**
+     * Shop price discount at Revered standing — maximum discount tier.
+     * Final price = BasePrice × (1.0 - ReveredShopDiscount)
+     */
+    constexpr float ReveredShopDiscount     = 0.20f;   // -20% at Revered
+
+    /**
+     * Minimum standing value the game assigns (Exiled = 0).
+     * Used for clamping delta calculations in VCityStanding.
+     */
+    constexpr int32 CityStandingMin         = 0;   // Exiled
+
+    /** Maximum standing value (Revered = 5) */
+    constexpr int32 CityStandingMax         = 5;   // Revered
+
+    /** Standing most races start at in most cities (Neutral = 2) */
+    constexpr int32 CityStandingNeutralValue = 2;
+
+    /** Origin choice reputation bonus at character creation (GDD § 2.3) */
+    constexpr int32 OriginReputationBonus   = 5;
+
+
+    // =========================================================
+    // GUILD — Unveiled Marks & Rank (GDD § 8.1)
+    // =========================================================
+
+    /**
+     * Maximum Unveiled Rank a player can reach (0 = Outsider, 5 = Black Mark).
+     * Rank gates which commission tiers a player can accept from the Guild Post.
+     */
+    constexpr int32 UnveiledRankMax         = 5;
+
+    /** Minimum Unveiled Rank (Outsider — can only access Iron commissions) */
+    constexpr int32 UnveiledRankMin         = 0;
+
+
+    // =========================================================
+    // CRAFTING SYSTEM (GDD — three disciplines: Blacksmithing,
+    //                  Alchemical Brewing, Enchanting)
+    // =========================================================
+
+    /**
+     * Minimum crafting discipline level (1 = Apprentice).
+     * Level 0 means the player has not started that discipline.
+     */
+    constexpr int32 CraftingDisciplineMinLevel  = 1;
+
+    /**
+     * Maximum crafting discipline level (5 = Grandmaster).
+     * Higher levels unlock more complex recipes in that discipline.
+     */
+    constexpr int32 CraftingDisciplineMaxLevel  = 5;
+
+    /**
+     * Number of crafting disciplines (Blacksmithing, AlchemicalBrewing, Enchanting).
+     * Used for iteration and validation in VCraftingSystem.
+     */
+    constexpr int32 TotalCraftingDisciplines    = 3;
+
 } // namespace ValdruunConstants
