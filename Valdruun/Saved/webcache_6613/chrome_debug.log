@@ -1,0 +1,81 @@
+[214746:214746:0330/213038.061744:WARNING:vaapi_wrapper.cc(1529)] Skipping nVidia device named: nvidia-drm
+[214820:214820:0330/213040.451472:WARNING:vaapi_wrapper.cc(1529)] Skipping nVidia device named: nvidia-drm
+[214832:214832:0330/213041.138807:WARNING:vaapi_wrapper.cc(1529)] Skipping nVidia device named: nvidia-drm
+[214843:214843:0330/213041.276678:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214843:214843:0330/213041.279341:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214843:214843:0330/213041.279384:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214843:214843:0330/213041.279422:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214843:214843:0330/213041.279452:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214843:214843:0330/213041.279865:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214843:214843:0330/213041.279919:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214843:214843:0330/213041.279947:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214843:214843:0330/213041.279974:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214843:214843:0330/213041.280001:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214843:214843:0330/213041.282597:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214850:214850:0330/213041.495026:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214850:214850:0330/213041.495559:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214850:214850:0330/213041.495608:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214850:214850:0330/213041.495654:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214850:214850:0330/213041.495690:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214850:214850:0330/213041.497089:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214850:214850:0330/213041.497157:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214850:214850:0330/213041.497197:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214850:214850:0330/213041.497238:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214850:214850:0330/213041.497274:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214850:214850:0330/213041.499425:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214857:214857:0330/213041.542732:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214857:214857:0330/213041.542860:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214857:214857:0330/213041.542891:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214857:214857:0330/213041.542923:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214857:214857:0330/213041.542951:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214857:214857:0330/213041.543287:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214857:214857:0330/213041.543340:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214857:214857:0330/213041.543367:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214857:214857:0330/213041.543392:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214857:214857:0330/213041.543417:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214857:214857:0330/213041.544710:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214865:214865:0330/213041.574761:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214865:214865:0330/213041.574861:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214865:214865:0330/213041.574890:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214865:214865:0330/213041.574922:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214865:214865:0330/213041.574949:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214865:214865:0330/213041.575197:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214865:214865:0330/213041.575236:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214865:214865:0330/213041.575268:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214865:214865:0330/213041.575299:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214865:214865:0330/213041.575329:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214865:214865:0330/213041.577318:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214877:214877:0330/213041.587457:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214877:214877:0330/213041.587620:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214877:214877:0330/213041.587694:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214877:214877:0330/213041.587770:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214877:214877:0330/213041.587891:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214877:214877:0330/213041.588204:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214877:214877:0330/213041.588345:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214877:214877:0330/213041.588446:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214877:214877:0330/213041.588528:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214877:214877:0330/213041.588608:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214877:214877:0330/213041.590710:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214888:214888:0330/213041.604191:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214888:214888:0330/213041.604309:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214888:214888:0330/213041.604340:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214888:214888:0330/213041.604373:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214888:214888:0330/213041.604401:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214888:214888:0330/213041.604630:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214888:214888:0330/213041.604672:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214888:214888:0330/213041.604699:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214888:214888:0330/213041.604728:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214888:214888:0330/213041.604763:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214888:214888:0330/213041.605556:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214894:214894:0330/213041.622576:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214894:214894:0330/213041.622697:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214894:214894:0330/213041.622728:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214894:214894:0330/213041.622761:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214894:214894:0330/213041.622790:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214894:214894:0330/213041.623013:ERROR:angle_platform_impl.cc(44)] Display.cpp:1083 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214894:214894:0330/213041.623099:ERROR:gl_display.cc(497)] EGL Driver message (Critical) eglInitialize: Internal Vulkan error (-3): Initialization of an object could not be completed for implementation-specific reasons, in ../../third_party/angle/src/libANGLE/renderer/vulkan/vk_renderer.cpp, initialize:1801.
+[214894:214894:0330/213041.623128:ERROR:gl_display.cc(767)] eglInitialize SwANGLE failed with error EGL_NOT_INITIALIZED
+[214894:214894:0330/213041.623154:ERROR:gl_display.cc(801)] Initialization of all EGL display types failed.
+[214894:214894:0330/213041.623190:ERROR:gl_ozone_egl.cc(26)] GLDisplayEGL::Initialize failed.
+[214894:214894:0330/213041.624410:ERROR:viz_main_impl.cc(166)] Exiting GPU process due to errors during initialization
+[214901:214901:0330/213041.630875:WARNING:vaapi_wrapper.cc(1529)] Skipping nVidia device named: nvidia-drm
