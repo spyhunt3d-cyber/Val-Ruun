@@ -284,6 +284,26 @@ namespace ValdruunConstants
     /** Total campfire scenes in the game */
     constexpr int32 TotalCampfireScenes = 28;
 
+    /**
+     * Opacity (0.0–1.0) of a companion card that is benched (recruited but not active).
+     * Slightly dimmed to visually distinguish from active party cards.
+     * Applied by VCompanionCardWidget Blueprint when CardState == Benched.
+     */
+    constexpr float CompanionCardBenchedOpacity = 0.75f;
+
+    /**
+     * Opacity (0.0–1.0) of a companion card that is unrecruited (locked state).
+     * Heavily dimmed to signal the companion is not yet available.
+     * Applied by VCompanionCardWidget Blueprint when CardState == Unrecruited.
+     */
+    constexpr float CompanionCardUnrecruitedOpacity = 0.4f;
+
+    /**
+     * Maximum number of personality trait tags shown on a VCompanionCardWidget.
+     * Tags beyond this count are truncated. Keep tag lists to 4 or fewer.
+     */
+    constexpr int32 CompanionCardMaxTraitTags = 4;
+
 
     // =========================================================
     // SETTINGS — Day Length Options

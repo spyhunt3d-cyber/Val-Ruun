@@ -166,6 +166,21 @@ public:
     UFUNCTION(BlueprintPure, Category = "Experience")
     UVLevelUpData* GetLevelUpDataForClass(EVClassType ClassType) const;
 
+    /**
+     * Returns the registered character actor for the given ID, or nullptr if the
+     * actor is not registered or has been garbage collected.
+     *
+     * Used by VCompanionCardWidget (Phase 19) to read HP/MP/Level from a live actor
+     * for the party swap screen display. Returns nullptr for benched companions that
+     * have no spawned actor — the caller handles this gracefully.
+     *
+     * @param CharacterID  The ID used at RegisterCharacter() time.
+     *                     Protagonist = FName("Protagonist"); companions = their CompanionID.
+     * @return             The live character actor, or nullptr.
+     */
+    UFUNCTION(BlueprintPure, Category = "Experience")
+    AVBaseCharacter* GetRegisteredCharacter(FName CharacterID) const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // DELEGATES

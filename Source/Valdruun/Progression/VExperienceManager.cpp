@@ -436,6 +436,26 @@ void UVExperienceManager::ProcessNextPendingLevelUp()
 
 
 // =============================================================================
+// CHARACTER REGISTRY — QUERY
+// =============================================================================
+
+AVBaseCharacter* UVExperienceManager::GetRegisteredCharacter(FName CharacterID) const
+{
+    // Look up the weak pointer entry in the registry.
+    const TWeakObjectPtr<AVBaseCharacter>* WeakPtr = CharacterRegistry.Find(CharacterID);
+    if (!WeakPtr)
+    {
+        // Character is not registered — either never called RegisterCharacter() or
+        // already called UnregisterCharacter(). This is normal for benched companions.
+        return nullptr;
+    }
+
+    // Resolve the weak pointer. Returns nullptr if the actor has been garbage collected.
+    return WeakPtr->Get();
+}
+
+
+// =============================================================================
 // STATIC HELPERS
 // =============================================================================
 

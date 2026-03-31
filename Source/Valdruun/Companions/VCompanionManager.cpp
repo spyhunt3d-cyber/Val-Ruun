@@ -1,4 +1,5 @@
 #include "VCompanionManager.h"
+#include "Companions/VCompanionDisplayData.h"
 #include "VGameConstants.h"
 #include "VTypes.h"
 
@@ -305,4 +306,27 @@ void UVCompanionManager::RestoreFromSaveData(const TArray<FName>& SavedRecruited
         TEXT("UVCompanionManager: Restored %d recruited companion(s), "
              "%d in active party."),
         RecruitedCompanions.Num(), ActiveParty.Num());
+}
+
+
+// =============================================================================
+// DISPLAY DATA (Phase 19 — Party Swap Screen)
+// =============================================================================
+
+UVCompanionDisplayData* UVCompanionManager::GetCompanionDisplayData(FName CompanionID) const
+{
+    // Look up the display data asset in the editor-assigned map.
+    const TObjectPtr<UVCompanionDisplayData>* Found = CompanionDisplayDataAssets.Find(CompanionID);
+    if (!Found || !IsValid(*Found))
+    {
+        // Not an error during development when assets aren't assigned yet.
+        // At shipping, all 8 entries must be present — log at Warning level.
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCompanionManager::GetCompanionDisplayData — No display data found for '%s'. "
+                 "Assign all 8 UVCompanionDisplayData assets in BP_VCompanionManager::CompanionDisplayDataAssets."),
+            *CompanionID.ToString());
+        return nullptr;
+    }
+
+    return Found->Get();
 }
