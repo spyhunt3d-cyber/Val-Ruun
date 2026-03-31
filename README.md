@@ -96,15 +96,17 @@ cd valdruun
 
 - [x] Game bible documentation complete
 - [x] Repository structure initialized
-- [ ] UE5 project created
-- [ ] UnrealClaude plugin installed
-- [ ] Core C++ module setup
-- [ ] Combat system — VCombatComponent
-- [ ] Character system — VBaseCharacter, VProtagonist
-- [ ] Save system — VSaveManager
-- [ ] Quest system — VQuestManager
-- [ ] UI foundation — VHUD
-
+- [x] UE5 project created
+- [x] UnrealClaude plugin installed
+- [x] Phase 1 Core C++ Setup (VGameConstants.h, VTypes.h, Build.cs)
+- [x] Phase 2 Character system (VBaseCharacter, VProtagonist)
+- [ ] Phase 3 — Combat system
+- [ ] Phase 4 — Classes & skills
+- [ ] Phase 5 — World systems
+- [ ] Phase 6 — Quests & economy
+- [ ] Phase 7 — Companions
+- [ ] Phase 8 — Save system
+- [ ] Phase 9 — UI
 ---
 
 ## License
