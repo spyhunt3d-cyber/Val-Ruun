@@ -6,10 +6,12 @@
 #include "VBaseCharacter.generated.h"
 
 // Forward declarations for Phase 3 combat components.
-// These classes will be created in Source/Valdruun/Combat/.
-// Until then, their pointers are left null and stubbed with TODO comments.
+// All four components live in Source/Valdruun/Combat/ and are created
+// in AVBaseCharacter's constructor via CreateDefaultSubobject.
 class UVCombatComponent;
 class UVStatusEffectManager;
+class UVBreakSystem;
+class UVBurstSystem;
 
 /**
  * AVBaseCharacter
@@ -89,10 +91,8 @@ public:
 
 	/**
 	 * Manages ATB+ turn order, the three-action economy (Primary / Reaction / Quick),
-	 * and the Burst Bar for this character.
-	 *
-	 * Phase 3 note: Created in VCombatComponent.h/.cpp.
-	 * Pointer is null until that file exists — all callers must null-check.
+	 * and coordinates all other combat subsystems (status effects, burst, break, momentum).
+	 * Created in the constructor — never null on a properly initialized character.
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVCombatComponent> CombatComponent;
@@ -101,12 +101,28 @@ public:
 	 * Applies, ticks down, and removes all 14 status effects on this character
 	 * (Bleed, Poison, Burn, Stun, Dizzy, Frozen, Blind, Slow, Paranoia,
 	 *  NullriftStack, Stagger, Frenzy, Brunt, Echo).
-	 *
-	 * Phase 3 note: Created in VStatusEffectManager.h/.cpp.
-	 * Pointer is null until that file exists — all callers must null-check.
+	 * Created in the constructor — never null on a properly initialized character.
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVStatusEffectManager> StatusEffectManager;
+
+	/**
+	 * Manages Null Shield layers and the Stagger state.
+	 * For player-controlled characters: shield array stays empty (no shields).
+	 * For enemies: InitializeShields() populates the layer stack before battle.
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVBreakSystem> BreakSystem;
+
+	/**
+	 * Manages the Burst Bar (0–100) and the Burst Phase window for this character.
+	 * Bar fills from dealing/taking damage and perfect parries.
+	 * Burst Phase is a real-time free-attack window (4–5 seconds).
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVBurstSystem> BurstSystem;
 
 
 	// ─────────────────────────────────────────────────────────────────────

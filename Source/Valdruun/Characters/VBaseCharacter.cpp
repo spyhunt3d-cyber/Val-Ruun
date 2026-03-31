@@ -1,11 +1,9 @@
 #include "VBaseCharacter.h"
 #include "VGameConstants.h"
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Phase 3 TODO: Uncomment when combat components are implemented.
-// #include "Combat/VCombatComponent.h"
-// #include "Combat/VStatusEffectManager.h"
-// ─────────────────────────────────────────────────────────────────────────────
+#include "Combat/VCombatComponent.h"
+#include "Combat/VStatusEffectManager.h"
+#include "Combat/VBreakSystem.h"
+#include "Combat/VBurstSystem.h"
 
 
 // =============================================================================
@@ -20,9 +18,13 @@ AVBaseCharacter::AVBaseCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = false;
 
-	// Phase 3 TODO: Wire combat components once those headers exist.
-	// CombatComponent    = CreateDefaultSubobject<UVCombatComponent>(TEXT("CombatComponent"));
-	// StatusEffectManager = CreateDefaultSubobject<UVStatusEffectManager>(TEXT("StatusEffectManager"));
+	// Create all four combat components as default subobjects.
+	// These are registered with UE5's component system and will appear
+	// in the editor's component panel for every character that uses this class.
+	CombatComponent     = CreateDefaultSubobject<UVCombatComponent>(TEXT("CombatComponent"));
+	StatusEffectManager = CreateDefaultSubobject<UVStatusEffectManager>(TEXT("StatusEffectManager"));
+	BreakSystem         = CreateDefaultSubobject<UVBreakSystem>(TEXT("BreakSystem"));
+	BurstSystem         = CreateDefaultSubobject<UVBurstSystem>(TEXT("BurstSystem"));
 }
 
 
@@ -86,11 +88,36 @@ void AVBaseCharacter::TakeDamage(float Amount, EVElementType Element, AActor* In
 	}
 
 	// Apply the damage to CurrentHP, never going below 0.
-	// Phase 3 TODO: Route through VStatusEffectManager for element-triggered effects:
-	//   - Fire damage on a Frozen character clears Frozen immediately.
-	//   - Null element bypasses RES stat (per CLAUDE.md: Null is the anti-element).
-	//   - NullriftStack accumulation rate is scaled by zone Nullrift level (VLeyLineSubsystem).
 	BaseStats.CurrentHP = FMath::Max(0.0f, BaseStats.CurrentHP - Amount);
+
+	// ── Element-triggered status effects ──────────────────────────────────────
+	// Fire damage clears the Frozen status immediately (GDD § 3.6: "cleared by fire skill").
+	// This handles the rule without requiring the attacker to explicitly call RemoveEffect.
+	if (Element == EVElementType::Fire && StatusEffectManager)
+	{
+		if (StatusEffectManager->HasEffect(EVStatusEffect::Frozen))
+		{
+			StatusEffectManager->RemoveEffect(EVStatusEffect::Frozen);
+
+			UE_LOG(LogTemp, Log,
+				TEXT("AVBaseCharacter [%s]: Fire damage cleared Frozen status."),
+				*GetName());
+		}
+	}
+
+	// Phase 4 TODO: VLeyLineSubsystem — scale NullriftStack accumulation rate by
+	// the zone's current Nullrift level. For now, Null hits add one stack directly.
+	if (Element == EVElementType::Null && StatusEffectManager)
+	{
+		StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, Instigator);
+	}
+
+	// Notify BurstSystem that this character took a hit.
+	// The attacker's own NotifyDamageDealt is called by the attack resolution system.
+	if (CombatComponent)
+	{
+		CombatComponent->NotifyDamageTaken();
+	}
 
 	UE_LOG(LogTemp, Verbose,
 		TEXT("AVBaseCharacter [%s]: Took %.1f %s damage from [%s]. HP: %.1f / %.1f"),
@@ -191,11 +218,15 @@ void AVBaseCharacter::Die()
 	// Notify Blueprint side for animation / VFX.
 	OnDied();
 
-	// Phase 3 TODO: Tell VCombatComponent to remove this character from the turn queue.
-	//   CombatComponent->RemoveFromTurnQueue();
+	// Remove this character from the active turn queue so the battle manager
+	// doesn't try to give them a turn. Safe to call if not currently in a battle.
+	if (CombatComponent)
+	{
+		CombatComponent->RemoveFromTurnQueue();
+	}
 
-	// Phase 3 TODO: Notify game state to evaluate party wipe condition.
-	//   (Party wipe = all active party members dead = battle loss screen.)
+	// Phase 5 TODO: Notify VCompanionManager / battle state to evaluate party wipe.
+	// Party wipe = all active party members are dead → battle loss screen.
 }
 
 
@@ -220,20 +251,34 @@ FVCharacterStats AVBaseCharacter::GetStatWithModifiers() const
 	// Start from the raw base stats and layer modifiers on top.
 	FVCharacterStats Modified = BaseStats;
 
-	// Phase 3 TODO: Apply status effect penalties (VStatusEffectManager):
-	//   - Slow: Modified.SPD *= ValdruunConstants::SlowSPDMultiplier
-	//   - Brunt: Modified.DEF *= (1.0f - ValdruunConstants::BruntDefPenalty)
-	//   - NullriftStack: Each stack reduces all stats by NullriftStatPenaltyPerStack
-	//   - Frenzy: Modified.ATK *= (1.0f + FrenzyATKBonus); Modified.DEF *= (1.0f - FrenzyDEFPenalty)
+	// ── Status effect penalties ───────────────────────────────────────────────
+	// VStatusEffectManager applies all active debuff modifiers (Slow, Brunt,
+	// NullriftStack, Frenzy) in the correct order. This is the primary reason
+	// this function must be called instead of reading BaseStats directly.
+	if (StatusEffectManager)
+	{
+		StatusEffectManager->ApplyStatModifiers(Modified);
+	}
 
-	// Phase 4 TODO: Apply equipment bonuses (VInventoryComponent).
+	// ── Stagger damage multiplier (for callers computing incoming damage) ─────
+	// GetStatWithModifiers() does not apply the ×1.5 stagger damage multiplier here —
+	// that multiplier is applied BY THE ATTACKER when resolving hit damage by reading
+	// Target->BreakSystem->GetIncomingDamageMultiplier(). Keeping it separate avoids
+	// double-applying the multiplier through the stat system.
 
-	// Phase 4 TODO: Apply class mastery bonus at Level 20+:
-	//   +ValdruunConstants::ClassMasteryStatBonus to the class's primary stat.
+	// Phase 4 TODO: Apply equipment bonuses (VInventoryComponent):
+	//   Modified.ATK += WeaponData->AttackBonus;
+	//   Modified.DEF += ArmorData->DefenseBonus; etc.
 
-	// Runtime TODO: Apply difficulty HP multiplier from VDifficultySubsystem.
+	// Phase 4 TODO: Apply class mastery bonus at Level 20+ (VClassBase):
+	//   if (Modified.Level >= 20) { /* boost primary stat by ClassMasteryStatBonus */ }
+	//   See ValdruunConstants::ClassMasteryStatBonus (0.15).
+
+	// Phase 4 TODO: Apply difficulty HP multiplier from VDifficultySubsystem.
 	//   IMPORTANT: Read from the subsystem every call — never cache difficulty
-	//   at spawn time. Players can change difficulty at any inn (per CLAUDE.md).
+	//   at spawn time. Players can change difficulty at any inn (CLAUDE.md).
+	//   UVDifficultySubsystem* DS = GetWorld()->GetGameInstance()->GetSubsystem<...>();
+	//   Modified.MaxHP *= DS->GetPartyHPMultiplier(); // for player characters
 
 	return Modified;
 }
