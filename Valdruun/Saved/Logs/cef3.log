@@ -1,11 +1,12 @@
-[207890:207890:0330/213037.548435:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
-[207890:207890:0330/213037.971768:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[207890:207890:0330/213040.284190:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
-[207890:207890:0330/213040.284220:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
-[207890:207890:0330/213040.986202:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
-[207890:207890:0330/213040.986222:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
-[207890:207890:0330/213041.264474:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
-[207890:207890:0330/213041.264600:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
-[207890:207890:0330/213041.683737:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
-[207890:214731:0330/213338.776717:ERROR:cast_crl.cc(443)] CRL - Verification failed.
-[207890:214731:0330/213339.565359:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[228780:228780:0330/221238.549231:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[228780:228780:0330/221238.763245:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[228780:228780:0330/221240.306014:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[228780:228780:0330/221240.306034:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
+[228780:228780:0330/221240.608118:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[228780:228780:0330/221240.608134:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
+[228780:228780:0330/221240.756434:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[228780:228780:0330/221240.756456:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
+[228780:228780:0330/221240.887615:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
+[228780:229135:0330/221539.888393:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[228780:229135:0330/221540.959511:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[228780:228780:0330/225727.942832:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.
