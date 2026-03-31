@@ -122,7 +122,7 @@ cd valdruun
 | 15 | Cinematic System | ✅ Complete |
 | 16 | XP & Level Up | ✅ Complete |
 | 17 | Camera System | ✅ Complete |
-| 18 | Interaction System | ⏳ Pending |
+| 18 | Interaction System | ✅ Complete |
 | 19 | Party Swap Screen | ⏳ Pending |
 | 20 | Minimap & Compass | ⏳ Pending |
 | 21 | Achievement Tracker | ⏳ Pending |
@@ -184,8 +184,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~126 |
-| Total lines of C++ | ~39,000 |
+| C++ source files | ~144 |
+| Total lines of C++ | ~42,500 |
 | Game subsystems (UGameInstanceSubsystem) | 14 |
 | Actor components | 8 |
 | Data asset types (UDataAsset) | 10 |
@@ -196,7 +196,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 18 (TBD) — next system per phase schedule
+1. Phase 19 (Party Swap Screen) — next system per phase schedule
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

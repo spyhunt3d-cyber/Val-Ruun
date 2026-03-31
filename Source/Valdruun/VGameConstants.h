@@ -1002,4 +1002,35 @@ namespace ValdruunConstants
      */
     constexpr float CameraShakeHeavyScale = 1.0f;
 
+    // =========================================================
+    // INTERACTION CONSTANTS (Phase 18)
+    // =========================================================
+
+    /**
+     * Sphere radius (cm) used by VInteractionComponent to search for nearby
+     * interactables each tick. At 150 cm the player must be within arm's reach
+     * of an object — prevents interacting through walls or across the room.
+     */
+    constexpr float InteractionSearchRadius = 150.0f;
+
+    /**
+     * Gold cost for one night at a hamlet inn.
+     * GDD § 7.4: "50g (hamlet) to 200g (capital) per night."
+     * Hamlets are small settlements outside major cities.
+     */
+    constexpr int32 InnRestCostHamlet = 50;
+
+    /**
+     * Gold cost for one night at a capital inn.
+     * GDD § 7.4: capital inns are in the main city districts of each kingdom.
+     */
+    constexpr int32 InnRestCostCapital = 200;
+
+    /**
+     * Normalized time of day to set after an inn rest (0.0 = midnight, 1.0 = next midnight).
+     * 0.333 ≈ 8:00 AM — the start of the Day period per VTimeSubsystem::GetTimeOfDayName().
+     * Inn rest always wakes the party at the same early-morning hour.
+     */
+    constexpr float InnRestMorningTime = 0.333f;
+
 } // namespace ValdruunConstants
