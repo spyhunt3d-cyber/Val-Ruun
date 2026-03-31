@@ -438,6 +438,37 @@ namespace VCompanionIDs
 
 
 // =========================================================
+// KINGDOM IDs
+// =========================================================
+
+/**
+ * FName identifiers for the 9 kingdoms of Valdruun.
+ * Used by VAudioManager to look up regional music data assets,
+ * and by any future system that needs to identify a kingdom without
+ * coupling to race or city data.
+ *
+ * The 9 kingdoms map to the 9 elemental identities:
+ *   Selmyra    → human/None    Rimvael     → Ice
+ *   Aethori    → Air           MarenCourt  → Water
+ *   Embral     → Fire          Durmghal    → Earth
+ *   Lumaveth   → Light         Noxvael     → Shadow
+ *   Ferakhul   → Ferali/None
+ */
+namespace VKingdomIDs
+{
+    const FName Selmyra    = FName("Selmyra");    // Human heartland, None element
+    const FName Rimvael    = FName("Rimvael");    // Ice kingdom
+    const FName Aethori    = FName("Aethori");    // Air kingdom — sky islands
+    const FName MarenCourt = FName("MarenCourt"); // Water kingdom — tidal coast
+    const FName Embral     = FName("Embral");     // Fire kingdom
+    const FName Durmghal   = FName("Durmghal");   // Earth/dwarven underhome
+    const FName Lumaveth   = FName("Lumaveth");   // Light/fae kingdom
+    const FName Noxvael    = FName("Noxvael");    // Shadow kingdom — underground
+    const FName Ferakhul   = FName("Ferakhul");   // Beastkin territory
+}
+
+
+// =========================================================
 // CITY IDs
 // =========================================================
 
