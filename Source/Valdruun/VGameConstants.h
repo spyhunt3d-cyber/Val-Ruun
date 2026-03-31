@@ -184,6 +184,47 @@ namespace ValdruunConstants
     /** Minimum level to unlock Forbidden Technique */
     constexpr int32 ForbiddenTechniqueMinLevel = 25;
 
+    /** Minimum level to unlock Signature skill nodes (Tier 4) */
+    constexpr int32 SignatureSkillMinLevel = 16;
+
+    // ── Stat growth per level by grade ────────────────────────────────────────
+    // Applied by UVClassBase::ApplyStatGrowth() each time a character levels up.
+    // Separate tables for HP, MP, and the five combat stats (ATK/DEF/SPD/MAG/RES).
+    // Grounded in GDD § 5.4 comment in VBaseCharacter.cpp ("S=8, A=6, B=4, C=3, D=1").
+
+    /** S-grade per-level growth for combat stats (ATK, DEF, SPD, MAG, RES) */
+    constexpr float StatGrowth_Combat_S = 8.0f;
+    /** A-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_A = 6.0f;
+    /** B-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_B = 4.0f;
+    /** C-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_C = 3.0f;
+    /** D-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_D = 1.0f;
+
+    /** S-grade per-level HP growth (HP base is ~100, so uses larger increments) */
+    constexpr float StatGrowth_HP_S = 40.0f;
+    /** A-grade per-level HP growth */
+    constexpr float StatGrowth_HP_A = 30.0f;
+    /** B-grade per-level HP growth */
+    constexpr float StatGrowth_HP_B = 22.0f;
+    /** C-grade per-level HP growth */
+    constexpr float StatGrowth_HP_C = 15.0f;
+    /** D-grade per-level HP growth */
+    constexpr float StatGrowth_HP_D = 8.0f;
+
+    /** S-grade per-level MP growth */
+    constexpr float StatGrowth_MP_S = 20.0f;
+    /** A-grade per-level MP growth */
+    constexpr float StatGrowth_MP_A = 15.0f;
+    /** B-grade per-level MP growth */
+    constexpr float StatGrowth_MP_B = 10.0f;
+    /** C-grade per-level MP growth */
+    constexpr float StatGrowth_MP_C = 7.0f;
+    /** D-grade per-level MP growth */
+    constexpr float StatGrowth_MP_D = 3.0f;
+
     /** Class Mastery stat bonus at Level 20 (additive %) */
     constexpr float ClassMasteryStatBonus = 0.15f;
 
