@@ -231,12 +231,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 18 (Interaction System)
+**Next task:** Phase 19 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~132 source files**, **~40,500 lines** of C++ (estimate after Phase 17).
+Total: **~144 source files**, **~42,500 lines** of C++ (estimate after Phase 18).
 
 ---
 
@@ -348,6 +348,13 @@ Source/Valdruun/Progression/VLevelUpWidget.h/.cpp
 Source/Valdruun/Camera/VCameraManager.h/.cpp
 Source/Valdruun/Camera/VExplorationCamera.h/.cpp
 Source/Valdruun/Camera/VCombatCamera.h/.cpp
+
+Source/Valdruun/Interaction/IVInteractable.h
+Source/Valdruun/Interaction/VInteractionComponent.h/.cpp
+Source/Valdruun/Interaction/VInnInteractable.h/.cpp
+Source/Valdruun/Interaction/VNPCInteractable.h/.cpp
+Source/Valdruun/Interaction/VChestInteractable.h/.cpp
+Source/Valdruun/Interaction/VLeyBeaconInteractable.h/.cpp
 ```
 
 ---
