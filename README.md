@@ -107,7 +107,8 @@ cd valdruun
 - [x] Phase 7 — Companion system (VCompanionData, VCompanionManager, VApprovalSystem, VCampfireSystem)
 - [x] Phase 8 — Save system (VDecisionFlag, VValdruunSaveGame, VSaveManager)
 - [x] Phase 9 — UI foundation (VHUD, VInventoryWidget, VSkillTreeWidget, VWorldMapWidget)
-- [ ] Phase 10 — In progress
+- [x] Phase 9B — Menu system (VValdruunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget)
+- [x] Phase 10 — Input system (VInputConfig, VValdruunInputComponent, VPlayerController, VInputMappingContext)
 - [ ] Phase 11 — Pending
 
 ---
@@ -116,21 +117,20 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | 66 |
-| Total lines of C++ | ~18,300 |
+| C++ source files | 76 |
+| Total lines of C++ | ~21,000 |
 | Game subsystems (UGameInstanceSubsystem) | 11 |
 | Actor components | 5 |
 | Data asset types (UDataAsset) | 6 |
-| UUserWidget screens | 3 |
-| Save structs | 6 |
+| UUserWidget screens | 7 |
+| Save structs | 7 |
 
 ---
 
-## In Progress — Phase 10
+## Remaining Systems
 
-Phase 10 is currently being implemented. See `ARCHITECTURE.md` for the full spec.
+The following systems from CLAUDE.md's module structure are not yet implemented:
 
-Remaining systems not yet created (listed in CLAUDE.md module structure):
 - `Combat/VChainReactionSystem` — cross-skill combo detection
 - `Characters/VCompanion` — companion actor class with approval/campfire wiring
 - `Characters/VHalfRaceComponent` — dual racial passive management
