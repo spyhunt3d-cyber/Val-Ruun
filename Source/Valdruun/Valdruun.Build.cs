@@ -31,11 +31,10 @@ public class Valdruun : ModuleRules
             "Slate",            // Slate UI widgets
             "GameplayTasks",    // Async task system (useful for ability effects)
             "AIModule",         // For companion AI behaviors
+            "MovieScene",       // UMovieScene — required by LevelSequence
+            "LevelSequence",    // ULevelSequence — Phase 15 Type A cinematics
+            "Paper2D",          // Paper2D flipbooks — Phase 15 pet sprites
+            "Niagara",          // Niagara particle systems — Phase 15 pet VFX
         });
-
-        // Optional modules we may add later:
-        // "GameplayAbilities" - if we adopt the Gameplay Ability System
-        // "MovieScene"        - for cinematic cutscenes
-        // "LevelSequence"     - for level-based cinematic sequences
     }
 }

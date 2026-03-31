@@ -485,3 +485,67 @@ namespace VCityIDs
     const FName Maulvast    = FName("Maulvast");
     const FName Scorchwall  = FName("Scorchwall");
 }
+
+
+// =========================================================
+// PET SYSTEM (Phase 15)
+// =========================================================
+
+/**
+ * Which pet species this data asset represents.
+ * Used by Blueprint subclasses to select the correct animation set and ability.
+ */
+UENUM(BlueprintType)
+enum class EVPetType : uint8
+{
+    Cat  UMETA(DisplayName = "Cat"),   // Kenai — Nekomata three-tailed cat
+    Dog  UMETA(DisplayName = "Dog")    // Diesel — Barghest phantom hound
+};
+
+/**
+ * Overworld behavior states for a pet companion actor.
+ * The state machine is ticked every frame in AVPetCompanionActor.
+ *
+ *  Inactive  → Following  (on spawn, if protagonist is valid)
+ *  Following → Idle       (protagonist stationary for PetIdleTimeoutSeconds)
+ *  Idle      → Following  (protagonist moves again)
+ *  Any state → teleport   (distance > PetTeleportDistanceThreshold — no state change,
+ *                          actor location is set directly then continues normal state)
+ */
+UENUM(BlueprintType)
+enum class EVPetState : uint8
+{
+    Inactive    UMETA(DisplayName = "Inactive"),    // Not spawned / hidden
+    Following   UMETA(DisplayName = "Following"),   // Trotting behind player via trail
+    Idle        UMETA(DisplayName = "Idle"),         // Sitting — player has been still
+    PickedUp    UMETA(DisplayName = "PickedUp")      // Carried on player (future anim hook)
+};
+
+
+// =========================================================
+// OVERWORLD PARTY TRAIL (Phase 15B)
+// =========================================================
+
+/**
+ * Identifies which slot in the shared breadcrumb trail a follower occupies.
+ *
+ * Each slot reads a different index into the protagonist's position history,
+ * so each follower appears to walk the exact same path but at a staggered delay.
+ * Lateral offsets are applied per-slot to prevent everyone stacking in one line.
+ *
+ * Slot breadcrumb index = (slot ordinal + 1) × ValdruunConstants::TrailSlotIndexSpacing:
+ *   CompanionSlot0 = index 55  (≈0.9s lag at 60fps)
+ *   CompanionSlot1 = index 110 (≈1.8s lag)
+ *   PetSlot0       = index 165 (≈2.8s lag) — Kenai
+ *   PetSlot1       = index 220 (≈3.7s lag) — Diesel
+ *
+ * See VOverworldFollowSubsystem for usage.
+ */
+UENUM(BlueprintType)
+enum class EVTrailSlot : uint8
+{
+    CompanionSlot0  UMETA(DisplayName = "Companion Slot 0"),  // First companion in party
+    CompanionSlot1  UMETA(DisplayName = "Companion Slot 1"),  // Second companion in party
+    PetSlot0        UMETA(DisplayName = "Pet Slot 0"),         // Kenai (or first active pet)
+    PetSlot1        UMETA(DisplayName = "Pet Slot 1")          // Diesel (or second active pet)
+};
