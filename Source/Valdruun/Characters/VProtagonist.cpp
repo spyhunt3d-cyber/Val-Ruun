@@ -1,0 +1,300 @@
+#include "VProtagonist.h"
+#include "VGameConstants.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
+
+// Phase 5 TODO: Uncomment when VHalfRaceComponent is implemented.
+// #include "VHalfRaceComponent.h"
+
+// Niagara TODO: Add "Niagara" to PrivateDependencyModuleNames in Valdruun.Build.cs,
+// then uncomment the include below to use UNiagaraComponent at runtime.
+// #include "NiagaraComponent.h"
+
+
+// =============================================================================
+// CONSTRUCTOR
+// =============================================================================
+
+AVProtagonist::AVProtagonist()
+{
+	// The shadow transition uses per-frame lerping, so Tick must be available.
+	// We start with it DISABLED and only turn it on during ResolveFromShadow().
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+
+	// Phase 5 TODO: Create the HalfRaceComponent once that file exists.
+	// HalfRaceComponent = CreateDefaultSubobject<UVHalfRaceComponent>(TEXT("HalfRaceComponent"));
+
+	// The EyeLightComponent for the white eye-lights is created here but
+	// requires the Niagara module in Build.cs before it can be used.
+	// Niagara TODO: Uncomment once Build.cs includes "Niagara":
+	// EyeLightComponent = CreateDefaultSubobject<UNiagaraComponent>(TEXT("EyeLightComponent"));
+	// EyeLightComponent->SetupAttachment(GetMesh()); // Attach to character mesh
+}
+
+
+// =============================================================================
+// ENGINE LIFECYCLE
+// =============================================================================
+
+void AVProtagonist::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Validate that the shadow MPC was assigned in the editor.
+	// If it's null, the shadow state will have no visual effect — catch this early.
+	if (!ShadowMPC)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("AVProtagonist [%s]: BeginPlay — ShadowMPC is not assigned. "
+			     "Assign the Shadow Material Parameter Collection in the Blueprint editor."),
+			*GetName());
+	}
+
+	// On game start the protagonist IS a shadow — initialize the MPC to full intensity.
+	if (bIsShadow && ShadowMPC)
+	{
+		if (UMaterialParameterCollectionInstance* MPC_Instance =
+		        GetWorld()->GetParameterCollectionInstance(ShadowMPC))
+		{
+			// "ShadowIntensity" = 1.0 means the shadow material is at full strength.
+			// See ValdruunConstants::ShadowResolutionDuration for the transition spec.
+			const bool bSet = MPC_Instance->SetScalarParameterValue(
+				TEXT("ShadowIntensity"), 1.0f);
+
+			if (!bSet)
+			{
+				UE_LOG(LogTemp, Warning,
+					TEXT("AVProtagonist [%s]: BeginPlay — Could not set 'ShadowIntensity' on ShadowMPC. "
+					     "Verify the parameter name matches the MPC asset."),
+					*GetName());
+			}
+		}
+	}
+}
+
+void AVProtagonist::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// Only execute transition logic when ResolveFromShadow() has started.
+	if (!bIsResolvingFromShadow)
+	{
+		return;
+	}
+
+	// Advance the progress from 0.0 → 1.0 over ShadowResolutionDuration seconds.
+	// Progress represents how "resolved" the character is (0 = shadow, 1 = full).
+	const float ProgressDelta = DeltaTime / ValdruunConstants::ShadowResolutionDuration;
+	ShadowResolutionProgress  = FMath::Min(1.0f, ShadowResolutionProgress + ProgressDelta);
+
+	// Drive the MPC parameter: ShadowIntensity goes from 1.0 (shadow) to 0.0 (resolved).
+	if (ShadowMPC)
+	{
+		if (UMaterialParameterCollectionInstance* MPC_Instance =
+		        GetWorld()->GetParameterCollectionInstance(ShadowMPC))
+		{
+			const float ShadowIntensity = 1.0f - ShadowResolutionProgress;
+			MPC_Instance->SetScalarParameterValue(TEXT("ShadowIntensity"), ShadowIntensity);
+		}
+	}
+
+	// Check if the transition has finished.
+	if (ShadowResolutionProgress >= 1.0f)
+	{
+		// Transition complete — clean up state and disable the tick again.
+		bIsResolvingFromShadow = false;
+		bIsShadow              = false;
+		SetActorTickEnabled(false);
+
+		// Deactivate the eye-light Niagara system — shadow is gone.
+		// Niagara TODO: Uncomment once UNiagaraComponent is available:
+		// if (EyeLightComponent)
+		// {
+		//     EyeLightComponent->Deactivate();
+		// }
+
+		UE_LOG(LogTemp, Log,
+			TEXT("AVProtagonist [%s]: Shadow resolution complete."), *GetName());
+
+		// Notify Blueprint that the transition finished.
+		// Use this event to trigger the post-creation cutscene.
+		OnShadowResolved();
+	}
+}
+
+
+// =============================================================================
+// SHADOW STATE
+// =============================================================================
+
+void AVProtagonist::ResolveFromShadow()
+{
+	// Guard: cannot resolve twice.
+	if (!bIsShadow)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("AVProtagonist [%s]: ResolveFromShadow() called but bIsShadow is already false."),
+			*GetName());
+		return;
+	}
+
+	// Guard: creation must be complete before resolving.
+	// The shadow should only resolve after the character creation screen closes.
+	if (!bCreationComplete)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("AVProtagonist [%s]: ResolveFromShadow() called before character creation was completed. "
+			     "Call CompleteCharacterCreation() first."),
+			*GetName());
+		return;
+	}
+
+	UE_LOG(LogTemp, Log,
+		TEXT("AVProtagonist [%s]: Shadow resolution starting — will complete in %.2f seconds."),
+		*GetName(), ValdruunConstants::ShadowResolutionDuration);
+
+	// Reset progress and start the per-frame transition in Tick().
+	ShadowResolutionProgress = 0.0f;
+	bIsResolvingFromShadow   = true;
+
+	// Enable Tick so the per-frame lerp runs.
+	SetActorTickEnabled(true);
+}
+
+
+// =============================================================================
+// CHARACTER CREATION
+// =============================================================================
+
+void AVProtagonist::CompleteCharacterCreation(
+	const FString& Name,
+	EVRaceType     Race,
+	EVHalfRaceType HalfRace,
+	EVClassType    Class,
+	EVWeaponType   Weapon,
+	int32          Origin)
+{
+	// Validate that creation hasn't already happened.
+	if (bCreationComplete)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("AVProtagonist [%s]: CompleteCharacterCreation() called but creation is already complete. Ignored."),
+			*GetName());
+		return;
+	}
+
+	// Validate OriginChoice — must be 0, 1, 2, or 3.
+	if (Origin < 0 || Origin > 3)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("AVProtagonist [%s]: CompleteCharacterCreation() — OriginChoice %d is out of range [0–3]. Defaulting to 0."),
+			*GetName(), Origin);
+		Origin = 0;
+	}
+
+	// Store all creation choices.
+	CharacterName  = Name;
+	PrimaryRace    = Race;
+	SecondaryRace  = HalfRace;
+	ChosenClass    = Class;
+	ChosenWeapon   = Weapon;
+	OriginChoice   = Origin;
+	bCreationComplete = true;
+
+	UE_LOG(LogTemp, Log,
+		TEXT("AVProtagonist: Character creation complete — Name: '%s', Race: %s, HalfRace: %s, "
+		     "Class: %s, Weapon: %s, Origin: %d"),
+		*CharacterName,
+		*UEnum::GetValueAsString(PrimaryRace),
+		*UEnum::GetValueAsString(SecondaryRace),
+		*UEnum::GetValueAsString(ChosenClass),
+		*UEnum::GetValueAsString(ChosenWeapon),
+		OriginChoice);
+
+	// Phase 5 TODO: Tell VHalfRaceComponent which races were chosen so it can
+	// set up the dual passive system.
+	// if (HalfRaceComponent) { HalfRaceComponent->Initialize(PrimaryRace, SecondaryRace); }
+
+	// Phase 6 TODO: Apply OriginChoice reputation bonuses via VCityStanding or VQuestManager.
+	// The four bonuses are:
+	//   0 = +5 Selmyra Standing    (VCityIDs::Fraterna)
+	//   1 = +5 Unveiled Rank       (VQuestManager flag)
+	//   2 = +5 Ferakhul Standing   (VCityIDs::Maulvast)
+	//   3 = +5 Maren Contact Access (VCityIDs::Tidegate)
+
+	// Shadow resolution begins immediately after creation is committed.
+	ResolveFromShadow();
+}
+
+
+// =============================================================================
+// OVERRIDES — STAT GROWTH
+// =============================================================================
+
+void AVProtagonist::ApplyStatGrowth()
+{
+	// Phase 4 TODO: Implement protagonist stat growth using the chosen class's
+	// grade table from GDD Technical § 5.4.
+	//
+	// Grade → per-level HP/MP gain (example values — confirm with GDD):
+	//   S = +12 HP or +8 non-HP stat
+	//   A = +9 HP or +6 non-HP stat
+	//   B = +7 HP or +4 non-HP stat
+	//   C = +5 HP or +3 non-HP stat
+	//   D = +3 HP or +1 non-HP stat
+	//
+	// Example for Ruinedge (HP: A, MP: C, ATK: S, DEF: C, SPD: B, MAG: D, RES: C):
+	//   BaseStats.MaxHP  += 9;
+	//   BaseStats.MaxMP  += 5;
+	//   BaseStats.ATK    += 8;
+	//   BaseStats.DEF    += 3;
+	//   BaseStats.SPD    += 4;
+	//   BaseStats.MAG    += 1;
+	//   BaseStats.RES    += 3;
+	//   BaseStats.CurrentHP = BaseStats.MaxHP; // Fully heal on level-up (standard RPG convention)
+	//   BaseStats.CurrentMP = BaseStats.MaxMP;
+
+	UE_LOG(LogTemp, Verbose,
+		TEXT("AVProtagonist [%s]: ApplyStatGrowth() — Phase 4 TODO: apply class growth grades."),
+		*GetName());
+}
+
+
+// =============================================================================
+// OVERRIDES — LANDMARK BONUSES
+// =============================================================================
+
+void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
+{
+	// Fire the shared landmark bonuses defined in AVBaseCharacter first.
+	Super::ApplyLandmarkBonus(NewLevel);
+
+	// Handle protagonist-specific milestone events.
+	switch (NewLevel)
+	{
+	case 15:
+		// Lv15: The half-race second passive activates permanently.
+		// Phase 5 TODO: Tell VHalfRaceComponent to activate the secondary passive.
+		// if (HalfRaceComponent) { HalfRaceComponent->ActivateSecondaryPassive(); }
+		UE_LOG(LogTemp, Log,
+			TEXT("AVProtagonist [%s]: Lv15 — Half-race secondary passive active. "
+			     "(Phase 5: VHalfRaceComponent activation pending.)"),
+			*GetName());
+		break;
+
+	case 30:
+		// Lv30: Full Mastery — protagonist chooses one stat for permanent S treatment.
+		// Phase 5 TODO: Open VSkillTreeWidget's Full Mastery selection screen.
+		// (This is protagonist-only — companions use a fixed Mastery bonus.)
+		UE_LOG(LogTemp, Log,
+			TEXT("AVProtagonist [%s]: Lv30 — Full Mastery selection screen should open here. "
+			     "(Phase 5: VSkillTreeWidget integration pending.)"),
+			*GetName());
+		break;
+
+	default:
+		// All other milestone bonuses are handled by the base class.
+		break;
+	}
+}
