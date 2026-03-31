@@ -122,6 +122,69 @@ enum class EVHalfRaceType : uint8
 
 
 // =========================================================
+// STAT GROWTH GRADES
+// =========================================================
+
+/**
+ * Letter-grade growth rate for a single stat within a class.
+ * Assigned per-stat in FVStatGrowthProfile and stored on UVClassBase.
+ * VClassBase::ApplyStatGrowth() converts these to flat per-level amounts
+ * using the lookup constants in VGameConstants.h.
+ *
+ * GDD reference: § 5.4 — Stat Growth by Class
+ */
+UENUM(BlueprintType)
+enum class EVStatGrowthGrade : uint8
+{
+    S   UMETA(DisplayName = "S"),   // Highest growth — class primary stat
+    A   UMETA(DisplayName = "A"),   // High growth
+    B   UMETA(DisplayName = "B"),   // Average growth
+    C   UMETA(DisplayName = "C"),   // Low growth
+    D   UMETA(DisplayName = "D")    // Minimal growth — class dump stat
+};
+
+
+// =========================================================
+// STAT GROWTH PROFILE STRUCT
+// =========================================================
+
+/**
+ * The full growth grade set for one class — one grade per stat.
+ * Stored on UVClassBase and used by ApplyStatGrowth() each time a
+ * character of that class levels up.
+ *
+ * Set this in the editor on each class's UVClassBase DataAsset instance.
+ * See GDD § 5.4 for the full grade table (Ruinedge, Gravewarden, etc.).
+ */
+USTRUCT(BlueprintType)
+struct FVStatGrowthProfile
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade HP = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade MP = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade ATK = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade DEF = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade SPD = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade MAG = EVStatGrowthGrade::B;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Growth Grades")
+    EVStatGrowthGrade RES = EVStatGrowthGrade::B;
+};
+
+
+// =========================================================
 // CLASSES
 // =========================================================
 
