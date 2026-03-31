@@ -221,9 +221,9 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 13
+**Next task:** Phase 14
 
 UE5 project is created and all foundation C++ is written.
 Total: **105 source files**, **~31,000 lines** of C++.
@@ -308,6 +308,13 @@ Source/Valdruun/Combat/VChainReactionSystem.h/.cpp
 Source/Valdruun/Characters/VCompanion.h/.cpp
 Source/Valdruun/Characters/VHalfRaceComponent.h/.cpp
 Source/Valdruun/World/VDungeonZone.h/.cpp
+
+Source/Valdruun/Dialogue/VDialogueChoice.h
+Source/Valdruun/Dialogue/VDialogueNode.h
+Source/Valdruun/Dialogue/VDialogueData.h/.cpp
+Source/Valdruun/Dialogue/VSpeakerDisplayData.h/.cpp
+Source/Valdruun/Dialogue/VDialogueManager.h/.cpp
+Source/Valdruun/Dialogue/VDialogueWidget.h/.cpp
 ```
 
 ---
@@ -410,6 +417,18 @@ Source/Valdruun/World/VDungeonZone.h/.cpp
 
 ### Architecture Fix — VChainReactionSystem (Phase 34)
 - `VChainReactionSystem` — UActorComponent on the BATTLE MANAGER actor (not on characters); FVChainEvent struct (ElementUsed, StatusApplied, Attacker TWeakObjectPtr, Target TWeakObjectPtr); FVChainPattern struct (ChainID, DisplayName, RequiredStatus, TriggerElement, bRequireDifferentAttacker); RegisterPattern()/ClearAllPatterns() called at battle start; RecordSkillEvent() called by VCombatComponent/Blueprint after every skill — builds FVChainEvent, calls FindMatchingPattern BEFORE appending to history (uses prior events only), then appends (capped at MaxChainHistoryDepth=16); FindMatchingPattern: (1) element matches Pattern.TriggerElement or None, (2) target HasEffect(RequiredStatus), (3) if bRequireDifferentAttacker scans backward for prior event on same target by different attacker that applied RequiredStatus; OnChainReactionDetected delegate fires (ChainID, Attacker, Target) — battle manager is responsible for bonus effects, momentum award (MomentumOnChain=10), and chain banner display; ClearEventHistory() called at start of each combat round; no Tick
+
+### Phase 13 — Dialogue System + Patch B (Speaker Portraits)
+- `EVDialogueTone` — defined in VDialogueChoice.h; 4 tones: Straightforward/Cautious/Provocative/Compassionate
+- `FVDialogueChoice` — USTRUCT; ChoiceText, Tone, NextNodeID (NAME_None = end dialogue), RequiredFlag+RequiredFlagMinValue (visibility gate via VQuestManager::GetFlag), SetsFlagName+SetsFlagValue, ApprovalChanges TMap<FName,int32>, StandingChanges TMap<FName,int32>
+- `FVDialogueNode` — USTRUCT; NodeID, SpeakerID, DialogueText, VoiceAsset (nullable), Expression (FName key into portrait map — "neutral"/"happy"/"sad"/etc.), Choices, NextNodeID; on-display effects: DisplaySetsFlagName/Value, DisplayApprovalChanges, DisplayStandingChanges
+- `UVDialogueData` — UDataAsset; DialogueID, RootNodeID, Nodes TArray; FindNode()/HasNode() for tree walking; ValidateNodes() in Debug/Development only (stripped from Shipping)
+- `EVPortraitStyle` — defined in VSpeakerDisplayData.h; 10 styles: Human/Fae/Dwarf/Maren/Embral/Rimvael/Aethori/Umbrel/Ferali/Seraphveil
+- `UVSpeakerDisplayData` — UDataAsset (Patch B); SpeakerID, DisplayName, bIsProtagonist, PortraitTextures TMap<FName,UTexture2D*>, PortraitFrameStyle, RaceElement (tints portrait frame), VoiceID; GetPortraitTexture() falls back to "neutral" key
+- `UVDialogueManager` — UGameInstanceSubsystem; AllSpeakerData array registered at Initialize(); RegisterSpeakerData()/GetSpeakerData(); StartDialogue/AdvanceLinear/SelectChoice/ForceEndDialogue; GetFilteredChoices() hides RequiredFlag-gated choices; ApplyNodeDisplayEffects fires before OnNodeDisplayed broadcast; ApplyChoiceEffects fires in SelectChoice; RebuildFilteredChoices rebuilds cache each DisplayNode call; IsProtagonistShadow() reads via PlayerController→Pawn→Cast<AVProtagonist>→bIsShadow; EndDialogueInternal() clears state + broadcasts OnDialogueEnded; CachedFilteredChoices is the widget's source of truth for choice indices
+- `UVDialogueWidget` — UUserWidget; binds OnNodeDisplayed+OnDialogueEnded delegates in NativeConstruct, unbinds in NativeDestruct; auto-advance countdown ticks in NativeTick (paused while bVoiceAudioPlaying); TrySkipVoiceLine stops UAudioComponent and clears bVoiceAudioPlaying manually (OnAudioFinishedNative does NOT fire on Stop()); GetDisplayChoiceText returns "[Action]" when IsProtagonistShadow; BlueprintImplementableEvents: OnNodeDisplayed(DialogueText, SpeakerName, bHasChoices), RefreshPortrait(SpeakerData, ExpressionKey, bShowShadow), RebuildChoiceButtons, OnDialogueEnded, SetAutoAdvanceBarVisible(bVisible, TotalSeconds)
+- `FVSettingsSaveData` additions — bDialogueAutoAdvance (default false), DialogueAutoAdvanceSeconds (default 3.0f); read by VDialogueWidget in NativeConstruct via VValdruunGameInstance::GetCurrentSettings()
+- `VGameConstants.h` additions — DialogueAutoAdvanceSeconds=3.0f, DialoguePortraitCrossfadeSeconds=0.15f
 
 ### Architecture Fix — VDungeonZone (Phase 37)
 - `VDungeonZone` — AActor placed in levels; DungeonID (FName, identifies the dungeon), ZoneIndex (0-based ordering within dungeon), ZoneName (FName, shown in HUD and used as quest flag key); ZoneBoundingBox (UBoxComponent root, OverlapAllDynamic, sized to walkable area in editor); CheckpointBeaconTags (TArray<FName>, beacon actor tags in this zone); ActivatedBeaconTags (TSet<FName>, session-only, not serialized); EnemySpawnEntries (TArray<FVEnemySpawnEntry> — each has VolumeTag, EncounterID, bRequiredForClear, bIsDefeated); NotifyBeaconActivated(FName) — marks activated, broadcasts OnCheckpointBeaconActivated(BeaconTag, ZoneName); NotifyEncounterDefeated(FName) — marks entry defeated, calls CheckAllEncountersCleared() which fires OnDungeonZoneCleared and OnZoneFullyCleared() when all required encounters down; OnZoneBoundaryOverlap checks player pawn only, broadcasts OnDungeonZoneEntered every entry, fires OnZoneFirstEntered on first entry only; bIsLocked/LockFlagID fields stubbed (Phase 6 TODO for actual gating); no Tick

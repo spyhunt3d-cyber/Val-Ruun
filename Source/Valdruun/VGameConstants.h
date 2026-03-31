@@ -693,4 +693,25 @@ namespace ValdruunConstants
      */
     constexpr int32 InputPriorityCutscene       = 100;
 
+
+    // =========================================================
+    // DIALOGUE SYSTEM (Phase 13)
+    // =========================================================
+
+    /**
+     * How many seconds before a linear dialogue node auto-advances when the
+     * player has enabled dialogue auto-advance in settings.
+     * 3.0 seconds is long enough to read and hear a typical NPC line aloud.
+     * Stored in FVSettingsSaveData::DialogueAutoAdvanceSeconds so players can
+     * adjust it via settings — this constant is the default.
+     */
+    constexpr float DialogueAutoAdvanceSeconds = 3.0f;
+
+    /**
+     * Duration in seconds for the portrait crossfade when switching speakers.
+     * 0.15 seconds is fast enough to not interrupt dialogue pacing
+     * while still being visible as a smooth transition (GDD § 11.4).
+     */
+    constexpr float DialoguePortraitCrossfadeSeconds = 0.15f;
+
 } // namespace ValdruunConstants
