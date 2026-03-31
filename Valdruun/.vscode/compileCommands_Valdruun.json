@@ -1,0 +1,26 @@
+[
+	{
+		"file": "/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/Source/Valdruun/Valdruun.Build.cs",
+		"arguments": [
+			"/home/brenden/UnrealEngine/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64/v26_clang-20.1.8-rockylinux8/x86_64-unknown-linux-gnu/bin/clang++",
+			"@/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/.vscode/compileCommands_Valdruun/Valdruun.1.rsp"
+		],
+		"directory": "/home/brenden/UnrealEngine/Engine/Source"
+	},
+	{
+		"file": "/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/Source/Valdruun/Valdruun.cpp",
+		"arguments": [
+			"/home/brenden/UnrealEngine/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64/v26_clang-20.1.8-rockylinux8/x86_64-unknown-linux-gnu/bin/clang++",
+			"@/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/.vscode/compileCommands_Valdruun/Valdruun.1.rsp"
+		],
+		"directory": "/home/brenden/UnrealEngine/Engine/Source"
+	},
+	{
+		"file": "/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/Source/Valdruun/Valdruun.h",
+		"arguments": [
+			"/home/brenden/UnrealEngine/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64/v26_clang-20.1.8-rockylinux8/x86_64-unknown-linux-gnu/bin/clang++",
+			"@/home/brenden/Documents/ValdruunTheWakingContinent/valdruun/Valdruun/.vscode/compileCommands_Valdruun/Valdruun.1.rsp"
+		],
+		"directory": "/home/brenden/UnrealEngine/Engine/Source"
+	}
+]
