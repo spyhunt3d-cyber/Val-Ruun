@@ -11,6 +11,10 @@
 // and level-up detection fires correctly.
 #include "Progression/VExperienceManager.h"
 
+// VBestiaryManager is the single point of contact for bestiary unlock and defeat tracking (Phase 22).
+// Notified from BeginPlay() (first encounter) and Die() (defeat count).
+#include "Codex/VBestiaryManager.h"
+
 // UE5 helper to reach the game instance from any actor.
 #include "Kismet/GameplayStatics.h"
 
@@ -131,6 +135,12 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
     // ── Step 8: Notify Blueprint ──────────────────────────────────────────
     // Blueprint can use this to play entrance animations, spawn VFX, etc.
     OnEnemyInitialized(Data);
+
+    // ── Step 9: Notify bestiary manager ───────────────────────────────────
+    // Must come AFTER step 8 so the data asset is guaranteed valid.
+    // The manager de-duplicates — only the first spawn of each EnemyID
+    // triggers the unlock event.
+    NotifyBestiaryEncountered();
 }
 
 
@@ -181,6 +191,12 @@ void AVEnemyCharacter::Die()
                  "Gold reward pending VInventoryComponent integration in Phase 12B."),
             *GetNameSafe(this),
             EnemyDataAsset->GoldReward);
+
+        // ── Notify bestiary defeat counter ────────────────────────────────
+        // Must be called BEFORE Super::Die() so the EnemyDataAsset is still valid.
+        // Die() in AVBaseCharacter may clear references or fire events that
+        // remove the character from play.
+        NotifyBestiaryDefeated();
     }
 
     // Call Super::Die() to set bIsDead, zero HP, fire OnDied Blueprint event,
@@ -209,4 +225,63 @@ float AVEnemyCharacter::GetHPPercent() const
     // Clamp to [0, 1] to prevent out-of-range percentages if CurrentHP was
     // modified outside of the normal TakeDamage/Heal flow.
     return FMath::Clamp(BaseStats.CurrentHP / BaseStats.MaxHP, 0.0f, 1.0f);
+}
+
+
+// =============================================================================
+// BESTIARY INTEGRATION (Phase 22)
+// =============================================================================
+
+void AVEnemyCharacter::NotifyBestiaryEncountered()
+{
+    // Guard: we need a valid EnemyID to report. If the data asset is missing,
+    // BeginPlay has already logged the error — don't double-log here.
+    if (!EnemyDataAsset || EnemyDataAsset->EnemyID.IsNone())
+    {
+        return;
+    }
+
+    // Look up the bestiary manager via the game instance.
+    UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
+    UVBestiaryManager* Bestiary = GI ? GI->GetSubsystem<UVBestiaryManager>() : nullptr;
+
+    if (Bestiary)
+    {
+        // The manager de-duplicates — safe to call every spawn.
+        Bestiary->NotifyEnemyEncountered(EnemyDataAsset->EnemyID);
+    }
+    else
+    {
+        // Non-fatal: bestiary manager is optional. Log at Verbose so it doesn't
+        // spam the output log during early development before Phase 22 is integrated.
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVEnemyCharacter::NotifyBestiaryEncountered — '%s': VBestiaryManager "
+                 "not found. Bestiary will not record this encounter. "
+                 "Expected during development before BP_VBestiaryManager is configured."),
+            *GetNameSafe(this));
+    }
+}
+
+void AVEnemyCharacter::NotifyBestiaryDefeated()
+{
+    // Guard: same as NotifyBestiaryEncountered — need a valid EnemyID.
+    if (!EnemyDataAsset || EnemyDataAsset->EnemyID.IsNone())
+    {
+        return;
+    }
+
+    UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
+    UVBestiaryManager* Bestiary = GI ? GI->GetSubsystem<UVBestiaryManager>() : nullptr;
+
+    if (Bestiary)
+    {
+        Bestiary->NotifyEnemyDefeated(EnemyDataAsset->EnemyID);
+    }
+    else
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVEnemyCharacter::NotifyBestiaryDefeated — '%s': VBestiaryManager "
+                 "not found. Defeat count not recorded."),
+            *GetNameSafe(this));
+    }
 }

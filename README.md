@@ -126,7 +126,7 @@ cd valdruun
 | 19 | Party Swap Screen | ✅ Complete |
 | 20 | Minimap & Compass | ✅ Complete |
 | 21 | Achievement System + Patch E | ✅ Complete |
-| 22 | Bestiary | ⏳ Pending |
+| 22 | Bestiary + Patch F (Enemy Display Data) | ✅ Complete |
 | 23 | Memory Stone System | ⏳ Pending |
 | 24 | Codex / Lore | ⏳ Pending |
 | 25 | Spawn System | ⏳ Pending |
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~167 |
-| Total lines of C++ | ~51,000 |
-| Game subsystems (UGameInstanceSubsystem) | 15 |
+| C++ source files | ~179 |
+| Total lines of C++ | ~54,500 |
+| Game subsystems (UGameInstanceSubsystem) | 16 |
 | Actor components | 8 |
-| Data asset types (UDataAsset) | 15 |
-| UUserWidget screens | 13 |
-| Save structs | 7 |
+| Data asset types (UDataAsset) | 18 |
+| UUserWidget screens | 14 |
+| Save structs | 8 |
 
 ---
 
 ## Next Steps
 
-1. Phase 22 (TBD) — next system per phase schedule
+1. Phase 23 — next system per phase schedule
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

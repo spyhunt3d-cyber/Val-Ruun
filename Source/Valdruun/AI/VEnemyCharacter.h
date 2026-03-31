@@ -163,4 +163,32 @@ public:
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
     void OnEnemyInitialized(UVEnemyData* Data);
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BESTIARY INTEGRATION (Phase 22)
+    //
+    // Called internally after initialization and on death to keep the
+    // bestiary manager in sync. Not callable from Blueprint — the bestiary
+    // manager is the single point of contact for unlock and defeat tracking.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Notifies VBestiaryManager that an enemy of this type was encountered.
+     * Called from BeginPlay() after InitializeFromData() succeeds.
+     * The manager handles de-duplication — only fires the unlock event once
+     * per EnemyID per playthrough, even though this is called every spawn.
+     *
+     * Safe to call if VBestiaryManager is not present (logs a Verbose note).
+     */
+    void NotifyBestiaryEncountered();
+
+    /**
+     * Notifies VBestiaryManager that an enemy of this type was defeated.
+     * Called from Die() before Super::Die().
+     * Increments the defeat count for this EnemyID in the manager.
+     *
+     * Safe to call if VBestiaryManager is not present (logs a Verbose note).
+     */
+    void NotifyBestiaryDefeated();
 };
