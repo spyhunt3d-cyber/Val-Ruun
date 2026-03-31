@@ -111,6 +111,7 @@ cd valdruun
 - [x] Phase 10 — Input system (VInputConfig, VValdruunInputComponent, VPlayerController, VInputMappingContext)
 - [x] Phase 11 — Game flow manager (VValdruunGameMode, VValdruunGameState, VGameFlowManager)
 - [x] Phase 12 — Enemy AI (VEnemyData, VEnemyAIController, VEnemyCharacter, VBossCharacter, VRiftbornCharacter)
+- [x] Architecture fixes — VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone
 - [ ] Phase 13 — Pending
 
 ---
@@ -119,10 +120,10 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | 97 |
-| Total lines of C++ | ~29,000 |
+| C++ source files | 105 |
+| Total lines of C++ | ~31,000 |
 | Game subsystems (UGameInstanceSubsystem) | 12 |
-| Actor components | 5 |
+| Actor components | 7 |
 | Data asset types (UDataAsset) | 6 |
 | UUserWidget screens | 7 |
 | Save structs | 7 |
@@ -131,12 +132,7 @@ cd valdruun
 
 ## Remaining Systems
 
-The following systems from CLAUDE.md's module structure are not yet implemented:
-
-- `Combat/VChainReactionSystem` — cross-skill combo detection
-- `Characters/VCompanion` — companion actor class with approval/campfire wiring
-- `Characters/VHalfRaceComponent` — dual racial passive management
-- `World/VDungeonZone` — zone structure, checkpoint beacons
+All systems from CLAUDE.md's initial module structure have been implemented. Remaining work is in future phases (13+) per the phase schedule.
 
 ---
 
