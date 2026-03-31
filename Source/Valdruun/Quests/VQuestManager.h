@@ -312,6 +312,13 @@ public:
     UFUNCTION(BlueprintPure, Category = "Quests")
     bool HasVisitedCity(FName CityID) const;
 
+    /**
+     * Returns all city IDs the player has visited for the first time.
+     * VSaveManager calls this to serialize FirstCityVisits into the save file.
+     */
+    UFUNCTION(BlueprintPure, Category = "Quests")
+    TArray<FName> GetAllFirstCityVisitIDs() const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT

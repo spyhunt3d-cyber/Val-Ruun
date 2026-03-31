@@ -1,0 +1,567 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/SaveGame.h"
+#include "VTypes.h"
+#include "VValdruunSaveGame.generated.h"
+
+
+// =============================================================================
+// NESTED SAVE DATA STRUCTS
+//
+// Each struct maps to one subsystem's serializable state.
+// VSaveManager populates these from the live subsystems before writing,
+// and each subsystem's RestoreFromSaveData() reads from them on load.
+// =============================================================================
+
+/**
+ * FVActiveQuestSaveData
+ *
+ * Snapshot of one in-progress quest at save time.
+ * Only the QuestID and which objectives have been completed are stored —
+ * the full quest definition lives in the DataAsset and is never duplicated.
+ */
+USTRUCT(BlueprintType)
+struct FVActiveQuestSaveData
+{
+    GENERATED_BODY()
+
+    /** The quest's unique identifier. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName QuestID;
+
+    /** Which objectives the player has already completed in this quest. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> CompletedObjectiveIDs;
+};
+
+
+/**
+ * FVProtagonistSaveData
+ *
+ * All protagonist-specific data that doesn't belong to a shared subsystem.
+ * Skills and stats are serialized here. Inventory is in FVInventorySaveData.
+ */
+USTRUCT(BlueprintType)
+struct FVProtagonistSaveData
+{
+    GENERATED_BODY()
+
+    /** The name the player entered at character creation. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FString CharacterName;
+
+    /** The race chosen on Screen 1 of character creation. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    EVRaceType ChosenRace = EVRaceType::Rimvael;
+
+    /** The half-race variant chosen on Screen 2. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    EVHalfRaceType ChosenHalfRace = EVHalfRaceType::Frostkin;
+
+    /** The class chosen during character creation. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    EVClassType ChosenClass = EVClassType::Ruinedge;
+
+    /**
+     * Origin story choice (0–3).
+     * Drives starting reputation bonuses set during character creation.
+     * 0 = Selmyra Standing +5
+     * 1 = Unveiled Rank +1
+     * 2 = Ferakhul Standing +5
+     * 3 = Maren contact access
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 OriginChoice = 0;
+
+    /**
+     * Whether the protagonist is still the shadow figure.
+     * True at game start; set to false when character creation completes
+     * at the end of Quest 3.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    bool bIsShadow = true;
+
+    /** Current level. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 Level = 1;
+
+    /** Current XP accumulated toward the next level. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentXP = 0.0f;
+
+    /** Skill points the player has NOT yet spent. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 SkillPointsAvailable = 0;
+
+    /** Current HP at save time. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentHP = 100.0f;
+
+    /** Current MP at save time. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentMP = 50.0f;
+
+    /**
+     * NodeIDs of every unlocked class skill tree node.
+     * Restored via VSkillTree::RestoreUnlockedNodes().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedClassSkillNodeIDs;
+
+    /**
+     * NodeIDs of every unlocked weapon skill tree node.
+     * Restored via VWeaponSkillTree::RestoreUnlockedNodes().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedWeaponSkillNodeIDs;
+
+    /**
+     * ItemID of the weapon in slot 0 (primary — always available).
+     * None = no weapon equipped (should not happen in normal gameplay).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName EquippedWeaponSlot0;
+
+    /**
+     * ItemID of the weapon in slot 1 (secondary — unlocks at Level 5).
+     * None = slot not yet unlocked or empty.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName EquippedWeaponSlot1;
+};
+
+
+/**
+ * FVCompanionSaveData
+ *
+ * Per-companion serialized state.
+ * One entry per recruited companion, whether active or benched.
+ */
+USTRUCT(BlueprintType)
+struct FVCompanionSaveData
+{
+    GENERATED_BODY()
+
+    /** The companion's unique FName ID (from VCompanionIDs namespace). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName CompanionID;
+
+    /** Current level. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 Level = 1;
+
+    /** Current XP toward next level. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentXP = 0.0f;
+
+    /** Current HP at save time (important for saves mid-dungeon). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentHP = 100.0f;
+
+    /** Current MP at save time. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float CurrentMP = 50.0f;
+
+    /** Skill points this companion has NOT yet spent. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 SkillPointsAvailable = 0;
+
+    /**
+     * Unlocked skill node IDs for this companion's class skill tree.
+     * Companions have fixed classes — this maps to their single VSkillTree.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedSkillNodeIDs;
+
+    /** Weapon in slot 0. Companions always have at least one weapon equipped. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName EquippedWeaponSlot0;
+
+    /** Weapon in slot 1. None = not yet unlocked (requires Level 5). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName EquippedWeaponSlot1;
+};
+
+
+/**
+ * FVInventorySaveData
+ *
+ * The protagonist's full inventory state.
+ * Serialized from VInventoryComponent. Companions do not have separate
+ * inventories — items are always in the protagonist's shared pool.
+ */
+USTRUCT(BlueprintType)
+struct FVInventorySaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * All item stacks. Key = ItemID, Value = count.
+     * Includes consumables, materials, key items, and lore items.
+     * Weapon definitions are referenced separately via EquippedWeapon fields.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, int32> ItemStacks;
+
+    /** Gold at save time. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 Gold = 0;
+
+    /** Unveiled Marks (guild currency) at save time. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 UnveiledMarks = 0;
+
+    /**
+     * Per-NPC favor values (0–100).
+     * Key = NPCID (FName). Value = favor score.
+     * Stored here because favor is managed by VInventoryComponent.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, int32> FavorValues;
+};
+
+
+/**
+ * FVWorldSaveData
+ *
+ * World-level persistent state that does not belong to any single character.
+ * Covers Nullrift levels, time of day, Waystone charges, and weather state.
+ */
+USTRUCT(BlueprintType)
+struct FVWorldSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Nullrift corruption level per zone (0.0–1.0).
+     * Key = ZoneID (FName). Value = corruption level.
+     * Serialized from VLeyLineSubsystem.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, float> ZoneNullriftLevels;
+
+    /**
+     * Normalized time of day at save time (0.0 = midnight, 0.5 = noon).
+     * Restored by VTimeSubsystem::SetTimeOfDay() on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    float TimeOfDay = 0.333f;   // Default: start of Day (morning)
+
+    /** How many in-game days have elapsed. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 DayNumber = 1;
+
+    /**
+     * Waystone beacons the player has activated.
+     * Serialized from VWaystoneSubsystem::UnlockedBeacons.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedBeaconIDs;
+
+    /**
+     * Current Waystone charge count at save time.
+     * Charges restore on inn rest — save captures mid-travel state.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 CurrentWaystoneCharges = 6;
+
+    /**
+     * Maximum Waystone charge cap.
+     * 6 by default, upgradeable to 10 via Vethran artifact.
+     * Saved so VSaveManager knows if the upgrade was applied.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 MaxWaystoneCharges = 6;
+
+    /**
+     * Memory Stones collected by the player (31 total in the game).
+     * Key = Stone ID (FName). Tracked for lore log and achievement.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> MemoryStonesCollected;
+
+    /**
+     * How many Resonance Discs the player has found.
+     * Discs are consumables in a sense — they can be spent but finding them
+     * is tracked separately for the Vethran lore achievement.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 ResonanceDiscsFound = 0;
+};
+
+
+/**
+ * FVCraftingSaveData
+ *
+ * Crafting progression: learned recipes and discipline levels.
+ * Serialized from VCraftingSystem.
+ */
+USTRUCT(BlueprintType)
+struct FVCraftingSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * RecipeIDs the player has learned.
+     * VSaveManager uses these to call LearnRecipe() on each DataAsset
+     * after resolving the DataAsset by ID from the asset registry.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> KnownRecipeIDs;
+
+    /** Blacksmithing discipline level (1–5). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 BlacksmithingLevel = 1;
+
+    /** Alchemical Brewing discipline level (1–5). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 AlchemyLevel = 1;
+
+    /** Enchanting discipline level (1–5). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    int32 EnchantingLevel = 1;
+};
+
+
+// =============================================================================
+// MAIN SAVE GAME OBJECT
+// =============================================================================
+
+/**
+ * UVValdruunSaveGame
+ *
+ * The serialized game state for one save slot.
+ * Inherits from USaveGame — UE5 automatically serializes all UPROPERTY()
+ * fields when this object is passed to UGameplayStatics::SaveGameToSlot().
+ *
+ * SLOT LAYOUT (GDD § 8 / ARCHITECTURE.md § 8)
+ * ─────────────────────────────────────────────
+ * Slot 0:  SaveSlot_0  (Manual)
+ * Slot 1:  SaveSlot_1  (Manual)
+ * Slot 2:  SaveSlot_2  (Manual)
+ * Auto:    SaveSlot_Auto (Auto-save — overwrites on every auto-save trigger)
+ *
+ * All slots use UserIndex 0 (single-player game — no multi-account support).
+ *
+ * AUTO-SAVE TRIGGERS (ARCHITECTURE.md § 8)
+ * ──────────────────────────────────────────
+ * 1. Chapter transitions
+ * 2. Post-boss fight (after reward screen dismissal)
+ * 3. First visit to any city (fires once per city, per playthrough)
+ * 4. Every 15 real-world minutes (AutoSaveIntervalSeconds = 900)
+ *
+ * SAVE METADATA
+ * ──────────────
+ * The slot-select UI displays chapter name, playtime, difficulty, and
+ * True Ending eligibility without loading the full save. These fields
+ * (CurrentChapter, ChapterDisplayName, PlaytimeSeconds, Difficulty,
+ * bTrueEndingEligible) are written alongside the full save state and
+ * read first by the slot-select screen.
+ *
+ * GDD reference:       § 8 — Save/Load System
+ * ARCHITECTURE.md ref: § 8 — Save System
+ */
+UCLASS()
+class VALDRUUN_API UVValdruunSaveGame : public USaveGame
+{
+    GENERATED_BODY()
+
+public:
+
+    UVValdruunSaveGame();
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // SAVE SLOT METADATA
+    // These fields are read by the slot-select screen without needing to
+    // load the full save. Keep them cheap to serialize and easy to display.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Which story chapter the player was in when this save was written.
+     * 0 = Prologue, 1–8 = Chapters 1–8, 9 = Finale.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    int32 CurrentChapter = 0;
+
+    /**
+     * Human-readable chapter name for the slot-select screen.
+     * e.g. "Prologue — The Hearthpost" or "Chapter 3 — Sky and Shadow".
+     * Set by VSaveManager from a chapter name table before saving.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    FString ChapterDisplayName;
+
+    /** Total in-game playtime in seconds at the moment of this save. */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    float PlaytimeSeconds = 0.0f;
+
+    /** Difficulty setting at save time — shown on slot card as icon. */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    EVDifficulty Difficulty = EVDifficulty::Unveiled;
+
+    /**
+     * Quick-flag: is the player currently on track for the True Ending?
+     * Mirrored from VQuestManager::IsTrueEndingEligible() for cheap UI read.
+     * The slot-select screen shows a subtle indicator when this is true.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    bool bTrueEndingEligible = false;
+
+    /**
+     * Quick-flag: does the player have Kael's Ember key item?
+     * One of the True Ending requirements. Stored separately for slot display.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Meta")
+    bool bKaelsEmberObtained = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // PROTAGONIST
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** All protagonist-specific data (stats, class, skills, equipped weapons). */
+    UPROPERTY(BlueprintReadWrite, Category = "Protagonist")
+    FVProtagonistSaveData ProtagonistData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // INVENTORY (protagonist's shared pool)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** Item stacks, gold, Unveiled Marks, and per-NPC favor. */
+    UPROPERTY(BlueprintReadWrite, Category = "Inventory")
+    FVInventorySaveData InventoryData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // COMPANIONS
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Per-companion stats and skill progress for all recruited companions.
+     * One entry per recruited companion (active + benched).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FVCompanionSaveData> CompanionData;
+
+    /**
+     * IDs of all companions who have been recruited to the roster.
+     * Restored into VCompanionManager::RecruitedCompanions.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FName> RecruitedCompanionIDs;
+
+    /**
+     * IDs of companions in the active party at save time (max 2).
+     * Restored into VCompanionManager::ActiveParty.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FName> ActivePartyIDs;
+
+    /**
+     * Per-companion approval values (0–100).
+     * Invisible to the player — serialized from VApprovalSystem.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TMap<FName, int32> ApprovalValues;
+
+    /**
+     * Campfire/inn-rest scenes that have already been played.
+     * Prevents scenes from repeating across sessions.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Companions")
+    TArray<FName> PlayedCampfireSceneIDs;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // QUESTS & FLAGS
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * IDs of all fully completed quests.
+     * Restored into VQuestManager::CompletedQuests.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TArray<FName> CompletedQuestIDs;
+
+    /**
+     * In-progress quests at save time (ID + completed objectives).
+     * Restored by VSaveManager calling VQuestManager::StartQuest() for each,
+     * then VQuestManager::CompleteObjective() for each completed objective.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TArray<FVActiveQuestSaveData> ActiveQuestData;
+
+    /**
+     * All major story decision flags. The full source of truth for branching.
+     * Key = flag FName (use VDecisionFlags namespace constants).
+     * Value = int32 — 0 means unset, non-zero means a specific choice was made.
+     *
+     * THIS IS THE MOST CRITICAL SAVE FIELD. If this is wrong, the story branches wrong.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TMap<FName, int32> DecisionFlags;
+
+    /**
+     * Cities the player has visited for the first time.
+     * First city visits trigger auto-saves and story acknowledgments.
+     * Restored into VQuestManager::FirstCityVisits.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TArray<FName> FirstCityVisitIDs;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CITY STANDING
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Per-city standing values (0–5 mapping to EVStandingLevel).
+     * Key = CityID (from VCityIDs namespace). Value = standing int.
+     * Restored into VCityStanding.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Standing")
+    TMap<FName, int32> CityStandingValues;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // GUILD (The Unveiled Network)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Player's Unveiled Rank with the Guild (0–5).
+     * Restored into VGuildPost::UnveiledRank.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Guild")
+    int32 UnveiledRank = 0;
+
+    /**
+     * IDs of guild commissions currently in progress.
+     * Restored into VGuildPost::ActiveCommissionIDs.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Guild")
+    TArray<FName> ActiveCommissionIDs;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CRAFTING
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** Crafting progression: known recipes and discipline levels. */
+    UPROPERTY(BlueprintReadWrite, Category = "Crafting")
+    FVCraftingSaveData CraftingData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // WORLD STATE
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Nullrift levels per zone, Waystone state, Memory Stones,
+     * time of day, and day number.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "World")
+    FVWorldSaveData WorldData;
+};

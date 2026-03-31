@@ -339,6 +339,13 @@ bool UVQuestManager::HasVisitedCity(FName CityID) const
     return FirstCityVisits.Contains(CityID);
 }
 
+TArray<FName> UVQuestManager::GetAllFirstCityVisitIDs() const
+{
+    // Convert TSet to TArray for serialization — TSet is not directly
+    // serializable as a UPROPERTY in save game objects.
+    return FirstCityVisits.Array();
+}
+
 
 // =============================================================================
 // SAVE / LOAD SUPPORT
