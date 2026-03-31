@@ -1053,4 +1053,74 @@ namespace ValdruunConstants
      */
     constexpr float InnRestMorningTime = 0.333f;
 
+
+    // =========================================================
+    // MINIMAP & COMPASS (Phase 20)
+    // =========================================================
+
+    /**
+     * Default minimap scale multiplier at first run.
+     * 1.0 = the minimap circle shows MinimapWorldRadius centimeters of world space.
+     * Stored in VValdruunGameInstance settings so players can adjust it.
+     */
+    constexpr float MinimapScaleDefault = 1.0f;
+
+    /**
+     * Minimum allowed minimap scale (most zoomed-in).
+     * 0.5 = half the default world radius shown — very tight view around the protagonist.
+     */
+    constexpr float MinimapScaleMin = 0.5f;
+
+    /**
+     * Maximum allowed minimap scale (most zoomed-out).
+     * 2.0 = twice the default world radius — wide overview of the surrounding area.
+     */
+    constexpr float MinimapScaleMax = 2.0f;
+
+    /**
+     * World-space radius (cm) shown inside the minimap circle at scale 1.0.
+     * At 2000 cm (20 meters) the player can see nearby interactables and NPCs
+     * without the map feeling too zoomed out for a small circular overlay.
+     * Scaled by CurrentScale in WorldToMinimapPosition().
+     */
+    constexpr float MinimapWorldRadius = 2000.0f;
+
+    /**
+     * Speed at which the minimap background tint lerps toward the new kingdom color
+     * when SetCurrentKingdom() is called. Units: fraction closed per second.
+     * At 2.0, the tint closes ~86% of the gap in the first 0.5 seconds.
+     * This matches the intended smooth-but-quick kingdom transition feel.
+     */
+    constexpr float MinimapTintLerpSpeed = 2.0f;
+
+    /**
+     * Full angular width (degrees) of the compass bar — how many degrees of compass
+     * direction are visible at once. The bar is centered on the protagonist's facing
+     * direction, so ±(CompassDisplayFOV / 2) degrees are shown on each side.
+     * 90° means the player can see 45° to the left and 45° to the right.
+     */
+    constexpr float CompassDisplayFOV = 90.0f;
+
+    /**
+     * Full angular spread (degrees) within which nearby POIs are shown on the compass.
+     * Matched to CompassDisplayFOV so that POIs only appear when they would be within
+     * the visible compass bar — prevents icon pop-in at the bar edges.
+     */
+    constexpr float CompassPOIRevealAngle = 90.0f;
+
+    /**
+     * Maximum world distance (cm) at which a nearby POI can appear on the compass bar.
+     * 10000 cm = 100 metres — distant landmarks outside this range are hidden from the
+     * compass but still registered on the minimap.
+     */
+    constexpr float CompassPOIMaxDistance = 10000.0f;
+
+    /**
+     * Maximum number of POI icons shown on the compass bar simultaneously.
+     * Closest POIs are shown preferentially when the list is truncated.
+     * Keeping this at 8 prevents a cluttered compass bar on icon-dense areas
+     * (e.g. entering a city with inns, guild post, beacons, and NPCs in range).
+     */
+    constexpr int32 CompassMaxVisiblePOIs = 8;
+
 } // namespace ValdruunConstants
