@@ -324,6 +324,84 @@ struct FVCraftingSaveData
 };
 
 
+/**
+ * FVSettingsSaveData
+ *
+ * All player-configurable settings. Serialized as part of each save slot so
+ * difficulty and accessibility preferences travel with the save file.
+ *
+ * SETTINGS CATEGORIES
+ * ────────────────────
+ * Difficulty       — EVDifficulty; changeable at any inn, any time (GDD § 4.1)
+ * Colorblind mode  — 3 types: Protanopia, Deuteranopia, Tritanopia (GDD § 13)
+ * Text size        — 4 options mapping to 80/100/120/150% scale (GDD § 13)
+ * Subtitles        — on by default for accessibility
+ * Reduced FX       — removes Burst Phase screen flashes and crit-hit flashes (GDD § 13)
+ * Day length       — real minutes per in-game day; Short=24min, Normal=48min, Long=72min
+ *
+ * VValdruunGameInstance caches these as CurrentSettings and applies them at
+ * runtime. On load, VSaveManager extracts this struct and passes it to
+ * VValdruunGameInstance::ApplySettings().
+ */
+USTRUCT(BlueprintType)
+struct FVSettingsSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Active difficulty setting.
+     * Default: The Unveiled (Normal). Changeable at any inn without penalty.
+     * Written here AND to VDifficultySubsystem — this struct is the save-time
+     * snapshot; the subsystem holds the live value.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    EVDifficulty Difficulty = EVDifficulty::Unveiled;
+
+    /**
+     * Colorblind display mode.
+     * When not None, all color-coded elements (Null Shield gems, element icons,
+     * status effect indicators) switch to colorblind-safe palettes.
+     * Applied via Material Parameter Collection on settings load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    EVColorblindMode ColorblindMode = EVColorblindMode::None;
+
+    /**
+     * Text size scaling tier.
+     * Small=0.80× | Normal=1.00× | Large=1.20× | ExtraLarge=1.50×
+     * Applied via VValdruunGameInstance::GetTextSizeMultiplier() by all UMG widgets.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    EVTextSize TextSize = EVTextSize::Normal;
+
+    /**
+     * Whether subtitles are shown on all voiced lines.
+     * Default true (on) for accessibility compliance.
+     * All subtitles include speaker identification tags (GDD § 13).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    bool bSubtitlesEnabled = true;
+
+    /**
+     * When true, removes screen flash from Burst Phase start/end and critical hits.
+     * Helps players sensitive to rapid flashing light (GDD § 13).
+     * Checked by VHUD before firing the burst overlay animation.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    bool bReducedVisualEffects = false;
+
+    /**
+     * How many real-world minutes make one in-game day.
+     * Valid values: DayLengthShortMinutes (24) | DayLengthNormalMinutes (48) | DayLengthLongMinutes (72).
+     * VTimeSubsystem reads VValdruunGameInstance::GetDayLengthSeconds() at runtime.
+     * Default 48 matches ValdruunConstants::RealSecondsPerGameDay (2880s).
+     * (GDD § 6 originally specified 12/24/36; updated to 24/48/72 after playtesting.)
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    int32 DayLengthMinutes = 48;
+};
+
+
 // =============================================================================
 // MAIN SAVE GAME OBJECT
 // =============================================================================
@@ -564,4 +642,20 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "World")
     FVWorldSaveData WorldData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // PLAYER SETTINGS
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * All player-configurable settings: difficulty, colorblind mode, text size,
+     * subtitles, reduced visual effects, and day length preference.
+     *
+     * These travel with the save file so each save slot retains the difficulty
+     * and accessibility settings the player used for that playthrough.
+     * VValdruunGameInstance::ApplySettings() reads this on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings")
+    FVSettingsSaveData SettingsData;
 };
