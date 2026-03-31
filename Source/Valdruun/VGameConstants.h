@@ -1123,4 +1123,31 @@ namespace ValdruunConstants
      */
     constexpr int32 CompassMaxVisiblePOIs = 8;
 
+
+    // =========================================================
+    // ACHIEVEMENT SYSTEM (Phase 21)
+    // =========================================================
+
+    /**
+     * Total number of achievements in the game.
+     * Used to validate that all DataAssets are loaded and to size progress displays.
+     */
+    constexpr int32 AchievementTotalCount = 22;
+
+    /**
+     * How many seconds the achievement unlock notification popup stays on screen
+     * before auto-dismissing. 4 seconds gives the player time to read the name
+     * and description without blocking gameplay for too long.
+     * VAchievementWidget counts this down in NativeTick.
+     */
+    constexpr float AchievementNotificationDisplaySeconds = 4.0f;
+
+    /**
+     * Z-order at which the achievement popup widget is added to the viewport.
+     * Higher than HUD (10) and level-up widgets (10) so it appears on top,
+     * but lower than cutscene/pause (100) so it is hidden during cutscenes.
+     * Popup is queued — not shown during cutscenes, shown after.
+     */
+    constexpr int32 AchievementWidgetZOrder = 20;
+
 } // namespace ValdruunConstants

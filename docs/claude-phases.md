@@ -313,6 +313,59 @@ IMPORTANT — Beacon visibility: LeyBeacon markers should be registered with `bV
 
 IMPORTANT — Blueprint setup: Create BP_VMinimapWidget (child of UVMinimapWidget), assign MapIconData. Create BP_VCompassWidget (child of UVCompassWidget), assign MapIconData and MinimapReference. VGameFlowManager Blueprint bindings call SetMinimapVisible/SetCompassVisible on flow state changes.
 
+### Phase 21 — Achievement System + Patch E (Visual Fields)
+
+**New files:** `Source/Valdruun/Achievements/VAchievementData.h`, `VAchievementCategoryData.h`, `VAchievementManager.h/.cpp`, `VAchievementWidget.h/.cpp`
+
+**VTypes.h additions:** `EVAchievementCategory` (9 values: Story/Choice/Relationship/Combat/Exploration/Guild/Challenge/Secret/Endgame), `EVAchievementRarity` (4 values: Common/Rare/Epic/Secret), `EVUnlockAnimation` (3 values: Standard/Dramatic/Secret)
+
+**VGameConstants.h additions:** `AchievementTotalCount` (22), `AchievementNotificationDisplaySeconds` (4.0f), `AchievementWidgetZOrder` (20)
+
+**VValdruunSaveGame.h addition:** `TArray<FName> UnlockedAchievementIDs` on the save class root (alongside SettingsData)
+
+#### VAchievementData (UDataAsset — Patch E visual fields included)
+- `VAchievementIDs` namespace — 22 FName constants (Ach_FirstLight through Ach_ValdruunsChosen); same pattern as VCompanionIDs; use these constants everywhere, never raw strings
+- `UVAchievementData` — fields: AchievementID, DisplayName, Description, SecretHintText; Category (EVAchievementCategory), RarityLevel (EVAchievementRarity), bIsSecret, UnlockCondition (FName — informational for designers); AchievementIcon (UTexture2D*), CategoryIcon (UTexture2D* per-achievement override), NotificationColor (FLinearColor default #C4960A), UnlockAnimationType (EVUnlockAnimation)
+- UnlockCondition naming convention: `Quest_<QuestID>`, `Flag_<FlagName>_<Value>`, `Approval_<Who>_<Tier>`, `Notify_<ConditionID>`; informational only — actual logic lives in VAchievementManager handlers
+
+**22 achievements by category:**
+- Story: FirstLight, TheUnveiled
+- Choice: CleanHands, TheHardWay
+- Relationship: AKitNamedKeth, FullHouse, Trusted, Family
+- Combat: TheSeven, MercyBreak, VorynsBlindSpot
+- Exploration: ResonanceScholar, MemoryKeeper, TheLongWay
+- Guild: FullyUnveiled, Revered, CitizenOfTheWorld, FettlewicksFavorite
+- Challenge: NoShieldRequired
+- Endgame: TrueEnding, TheTrueWeave, ValdruunsChosen
+
+#### VAchievementCategoryData (UDataAsset — Patch E)
+- 9 instances: DA_AchCat_Story through DA_AchCat_Endgame
+- Fields: Category (EVAchievementCategory), CategoryName (FText), CategoryDescription (FText), CategoryIcon (UTexture2D*), CategoryColor (FLinearColor default parchment #D4B483)
+- Used by achievement menu widget for filter tabs and icon fallback when VAchievementData::CategoryIcon is null
+
+#### VAchievementManager (UGameInstanceSubsystem)
+- **Delegate bindings at Initialize():** VQuestManager::OnQuestCompleted → HandleQuestCompleted; VQuestManager::OnDecisionFlagChanged → HandleDecisionFlagChanged; VApprovalSystem::OnApprovalTierChanged → HandleApprovalTierChanged; VWaystoneSubsystem::OnFastTravelCompleted → HandleFastTravelCompleted; VWaystoneSubsystem::OnBeaconUnlocked → HandleBeaconUnlocked
+- **Public Notify API:** NotifyCombatConditionMet(FName ConditionID), NotifyCompanionRecruited(FName), NotifyGuildRankChanged(int32), NotifyCityStandingChanged(FName, int32), NotifyNewGamePlusStarted() — called explicitly by battle manager / guild / city standing systems
+- **Trigger routing:** HandleQuestCompleted matches "Quest_<QuestID>" condition; HandleDecisionFlagChanged matches "Flag_<Name>_<Value>"; HandleApprovalTierChanged matches "Approval_<CompanionID>_<Tier>"; NotifyCombatConditionMet matches "Notify_<ConditionID>" or raw ConditionID
+- **Special cases:** TheLongWay — blocked permanently the moment HandleFastTravelCompleted fires (bFastTravelEverUsed=true); granted at finale quest (Q_FinaleComplete) if flag never set; MemoryKeeper — AllBeaconsUnlocked() checks VWaystoneSubsystem::GetAllUnlockedBeacons() >= TotalLeyBeaconCount (31, GDD § 10); ResonanceScholar — triggered when flag "AllResonanceDiscsCollected"==1 is checked in HandleBeaconUnlocked; CitizenOfTheWorld — AllCitiesAtStanding(3) checks all 9 VCityIDs against CityStandingCache; Revered — AllCompanionsAtLeastTrusted() queries VApprovalSystem for all 8 VCompanionIDs
+- **Queue management:** UnlockAchievement() → EnqueueNotification() → ProcessNextPendingNotification(); bIsCutscenePlaying gate — queue held while cutscene plays, FlushPendingNotifications() drains on NotifyCutsceneEnded(); bIsShowingNotification prevents double-show
+- **Save integration:** SaveToSaveGame() copies UnlockedIDs TSet to SaveGame->UnlockedAchievementIDs TArray; LoadFromSaveGame() populates set (no notifications re-fired on load)
+- **Platform stubs:** TryUnlockPlatformAchievement() — Steam code commented out (requires Online Subsystem — not yet in Build.cs); Xbox GDK TODO; PlayStation PSN Trophy TODO
+- **Editor assignment (Blueprint subclass):** AchievementDataAssets TArray (22 entries), CategoryDataAssets TArray (9 entries), AchievementWidgetClass — same pattern as VExperienceManager::LevelUpWidgetClass
+
+#### VAchievementWidget (Abstract UUserWidget)
+- **Lifecycle:** VAchievementManager calls CreateWidget + AddToViewport(20) + InitializeForAchievement(Data); NativeTick counts DismissCountdown down from AchievementNotificationDisplaySeconds (4s); bPauseCountdown halts timer (Blueprint sets during Secret dissolve); StartDismiss() fires OnDismissRequested (Blueprint plays slide-out); Blueprint calls NotifyDismissComplete() when animation done → OnPopupDismissed broadcasts + VAchievementManager::NotifyPopupDismissed() called
+- **Secret achievements:** bIsSecret starts with bPauseCountdown=true; GetDisplayName() returns "???" until SetRevealComplete() is called; GetDisplayDescription() returns empty until reveal complete; Blueprint calls SetRevealComplete() after dissolve animation, which resumes countdown
+- **Accessors:** GetDisplayName(), GetDisplayDescription(), GetCategoryIcon() (per-achievement override → category fallback via VAchievementManager), GetDismissProgress() [0,1], GetAchievementData()
+- **ForceDismiss()** — bypasses countdown for queue-clear scenarios (game over / quit)
+- BlueprintImplementableEvents: OnAchievementDataReady(AchievementData), OnDismissRequested()
+
+IMPORTANT — Blueprint setup: Create BP_VAchievementWidget (child of Abstract UVAchievementWidget). Create BP_VAchievementManager (child of UVAchievementManager), assign all 22 DataAssets, all 9 CategoryDataAssets, and BP_VAchievementWidget as AchievementWidgetClass. Call NotifyCutsceneStarted/Ended from VCinematicManager Blueprint. Call NotifyCombatConditionMet from battle manager Blueprint for MercyBreak, VorynsBlindSpot, TheSeven. Call NotifyCompanionRecruited from VCompanionManager Blueprint. Call NotifyGuildRankChanged from VGuildPost. Call NotifyCityStandingChanged from VCityStanding. Call NotifyNewGamePlusStarted from VGameFlowManager on NG+ entry.
+
+IMPORTANT — TheLongWay achievement: the player must complete the entire game WITHOUT using fast travel. bFastTravelEverUsed is permanently set on the first VWaystoneSubsystem fast-travel event. Not persisted directly — if the player loads a save that already has TheLongWay in UnlockedIDs, it was already granted; if not, bFastTravelEverUsed state resets on load (new session) but the achievement can't be granted again without completing the finale with no prior fast travel.
+
+IMPORTANT — Beacon count (MemoryKeeper): TotalLeyBeaconCount = 31 is hardcoded in VAchievementManager.cpp. Phase 38 TODO: replace with a beacon registry DataTable query.
+
 <!-- ============================================================
      FUTURE PHASES — add new phase entries above this line.
      Copy the template from the top of this file.
