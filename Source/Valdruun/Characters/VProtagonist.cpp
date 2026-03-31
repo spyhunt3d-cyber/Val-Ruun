@@ -11,6 +11,10 @@
 // to build the shared breadcrumb trail used by all party followers (Phase 15B).
 #include "World/VOverworldFollowSubsystem.h"
 
+// VExperienceManager — the protagonist registers here at BeginPlay so GrantXP()
+// can call AddXP() on this actor and detect level-ups (Phase 16).
+#include "Progression/VExperienceManager.h"
+
 // Niagara TODO: Add "Niagara" to PrivateDependencyModuleNames in Valdruun.Build.cs,
 // then uncomment the include below to use UNiagaraComponent at runtime.
 // #include "NiagaraComponent.h"
@@ -57,6 +61,18 @@ void AVProtagonist::BeginPlay()
 			*GetName());
 	}
 
+	// Register with VExperienceManager so GrantXP() can call AddXP() on this actor
+	// and detect level-ups for widget display. Uses "Protagonist" as the stable registry key.
+	// Re-registered each BeginPlay so the reference stays valid across level transitions.
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UVExperienceManager* ExpMgr = GI->GetSubsystem<UVExperienceManager>())
+		{
+			ExpMgr->RegisterCharacter(FName(TEXT("Protagonist")), this,
+			                          FText::FromString(TEXT("Protagonist")));
+		}
+	}
+
 	// On game start the protagonist IS a shadow — initialize the MPC to full intensity.
 	if (bIsShadow && ShadowMPC)
 	{
@@ -77,6 +93,21 @@ void AVProtagonist::BeginPlay()
 			}
 		}
 	}
+}
+
+void AVProtagonist::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// Unregister from VExperienceManager so the registry does not hold a stale pointer
+	// to a destroyed actor. This fires on level unload, actor destroy, or game exit.
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UVExperienceManager* ExpMgr = GI->GetSubsystem<UVExperienceManager>())
+		{
+			ExpMgr->UnregisterCharacter(FName(TEXT("Protagonist")));
+		}
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AVProtagonist::Tick(float DeltaTime)

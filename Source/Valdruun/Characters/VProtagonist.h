@@ -45,6 +45,12 @@ protected:
 	virtual void BeginPlay() override;
 
 	/**
+	 * Unregisters the protagonist from VExperienceManager on level unload or actor destroy.
+	 * Prevents the character registry from holding a stale pointer.
+	 */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/**
 	 * Per-frame update used only during the shadow resolution transition.
 	 * Disabled at BeginPlay and re-enabled by ResolveFromShadow(); turns itself
 	 * off again once the transition completes.

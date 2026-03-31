@@ -35,7 +35,8 @@ valdruun/
 │       ├── Items/           Inventory, weapons, crafting
 │       ├── Companions/      Roster, approval, campfire scenes
 │       ├── Save/            Save slots, decision flags
-│       └── UI/              HUD, menus, map
+│       ├── UI/              HUD, menus, map
+│       └── Progression/     XP system, level-up widgets
 ├── Content/                 UE5 assets (Blueprints, Maps, Audio, Sprites)
 ├── Config/                  UE5 configuration files
 ├── CLAUDE.md                Claude Code project context (read first)
@@ -112,7 +113,11 @@ cd valdruun
 - [x] Phase 11 — Game flow manager (VValdruunGameMode, VValdruunGameState, VGameFlowManager)
 - [x] Phase 12 — Enemy AI (VEnemyData, VEnemyAIController, VEnemyCharacter, VBossCharacter, VRiftbornCharacter)
 - [x] Architecture fixes — VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone
-- [ ] Phase 13 — Pending
+- [x] Phase 13 — Dialogue system (VDialogueManager, VDialogueWidget, VDialogueData, VSpeakerDisplayData + Patch B speaker portraits)
+- [x] Phase 14 — Audio manager (VAudioManager, VSevenfoldTracker, VSpineEventSoundMap + Patch C Spine sound map)
+- [x] Phase 15 — Cosmetic pet companions (VPetData, VPetFollowerSubsystem, VPetCompanionActor) + Cinematic system (VCinematicData, VCinematicManager, VCutsceneWidget)
+- [x] Phase 15B — Overworld party breadcrumb trail (VOverworldFollowSubsystem)
+- [x] Phase 16 — XP and level-up flow (VExperienceManager, VLevelUpData, VLevelUpWidget)
 
 ---
 
@@ -120,12 +125,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | 105 |
-| Total lines of C++ | ~31,000 |
-| Game subsystems (UGameInstanceSubsystem) | 12 |
-| Actor components | 7 |
-| Data asset types (UDataAsset) | 6 |
-| UUserWidget screens | 7 |
+| C++ source files | ~126 |
+| Total lines of C++ | ~39,000 |
+| Game subsystems (UGameInstanceSubsystem) | 14 |
+| Actor components | 8 |
+| Data asset types (UDataAsset) | 10 |
+| UUserWidget screens | 9 |
 | Save structs | 7 |
 
 ---
@@ -138,8 +143,8 @@ All systems from CLAUDE.md's initial module structure have been implemented. Rem
 
 ## Next Steps
 
-1. Phase 13 — Battle Manager actor (spawns combatants, builds TurnQueue, calls SetCombatContext on VHUD)
-2. Wire Blueprint visual implementations for all UI widgets
+1. Phase 17 (TBD) — next system per phase schedule
+2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
 
