@@ -5,6 +5,9 @@
 #include "VCompanionData.h"
 #include "VCompanionManager.generated.h"
 
+// Forward declaration — full header in .cpp only to keep build times short.
+class UVCompanionDisplayData;
+
 // Broadcast when a companion is newly recruited to the roster.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCompanionRecruited, FName, CompanionID);
 
@@ -148,6 +151,28 @@ public:
     UFUNCTION(BlueprintPure, Category = "Companions")
     TArray<FName> GetBenchedCompanions() const;
 
+
+    // ─────────────────────────────────────────────────────────────────────
+    // DISPLAY DATA (Phase 19 — Party Swap Screen)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns the UVCompanionDisplayData asset for the given companion ID, or nullptr
+     * if none has been registered.
+     *
+     * Called by VCompanionCardWidget (Phase 19) to retrieve visual assets for the
+     * party swap screen (portraits, card backgrounds, tier icons, bios).
+     *
+     * Display assets are registered at game start by a Blueprint subclass that
+     * populates CompanionDisplayDataAssets in its class defaults — identical to
+     * how VExperienceManager::LevelUpDataAssets is set up.
+     *
+     * @param CompanionID  The companion to look up. Must match VCompanionIDs namespace.
+     * @return             The display asset, or nullptr if not registered.
+     */
+    UFUNCTION(BlueprintPure, Category = "Companions")
+    UVCompanionDisplayData* GetCompanionDisplayData(FName CompanionID) const;
+
     /**
      * Returns true if the active party is at max capacity (2 companions).
      */
@@ -244,6 +269,26 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category = "Companions")
     FOnCompanionXPGranted OnCompanionXPGranted;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // EDITOR SETUP — Display Data Assets (Phase 19)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * One UVCompanionDisplayData DataAsset per companion (8 total).
+     * Set this in the Blueprint subclass (BP_VCompanionManager) class defaults.
+     * Key   = CompanionID FName (must match VCompanionIDs namespace).
+     * Value = UVCompanionDisplayData asset for that companion.
+     *
+     * VCompanionCardWidget calls GetCompanionDisplayData() which looks up this map.
+     * Missing entries log an error but do not crash — the card shows an empty state.
+     *
+     * Setup pattern mirrors VExperienceManager::LevelUpDataAssets.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Setup",
+              meta = (AllowPrivateAccess = "true"))
+    TMap<FName, TObjectPtr<UVCompanionDisplayData>> CompanionDisplayDataAssets;
 
 
 private:

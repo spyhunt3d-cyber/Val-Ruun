@@ -230,6 +230,67 @@ Logged separately so the future phase they preview is clear.
 
 ---
 
+### Phase 18 — Interaction System
+
+**New files:** `Source/Valdruun/Interaction/IVInteractable.h`, `VInteractionComponent.h/.cpp`, `VInnInteractable.h/.cpp`, `VNPCInteractable.h/.cpp`, `VChestInteractable.h/.cpp`, `VLeyBeaconInteractable.h/.cpp`
+
+**VGameConstants.h additions:** `InteractionSearchRadius` (150cm), `InnRestCostHamlet` (50g), `InnRestCostCapital` (200g), `InnRestMorningTime` (0.333 ≈ 8am)
+
+- `IVInteractable` — UInterface; three BlueprintNativeEvent methods: `Interact(Interactor)`, `GetInteractPromptText()`, `CanInteract(Interactor)`; C++ overrides use `_Implementation` suffix; call sites use `Execute_` prefix
+- `UVInteractionComponent` — UActorComponent on AVProtagonist; Tick-driven detection via `GetAllActorsWithInterface`; filters by radius + `CanInteract`; fires `OnInteractableFound(AActor*, FText)` and `OnInteractableLost()` BlueprintImplementableEvents; binds `HandleInteractInput()` to `AVValdruunPlayerController::OnInteract` delegate in BeginPlay
+- `AVInnInteractable` — `EVInnType` enum (Hamlet=50g / Capital=200g); `Interact_Implementation` checks gold then fires `OnRestConfirmationRequested(Cost)` or `OnCannotAffordRest(Cost, PlayerHasGold)`; `ConfirmRest(Interactor)` 8-step sequence: SpendGold → restore protagonist HP/MP → TActorIterator<AVCompanion> restore party HP/MP → WaystoneSubsystem::RestoreCharges → TimeSubsystem::SetTimeOfDay(0.333) → CampfireSystem::TriggerInnRest → SaveManager::SaveToSlot(3) → OnRestComplete(bCampfireTriggered); `CanInteract` always true (player sees "can't afford" message rather than no prompt)
+- `AVNPCInteractable` — `DialogueAsset` (UVDialogueData*) + `NPCDisplayName`; `Interact_Implementation` calls `VDialogueManager::StartDialogue(DialogueAsset)` → fires `OnDialogueStarted()`; `CanInteract_Implementation` returns `!DlgMgr->IsDialogueActive()`; `BeginPlay`/`EndPlay` bind/unbind `HandleDialogueEnded` to `VDialogueManager::OnDialogueEnded` delegate; prompt: "Talk to [Name]" or "Talk"
+- `AVChestInteractable` — `FVChestLootEntry` USTRUCT (ItemID, Count); `ChestFlagID` + `LootTable`; `Interact_Implementation`: guard `IsOpened()` → iterate LootTable, `Inventory->AddItem(ItemID, Count)` → `QuestMgr->SetFlag(ChestFlagID, 1)` → `OnChestOpened(GrantedItems)`; `IsOpened()` returns `QuestMgr->GetFlag(ChestFlagID) != 0`; `CanInteract_Implementation` returns `!IsOpened()`; prompt: "Open" / "Empty"
+- `AVLeyBeaconInteractable` — `BeaconID`, `BeaconDisplayName`, `DiscoveryFlagOverride`; first activation: `WaystoneSubsystem::UnlockBeacon(BeaconID)` → `QuestMgr->SetFlag(GetDiscoveryFlagKey(), 1)` → `OnBeaconActivated(BeaconID)`; already-active path: logs Phase 38 placeholder; `IsActivated()` reads flag; `CanInteract` always true; `GetDiscoveryFlagKey()` returns DiscoveryFlagOverride if set, else BeaconID
+
+IMPORTANT — VDungeonZone integration: when a beacon is activated, call `DungeonZone->NotifyBeaconActivated(BeaconID)` from Blueprint's `OnBeaconActivated` event so the zone tracks checkpoint progress.
+
+IMPORTANT — Phase 38 placeholder: `AVLeyBeaconInteractable::Interact_Implementation` on an already-active beacon currently only logs. Phase 38 (World Map) replaces this with the fast-travel screen open call.
+
+---
+
+### Phase 19 — Party Swap Screen + Patch D (Companion Display Data)
+
+**New files:** `Source/Valdruun/Companions/VCompanionDisplayData.h/.cpp`, `Source/Valdruun/UI/VCompanionCardWidget.h/.cpp`, `Source/Valdruun/UI/VPartySwapWidget.h/.cpp`
+
+**VGameConstants.h additions:** `CompanionCardBenchedOpacity` (0.75f), `CompanionCardUnrecruitedOpacity` (0.4f), `CompanionCardMaxTraitTags` (4)
+
+**Modified files:** `VCompanionManager.h/.cpp` (added `CompanionDisplayDataAssets` TMap + `GetCompanionDisplayData()`), `VExperienceManager.h/.cpp` (added `GetRegisteredCharacter(FName)` public accessor)
+
+#### Patch D — UVCompanionDisplayData
+- `UVCompanionDisplayData` — UDataAsset (one per companion, 8 total: DA_CompanionDisplay_Keth etc.); holds all UI-only fields: DisplayName, FullName, Age, Race (EVRaceType), Class (EVClassType), HomelandName; PortraitTextures TMap<FName, UTexture2D*> (keys: neutral/happy/sad/determined/angry/surprised/guarded/bond); FullBodyTexture, CardBackgroundTexture; ApprovalTierIcons TMap<int32, UTexture2D*> (keys 0–3 = Guarded/Open/Trusted/Bond); PersonalQuestName, PersonalQuestTeaser; SpineSkeletonAsset (UObject*), SpineDefaultSkin (FString); BioShort (visible always), BioFull (Trusted+ only); TraitTags TArray<FText> (max 4, truncated by widget); RecruitmentZone (FName), RecruitmentChapter (int32)
+- `GetPortraitTexture(ExpressionKey, CurrentTier)` — "bond" portrait gated behind ApprovalThresholdBond (86); falls back to "neutral" if key absent or null
+- `GetApprovalTierIcon(Tier)` — casts EVApprovalTier to int32 for TMap lookup; logs warning if icon is unassigned
+
+#### VCompanionCardWidget
+- `EVCompanionCardState` enum (defined in header) — Active / Benched / Unrecruited; Benched uses CompanionCardBenchedOpacity (0.75), Unrecruited uses CompanionCardUnrecruitedOpacity (0.4); Unrecruited is non-interactive (CanBeSwapped() returns false)
+- `EVPersonalQuestStatus` enum (defined in header) — Locked (below Trusted) / Available / InProgress / Complete; computed from VApprovalSystem + VQuestManager; no raw numbers displayed to player
+- `InitializeCard(CompanionID, DisplayData, CardState)` — queries VApprovalSystem for tier, VQuestManager for quest status, VExperienceManager::GetRegisteredCharacter() for HP/MP/Level; fires OnCardDataReady BlueprintImplementableEvent with all data
+- `SetCardState(NewState)` — no-op if state unchanged; fires OnCardStateChanged
+- `SetSelected(bool)` — fires OnSelectionChanged; managed entirely by VPartySwapWidget, never by the card itself
+- `NativeOnCardClicked()` — broadcasts OnCardClicked(CompanionID) delegate; VPartySwapWidget handles all swap logic
+- `GetCurrentPortraitTexture()` — selects "bond" at Bond tier, "guarded" at Guarded, "neutral" otherwise
+- `ShouldShowFullBio()` — true at Trusted or Bond tier only
+- `CacheCharacterStats()` — reads BaseStats (CurrentHP, MaxHP, CurrentMP, MaxMP, Level) from registered actor; safe to call when actor is null (benched companions without actor → zeroed stats)
+- IMPORTANT — approval is INVISIBLE to the player: the card shows tier ICONS only (no tier name, no approval number). ApprovalTierIcons TMap<int32, UTexture2D*> on VCompanionDisplayData provides the icons.
+
+#### VPartySwapWidget
+- Only accessible at inns (opened from AVInnInteractable::OnRestComplete via Blueprint); the widget has no inn-access enforcement of its own — access control is entirely the inn's responsibility
+- Left panel = 2 active party slot cards; right panel = all 8 companions (bench + unrecruited), in fixed recruitment order (Keth/Seriva/Voss/Sylara/Cassin/Talvara/Essa/Davan)
+- Swapping does NOT call VApprovalSystem — no approval change on any swap
+- Unrecruited companions (CanBeSwapped() = false) are display-only locked cards with recruitment zone + chapter hint
+- `OpenSwapScreen()` — snapshots OriginalActiveParty; builds all 8 cards via CreateCompanionCard(); binds OnCardClicked on each card to HandleCardClicked(); fires OnSwapScreenOpened(ActiveCards, BenchCards)
+- `ConfirmSwap()` — diffs PendingActiveParty vs OriginalActiveParty; calls RemoveFromParty for companions no longer active, AddToParty for newly active; fires OnSwapConfirmed then CloseSwapScreen()
+- `CancelSwap()` — fires OnSwapCancelled then CloseSwapScreen(); no changes made
+- Button path: HandleCardClicked() — first click selects card (sets bHasPendingSelection + SelectedCompanionID, calls SetSelected(true), fires OnCardSelected); second click on different card calls TrySwapCompanions then ClearSelection; second click on same card deselects
+- Drag path: HandleDragDrop(DraggedID, TargetID, bDroppedOnEmptySlot) — same TrySwapCompanions logic; Blueprint handles UMG DragDropOperation detection and calls this when drop lands
+- `TrySwapCompanions(A, B)` — 5-scenario dispatch: Active↔Benched (swap), Active↔Active (visual slot swap only), Benched→EmptySlot (if party not full), Benched↔Benched (A moves to active if slot free); fires OnPendingSwapOccurred(A, B) for Blueprint animation
+- `HasPendingChanges()` — compares PendingActiveParty against OriginalActiveParty for Confirm button highlight
+- `AllCards` TMap<FName, UVCompanionCardWidget*> — keyed by CompanionID; used for O(1) card state updates after each swap
+- `CompanionCardWidgetClass` + `DisplayDataAssets` TMap — UPROPERTY EditDefaultsOnly, set in BP_VPartySwapWidget class defaults (same pattern as VExperienceManager::LevelUpWidgetClass)
+- IMPORTANT — CloseSwapScreen() unbinds all OnCardClicked delegates before RemoveFromParent to prevent stale callbacks
+- IMPORTANT — Blueprint setup: create BP_VPartySwapWidget, assign CompanionCardWidgetClass and all 8 DisplayDataAssets entries. Call OpenSwapScreen() before AddToViewport. Open from AVInnInteractable::OnRestComplete Blueprint event.
+
 <!-- ============================================================
      FUTURE PHASES — add new phase entries above this line.
      Copy the template from the top of this file.
