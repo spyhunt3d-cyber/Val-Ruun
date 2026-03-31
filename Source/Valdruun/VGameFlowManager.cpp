@@ -8,7 +8,9 @@
 #include "Save/VDecisionFlag.h"
 #include "Save/VSaveManager.h"
 #include "World/VDifficultySubsystem.h"
+#include "World/VOverworldFollowSubsystem.h"
 #include "Companions/VApprovalSystem.h"
+#include "Pets/VPetFollowerSubsystem.h"
 #include "VGameConstants.h"
 
 // UE5 helpers for accessing the game world from a subsystem.
@@ -741,6 +743,48 @@ void UVGameFlowManager::TransitionToState(EVGameFlowState NewState)
     if (AVValdruunGameState* GS = GetGameState())
     {
         GS->SetFlowState(NewState);
+    }
+
+    // ── Pet follower and trail lifecycle (Phase 15 / 15B) ─────────────────────
+    // Acquire the two subsystems that manage pet actors and trail history.
+    UGameInstance* GI_PetTrail = GetGameInstance();
+    UVPetFollowerSubsystem*    PetSub = GI_PetTrail
+        ? GI_PetTrail->GetSubsystem<UVPetFollowerSubsystem>()    : nullptr;
+    UVOverworldFollowSubsystem* Trail = GI_PetTrail
+        ? GI_PetTrail->GetSubsystem<UVOverworldFollowSubsystem>() : nullptr;
+
+    if (NewState == EVGameFlowState::Combat
+     || NewState == EVGameFlowState::ChapterTransition)
+    {
+        // Pets should not exist in the battle scene or during a level load.
+        // DespawnAllPets() also calls RefreshPetSlots() to clear the trail slots.
+        if (PetSub)
+        {
+            PetSub->DespawnAllPets();
+        }
+
+        // Discard the breadcrumb history so followers don't jump to stale positions
+        // from the previous zone when they re-enter the world post-combat.
+        if (Trail)
+        {
+            Trail->ClearHistory();
+        }
+    }
+    else if (NewState == EVGameFlowState::Exploring)
+    {
+        // Returning to overworld exploration — spawn active pets and sync all trail slots.
+        // SpawnActivePets() calls RefreshPetSlots() after creating the pet actors.
+        if (PetSub)
+        {
+            PetSub->SpawnActivePets();
+        }
+
+        // Sync companion slots too — companion actors may have been freshly spawned
+        // by VCompanionManager after a level transition and need their trail assignments.
+        if (Trail)
+        {
+            Trail->RefreshCompanionSlots();
+        }
     }
 }
 

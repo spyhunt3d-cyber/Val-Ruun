@@ -2,6 +2,10 @@
 #include "VGameConstants.h"
 #include "VTypes.h"
 
+// VOverworldFollowSubsystem — RefreshCompanionSlots() is called whenever the
+// active party changes so the trail system immediately picks up new assignments.
+#include "World/VOverworldFollowSubsystem.h"
+
 
 // =============================================================================
 // LIFECYCLE
@@ -115,6 +119,16 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
         ValdruunConstants::MaxActiveCompanions);
 
     OnPartyChanged.Broadcast();
+
+    // Notify the trail subsystem so it can map the new companion actor to the
+    // correct breadcrumb slot immediately (Phase 15B).
+    if (UVOverworldFollowSubsystem* Trail = GetGameInstance()
+            ? GetGameInstance()->GetSubsystem<UVOverworldFollowSubsystem>()
+            : nullptr)
+    {
+        Trail->RefreshCompanionSlots();
+    }
+
     return true;
 }
 
@@ -134,6 +148,14 @@ void UVCompanionManager::RemoveFromParty(FName CompanionID)
         *CompanionID.ToString());
 
     OnPartyChanged.Broadcast();
+
+    // Re-sync trail slot assignments after a companion leaves the party.
+    if (UVOverworldFollowSubsystem* Trail = GetGameInstance()
+            ? GetGameInstance()->GetSubsystem<UVOverworldFollowSubsystem>()
+            : nullptr)
+    {
+        Trail->RefreshCompanionSlots();
+    }
 }
 
 bool UVCompanionManager::IsInParty(FName CompanionID) const
@@ -175,6 +197,14 @@ bool UVCompanionManager::IsPartyFull() const
 int32 UVCompanionManager::GetActivePartyCount() const
 {
     return ActiveParty.Num();
+}
+
+bool UVCompanionManager::IsCompanionActive(FName CompanionID) const
+{
+    // A companion is "active" if and only if they are in the current active party.
+    // This method exists as a semantically clearer alternative to IsInParty()
+    // for external callers (e.g. VPetFollowerSubsystem selecting dialogue speakers).
+    return ActiveParty.Contains(CompanionID);
 }
 
 

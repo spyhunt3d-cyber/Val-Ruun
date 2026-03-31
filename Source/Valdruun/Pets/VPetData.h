@@ -8,6 +8,7 @@
 // Forward declarations — full headers not needed in a data-only header.
 class UPaperFlipbook;
 class UNiagaraSystem;
+class AVPetCompanionActor;
 
 
 /**
@@ -119,6 +120,20 @@ public:
      */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Visuals")
     bool bFlickersNearNullrift = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // ACTOR CLASS
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The Blueprint actor class to spawn for this pet in the world.
+     * Assign BP_Pet_Kenai for Kenai, BP_Pet_Diesel for Diesel.
+     * If null, VPetFollowerSubsystem falls back to AVPetCompanionActor directly
+     * (no Blueprint visuals — only valid for editor testing).
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Actor")
+    TSubclassOf<AVPetCompanionActor> PetActorClass;
 
 
     // ─────────────────────────────────────────────────────────────────────

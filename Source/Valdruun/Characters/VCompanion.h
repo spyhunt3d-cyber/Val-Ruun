@@ -214,34 +214,16 @@ public:
     // ─────────────────────────────────────────────────────────────────────
     // EXPLORATION BEHAVIOR
     // ─────────────────────────────────────────────────────────────────────
-
-    /**
-     * World-space offset from the protagonist where this companion tries to stand.
-     * Set per-companion in Blueprint or by VCompanionManager based on party slot.
-     * Companion 0 (first slot) typically stands to the left; Companion 1 to the right.
-     * Applied in Tick() when in Exploration mode.
-     */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Exploration")
-    FVector FollowOffset = FVector(-80.0f, 60.0f, 0.0f);
-
-    /**
-     * How fast the companion moves to close the gap to their target follow position.
-     * Used in the simple interpolation follow implemented in Tick().
-     * Larger values = snappier follow; smaller values = floaty/lazy follow.
-     * Units: cm/s (Unreal's default distance unit is centimeters).
-     */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Exploration",
-        meta = (ClampMin = "50.0", ClampMax = "1000.0"))
-    float FollowSpeed = 300.0f;
-
-    /**
-     * Distance at which the companion stops closing the gap (dead zone).
-     * Prevents micro-jitter when the companion is close enough to the target position.
-     * Units: cm.
-     */
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Exploration",
-        meta = (ClampMin = "10.0"))
-    float FollowAcceptanceRadius = 50.0f;
+    //
+    // Phase 15B: Follow movement is now driven entirely by
+    // UVOverworldFollowSubsystem (the shared breadcrumb trail).
+    // Tick() reads GetTrailPosition(CompanionSlot0 or CompanionSlot1) and
+    // calls AddMovementInput toward that position each frame.
+    // The slot is determined at runtime by querying which slot the trail
+    // subsystem has assigned to this actor (via GetCompanionInSlot).
+    //
+    // Speed and acceptance radius use ValdruunConstants::CompanionOverworldFollowSpeed
+    // and CompanionFollowAcceptanceRadius — defined in VGameConstants.h.
 
 
     // ─────────────────────────────────────────────────────────────────────
