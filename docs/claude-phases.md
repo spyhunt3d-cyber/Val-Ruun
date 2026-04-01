@@ -711,3 +711,46 @@ IMPORTANT — Unveiled Marks only from tables: VInventoryComponent::AddUnveiledM
 IMPORTANT — Phase 48 TODO: UVLootTable uses FName ItemIDs that match DT_Items rows. The actual items are not validated in C++ — this validation will happen in Phase 48's DataTable integration. For now, invalid or missing ItemIDs result in AddItem() warnings from VInventoryComponent.
 
 IMPORTANT — Blueprint setup: Create BP_VLootManager (child of UVLootManager), assign BP_LootPickupActor as LootPickupActorClass. Create BP_LootPickupActor (child of AVLootPickupActor) — implement OnPickupInitialized to configure Niagara orb material, implement OnPickupVisualComplete to play fly-to-HUD animation and call Destroy(). Create BP_VLootResultWidget (child of Abstract UVLootResultWidget). Battle manager Blueprint calls NotifyEnemyDefeated() per enemy, then calls GetBattleLootSummary() + PopulateFromBattleSummary() after combat, then creates and AddToViewport(18) the loot widget.
+
+### Phase 28 — Gold and Currency Manager
+
+**New files:** `Source/Valdruun/Economy/VCurrencyManager.h/.cpp`, `Source/Valdruun/Economy/VCurrencyWidget.h/.cpp`
+
+**VGameConstants.h additions (Phase 28):** `CurrencyWidgetZOrder` (12), `GoldMaxBalance` (999999), `UnveiledMarksMaxBalance` (9999)
+
+**VTypes.h additions:** None.
+
+#### UVCurrencyManager (UGameInstanceSubsystem — VCurrencyManager.h/.cpp)
+- Façade over VInventoryComponent; delegates all reads and writes to it; does NOT hold a separate copy of gold/marks
+- `RegisterInventoryComponent(UVInventoryComponent*)` — called from VProtagonist::BeginPlay(); stores as TWeakObjectPtr; logs current balances on register
+- `UnregisterInventoryComponent()` — called from VProtagonist::EndPlay(); clears weak pointer to prevent stale refs
+- `AddGold(int32)` / `SpendGold(int32) → bool` / `CanAfford(int32) → bool` / `GetGold() → int32` — full gold API
+- `AddUnveiledMarks(int32)` / `SpendUnveiledMarks(int32) → bool` / `GetUnveiledMarks() → int32` — Unveiled Marks API
+- SpendGold / SpendUnveiledMarks: check balance first, log warning and return false if insufficient; never allow negative balance
+- All Add/Spend operations: snapshot OldAmount before, read NewAmount after, compute Delta = New - Old; broadcast delegates with (NewAmount, Delta)
+- `HasInventory(const TCHAR* CallerName)` — internal guard; logs Warning with caller name if no inventory registered
+- `NotifySaveManager()` — calls CachedSaveManager->MarkDirty() after every successful transaction (NOT a full save — marks 15-min auto-save as needed)
+- Delegates: `FVOnGoldChanged(int32 NewAmount, int32 Delta)` → OnGoldChanged; `FVOnUnveiledMarksChanged(int32 NewAmount, int32 Delta)` → OnUnveiledMarksChanged
+- CachedSaveManager (TObjectPtr<UVSaveManager>) cached at Initialize(); fails open with warning if absent
+- CachedInventory (TWeakObjectPtr<UVInventoryComponent>) — TWeakObjectPtr prevents dangling ptr if protagonist is destroyed
+
+#### UVCurrencyWidget (Abstract UUserWidget — VCurrencyWidget.h/.cpp)
+- Small persistent HUD overlay — top-right corner during exploration, hidden during combat
+- `SetCurrencyVisible(bool)` — no-op if state unchanged; sets Visibility = Collapsed (not Hidden, to free layout space); fires OnCurrencyVisibilityChanged(bool) Blueprint event
+- NativeConstruct: caches VCurrencyManager, binds HandleGoldChanged + HandleUnveiledMarksChanged via AddDynamic, fires initial OnGoldDisplayUpdated(current, 0) + OnUnveiledMarksDisplayUpdated(current, 0) with Delta=0 (Blueprint skips pulse on Delta 0)
+- NativeDestruct: unbinds both delegates via RemoveDynamic
+- `GetGoldDisplayText()` → FText via FText::AsNumber (locale-aware thousands separators)
+- `GetUnveiledMarksDisplayText()` → FText raw integer
+- `ShouldShowUnveiledMarks()` — true if UnveiledMarks > 0 OR GuildPost::GetUnveiledRank() >= 1; hides marks section from Outsider players who haven't encountered the guild
+- BlueprintImplementableEvents: OnGoldDisplayUpdated(NewAmount, Delta), OnUnveiledMarksDisplayUpdated(NewAmount, Delta), OnCurrencyVisibilityChanged(bNowVisible)
+- HandleGoldChanged / HandleUnveiledMarksChanged are private UFUNCTION() handlers — relay to Blueprint events
+
+IMPORTANT — Source of truth: VInventoryComponent is authoritative for gold and marks. VCurrencyManager is a subsystem façade. VSaveManager's CollectSaveData() still reads from VInventoryComponent directly. VCurrencyManager::NotifySaveManager() only marks dirty to schedule the next auto-save — it does not write save data itself.
+
+IMPORTANT — Existing code compatibility: VLootManager and VShopkeeperComponent call VInventoryComponent->AddGold() / SpendGold() directly. Those calls do NOT fire VCurrencyManager's delegates. Blueprint or C++ that needs the centralized delegate should route gold through VCurrencyManager instead. Phase 59 (Blueprint hookups) will migrate those calls.
+
+IMPORTANT — VProtagonist wiring: VProtagonist::BeginPlay() must call VCurrencyManager::RegisterInventoryComponent(InventoryComponent). VProtagonist::EndPlay() must call UnregisterInventoryComponent(). Without this, all VCurrencyManager calls are no-ops with logged warnings.
+
+IMPORTANT — Combat visibility: VGameFlowManager (or the HUD Blueprint) calls SetCurrencyVisible(false) on combat entry and SetCurrencyVisible(true) on return to exploration. VCurrencyWidget does not automatically detect combat state — it is driven externally.
+
+IMPORTANT — Blueprint setup: Create BP_VCurrencyWidget (child of Abstract UVCurrencyWidget). Implement OnGoldDisplayUpdated: update gold text block, play positive pulse (Delta > 0) or red flash (Delta < 0), skip animation when Delta == 0 (initial load). Implement OnUnveiledMarksDisplayUpdated: update marks text block, teal shimmer when Delta > 0. Add BP_VCurrencyWidget to the exploration HUD at ZOrder CurrencyWidgetZOrder (12). VGameFlowManager calls SetCurrencyVisible on flow state change.

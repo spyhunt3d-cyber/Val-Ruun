@@ -132,7 +132,7 @@ cd valdruun
 | 25 | Spawn System | ✅ Complete |
 | 26 | NPC System + Patch I (NPC Portrait Display Data) | ✅ Complete |
 | 27 | Loot System | ✅ Complete |
-| 28 | Gold & Currency Manager | ⏳ Pending |
+| 28 | Gold & Currency Manager | ✅ Complete |
 | 29 | Shop Transaction System | ⏳ Pending |
 | 30 | Combat Rewards Screen | ⏳ Pending |
 | 31 | Character Creation Screen | ⏳ Pending |
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~220 |
-| Total lines of C++ | ~67,200 |
-| Game subsystems (UGameInstanceSubsystem) | 22 |
+| C++ source files | ~224 |
+| Total lines of C++ | ~68,500 |
+| Game subsystems (UGameInstanceSubsystem) | 23 |
 | Actor components | 10 |
 | Data asset types (UDataAsset) | 28 |
-| UUserWidget screens | 17 |
+| UUserWidget screens | 18 |
 | Save structs | 9 |
 
 ---
 
 ## Next Steps
 
-1. Phase 28 — next system per phase schedule
+1. Phase 29 — next system per phase schedule
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

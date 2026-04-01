@@ -1325,4 +1325,31 @@ namespace ValdruunConstants
      */
     constexpr float LootEasyDropBonus = 0.10f;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // CURRENCY SYSTEM CONSTANTS (Phase 28)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for the persistent VCurrencyWidget HUD overlay.
+     * Sits below the inventory screen (Z 30) and above the base HUD (10).
+     * The widget is always present during exploration — it slides in/out
+     * via animation rather than being added/removed from the viewport.
+     */
+    constexpr int32 CurrencyWidgetZOrder = 12;
+
+    /**
+     * Maximum gold the player can hold at once.
+     * Prevents integer overflow on extremely long play sessions.
+     * GDD § 8.2 — Chapter 8 max income is ~4,000g/chapter, so 999,999g
+     * is a safe ceiling that no legitimate player will hit mid-game.
+     */
+    constexpr int32 GoldMaxBalance = 999999;
+
+    /**
+     * Maximum Unveiled Marks the player can hold at once.
+     * Black Market items top out at 600 UM. 9,999 is a safe ceiling.
+     * GDD § 8.1 — "Unveiled Marks (UM): guild-exclusive."
+     */
+    constexpr int32 UnveiledMarksMaxBalance = 9999;
+
 } // namespace ValdruunConstants
