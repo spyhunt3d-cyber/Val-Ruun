@@ -754,3 +754,72 @@ IMPORTANT — VProtagonist wiring: VProtagonist::BeginPlay() must call VCurrency
 IMPORTANT — Combat visibility: VGameFlowManager (or the HUD Blueprint) calls SetCurrencyVisible(false) on combat entry and SetCurrencyVisible(true) on return to exploration. VCurrencyWidget does not automatically detect combat state — it is driven externally.
 
 IMPORTANT — Blueprint setup: Create BP_VCurrencyWidget (child of Abstract UVCurrencyWidget). Implement OnGoldDisplayUpdated: update gold text block, play positive pulse (Delta > 0) or red flash (Delta < 0), skip animation when Delta == 0 (initial load). Implement OnUnveiledMarksDisplayUpdated: update marks text block, teal shimmer when Delta > 0. Add BP_VCurrencyWidget to the exploration HUD at ZOrder CurrencyWidgetZOrder (12). VGameFlowManager calls SetCurrencyVisible on flow state change.
+
+### Phase 29 — Shop Transaction System
+
+**New files:** `Source/Valdruun/Economy/VShopWidget.h/.cpp`, `VShopItemSlotWidget.h/.cpp`, `VTradeWidget.h/.cpp`
+
+**Modified files:** `VGameConstants.h` (Phase 29 constants block)
+
+**VGameConstants.h additions (Phase 29):** `ShopWidgetZOrder` (25), `FettlewickBuyBackRate` (0.75f)
+
+**No VTypes.h changes.** `EVShopMode` and `EVShopFailReason` are defined in VShopWidget.h — both enums are widget-local and used nowhere else.
+
+**No save data additions.** Shop state is fully ephemeral — shops restock from data assets on load.
+
+**No Build.cs changes.**
+
+#### EVShopMode (defined in VShopWidget.h)
+- `Buying` — left panel (shop inventory) active
+- `Selling` — right panel (player inventory) active
+
+#### EVShopFailReason (defined in VShopWidget.h)
+- 6 values: `ShopClosed`, `PlayerExiled`, `CannotAfford`, `ItemNotInStock`, `ItemNotOwned`, `InvalidQuantity`
+- Passed to `OnTransactionFailed` BlueprintImplementableEvent so Blueprint shows the correct error message
+
+#### UVShopItemSlotWidget (Abstract UUserWidget)
+- One row in either the buy or sell panel; identical widget used for both
+- `InitializeSlot(ItemID, Price, bCanAfford, bIsAtMaxStack)` — stores data, fires `OnSlotDataReady` BlueprintImplementableEvent
+- `SetSelected(bool)` — no-op if unchanged; fires `OnSelectionChanged`
+- `SetNewThisVisit(bool)` — badge state for Fettlewick unique stock; fires `OnNewThisVisitChanged`
+- `SetCanAfford(bool)` — updates price text color; fires `OnAffordabilityChanged`
+- `NativeOnSlotClicked()` — BlueprintCallable; Blueprint button's OnClicked calls this; broadcasts `OnSlotClicked(ItemID)` delegate; early-outs if `bIsAtMaxStack`
+- Visual states Blueprint drives: red price (bCanAfford=false), grey slot (bIsAtMaxStack=true), highlight ring (bIsSelected=true), "NEW" badge (bIsNewThisVisit=true)
+
+#### UVShopWidget (Abstract UUserWidget)
+- `OpenShop(ShopComp, PlayerInv)` — caches refs, binds ShopComp and CurrencyMgr delegates, resets to Buying mode, fires `OnShopOpened(ShopInventory, InitialGold)`
+- `CloseShop()` — unbinds all delegates, empties slot maps, fires `OnShopClosed`, calls `RemoveFromParent()`
+- `SetShopMode(EVShopMode)` — no-op if unchanged; calls `ClearSelection()`, fires `OnShopModeChanged`
+- `SelectShopItem(ItemID)` — deselects previous slot widget, selects new one, fires `OnItemSelected(ItemID, Price, bCanAfford)`
+- `SelectPlayerItem(ItemID)` — same pattern for sell panel; fires `OnPlayerItemSelected(ItemID, SellPrice, OwnedQty)`
+- `ClearSelection()` — deselects both panels; called on mode switch and Cancel
+- `ConfirmBuy(ItemID, Qty)` → `ShopComp->SellToPlayer()` → success fires via `HandleItemSold` delegate → `OnPurchaseSucceeded + OnInventoryChanged`; failure dispatches to `OnTransactionFailed(Reason)` using bShopOpen + ExiledPrice + CanAfford checks
+- `ConfirmSell(ItemID, Qty)` → validates `HasItem` → `ShopComp->BuyFromPlayer()` → success fires via `HandleItemBoughtBack` → `OnSellSucceeded + OnInventoryChanged`
+- `GetBuyPrice(ItemID, BaseValue)` → `ShopComp->CalculateSellPrice()` (standing discounts applied there, returns -1 if Exiled)
+- `GetSellPrice(BaseValue)` → `ShopComp->CalculateBuyBackPrice()` (50% standard)
+- `CanAffordItem(ItemID, BaseValue, Qty)` → `CurrencyMgr->CanAfford(Price × Qty)`, returns false for -1 price
+- `GetShopInventory()` → `ShopComp->GetFilteredInventory(ShopCity)` (empty if Exiled, Standard+Secret if Revered)
+- `GetAllPlayerItems()` → `PlayerInv->GetAllItems()` (TMap<FName, int32>) — Blueprint iterates to build sell slots
+- `GetPlayerItemCount(ItemID)` → `PlayerInv->GetItemCount(ItemID)`
+- `IsShopOpen()` → `ShopComp->bShopOpen`
+- `RefreshSlotAffordability()` — private; called from `HandleGoldChanged`; walks all ShopSlots and calls `SetCanAfford(CanAffordItem(...))`
+- `ShopSlots` TMap<FName, UVShopItemSlotWidget*> and `PlayerSlots` TMap<FName, UVShopItemSlotWidget*> — keyed by ItemID for O(1) selection updates
+- `ShopItemSlotWidgetClass TSubclassOf<>` — UPROPERTY EditDefaultsOnly, set in BP_VShopWidget class defaults
+
+#### UVTradeWidget (Abstract UUserWidget, extends UVShopWidget)
+- Fettlewick-specific — open from AVTravelingMerchant Blueprint interaction handler
+- `OpenShop()` override — calls Super, then populates `NewThisVisitIDs` from `ShopComp->SecretStockIDs`, fires `OnNewThisVisitStockAvailable(NewItems)` if set is non-empty
+- `GetSellPrice(BaseValue)` override — returns `FMath::RoundToInt(BaseValue × FettlewickBuyBackRate)` (75% vs standard 50%)
+- `ConfirmSell(ItemID, Qty)` override — validates → calls `ShopComp->BuyFromPlayer()` (pays 50%) → adds bonus `FettlewickPay - StandardPay` via `CurrencyMgr->AddGold()` to reach 75% total; both amounts are 0 until Phase 48
+- `IsNewThisVisit(FName)` — checks `NewThisVisitIDs.Contains()`
+- `GetNewThisVisitItems()` — returns `NewThisVisitIDs.Array()` for Blueprint
+- `GetFettlewickSellPriceText(BaseValue)` — formats as `"{Price} g"` FText
+- `NewThisVisitIDs TSet<FName>` — private; populated once per OpenShop call from SecretStockIDs; not persisted
+
+IMPORTANT — Phase 48 TODO: All `const int32 BaseValue = 0` placeholders in ConfirmBuy, ConfirmSell, SelectShopItem, SelectPlayerItem, and RefreshSlotAffordability must be replaced with `DT_Items DataTable row lookup → BaseGoldValue` when Phase 48 is implemented.
+
+IMPORTANT — Sell panel population: `GetAllPlayerItems()` returns the full TMap. Blueprint is responsible for iterating it and creating VShopItemSlotWidget instances. C++ does not create sell-panel slots directly — it only creates slot widgets when Blueprint explicitly calls `CreateWidget<UVShopItemSlotWidget>` and `InitializeSlot()`.
+
+IMPORTANT — Fettlewick bonus double-payment guard: `ConfirmSell()` in VTradeWidget exits early if `BuyFromPlayer()` returns false. The bonus gold is only paid if the standard transaction succeeded — preventing a scenario where the player gets free gold without losing the item.
+
+IMPORTANT — Blueprint setup: Create BP_VShopItemSlotWidget (child of Abstract UVShopItemSlotWidget) — implement `OnSlotDataReady` to bind text blocks, `OnSelectionChanged` for highlight anim, `OnAffordabilityChanged` for price color, `OnNewThisVisitChanged` for badge. Create BP_VShopWidget (child of UVShopWidget), assign `ShopItemSlotWidgetClass = BP_VShopItemSlotWidget`. Create BP_VTradeWidget (child of UVTradeWidget) — implement `OnNewThisVisitStockAvailable` to add badges and a notification dot. Open BP_VShopWidget from shopkeeper NPC interaction; open BP_VTradeWidget from AVTravelingMerchant interaction. Both use `ShopWidgetZOrder` (25) in AddToViewport.
