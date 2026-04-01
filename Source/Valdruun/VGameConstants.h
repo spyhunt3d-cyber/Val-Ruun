@@ -1299,4 +1299,30 @@ namespace ValdruunConstants
      */
     constexpr int32 TotalCityCount = 9;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // LOOT SYSTEM CONSTANTS (Phase 27)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Seconds after an enemy's death before the loot orb pickup actor
+     * auto-collects into the HUD. Short enough to feel snappy, long enough
+     * for the player to see what dropped.
+     */
+    constexpr float LootPickupAutoCollectSeconds = 1.5f;
+
+    /**
+     * Z-order (layer depth) for VLootResultWidget in the viewport.
+     * Sits above HUD (10) and Minimap (Phase 20) but below achievements (20).
+     * Shown during the post-combat reward screen transition.
+     */
+    constexpr int32 LootResultWidgetZOrder = 18;
+
+    /**
+     * Drop chance bonus applied to all ChanceDrop entries when difficulty
+     * is set to Woven Path (Easy). Increases item frequency without changing
+     * the base table.
+     * 0.10 = 10 percentage points (e.g. 15% base → 25% effective on Easy).
+     */
+    constexpr float LootEasyDropBonus = 0.10f;
+
 } // namespace ValdruunConstants

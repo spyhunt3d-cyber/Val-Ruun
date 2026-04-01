@@ -643,3 +643,71 @@ IMPORTANT — No save data: NPC system has no save data. Schedule state (current
 IMPORTANT — Phase 48 DataTable TODO: Both VShopkeeperComponent::SellToPlayer and BuyFromPlayer use `const int32 BaseValue = 0` as a placeholder. Phase 48 will replace this with DataTable lookup via DT_Items. All price logic is correct — only the base value source needs updating.
 
 IMPORTANT — Blueprint setup: Create BP_VNPCManager (child of UVNPCManager), assign DA_GenericPortraitLibrary. Create BP_VNPCCharacter (child of AVNPCCharacter) — implement OnScheduledLocationChanged to call AI MoveToActor, implement OnNPCInitialized to set mesh/animation. ShopkeeperComp and GuildContactComponent are added in the Blueprint subclass and must be assigned to ShopkeeperComp UPROPERTY reference in BeginPlay. Fettlewick: Create BP_Fettlewick (child of AVTravelingMerchant), fill ChapterCitySchedule TMap, assign ShopkeeperComp reference, implement OnFettlewickArrived/Departed for arrival VFX.
+
+### Phase 27 — Loot System
+
+**New files:** `Source/Valdruun/Items/VLootTable.h`, `VLootManager.h/.cpp`, `VLootPickupActor.h/.cpp`, `Source/Valdruun/UI/VLootResultWidget.h/.cpp`
+
+**Modified files:** `Source/Valdruun/AI/VEnemyData.h` (LootTable field added), `VGameConstants.h` (Phase 27 constants block)
+
+**VTypes.h additions:** None — FVLootEntry and FVLootResult are defined inside VLootTable.h and VLootManager.h respectively.
+
+**VGameConstants.h additions (Phase 27):** `LootPickupAutoCollectSeconds` (1.5f), `LootResultWidgetZOrder` (18), `LootEasyDropBonus` (0.10f)
+
+#### VEnemyData.h modification (Phase 27)
+- `TObjectPtr<UVLootTable> LootTable` UPROPERTY added to UVEnemyData (Rewards category)
+- Forward declaration `class UVLootTable` added at top of file
+- Null LootTable = enemy drops base GoldReward only, no item drops, no Unveiled Marks
+
+#### UVLootTable (UDataAsset — VLootTable.h)
+- Asset naming: `DA_Loot_<EnemyID>` (e.g. DA_Loot_Nullspawn, DA_Loot_Archon_Valdris)
+- `FVLootEntry` USTRUCT: ItemID (FName), DropChance (0.0–1.0), MinQuantity, MaxQuantity, RequiredChapter (0–10)
+- Two arrays on UVLootTable: GuaranteedDrops (always drop if chapter met), ChanceDrops (each rolled independently)
+- GuaranteedDrops: boss-unique items, key items, narrative drops (Kael's Ember, Resonance Discs)
+- ChanceDrops: standard consumables, materials, occasional equipment
+- Gold not in entries: BonusGoldMin/BonusGoldMax add on top of UVEnemyData::GoldReward for elite encounters
+- UnveiledMarksChance/Min/Max: independent roll for guild currency; 0.0 = never (normal enemies)
+
+#### UVLootManager (UGameInstanceSubsystem — VLootManager.h/.cpp)
+- Central entry point: `NotifyEnemyDefeated(UVEnemyData*, FVector DeathLocation, UVInventoryComponent*)` — battle manager Blueprint calls this per enemy defeat
+- `RollLootTable(LootTable, OutResult)` — rolls guaranteed drops (chapter-gated), then each chance drop independently; merges duplicate ItemIDs via FindOrAdd; applies GetDifficultyDropBonus()
+- `RollGold(EnemyData, LootTable)` — base GoldReward + RandRange(BonusGoldMin, BonusGoldMax); clamped ≥ 0
+- `RollUnveiledMarks(LootTable)` — independent chance roll; returns 0 if no table or chance = 0
+- `GetDifficultyDropBonus()` — returns 0.10f for WovenPath, 0.0f for all other difficulties
+- `GetCurrentChapter()` — reads VGameFlowManager; fails open (returns 10) if missing
+- `SpawnPickupActor(Location, Result)` — spawns LootPickupActorClass at DeathLocation; no-op if class null
+- Delegate: `FVOnLootGranted(const FVLootResult&)` → OnLootGranted; fires after every enemy's loot is granted
+- Battle accumulator: `TArray<FVLootResult> PendingBattleLoot` — appended per enemy; GetBattleLootSummary(), GetBattleTotalGold(), GetBattleTotalUnveiledMarks(); cleared by ClearBattleLoot()
+- `LootPickupActorClass TSubclassOf<AVLootPickupActor>` — assigned in BP_VLootManager class defaults
+- `FVLootResult` USTRUCT: EnemyID, DroppedItems TMap<FName,int32>, GoldDropped, UnveiledMarksDropped
+
+#### AVLootPickupActor (AActor — VLootPickupActor.h/.cpp)
+- Spawned at enemy death position; PURE visual — loot is already in inventory before it spawns
+- `InitializeFromLootResult(FVLootResult)` — stores result, fires OnPickupInitialized Blueprint event, starts FTimerHandle countdown (LootPickupAutoCollectSeconds = 1.5s)
+- `HandleAutoCollectTimer()` — fires OnPickupVisualComplete BlueprintImplementableEvent; Blueprint plays fly-to-HUD animation then calls Destroy()
+- No tick — entirely timer-driven; timer cleared in EndPlay to prevent stale callbacks
+- Blueprint queries: HasItemDrops() (true if DroppedItems.Num() > 0), HasUnveiledMarks() (true if UnveiledMarksDropped > 0)
+- Orb color guidance (Blueprint implements): gold-only = dim gold (#B8860B); items present = bright gold (#FFD700); Unveiled Marks = add teal accent (#2FBFAF)
+- BlueprintImplementableEvents: OnPickupInitialized(FVLootResult), OnPickupVisualComplete
+
+#### UVLootResultWidget (Abstract UUserWidget — UI/VLootResultWidget.h/.cpp)
+- Reward screen shown post-combat; Z-order 18 (above HUD, below achievements)
+- Two population modes controlled by bIncrementalMode (EditAnywhere, default false):
+  - Incremental (true): binds OnLootGranted in NativeConstruct; AppendLootEntry() fires per enemy during combat
+  - Full-summary (false): call PopulateFromBattleSummary() after all enemies defeated
+- `AppendLootEntry(FVLootResult)` — adds to DisplayedResults TArray; updates DisplayTotalGold/DisplayTotalUnveiledMarks running totals; fires OnEntryAppended(Result, TotalGoldSoFar) Blueprint event
+- `PopulateFromBattleSummary()` — clears then re-populates from CachedLootManager->GetBattleLootSummary(); fires OnAllEntriesPopulated() at end
+- `OnContinuePressed()` — calls CachedLootManager->ClearBattleLoot(); fires OnLootResultDismissed() Blueprint event (Blueprint plays close anim then RemoveFromParent)
+- NativeDestruct unbinds OnLootGranted before destruction (prevents stale callbacks)
+- Queries: GetDisplayTotalGold(), GetDisplayTotalUnveiledMarks(), GetDisplayedResults(), HasAnyLoot(), HasAnyUnveiledMarks()
+- BlueprintImplementableEvents: OnEntryAppended(Result, TotalGoldSoFar), OnAllEntriesPopulated, OnLootResultDismissed
+
+IMPORTANT — Loot already granted: AVLootPickupActor grants nothing. VLootManager grants items+gold+marks to VInventoryComponent BEFORE spawning the actor. Destroying the pickup early (level transition, etc.) has no gameplay consequence.
+
+IMPORTANT — Chapter gating: RequiredChapter on FVLootEntry is checked by RollLootTable(). Entries with RequiredChapter > GetCurrentChapter() are silently skipped. This allows adding Chapter 5 upgrade materials to a table used by enemies that appear in all chapters.
+
+IMPORTANT — Unveiled Marks only from tables: VInventoryComponent::AddUnveiledMarks() is ONLY called by VLootManager for loot drops. Guild commissions call it via VGuildPost::NotifyCommissionCompleted(). Normal enemy gold rewards use VInventoryComponent::AddGold().
+
+IMPORTANT — Phase 48 TODO: UVLootTable uses FName ItemIDs that match DT_Items rows. The actual items are not validated in C++ — this validation will happen in Phase 48's DataTable integration. For now, invalid or missing ItemIDs result in AddItem() warnings from VInventoryComponent.
+
+IMPORTANT — Blueprint setup: Create BP_VLootManager (child of UVLootManager), assign BP_LootPickupActor as LootPickupActorClass. Create BP_LootPickupActor (child of AVLootPickupActor) — implement OnPickupInitialized to configure Niagara orb material, implement OnPickupVisualComplete to play fly-to-HUD animation and call Destroy(). Create BP_VLootResultWidget (child of Abstract UVLootResultWidget). Battle manager Blueprint calls NotifyEnemyDefeated() per enemy, then calls GetBattleLootSummary() + PopulateFromBattleSummary() after combat, then creates and AddToViewport(18) the loot widget.
