@@ -1352,4 +1352,23 @@ namespace ValdruunConstants
      */
     constexpr int32 UnveiledMarksMaxBalance = 9999;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // SHOP TRANSACTION SYSTEM (Phase 29)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VShopWidget when added to the viewport.
+     * Above HUD (10), currency display (12), loot result (18), and achievement
+     * popups (20). Below pause menu (100) so pausing still renders on top.
+     */
+    constexpr int32 ShopWidgetZOrder = 25;
+
+    /**
+     * Fraction of an item's BaseGoldValue that Fettlewick pays the player when
+     * buying an item back. 0.75 = 75% — better than the standard 50% ShopBuyBackRate.
+     * GDD § 8.2: "Fettlewick offers superior trade-in rates as a perk of his
+     * traveling lifestyle — he can always move rare goods to the next city."
+     */
+    constexpr float FettlewickBuyBackRate = 0.75f;
+
 } // namespace ValdruunConstants

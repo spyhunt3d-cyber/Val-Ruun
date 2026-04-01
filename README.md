@@ -133,7 +133,7 @@ cd valdruun
 | 26 | NPC System + Patch I (NPC Portrait Display Data) | ✅ Complete |
 | 27 | Loot System | ✅ Complete |
 | 28 | Gold & Currency Manager | ✅ Complete |
-| 29 | Shop Transaction System | ⏳ Pending |
+| 29 | Shop Transaction System | ✅ Complete |
 | 30 | Combat Rewards Screen | ⏳ Pending |
 | 31 | Character Creation Screen | ⏳ Pending |
 | 32 | Battle Formation Screen | ⏳ Pending |
@@ -184,8 +184,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~224 |
-| Total lines of C++ | ~68,500 |
+| C++ source files | ~230 |
+| Total lines of C++ | ~70,000 |
 | Game subsystems (UGameInstanceSubsystem) | 23 |
 | Actor components | 10 |
 | Data asset types (UDataAsset) | 28 |
