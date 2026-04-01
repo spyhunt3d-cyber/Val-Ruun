@@ -456,3 +456,79 @@ IMPORTANT — Unlock architecture: zero coupling to VQuestManager or VCompanionM
 IMPORTANT — CompanionID unlock: companion lore entries set their UnlockCondition to the CompanionID FName (e.g. "Keth"). These are indexed in ConditionToEntriesMap alongside quest flag names. HandleCompanionRecruited() and HandleFlagChanged() both look up the same map — no separate code path.
 
 IMPORTANT — Blueprint setup: Create BP_VCodexManager (child of UVCodexManager), assign all DA_Codex_* DataAssets and all 9 DA_CodexCat_* DataAssets. Create BP_VCodexWidget (child of Abstract UVCodexWidget). CodexWidgetZOrder = 11. Call VSaveManager::SaveToSaveGame/LoadFromSaveGame via CodexManager's Save/Load functions.
+
+### Phase 25 — Spawn System
+
+**New files:** `Source/Valdruun/Spawning/VSpawnData.h`, `VEncounterData.h`, `VSpawnVolume.h/.cpp`, `VSpawnManager.h/.cpp`, `VEncounterManager.h/.cpp`
+**Modified files:** `VTypes.h` (EVRespawnCondition, EVArenaType, EVTimeOfDayMask enums), `VGameConstants.h` (spawn system constants block)
+
+**VTypes.h additions:**
+- `EVRespawnCondition` (Never, OnChapterTransition, OnPlayerDistance) — GDD rule: no continuous respawn; OnChapterTransition is the safe default
+- `EVArenaType` (Outdoor, Dungeon, City, BossChamber) — tells battle system which background/camera profile to activate
+- `EVTimeOfDayMask` (UENUM Bitflags — Dawn=0, Day=1, Dusk=2, Night=3 as bit indices) — OR together for multi-zone spawning; bit index matches EVTimeZone ordinal for direct conversion in CanSpawnNow()
+
+**VGameConstants.h additions (Phase 25 block):**
+- `SpawnContactRadius` (80.0f cm) — enemy capsule trigger radius for protagonist contact
+- `SpawnPlayerExitRadius` (5000.0f cm) — distance before OnPlayerDistance respawn
+- `SpawnMaxPlacementAttempts` (10) — max random point attempts before giving up
+- `NightEncounterAmbushBonus` (0.25f) — added to BaseAmbushChance during Night time zone
+- `EncounterTransitionDelay` (0.5f s) — pause before combat starts (for transition VFX)
+- `SpawnTimeMaskAll` (0x0F) — all four time zone bits set, used as VSpawnVolume default
+
+#### UVSpawnData (UDataAsset)
+- Asset naming: `DA_Spawn_<ZoneID>_<EnemyName>`
+- Fields: SpawnDataID (FName), EnemyDataRef (UVEnemyData*), SpawnClass (TSubclassOf<AVEnemyCharacter>), SpawnWeight (float, >0), MinGroupSize/MaxGroupSize (int32), RequiredChapter (int32, 1–10)
+- SpawnWeight uses probability weighting: higher weight = more likely; SelectEnemyDataByWeight() sums weights and rolls a random float
+- RequiredChapter gates entries by chapter — VSpawnVolume filters them during selection
+
+#### FVEnemyGroup + UVEncounterData (UDataAsset)
+- `FVEnemyGroup` USTRUCT: SpawnDataRef (UVSpawnData*), GroupSize (1–5), StartingRow (EVBattleRow)
+- Asset naming: `DA_Encounter_<ZoneID>_<DescriptiveName>`
+- Fields: EncounterID (FName), EnemyGroups (TArray<FVEnemyGroup>), StartingRows (TMap<FName, EVBattleRow> — per-EnemyID row override fallback), ArenaType (EVArenaType), MusicOverride (USoundBase*), BaseAmbushChance (0–1), bIsBossEncounter (bool), CompletionFlagName/Value (set on victory)
+- StartingRows is a secondary lookup: battle manager checks this map first, then falls back to FVEnemyGroup::StartingRow
+
+#### AVSpawnVolume (AActor)
+- UBoxComponent root defines spawn zone bounds; sized by designer in editor
+- Key UPROPERTYs: SpawnDataList (TArray<UVSpawnData*>), EncounterData (UVEncounterData*), MaxActiveEnemies, RespawnCondition, bIsBossZone, BossDefeatFlagID, NullriftThreshold, TimeOfDayMask (int32 bitmask), ZoneID
+- `TimeOfDayMask` — int32 with meta=(Bitmask, BitmaskEnum="EVTimeOfDayMask"); default 0x0F (all zones); converted using `(TimeOfDayMask & (1 << static_cast<int32>(EVTimeZone)))` in IsTimeOfDayAllowed()
+- `SpawnEnemies()` — guards: bPermanentlyDefeated, CanSpawnNow(), empty SpawnDataList; calls SelectEnemyDataByWeight() then GetRandomSpawnPoint(); uses SpawnActor<AVEnemyCharacter>(SpawnClass); sets EnemyDataAsset + calls InitializeFromData() after spawn; binds OnDestroyed → HandleEnemyDestroyed and capsule OnComponentBeginOverlap → HandleEnemyContact per enemy
+- `DespawnAll()` — calls Destroy() on active enemies WITHOUT triggering Die() (no XP/gold on chapter despawn — intentional per GDD)
+- `SelectEnemyDataByWeight()` — filters by RequiredChapter and null refs; sums eligible weights; rolls float in [0, totalWeight); iterates accumulating weight until roll exceeded
+- `IsTimeOfDayAllowed()` — fail-open if VTimeSubsystem absent; bit index = static_cast<int32>(EVTimeZone) matches EVTimeOfDayMask ordinals
+- `IsNullriftConditionMet()` — skipped if ZoneID=None or threshold=0; fail-open if VLeyLineSubsystem absent
+- `HandleEnemyDestroyed(AActor*)` — removes from ActiveEnemies; if bIsBossZone and count==0, calls MarkPermanentlyDefeated()
+- `HandleEnemyContact(...)` — filters for Cast<AVProtagonist>; validates EncounterData; calls VEncounterManager::InitiateEncounter(EncounterData, capsule location)
+- `MarkPermanentlyDefeated()` — sets bPermanentlyDefeated=true; optionally sets BossDefeatFlagID via VQuestManager::SetFlag; fires OnVolumeCleared BlueprintImplementableEvent
+- BeginPlay registers with VSpawnManager; EndPlay calls DespawnAll() then unregisters
+
+#### UVSpawnManager (UGameInstanceSubsystem)
+- Delegate: `FVOnSpawnVolumeCleared(AVSpawnVolume*)` → OnSpawnVolumeCleared
+- Initialize(): binds to VGameFlowManager::OnChapterTransition (HandleChapterTransition) and OnFlowStateChanged (HandleFlowStateChanged)
+- Deinitialize(): unbinds delegates, clears RegisteredVolumes
+- `RegisterVolume(AVSpawnVolume*)` — adds to TArray<TWeakObjectPtr>; duplicate-safe; called from volume BeginPlay
+- `UnregisterVolume(AVSpawnVolume*)` — removes by pointer + prunes stale entries; called from volume EndPlay
+- `PruneStaleVolumes()` — called before every public iterator to remove garbage-collected refs
+- `SpawnAllEligibleVolumes()` — skips volumes with active enemies; calls CanSpawnNow() as pre-check; calls SpawnEnemies() on eligible ones
+- `DespawnAllVolumes()` — calls DespawnAll() on all registered volumes; called before combat and chapter transitions
+- `TriggerChapterTransitionRespawn()` — only processes RespawnCondition=OnChapterTransition volumes; explicitly skips boss zones (bIsBossZone=true) with a warning even if their condition says OnChapterTransition
+- `TriggerPlayerDistanceRespawn(FVector)` — checks DistSquared >= SpawnPlayerExitRadius² before repopulating; only fires for OnPlayerDistance volumes with no active enemies
+- `HandleFlowStateChanged()` — calls DespawnAllVolumes() when entering Combat or ChapterTransition state
+- `HandleChapterTransition()` — calls DespawnAllVolumes() then TriggerChapterTransitionRespawn()
+
+#### UVEncounterManager (UGameInstanceSubsystem)
+- Delegates: `FVOnEncounterInitiated(UVEncounterData*, FVector, float)` → OnEncounterInitiated; `FVOnEncounterComplete(FName, bool)` → OnEncounterComplete
+- Initialize(): caches VTimeSubsystem, VQuestManager, VGameFlowManager (all subsystems — fail-open if absent, just log warnings)
+- Deinitialize(): if bTimePaused, calls ResumeTime(); clears all cached state
+- `InitiateEncounter(UVEncounterData*, FVector)` — guards: bEncounterPending (duplicate-safe), null data, empty EnemyGroups; calculates GetEffectiveAmbushChance(); calls VTimeSubsystem::PauseTime(); sets bEncounterPending=true; broadcasts OnEncounterInitiated
+- `NotifyEncounterComplete(bool)` — called by battle manager Blueprint when combat ends; resumes time (if paused); sets CompletionFlagName via VQuestManager (on victory only); clears state before broadcast; broadcasts OnEncounterComplete(EncounterID, bPlayerWon)
+- `GetEffectiveAmbushChance(UVEncounterData*)` — BaseAmbushChance + NightEncounterAmbushBonus(0.25) if EVTimeZone::Night; clamped [0,1]
+- Boss encounters: bIsBossEncounter=true logs to OnEncounterInitiated receiver; battle manager Blueprint handles VCameraManager::NotifyBossEncounterStarted() and VAudioManager music because VCameraManager is APlayerCameraManager (not a subsystem — C++ cannot hold a ref cleanly)
+- `bTimePaused` flag ensures ResumeTime() is only called once per encounter, even if Deinitialize() fires before combat ends
+
+IMPORTANT — No continuous respawn: GDD rule strictly enforced. SpawnEnemies() is called at level load, on chapter transition, and on player distance exit only. Combat die events do NOT trigger respawn — only chapter transitions do (for OnChapterTransition volumes).
+
+IMPORTANT — Enemy initialization: SpawnActor<> spawns the actor then AVSpawnVolume immediately sets EnemyDataAsset and calls InitializeFromData() again to override the Blueprint default. The second call is necessary because the SpawnClass Blueprint may have a different EnemyDataAsset set as its default. Volume-driven spawning always wins.
+
+IMPORTANT — Boss zones: bIsBossZone=true is checked in TriggerChapterTransitionRespawn() and MarkPermanentlyDefeated(). Boss zones with wrong RespawnCondition (not Never) get a warning log and are skipped anyway.
+
+IMPORTANT — Blueprint setup: No BP subclass required for VSpawnManager or VEncounterManager. For VSpawnVolume, subclass only if custom spawn VFX (OnSpawnEnemiesStarted/Complete) is needed. Battle manager Blueprint must bind to OnEncounterInitiated and call NotifyEncounterComplete(). Call SpawnAllEligibleVolumes() from a level Blueprint or VGameFlowManager after all actors BeginPlay.

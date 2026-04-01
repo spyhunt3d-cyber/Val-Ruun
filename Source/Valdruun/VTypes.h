@@ -643,3 +643,103 @@ enum class EVCodexCategory : uint8
     NullriftAndAnchors  UMETA(DisplayName = "Nullrift & The Anchors"),
     TheArchons          UMETA(DisplayName = "The Archons")
 };
+
+
+// =============================================================================
+// PHASE 25 — SPAWN SYSTEM
+// =============================================================================
+
+/**
+ * EVRespawnCondition
+ *
+ * Controls when (and whether) a VSpawnVolume repopulates its enemies.
+ *
+ * GDD rule: enemies should NOT respawn continuously — that enables infinite
+ * grinding loops. The safe default is OnChapterTransition. Never is for
+ * boss zones. OnPlayerDistance is for specific overworld roaming zones
+ * where the designer explicitly wants encounter refresh on player exit.
+ *
+ * Phase 25 — Spawn System
+ */
+UENUM(BlueprintType)
+enum class EVRespawnCondition : uint8
+{
+    /** Enemies never respawn after being defeated. Use for boss zones and
+     *  scripted one-time encounters. The volume stays empty permanently
+     *  once all enemies are killed. */
+    Never               UMETA(DisplayName = "Never"),
+
+    /** Enemies respawn only when the chapter advances.
+     *  This is the GDD-preferred default — it prevents grinding while still
+     *  refilling zones naturally as the story progresses.
+     *  VSpawnManager::TriggerChapterTransitionRespawn() handles this. */
+    OnChapterTransition UMETA(DisplayName = "On Chapter Transition"),
+
+    /** Enemies respawn when the player travels far enough away from the zone
+     *  (>= SpawnPlayerExitRadius in VGameConstants.h) and then returns.
+     *  Use sparingly — only for specific roaming overworld zones where
+     *  the designer explicitly wants encounter refresh on re-entry. */
+    OnPlayerDistance    UMETA(DisplayName = "On Player Distance")
+};
+
+
+/**
+ * EVArenaType
+ *
+ * The physical setting of a combat encounter. Used by VEncounterData to
+ * tell the battle system what background, lighting, and layout to load,
+ * and by VCameraManager to apply the correct combat camera profile.
+ *
+ * Phase 25 — Spawn System
+ */
+UENUM(BlueprintType)
+enum class EVArenaType : uint8
+{
+    /** Open outdoor environment — fields, roads, ruins.
+     *  Standard camera height and no ceiling constraint. */
+    Outdoor         UMETA(DisplayName = "Outdoor"),
+
+    /** Interior dungeon corridor or chamber.
+     *  Tighter camera FOV, dungeon-specific lighting. */
+    Dungeon         UMETA(DisplayName = "Dungeon"),
+
+    /** City street or indoor building encounter.
+     *  Urban environment, NPC spectators possible in Blueprint. */
+    City            UMETA(DisplayName = "City"),
+
+    /** Dedicated boss arena chamber.
+     *  Activates boss camera mode (SetBossFightMode) and boss music. */
+    BossChamber     UMETA(DisplayName = "Boss Chamber")
+};
+
+
+/**
+ * EVTimeOfDayMask
+ *
+ * Bitmask flags used by VSpawnVolume::TimeOfDayMask to specify which
+ * time zones allow enemy spawning. OR the flags together in the editor.
+ *
+ * Ordinal values map to bit indices — e.g. Dawn = 0 means bit 0 (value 0x01).
+ * This matches EVTimeZone ordinals so CanSpawnNow() can convert directly:
+ *   allowed = (TimeOfDayMask & (1 << static_cast<int32>(CurrentZone))) != 0
+ *
+ * Default: all 4 bits set (spawns in all time zones).
+ *
+ * Phase 25 — Spawn System
+ */
+UENUM(BlueprintType, meta=(Bitflags, UseEnumValuesAsMaskValuesInEditor="true"))
+enum class EVTimeOfDayMask : uint8
+{
+    /** Spawns allowed during Dawn (6–8 AM in-game). */
+    Dawn    = 0 UMETA(DisplayName = "Dawn"),
+
+    /** Spawns allowed during Day (8 AM–6 PM in-game). */
+    Day     = 1 UMETA(DisplayName = "Day"),
+
+    /** Spawns allowed during Dusk (6–8 PM in-game). */
+    Dusk    = 2 UMETA(DisplayName = "Dusk"),
+
+    /** Spawns allowed during Night (8 PM–6 AM in-game). */
+    Night   = 3 UMETA(DisplayName = "Night")
+};
+ENUM_CLASS_FLAGS(EVTimeOfDayMask);
