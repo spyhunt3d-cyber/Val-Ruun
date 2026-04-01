@@ -1265,4 +1265,38 @@ namespace ValdruunConstants
      */
     constexpr int32 SpawnTimeMaskAll = 0x0F;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // NPC SYSTEM CONSTANTS (Phase 26)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Fraction of an item's BaseGoldValue the player receives when selling
+     * it back to any shopkeeper. 50% is the universal buyback rate in Valdruun.
+     * City standing does NOT affect buyback — only the buy price varies.
+     * GDD § 8.2 — "Buy-back: 50% of item value."
+     */
+    constexpr float ShopBuyBackRate = 0.50f;
+
+    /**
+     * Maximum number of generic portrait pool entries per race in
+     * UVGenericPortraitLibrary. Pools larger than this are ignored beyond the cap.
+     * 8 faces per race × 8 races = 64 textures total — manageable asset count.
+     */
+    constexpr int32 GenericPortraitPoolMaxPerRace = 8;
+
+    /**
+     * Number of named cities that have a guild contact NPC and commission board.
+     * Used for achievement progress tracking (CitizenOfTheWorld).
+     * GDD § 7 — 9 main cities, all have a Guild Post.
+     */
+    constexpr int32 GuildContactCityCount = 9;
+
+    /**
+     * Number of unique cities in Valdruun with a full NPC population.
+     * Matches VCityIDs namespace entries. Used for city visit tracking
+     * and achievement checks (CitizenOfTheWorld requires visiting all 9).
+     * GDD § 6 — 9 kingdoms, each with one major city.
+     */
+    constexpr int32 TotalCityCount = 9;
+
 } // namespace ValdruunConstants
