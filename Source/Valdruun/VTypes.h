@@ -605,3 +605,41 @@ enum class EVUnlockAnimation : uint8
     Dramatic    UMETA(DisplayName = "Dramatic"),    // Epic/story beats — brief screen flash
     Secret      UMETA(DisplayName = "Secret")       // Secrets: ??? → reveal animation
 };
+
+
+// =========================================================
+// CODEX CATEGORIES (Phase 24)
+// =========================================================
+
+/**
+ * The 9 thematic categories in the Codex / Lore system.
+ * Each category has its own tab in VCodexWidget and a
+ * corresponding UVCodexCategoryData display asset.
+ *
+ * Unlock gating varies by category:
+ *   Kingdoms         — visiting the kingdom for the first time
+ *   Races            — recruiting a companion of that race, or visiting that kingdom
+ *   TheSeraphveil    — unlocks progressively as the story truth is revealed
+ *   MagicAndLeyLines — found in the world, given by Loomkeeper NPCs
+ *   TheThreeReligions — visiting temples, dialogue with priests
+ *   TheVethranAge    — playing Memory Stones (via SetsFlag on VMemoryStoneData)
+ *   Companions       — recruiting each companion
+ *   NullriftAndAnchors — quest progression and Nullrift exposure events
+ *   TheArchons       — defeating each Archon boss
+ *
+ * GDD reference: § 1 (Vethran Age), § 3 (Seraphveil), § 4 (Religions), § 5 (Magic)
+ * Phase 24 — Codex / Lore System
+ */
+UENUM(BlueprintType)
+enum class EVCodexCategory : uint8
+{
+    Kingdoms            UMETA(DisplayName = "The Nine Kingdoms"),
+    Races               UMETA(DisplayName = "Races of Valdruun"),
+    TheSeraphveil       UMETA(DisplayName = "The Seraphveil"),
+    MagicAndLeyLines    UMETA(DisplayName = "Magic & Ley Lines"),
+    TheThreeReligions   UMETA(DisplayName = "The Three Religions"),
+    TheVethranAge       UMETA(DisplayName = "The Vethran Age"),
+    Companions          UMETA(DisplayName = "Companions"),
+    NullriftAndAnchors  UMETA(DisplayName = "Nullrift & The Anchors"),
+    TheArchons          UMETA(DisplayName = "The Archons")
+};

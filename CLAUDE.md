@@ -231,12 +231,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 24 (Codex / Lore)
+**Next task:** Phase 25 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~184 source files**, **~56,000 lines** of C++ (estimate after Phase 23).
+Total: **~189 source files**, **~57,800 lines** of C++ (estimate after Phase 24).
 
 ---
 
@@ -377,6 +377,11 @@ Source/Valdruun/Codex/VBestiaryWidget.h/.cpp
 Source/Valdruun/Codex/VMemoryStoneData.h
 Source/Valdruun/Codex/VMemoryStoneManager.h/.cpp
 Source/Valdruun/Codex/VMemoryStoneWidget.h/.cpp
+
+Source/Valdruun/Codex/VCodexData.h
+Source/Valdruun/Codex/VCodexCategoryData.h
+Source/Valdruun/Codex/VCodexManager.h/.cpp
+Source/Valdruun/Codex/VCodexWidget.h/.cpp
 ```
 
 ---
