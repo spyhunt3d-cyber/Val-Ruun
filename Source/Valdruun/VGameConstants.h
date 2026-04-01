@@ -1353,6 +1353,46 @@ namespace ValdruunConstants
     constexpr int32 UnveiledMarksMaxBalance = 9999;
 
     // ─────────────────────────────────────────────────────────────────────
+    // COMBAT REWARDS SCREEN (Phase 30)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for the VCombatRewardsWidget when added to the viewport.
+     * Sits above HUD (10), achievements (20), shop (25), and loot result (18)
+     * so it covers all non-essential overlays at combat end.
+     * VLevelUpWidget spawned during rewards plays at ZOrder 40 (above this).
+     */
+    constexpr int32 CombatRewardsWidgetZOrder = 35;
+
+    /**
+     * Seconds the gold counter takes to animate from zero to the final amount.
+     * 1.5 seconds is long enough to feel rewarding without making the player wait.
+     * Blueprint drives the lerp; this constant controls total duration.
+     */
+    constexpr float CombatRewardsGoldCountUpSeconds = 1.5f;
+
+    /**
+     * Seconds each VXPBarWidget fill animation takes to play.
+     * Active party members use this directly. Benched companions use the same
+     * duration (they just fill to a lower total).
+     */
+    constexpr float CombatRewardsXPBarFillSeconds = 1.2f;
+
+    /**
+     * Seconds between sequential section reveals (items → gold → marks → XP bars, etc.).
+     * Gives the player time to read each reward category before the next appears.
+     * Blueprint inserts this delay between calls to AdvanceSection().
+     */
+    constexpr float CombatRewardsSectionStaggerSeconds = 0.3f;
+
+    /**
+     * How long the player must hold the skip input to jump to the final state.
+     * 1.0 second — shorter than cutscene skip (3s) because rewards are skippable
+     * feedback, not critical narrative content.
+     */
+    constexpr float CombatRewardsSkipHoldSeconds = 1.0f;
+
+    // ─────────────────────────────────────────────────────────────────────
     // SHOP TRANSACTION SYSTEM (Phase 29)
     // ─────────────────────────────────────────────────────────────────────
 

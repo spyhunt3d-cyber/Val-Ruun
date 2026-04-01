@@ -823,3 +823,61 @@ IMPORTANT — Sell panel population: `GetAllPlayerItems()` returns the full TMap
 IMPORTANT — Fettlewick bonus double-payment guard: `ConfirmSell()` in VTradeWidget exits early if `BuyFromPlayer()` returns false. The bonus gold is only paid if the standard transaction succeeded — preventing a scenario where the player gets free gold without losing the item.
 
 IMPORTANT — Blueprint setup: Create BP_VShopItemSlotWidget (child of Abstract UVShopItemSlotWidget) — implement `OnSlotDataReady` to bind text blocks, `OnSelectionChanged` for highlight anim, `OnAffordabilityChanged` for price color, `OnNewThisVisitChanged` for badge. Create BP_VShopWidget (child of UVShopWidget), assign `ShopItemSlotWidgetClass = BP_VShopItemSlotWidget`. Create BP_VTradeWidget (child of UVTradeWidget) — implement `OnNewThisVisitStockAvailable` to add badges and a notification dot. Open BP_VShopWidget from shopkeeper NPC interaction; open BP_VTradeWidget from AVTravelingMerchant interaction. Both use `ShopWidgetZOrder` (25) in AddToViewport.
+
+### Phase 30 — Combat Rewards Screen
+
+**New files:** `Source/Valdruun/UI/VXPBarWidget.h/.cpp`, `VCombatRewardsWidget.h/.cpp`
+
+**VGameConstants.h additions (Phase 30):** `CombatRewardsWidgetZOrder` (35), `CombatRewardsGoldCountUpSeconds` (1.5f), `CombatRewardsXPBarFillSeconds` (1.2f), `CombatRewardsSectionStaggerSeconds` (0.3f), `CombatRewardsSkipHoldSeconds` (1.0f)
+
+**No VTypes.h changes.** `EVRewardsSection` and `FVBattleStats` are defined in VCombatRewardsWidget.h — widget-local, not shared across systems.
+
+**No save data additions.** Reward screen state is fully ephemeral.
+
+**No Build.cs changes.**
+
+#### FVCharacterXPData (USTRUCT — defined in VXPBarWidget.h)
+- Snapshot of a character's XP state before and after a battle; populated by the battle manager Blueprint
+- Fields: CharacterID (FName — VExperienceManager registry key), CharacterDisplayName, PortraitTexture (nullable — null for shadow protagonist), OldLevel, NewLevel, StartNormalizedXP [0,1], EndNormalizedXP [0,1], bIsActive (true = 100% XP active party; false = 50% bench)
+- StartNormalizedXP snapshotted BEFORE VExperienceManager grants XP; EndNormalizedXP AFTER
+
+#### FVBattleStats (USTRUCT — defined in VCombatRewardsWidget.h)
+- Battle performance counters tracked by the battle manager Blueprint during combat
+- Fields: TurnsCompleted, BreaksLanded (Null Shield completions), ChainReactionsTriggered (from VChainReactionSystem::OnChainReactionDetected), BurstPhasesUsed
+- VCombatComponent does NOT accumulate these; battle manager Blueprint increments them via delegate bindings
+
+#### EVRewardsSection (UENUM — defined in VCombatRewardsWidget.h)
+- 8 values in reveal order: Victory / Items / Gold / UnveiledMarks / XPActive / XPBench / BattleStats / Complete
+- Sections with no data are silently skipped (UnveiledMarks if 0 marks; XPBench if no benched companions; XPActive if no active data)
+
+#### UVXPBarWidget (Abstract UUserWidget — VXPBarWidget.h/.cpp)
+- Reusable per-character animated XP bar; one instance per character in the rewards screen
+- `InitializeForCharacter(FVCharacterXPData)` — snaps bar to StartNormalizedXP, sets fill target, fires OnXPBarDataReady (Blueprint sets portrait, name, level)
+- `SkipToEnd()` — fires all pending OnLevelUpThresholdCrossed events then snaps to EndNormalizedXP; called by VCombatRewardsWidget during skip
+- NativeTick: `FInterpConstantTo` at 1.0/CombatRewardsXPBarFillSeconds (one full bar width per 1.2s)
+- Level-up crossing: when bar reaches 1.0 and LevelUpsSignaled < TotalLevelUps — fires OnLevelUpThresholdCrossed(NewLevel), resets to 0.0, retargets 1.0 (more levels) or EndNormalizedXP (last level)
+- Final target reached: fires OnXPBarAnimationComplete — Blueprint calls VCombatRewardsWidget::NotifyXPBarComplete(CharacterID)
+- `GetCurrentBarFill()` — Blueprint binds this to UProgressBar Percent each tick (do NOT cache)
+- Multiple level-ups: each takes a full CombatRewardsXPBarFillSeconds (1.2s) — consistent rhythmic feel
+
+#### UVCombatRewardsWidget (Abstract UUserWidget — VCombatRewardsWidget.h/.cpp)
+- Post-combat rewards screen; AddToViewport at CombatRewardsWidgetZOrder (35)
+- `ShowRewardsScreen(FVBattleStats, TArray<FVLootResult>, TArray<FVCharacterXPData>)` — entry point; separates XPData into ActiveXPData/BenchXPData, sums gold/marks totals, resets all state, fires OnRewardsScreenOpened + OnSectionRevealed(Victory) + StartSectionStagger
+- Section stagger: NativeTick counts down SectionStaggerCountdown (CombatRewardsSectionStaggerSeconds = 0.3s), calls AdvanceSection on expiry
+- Gold count-up: NativeTick lerps DisplayGold from 0 to CachedTotalGold over CombatRewardsGoldCountUpSeconds (1.5s) via alpha interpolation; OnGoldCountUpComplete fires then StartSectionStagger
+- XP bar sections: no stagger timer — section advances via NotifyXPBarComplete calls; AreAllActiveXPBarsComplete/AreAllBenchXPBarsComplete guards prevent premature advance
+- `CanDismiss()` — requires bAllSectionsComplete AND !VExperienceManager::IsDisplayingLevelUp(); VExperienceManager auto-queues level-ups during combat, player must confirm each
+- `NotifySkipHeld(DeltaTime)` / `NotifySkipReleased()` — accumulates SkipHoldProgress; `GetSkipHoldProgress()` [0,1] for Blueprint progress indicator; SkipAllAnimations() fires at CombatRewardsSkipHoldSeconds (1.0s) threshold
+- `SkipAllAnimations()` — stops all timers, snaps DisplayGold to CachedTotalGold, marks all XP bar counts as complete, jumps CurrentSection to Complete, fires OnSkipAnimationsTriggered + OnReadyToDismiss
+- `TryDismiss()` — no-op if !CanDismiss(); fires OnDismissConfirmed (Blueprint closes screen then RemoveFromParent)
+- `XPBarWidgetClass TSubclassOf<UVXPBarWidget>` — UPROPERTY EditDefaultsOnly; set in BP_VCombatRewardsWidget class defaults
+
+IMPORTANT — XP already granted: VExperienceManager grants XP during combat (per VLootManager::NotifyEnemyDefeated). By rewards screen time, XP is already in the characters' stats. FVCharacterXPData.StartNormalizedXP/EndNormalizedXP are cosmetic replay data — the bar animation shows what happened, it doesn't grant XP again.
+
+IMPORTANT — XP bar Blueprint wiring: For each character in OnActiveXPBarsReady/OnBenchXPBarsReady — Blueprint calls CreateWidget, InitializeForCharacter, adds to panel, AND binds OnXPBarAnimationComplete → NotifyXPBarComplete(CharacterID). The C++ rewards widget has no direct reference to the bar widgets — all communication is via NotifyXPBarComplete.
+
+IMPORTANT — Level-up widget interaction: VExperienceManager auto-shows VLevelUpWidget at ZOrder 10 when XP is granted during combat. The rewards screen at ZOrder 35 appears above these. CanDismiss() blocks while IsDisplayingLevelUp() is true, ensuring the player sees each level-up confirmation before the rewards screen closes.
+
+IMPORTANT — Battle stats tracking: VCombatComponent has no counters. Battle manager Blueprint must: bind VCombatComponent::OnTurnBegun (increment TurnsCompleted), bind VBreakSystem delegate (increment BreaksLanded), bind VChainReactionSystem::OnChainReactionDetected (increment ChainReactionsTriggered), bind VBurstSystem delegate (increment BurstPhasesUsed), then pass final counts to ShowRewardsScreen.
+
+IMPORTANT — Blueprint setup: Create BP_VXPBarWidget (child of Abstract UVXPBarWidget) — implement OnXPBarDataReady to set portrait/name/level, OnLevelUpThresholdCrossed to flash level number, OnXPBarAnimationComplete to settle bar and call NotifyXPBarComplete. Create BP_VCombatRewardsWidget (child of Abstract UVCombatRewardsWidget), assign XPBarWidgetClass = BP_VXPBarWidget. Battle manager Blueprint creates widget, calls ShowRewardsScreen, adds to viewport at CombatRewardsWidgetZOrder (35).
