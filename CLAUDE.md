@@ -35,6 +35,11 @@ All design documents are in `/docs/game-bible/`. Read them before implementing a
 ## Core Design Rules (Never Violate These)
 
 ### Combat
+DESIGN DECISION — No Player Command Queue:
+Valdruun's combat is read-and-react, not predict-and-plan.
+Do NOT implement a player command queue or move pre-planning 
+system. This contradicts the fast-paced action design goal.
+
 - ATB+ system: turn order by SPD stat, displayed as scrolling queue
 - Each turn: 1 Primary Action + 1 Reaction Action + 1 Quick Action
 - Burst Bar: individual per character (0–100), triggers Burst Phase at 100
@@ -42,6 +47,12 @@ All design documents are in `/docs/game-bible/`. Read them before implementing a
 - Stagger: depleting all layers = enemy loses next turn + takes 1.5x damage
 - Momentum Gauge: team-wide resource, fills via kills/Breaks/chains
 - Positioning: 3 rows (Vanguard, Mid, Rearguard) with damage multipliers
+- Enemy action telegraph icons on turn order queue portraits
+  (earned via Hunter's Mark, Foresight, Woven Path difficulty)
+- Pre-confirm skill preview panel showing projected damage,
+  shield breaks, and status effects before committing
+- These give strategic depth without slowing pace
+
 
 ### Characters
 - Protagonist starts as a SHADOW — featureless silhouette sprite
@@ -231,12 +242,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 30 (TBD)
+**Next task:** Phase 31 (TBD)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~230 source files**, **~70,000 lines** of C++ (estimate after Phase 29).
+Total: **~234 source files**, **~71,500 lines** of C++ (estimate after Phase 30).
 
 ---
 
@@ -409,6 +420,9 @@ Source/Valdruun/Economy/VCurrencyWidget.h/.cpp
 Source/Valdruun/Economy/VShopItemSlotWidget.h/.cpp
 Source/Valdruun/Economy/VShopWidget.h/.cpp
 Source/Valdruun/Economy/VTradeWidget.h/.cpp
+
+Source/Valdruun/UI/VXPBarWidget.h/.cpp
+Source/Valdruun/UI/VCombatRewardsWidget.h/.cpp
 ```
 
 ---
