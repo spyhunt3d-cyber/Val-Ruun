@@ -881,3 +881,98 @@ IMPORTANT — Level-up widget interaction: VExperienceManager auto-shows VLevelU
 IMPORTANT — Battle stats tracking: VCombatComponent has no counters. Battle manager Blueprint must: bind VCombatComponent::OnTurnBegun (increment TurnsCompleted), bind VBreakSystem delegate (increment BreaksLanded), bind VChainReactionSystem::OnChainReactionDetected (increment ChainReactionsTriggered), bind VBurstSystem delegate (increment BurstPhasesUsed), then pass final counts to ShowRewardsScreen.
 
 IMPORTANT — Blueprint setup: Create BP_VXPBarWidget (child of Abstract UVXPBarWidget) — implement OnXPBarDataReady to set portrait/name/level, OnLevelUpThresholdCrossed to flash level number, OnXPBarAnimationComplete to settle bar and call NotifyXPBarComplete. Create BP_VCombatRewardsWidget (child of Abstract UVCombatRewardsWidget), assign XPBarWidgetClass = BP_VXPBarWidget. Battle manager Blueprint creates widget, calls ShowRewardsScreen, adds to viewport at CombatRewardsWidgetZOrder (35).
+
+### Phase 31 — Character Creation Screen
+
+**New files:**
+- `Source/Valdruun/Classes/VClassDisplayData.h/.cpp` — new UDataAsset (display-only, not game logic)
+- `Source/Valdruun/UI/VCharacterCreationManager.h/.cpp` — UGameInstanceSubsystem orchestrating the 6-screen flow
+- `Source/Valdruun/UI/VCharacterCreationWidget.h/.cpp` — master 6-screen container (Back/Next nav)
+- `Source/Valdruun/UI/VRaceSelectWidget.h/.cpp` — screens 1 (race grid) + 2 (half-race confirmation)
+- `Source/Valdruun/UI/VClassSelectWidget.h/.cpp` — screen 4 (class grid + Progression Preview panel)
+- `Source/Valdruun/UI/VWeaponSelectWidget.h/.cpp` — screen 5 (weapon grid, recommended highlights)
+- `Source/Valdruun/UI/VOriginSelectWidget.h/.cpp` — screen 6 (4 origin cards, standing bonuses)
+- `Source/Valdruun/UI/VCreationPreviewWidget.h/.cpp` — persistent left-panel shadow protagonist preview
+
+**VGameConstants.h additions (Phase 31):** `CharacterCreationWidgetZOrder` (50), `CharacterCreationNameMaxLength` (24), `CharacterCreationOriginCount` (4)
+(Pre-existing reused: `ShadowResolutionFrames`=12, `ShadowResolutionDuration`=0.4f, `SignatureSkillMinLevel`=16, `ForbiddenTechniqueMinLevel`=25, `OriginReputationBonus`=5)
+
+**No VTypes.h changes.** `EVCreationScreen` and `FVCreationDraft` are defined in `VCharacterCreationManager.h`; `FVOriginChoiceData` is defined in `VOriginSelectWidget.h` — all widget-local types.
+
+**No save data additions.** Creation choices flow directly into AVProtagonist and VCityStanding/VQuestManager at FinalizeCreation time. No separate creation save state.
+
+**No Build.cs changes.**
+
+#### UVClassDisplayData (new UDataAsset — VClassDisplayData.h)
+- Asset naming: `DA_ClassDisplay_Ruinedge` … `DA_ClassDisplay_BloodriteHealer` (11 total)
+- Identity fields: ClassType (EVClassType), ClassDisplayName, ClassShortDescription
+- Visual fields: ClassPortraitTexture (256×256 recommended), ClassThemeColor (FLinearColor)
+- Stat Growth: StatGrowthProfile (FVStatGrowthProfile, mirrors UVClassBase — duplicated for display-only use during creation without a live runtime object), RecommendedWeapons (TArray<EVWeaponType>)
+- Progression Preview fields (class card "Progression Preview" panel):
+  - MasteryStatDisplayName — e.g. "DEF Mastery at Level 20" (the Lv20 mastery bonus stat +15% base)
+  - SignatureSkillName — name only + "Signature" badge (unlocked at SignatureSkillMinLevel=16)
+  - ForbiddenTechniqueName — name only + "Forbidden" badge (unlocked at ForbiddenTechniqueMinLevel=25)
+  - ForbiddenTechniqueHint — vague 1-line teaser, never reveals full effect
+- Helper: `IsWeaponRecommended(EVWeaponType)` — linear search; VWeaponSelectWidget uses this for "Recommended" badge
+
+#### EVCreationScreen + FVCreationDraft (VCharacterCreationManager.h)
+- `EVCreationScreen` (7 values): Race/HalfRace/Name/Class/Weapon/Origin/Complete
+- `FVCreationDraft`: PrimaryRace+bRaceChosen, HalfRaceVariant (auto-set), CharacterName, ChosenClass+bClassChosen, ChosenWeapon+bWeaponChosen, OriginChoice (-1=unset)
+- Explicit selection flags (bRaceChosen/bClassChosen/bWeaponChosen) are REQUIRED because enum defaults are valid values; cannot use "check if default" to detect no-selection
+
+#### UVCharacterCreationManager (UGameInstanceSubsystem)
+- `BeginCreation(AVProtagonist*)` — resets draft, caches protagonist, fires OnCreationStarted + OnScreenChanged(Race)
+- `AdvanceScreen()` — guards with CanProceedFromCurrentScreen(); calls FinalizeCreation() when advancing from Origin
+- `GoBackScreen()` — no-op with Verbose log on Screen 1
+- `CanProceedFromCurrentScreen()` — per-screen rules: Race=bRaceChosen, HalfRace=always, Name=Len>=1, Class=bClassChosen, Weapon=bWeaponChosen, Origin=index in [0,4)
+- `SetRaceChoice()` — sets race + auto-determines half-race via GetHalfRaceForRace(); fires OnDraftUpdated + OnHalfRaceAutoSelected
+- `SetName()` — trims whitespace; calls TrimStartAndEnd(); fires OnDraftUpdated
+- `GetHalfRaceForRace(EVRaceType)` — static; fixed 8-way mapping: Rimvael→Frostkin, Aethori→Galeborn, Maren→Tidesoul, Embral→Ashblood, Dwarf→Stonemarked, LuminaeFae→Glimmerborn, Umbrel→Veilborn, Ferali→Wildheart
+- `FinalizeCreation()` (private) — 5 steps: (1) apply draft to protagonist (SetCharacterName/SetRace/SetHalfRace/SetClass/SetStartingWeapon), (2) CachedProtagonist->ResolveFromShadow(), (3) ApplyOriginBonus(), (4) clear bCreationActive, (5) broadcast OnCreationComplete
+- `ApplyOriginBonus()` (private) — switch on OriginChoice: 0=CityStanding->ModifyStanding(Selmyra,+5), 1=QuestMgr->SetFlag("Origin_Scholar",1), 2=CityStanding->ModifyStanding(Ferakhul,+5), 3=QuestMgr->SetFlag("MarenTidalCourt_Access",1)
+- Delegates: OnCreationStarted, OnScreenChanged(Screen), OnDraftUpdated, OnHalfRaceAutoSelected(HalfRace), OnCreationComplete
+- CachedCityStanding + CachedQuestManager cached at Initialize(); fail-open (log warning, bonus skipped) if absent
+
+#### UVCharacterCreationWidget (master — Abstract UUserWidget)
+- Binds OnScreenChanged → HandleScreenChanged → OnScreenTransitioned (Blueprint animates panel)
+- Binds OnCreationComplete → HandleCreationComplete → OnCreationFinished (Blueprint closes)
+- Back button hidden on Screen 1: `ShouldShowBackButton()` = CurrentScreen != Race
+- Next button enabled: `CanProceedNow()` delegates to manager->CanProceedFromCurrentScreen()
+- Name entry (Screen 3): pure Blueprint UMG TextBox — no C++ sub-widget; Blueprint calls SetName() on text commit
+
+#### UVRaceSelectWidget (Abstract UUserWidget — covers Screens 1 and 2)
+- Binds OnHalfRaceAutoSelected → HandleHalfRaceAutoSelected → OnHalfRaceReady (Blueprint populates Screen 2 panel)
+- `NotifyRaceClicked(Race)` — SetRaceChoice() + OnRaceSelected (card highlight)
+- Screen 2 is a confirmation-only screen; no separate C++ widget — VRaceSelectWidget handles both
+- `GetHalfRaceForRace(Race)` — delegates to static manager helper; Blueprint can call on hover for preview
+
+#### UVClassSelectWidget (Abstract UUserWidget — Screen 4 + Progression Preview)
+- `ClassDisplayDataAssets TMap<uint8, TObjectPtr<UVClassDisplayData>>` — assigned in BP subclass
+- `NotifyClassHovered()` — updates preview WITHOUT committing; fires OnClassHovered + BroadcastProgressionPreview
+- `NotifyClassClicked()` — calls SetClassChoice() + fires OnClassSelected + BroadcastProgressionPreview
+- `NotifyHoverCleared()` — if class already confirmed, restores preview to confirmed class; no event if none confirmed
+- `BroadcastProgressionPreview(Class)` (private) — fires OnProgressionPreviewReady with all 3 milestone fields + level constants (no magic numbers)
+- `OnProgressionPreviewReady(DisplayData, MasteryDisplayText, SignatureSkillName, SignatureSkillLevel=16, ForbiddenTechniqueName, ForbiddenTechniqueLevel=25, ForbiddenTechniqueHint)` — Blueprint populates the panel
+
+#### UVWeaponSelectWidget (Abstract UUserWidget — Screen 5)
+- `ClassDisplayDataAssets TMap<uint8, TObjectPtr<UVClassDisplayData>>` — same map pattern; only reads the confirmed class entry
+- `IsWeaponRecommended(Weapon)` — reads confirmed class's display data; calls UVClassDisplayData::IsWeaponRecommended(); returns false safely if no data
+- `OnWeaponListReady(EVClassType RecommendedClass)` — Blueprint builds 13 cards + applies badges
+
+#### UVOriginSelectWidget (Abstract UUserWidget — Screen 6)
+- `FVOriginChoiceData` USTRUCT (Index, DisplayName, Description, BonusDescription) — defined in this header
+- All origin text defined in static `GetOriginData(int32 Index)` — NSLOCTEXT-wrapped, no hardcoded Blueprint strings
+- `NativeConstruct` builds TArray of 4 structs and fires OnOriginListReady — Blueprint creates the 4 cards
+- `NotifyOriginClicked(Index)` → SetOriginChoice + OnOriginSelected
+
+#### UVCreationPreviewWidget (Abstract UUserWidget — persistent left panel)
+- Binds OnDraftUpdated → HandleDraftUpdated → RefreshPreview()
+- `RefreshPreview()` — reads full draft; fires OnPreviewUpdated(Race, HalfRace, Name, Class, Weapon, OriginIndex, bRaceChosen, bClassChosen, bWeaponChosen)
+- `TriggerShadowResolve()` — fires OnResolveShadow() BlueprintImplementableEvent; Blueprint drives ShadowMPC timeline (12 frames / 0.4s crossfade from shadow to character)
+- Shadow protagonist spec: fill #0A0C14, 15% edge transparency, two white eye-light particles (Niagara, subtle pulse)
+
+IMPORTANT — FinalizeCreation protagonist setters: AVProtagonist::SetCharacterName, SetRace, SetHalfRace, SetClass, SetStartingWeapon, and ResolveFromShadow() are assumed to exist from Phase 2. If any setter name differs, update FinalizeCreation() to match.
+
+IMPORTANT — Blueprint trigger: BeginCreation() is called by Elder Bram's dialogue Blueprint when Quest 3 "The Resonance Disc responds" dialogue beat completes (VDialogueManager::OnDialogueEnded fires → Blueprint checks Q3 creation trigger flag → calls GetSubsystem<UVCharacterCreationManager>()->BeginCreation(Protagonist)).
+
+IMPORTANT — Blueprint setup: Create BP_VCharacterCreationManager (child of UVCharacterCreationManager) — no designer properties needed; subsystem auto-registers. Create BP_VCharacterCreationWidget (Abstract) — implement all BlueprintImplementableEvents (OnCreationWidgetReady, OnScreenTransitioned, OnCreationFinished). Create BP_VCreationPreviewWidget, BP_VRaceSelectWidget, BP_VClassSelectWidget (assign ClassDisplayDataAssets TMap with all 11 DA_ClassDisplay_* assets), BP_VWeaponSelectWidget (assign same ClassDisplayDataAssets TMap), BP_VOriginSelectWidget. Master widget creates and nests all sub-widgets in OnCreationWidgetReady. Use CharacterCreationWidgetZOrder (50) when adding to viewport.
