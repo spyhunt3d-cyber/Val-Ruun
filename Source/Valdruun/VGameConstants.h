@@ -1217,4 +1217,52 @@ namespace ValdruunConstants
      */
     constexpr int32 CodexWidgetZOrder = 11;
 
+
+    // ─────────────────────────────────────────────────────────────────────
+    // SPAWN SYSTEM CONSTANTS (Phase 25)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Radius (cm) of the USphereComponent used on each spawned enemy to detect
+     * protagonist contact and trigger an encounter. Sized so that touching the
+     * visible enemy sprite is enough — not too large, not hair-trigger.
+     */
+    constexpr float SpawnContactRadius = 80.0f;
+
+    /**
+     * Distance (cm) the player must travel from a VSpawnVolume's origin before
+     * enemies with EVRespawnCondition::OnPlayerDistance are eligible to respawn.
+     * ~50 metres — far enough that enemies aren't still visible when they repop.
+     */
+    constexpr float SpawnPlayerExitRadius = 5000.0f;
+
+    /**
+     * Maximum number of random spawn point attempts before SpawnEnemies() gives
+     * up trying to place an enemy inside the volume. Prevents infinite loops when
+     * the volume overlaps heavy geometry.
+     */
+    constexpr int32 SpawnMaxPlacementAttempts = 10;
+
+    /**
+     * Added to VEncounterData::BaseAmbushChance during the Night time zone.
+     * GDD: Night encounters are more dangerous and enemies often get first turn.
+     * 0.25 = 25 percentage points — so a 0.10 base becomes 0.35 at night.
+     */
+    constexpr float NightEncounterAmbushBonus = 0.25f;
+
+    /**
+     * Seconds to wait after encounter contact before combat actually begins.
+     * Gives the transition animation (flash, camera pan) time to play.
+     * The world time is paused during this delay by VEncounterManager.
+     */
+    constexpr float EncounterTransitionDelay = 0.5f;
+
+    /**
+     * All time-of-day mask bits set — used as the default TimeOfDayMask on
+     * VSpawnVolume (spawn in any time zone). Stored here so it doesn't appear
+     * as a magic number (0x0F) inline in the header.
+     *   Bit 0 = Dawn, Bit 1 = Day, Bit 2 = Dusk, Bit 3 = Night.
+     */
+    constexpr int32 SpawnTimeMaskAll = 0x0F;
+
 } // namespace ValdruunConstants
