@@ -5,6 +5,9 @@
 #include "VTypes.h"
 #include "VEnemyData.generated.h"
 
+// Forward declaration — VLootTable is in Items/ and we only need a pointer here.
+class UVLootTable;
+
 
 // =============================================================================
 // ENEMY TIER ENUM
@@ -490,4 +493,17 @@ public:
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rewards", meta = (ClampMin = "0"))
     int32 GoldReward = 20;
+
+    /**
+     * The loot table that defines what items (and bonus gold / Unveiled Marks)
+     * this enemy drops on defeat.
+     *
+     * Null = enemy drops only the base GoldReward, no items.
+     * Assign DA_Loot_<EnemyID> here in the editor.
+     * VLootManager reads this on NotifyEnemyDefeated().
+     *
+     * Phase 27 — Loot System.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rewards")
+    TObjectPtr<UVLootTable> LootTable;
 };
