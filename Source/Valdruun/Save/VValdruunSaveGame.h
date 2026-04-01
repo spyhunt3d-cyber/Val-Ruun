@@ -463,6 +463,28 @@ struct FVBestiarySaveData
 };
 
 
+/**
+ * FVCodexSaveData
+ *
+ * Serializes the player's Codex / Lore Encyclopedia progress (Phase 24).
+ * Tracks which lore entries have been unlocked. Restored into VCodexManager on load.
+ */
+USTRUCT(BlueprintType)
+struct FVCodexSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * EntryIDs of all Codex entries the player has unlocked.
+     * An entry here means the full title, content, and illustration are visible
+     * in the Codex. Unlocked automatically when associated quest flags fire or
+     * when a companion is recruited, or manually via VCodexManager::UnlockEntry().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedEntryIDs;
+};
+
+
 // =============================================================================
 // MAIN SAVE GAME OBJECT
 // =============================================================================
@@ -769,5 +791,20 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Bestiary")
     FVBestiarySaveData BestiaryData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CODEX (Phase 24)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Codex / Lore Encyclopedia progress: which lore entries the player
+     * has unlocked across all 9 categories.
+     *
+     * Restored into VCodexManager via LoadFromSaveGame() on load.
+     * Populated by VCodexManager::SaveToSaveGame() before writing.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Codex")
+    FVCodexSaveData CodexData;
 
 }; // UVValdruunSaveGame

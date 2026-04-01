@@ -404,3 +404,55 @@ IMPORTANT — Playback routing: VMemoryStoneManager calls VCinematicManager::Pla
 IMPORTANT — Kingdom field uses FName (VKingdomIDs namespace), not an EVKingdom enum. EVKingdom does not exist in this codebase.
 
 IMPORTANT — Blueprint setup: Create BP_VMemoryStoneManager (child of UVMemoryStoneManager), assign all 31 DA_MemoryStone_* DataAssets. Create BP_VMemoryStoneWidget (child of Abstract UVMemoryStoneWidget). Open gallery from the Collections menu (alongside the Bestiary). MemoryStoneWidgetZOrder = 12.
+
+### Phase 24 — Codex / Lore System + Patch H (Codex Category Display Data)
+
+**New files:** `Source/Valdruun/Codex/VCodexData.h`, `VCodexCategoryData.h`, `VCodexManager.h/.cpp`, `VCodexWidget.h/.cpp`
+**Modified files:** `VTypes.h` (EVCodexCategory enum), `VValdruunSaveGame.h` (FVCodexSaveData struct + CodexData field), `VGameConstants.h` (CodexWidgetZOrder = 11)
+
+**VTypes.h addition:** `EVCodexCategory` (9 values: Kingdoms/Races/TheSeraphveil/MagicAndLeyLines/TheThreeReligions/TheVethranAge/Companions/NullriftAndAnchors/TheArchons)
+
+#### UVCodexCategoryData (new UDataAsset — Patch H)
+- Asset naming: `DA_CodexCat_Kingdoms` through `DA_CodexCat_TheArchons` (9 total)
+- Fields: Category (EVCodexCategory), CategoryName, CategoryDescription, TotalEntriesInCategory (int32, designer-declared — NOT computed at runtime), CategoryIcon (UTexture2D*), CategoryHeaderArt (UTexture2D*), CategoryColor (FLinearColor default parchment #C4A46A)
+- IMPORTANT — TotalEntriesInCategory is designer-declared on this asset, not computed from registered entries. Allows showing a concrete goal (e.g. "0 / 12") even before entries are registered.
+
+#### UVCodexData (new UDataAsset — includes Patch H visual fields)
+- Asset naming: `DA_Codex_<CategoryAbbrev>_<EntryName>` (e.g. DA_Codex_KD_Selmyra, DA_Codex_SV_TheVaelShar)
+- Core fields: EntryID (FName, unique), Category (EVCodexCategory), Title (FText), Content (FText, 100–300 words), UnlockCondition (FName — quest flag name OR CompanionID), bIsSecret (bool, false = silhouette until unlocked, true = hidden until unlocked)
+- Patch H display fields: EntryThumbnail, CategoryHeaderArt (per-entry override — null = use category default), LockedThumbnail, UnlockParticleSystem (UNiagaraSystem* — not legacy UParticleSystem)
+- Seraphveil category has 4 progressive unlock levels — each level is a separate entry with progressively deeper UnlockCondition flag
+- bIsSecret=true used for True Ending Seraphveil Level 4 reveals (existence would be a spoiler)
+
+#### UVCodexManager (UGameInstanceSubsystem)
+- Designer-assigned `TArray<TObjectPtr<UVCodexData>> CodexDataAssets` and `TArray<TObjectPtr<UVCodexCategoryData>> CategoryDataAssets` in BP_VCodexManager class defaults
+- Internal state: `EntryMap TMap<FName, TObjectPtr<UVCodexData>>`, `CategoryMap TMap<uint8, TObjectPtr<UVCodexCategoryData>>`, `ConditionToEntriesMap TMap<FName, TArray<FName>>` (reverse index for O(1) flag→entries lookup), `UnlockedEntries TSet<FName>`
+- Initialize() binds to VQuestManager::OnDecisionFlagChanged (HandleFlagChanged) AND VCompanionManager::OnCompanionRecruited (HandleCompanionRecruited); builds all three maps from data arrays; logs warnings for null/duplicate/condition-less entries
+- HandleFlagChanged(): only acts when NewValue != 0; flag-cleared (0) never re-locks entries; uses ConditionToEntriesMap for O(1) lookup
+- HandleCompanionRecruited(): reuses same ConditionToEntriesMap — companion IDs are indexed alongside flag names at Initialize(); no separate handling needed
+- GetEntriesByCategory(): includes non-secret locked entries (shown as silhouettes) but excludes secret locked entries; sorted alphabetically by Title
+- SearchEntries(): case-insensitive; checks Title and Content; excludes locked entries (both secret and non-secret); sorted by category then title
+- GetCategoryTotalCount(): reads UVCodexCategoryData::TotalEntriesInCategory — never computed at runtime from registered entries
+- Delegate: `FVOnCodexEntryUnlocked(FName UnlockedEntryID)` → `OnEntryUnlocked` (VCodexWidget binds this while open)
+- Save: `SaveToSaveGame(UVValdruunSaveGame*)` copies TSet→TArray into SaveGame->CodexData.UnlockedEntryIDs; `LoadFromSaveGame(const UVValdruunSaveGame*)` restores TSet without re-firing OnEntryUnlocked
+
+#### UVCodexWidget (Abstract UUserWidget)
+- Three-panel layout: [Left] 9 category tabs, [Center] scrollable entry list, [Right] detail view
+- Category tabs show CategoryIcon + CategoryName + "X/Y" progress counter with CategoryColor accent
+- Entry list: unlocked entries = full color + title; locked non-secret = LockedThumbnail + "???"; secret locked = not shown
+- Detail view: unlocked = full EntryThumbnail + Title + Content; locked = LockedThumbnail + "???" title + empty content
+- Search mode: keyword ≥ 2 chars → cross-category results override center list; category tabs remain visible but don't filter; cleared keyword exits search mode
+- NativeConstruct caches VCodexManager + binds HandleEntryUnlocked via AddDynamic; NativeDestruct unbinds via RemoveDynamic
+- `GetCurrentEntryList()` — returns SearchEntries() in search mode, GetEntriesByCategory(ActiveCategory) otherwise
+- `GetDetailHeaderArt(Entry)` — per-entry CategoryHeaderArt override first, falls back to category's CategoryHeaderArt
+- BlueprintImplementableEvents: OnCodexOpened, OnCodexClosed, OnCategoryChanged(Category, CatData, UnlockedCount, TotalCount), OnEntrySelected(Entry, HeaderArt), OnLockedEntrySelected(Entry), OnDetailViewCleared, OnSearchModeEntered(Keyword, ResultCount), OnSearchModeExited, OnNewEntryUnlockedWhileOpen(NewlyUnlockedEntry)
+
+#### Save data
+- `FVCodexSaveData` struct added to VValdruunSaveGame.h (before UVValdruunSaveGame class): `TArray<FName> UnlockedEntryIDs`
+- `FVCodexSaveData CodexData` field added to UVValdruunSaveGame (Phase 24 section)
+
+IMPORTANT — Unlock architecture: zero coupling to VQuestManager or VCompanionManager at unlock time. Those systems fire their existing delegates; VCodexManager responds automatically. Adding new unlock conditions requires only setting UnlockCondition on the data asset — no code changes.
+
+IMPORTANT — CompanionID unlock: companion lore entries set their UnlockCondition to the CompanionID FName (e.g. "Keth"). These are indexed in ConditionToEntriesMap alongside quest flag names. HandleCompanionRecruited() and HandleFlagChanged() both look up the same map — no separate code path.
+
+IMPORTANT — Blueprint setup: Create BP_VCodexManager (child of UVCodexManager), assign all DA_Codex_* DataAssets and all 9 DA_CodexCat_* DataAssets. Create BP_VCodexWidget (child of Abstract UVCodexWidget). CodexWidgetZOrder = 11. Call VSaveManager::SaveToSaveGame/LoadFromSaveGame via CodexManager's Save/Load functions.

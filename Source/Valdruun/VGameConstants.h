@@ -1209,4 +1209,12 @@ namespace ValdruunConstants
      */
     constexpr int32 MemoryStoneWidgetZOrder = 12;
 
+    /**
+     * Z-order for the Codex / Lore Encyclopedia widget.
+     * Renders above the Collections menu (8) and minimap (5),
+     * below bestiary (15) and achievement popups (20).
+     * Phase 24.
+     */
+    constexpr int32 CodexWidgetZOrder = 11;
+
 } // namespace ValdruunConstants
