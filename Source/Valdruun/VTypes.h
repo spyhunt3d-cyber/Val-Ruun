@@ -743,3 +743,57 @@ enum class EVTimeOfDayMask : uint8
     Night   = 3 UMETA(DisplayName = "Night")
 };
 ENUM_CLASS_FLAGS(EVTimeOfDayMask);
+
+
+// =============================================================================
+// PHASE 26 — NPC SYSTEM
+// =============================================================================
+
+/**
+ * EVNPCType
+ *
+ * The functional role of a named or generic NPC in the world.
+ * Determines which components are attached to AVNPCCharacter and
+ * which interaction prompt the player sees.
+ *
+ * KeyNPC is a special designation for named story-critical characters
+ * (Elder Bram, Lord Serath, Aveth) — they ignore RequiredStanding gates
+ * and are never despawned during level transitions.
+ *
+ * Phase 26 — NPC System
+ */
+UENUM(BlueprintType)
+enum class EVNPCType : uint8
+{
+    Generic         UMETA(DisplayName = "Generic"),           // Ambient NPC, dialogue only
+    Shopkeeper      UMETA(DisplayName = "Shopkeeper"),        // Has VShopkeeperComponent
+    GuildContact    UMETA(DisplayName = "Guild Contact"),     // Has VGuildContactComponent
+    QuestGiver      UMETA(DisplayName = "Quest Giver"),       // Starts a quest on interact
+    Innkeeper       UMETA(DisplayName = "Innkeeper"),         // Registered at AVInnInteractable
+    Blacksmith      UMETA(DisplayName = "Blacksmith"),        // Shopkeeper variant — weapons/armor
+    Alchemist       UMETA(DisplayName = "Alchemist"),         // Shopkeeper variant — consumables
+    Runesoul        UMETA(DisplayName = "Runesoul"),          // Shopkeeper variant — enchanting mats
+    TravelingMerchant UMETA(DisplayName = "Traveling Merchant"), // Fettlewick — itinerant rare shop
+    KeyNPC          UMETA(DisplayName = "Key NPC")            // Story-critical; never despawns
+};
+
+
+/**
+ * EVShopTier
+ *
+ * The quality tier of a shopkeeper's inventory.
+ * Higher tiers carry rarer items and are found in larger cities.
+ * Resonant tier is only accessible if the player is Revered (or has Black Market access).
+ *
+ * GDD § 8.2 — Economy: "shop quality scales with city importance."
+ * Phase 26 — NPC System
+ */
+UENUM(BlueprintType)
+enum class EVShopTier : uint8
+{
+    Iron        UMETA(DisplayName = "Iron"),        // Hamlet shops — basic consumables
+    Bronze      UMETA(DisplayName = "Bronze"),      // Town shops — standard equipment
+    Silver      UMETA(DisplayName = "Silver"),      // Capital shops — quality gear
+    Gold        UMETA(DisplayName = "Gold"),        // Rare specialists — high-end stock
+    Resonant    UMETA(DisplayName = "Resonant")     // Secret tier — Revered / Black Market only
+};

@@ -231,12 +231,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 26 (TBD)
+**Next task:** Phase 27 (Loot System)
 
 UE5 project is created and all foundation C++ is written.
-Total: **~198 source files**, **~60,400 lines** of C++ (estimate after Phase 25).
+Total: **~213 source files**, **~64,700 lines** of C++ (estimate after Phase 26).
 
 ---
 
@@ -388,6 +388,16 @@ Source/Valdruun/Spawning/VEncounterData.h
 Source/Valdruun/Spawning/VSpawnVolume.h/.cpp
 Source/Valdruun/Spawning/VSpawnManager.h/.cpp
 Source/Valdruun/Spawning/VEncounterManager.h/.cpp
+
+Source/Valdruun/NPC/VNPCData.h
+Source/Valdruun/NPC/VNPCSchedule.h
+Source/Valdruun/NPC/VNPCCharacter.h/.cpp
+Source/Valdruun/NPC/VNPCManager.h/.cpp
+Source/Valdruun/NPC/VShopkeeperComponent.h/.cpp
+Source/Valdruun/NPC/VGuildContactComponent.h/.cpp
+Source/Valdruun/NPC/VTravelingMerchant.h/.cpp
+Source/Valdruun/NPC/VNPCDisplayData.h
+Source/Valdruun/NPC/VGenericPortraitLibrary.h
 ```
 
 ---

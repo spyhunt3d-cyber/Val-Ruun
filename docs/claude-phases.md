@@ -532,3 +532,114 @@ IMPORTANT — Enemy initialization: SpawnActor<> spawns the actor then AVSpawnVo
 IMPORTANT — Boss zones: bIsBossZone=true is checked in TriggerChapterTransitionRespawn() and MarkPermanentlyDefeated(). Boss zones with wrong RespawnCondition (not Never) get a warning log and are skipped anyway.
 
 IMPORTANT — Blueprint setup: No BP subclass required for VSpawnManager or VEncounterManager. For VSpawnVolume, subclass only if custom spawn VFX (OnSpawnEnemiesStarted/Complete) is needed. Battle manager Blueprint must bind to OnEncounterInitiated and call NotifyEncounterComplete(). Call SpawnAllEligibleVolumes() from a level Blueprint or VGameFlowManager after all actors BeginPlay.
+
+### Phase 26 — NPC System + Patch I (NPC Portrait Display Data)
+
+**New files:** `Source/Valdruun/NPC/VNPCData.h`, `VNPCSchedule.h`, `VNPCCharacter.h/.cpp`, `VNPCManager.h/.cpp`, `VShopkeeperComponent.h/.cpp`, `VGuildContactComponent.h/.cpp`, `VTravelingMerchant.h/.cpp`, `VNPCDisplayData.h` (Patch I), `VGenericPortraitLibrary.h` (Patch I)
+
+**VTypes.h additions (Phase 26):**
+- `EVNPCType` (10 values): Generic/Shopkeeper/GuildContact/QuestGiver/Innkeeper/Blacksmith/Alchemist/Runesoul/TravelingMerchant/KeyNPC
+- `EVShopTier` (5 values): Iron/Bronze/Silver/Gold/Resonant
+
+**VGameConstants.h additions (Phase 26):** `ShopBuyBackRate` (0.50f), `GenericPortraitPoolMaxPerRace` (8), `GuildContactCityCount` (9), `TotalCityCount` (9)
+NOTE: `FettlewickPricePremium` (1.20f) already existed in the Economy section — not re-added.
+
+#### UVNPCSchedule (UDataAsset — VNPCSchedule.h)
+- `FVScheduleSlot` USTRUCT: TimeZone (EVTimeZone), LocationTag (FName — actor tag of the target location actor), bIndoors (bool)
+- `UVNPCSchedule`: TimeSlots TArray<FVScheduleSlot>; inline `GetSlotForZone(EVTimeZone)` returns first matching slot or nullptr; inline `IsIndoorsDuringZone(EVTimeZone)` checks matched slot's bIndoors
+
+#### UVNPCData (UDataAsset — VNPCData.h)
+- Asset naming: `DA_NPC_<NPCID>` (e.g. DA_NPC_Fettlewick, DA_NPC_GuildContact_Mirova)
+- Identity: NPCID (FName), DisplayName (FText), DesignerNote (FString — editor only), NPCType (EVNPCType), Race (EVRaceType)
+- Availability: HomeCity (FName — use VKingdomIDs city name constants), RequiredChapter (int32, 0–10), RequiredStanding (int32 0–5 mapping to VCityStanding tiers)
+- Dialogue: DialogueData (UVDialogueData*), LowStandingDialogue (UVDialogueData* — used when RequiredStanding not met but NPC not hidden)
+- Schedule: Schedule (UVNPCSchedule* — null = NPC stays fixed at placed position)
+
+#### UVNPCDisplayData (UDataAsset — VNPCDisplayData.h — Patch I)
+- Asset naming: `DA_NPCDisplay_<NPCID>` (named NPCs only; generic NPCs use VGenericPortraitLibrary)
+- Fields: NPCID (FName), DisplayName (FText), bUseGenericPortrait (bool — true routes to generic library instead)
+- PortraitTextures TMap<FName, UTexture2D*> (expression keys matching VSpeakerDisplayData: "neutral"/"happy"/"sad"/etc.)
+- PortraitFrameStyle (EVPortraitStyle — matches NPC's race for tinted frame), VoiceID (FName)
+- `GetPortraitTexture(ExpressionKey)` — falls back to "neutral" key; logs warning if "neutral" also missing
+
+#### UVGenericPortraitLibrary (UDataAsset — VGenericPortraitLibrary.h — Patch I)
+- Asset naming: `DA_GenericPortraitLibrary` (single shared asset, assigned in BP_VNPCManager)
+- `PortraitsByRace TMap<uint8, TArray<UTexture2D*>>` — keyed by EVRaceType cast to uint8; up to 8 portraits per race (GenericPortraitPoolMaxPerRace)
+- FallbackPortrait (UTexture2D*) — used in development before all portraits are assigned
+- `PickPortraitForNPC(FName NPCID, EVRaceType Race)` — deterministic: `GetTypeHash(NPCID) % Pool.Num()`; same NPC always gets same face across sessions; returns FallbackPortrait if pool empty
+
+#### AVNPCCharacter (ACharacter subclass — VNPCCharacter.h/.cpp)
+- ACharacter (not AActor) — gets capsule, mesh, CharacterMovementComponent for future NavMesh pathing
+- UPROPERTY: NPCDataAsset (UVNPCData*), NPCDisplayData (UVNPCDisplayData*)
+- `BeginPlay`: calls InitializeFromData(NPCDataAsset); binds HandleTimezoneChanged to VTimeSubsystem::OnTimezoneChanged if Schedule assigned
+- `EndPlay`: unregisters from VNPCManager, unbinds time delegate
+- `InitializeFromData(UVNPCData*)` — 6 steps: validate → cache DisplayName/NPCID/NPCType → register with VNPCManager → set initial visibility based on IsAvailableInCurrentChapter() → call UpdateScheduledLocation(CurrentTimezone) → fire OnNPCInitialized BlueprintImplementableEvent
+- `Interact(AActor*)` — selects DialogueData vs LowStandingDialogue based on `NPCType==KeyNPC || HasRequiredStanding()`; calls VDialogueManager::StartDialogue()
+- `GetInteractPromptText_Implementation` — returns `FText::Format("Talk to {0}", DisplayName)`
+- `CanInteract_Implementation` — requires: bInitialized, !VDialogueManager::IsDialogueActive(), IsAvailableInCurrentChapter(), !IsHidden()
+- `UpdateScheduledLocation_Implementation` — Night + Generic type → SetActorHiddenInGame(true); else unhide and fire OnScheduledLocationChanged(LocationTag, bIndoors) BlueprintImplementableEvent; Blueprint handles AI MoveToActor and animation
+- `IsAvailableInCurrentChapter()` — reads VGameFlowManager::GetCurrentChapter(); checks RequiredChapter threshold (current >= required)
+- `HasRequiredStanding()` — KeyNPC always returns true; 0 required or Exiled (0) also true (Exiled NPCs become unavailable via IsAvailableInCurrentChapter before reaching this); else reads VCityStanding::GetStanding(HomeCity)
+- BlueprintNativeEvent: UpdateScheduledLocation(EVTimeZone); C++ impl handles visibility, Blueprint impl handles movement
+- BlueprintImplementableEvents: OnScheduledLocationChanged(LocationTag, bIndoors), OnNPCInitialized(UVNPCData*)
+
+#### UVShopkeeperComponent (UActorComponent — VShopkeeperComponent.h/.cpp)
+- Delegates: `FVOnItemSold(FName ItemID, int32 Quantity)` → OnItemSold; `FVOnItemBoughtBack(FName ItemID, int32 Quantity, int32 GoldReceived)` → OnItemBoughtBack
+- Key UPROPERTYs: StandardInventoryIDs (TArray<FName>), SecretStockIDs (TArray<FName>), ShopTier (EVShopTier), ShopCity (FName), bShopOpen (bool default true)
+- `BeginPlay`: caches VCityStanding; copies ShopCity from owner NPC's NPCDataAsset->HomeCity if ShopCity not explicitly set in editor
+- `SellToPlayer(ItemID, Qty, PlayerInv)` — validates → bShopOpen check → GetFilteredInventory check → BaseValue=0(Phase48TODO) → CalculateSellPrice (-1=Exiled blocked) → HasGold → SpendGold+AddItem → OnItemSold
+- `BuyFromPlayer(ItemID, Qty, PlayerInv)` — HasItem → BaseValue=0(Phase48TODO) → CalculateBuyBackPrice → RemoveItem → AddGold → OnItemBoughtBack
+- `CalculateSellPrice(ItemID, BaseValue)` — reads VCityStanding::GetShopPriceMultiplier(); -1.0 multiplier → return -1 sentinel; else FMath::RoundToInt(BaseValue × Multiplier)
+- `CalculateBuyBackPrice(BaseValue)` — always 50% regardless of standing (GDD § 8.2); `FMath::RoundToInt(BaseValue × ShopBuyBackRate)`
+- `GetFilteredInventory(ShopCity)` — Exiled → empty TArray; Revered → Standard + Secret appended; else Standard only
+- `RefreshStock()` — no-op until Phase 27 loot rotation; logs Verbose
+- Phase 48 TODO comments on both BaseValue=0 placeholders — real lookup will be `ItemRegistry->GetItemData(ItemID)->BaseGoldValue`
+
+#### UVGuildContactComponent (UActorComponent — VGuildContactComponent.h/.cpp)
+- Key UPROPERTYs: ContactCity (FName), AvailableCommissions (TArray<TObjectPtr<UVQuestData>>)
+- `BeginPlay`: caches VGuildPost; copies ContactCity from owner NPC's NPCDataAsset->HomeCity if not set
+- `OpenGuildBoard(Interactor)` — checks VCityStanding::IsExiled(ContactCity) → fires OnGuildBoardRefused; else converts TObjectPtr array to raw TArray<UVQuestData*>, calls VGuildPost::SetAvailableCommissions(RawCommissions), fires OnGuildBoardOpened BlueprintImplementableEvent
+- `RefreshCommissions(NewCommissions)` — replaces AvailableCommissions; level design calls this to change commissions per chapter
+- `GetPlayerRankDisplayName()` — switch on VGuildPost::GetUnveiledRank(): 0=Outsider, 1=Iron, 2=Bronze, 3=Silver, 4=Gold, 5=Black Mark (GDD § 8.1)
+- BlueprintImplementableEvents: OnGuildBoardOpened (Blueprint opens VGuildPostWidget), OnGuildBoardRefused (Blueprint shows dialogue)
+
+#### UVNPCManager (UGameInstanceSubsystem — VNPCManager.h/.cpp)
+- UPROPERTY(EditDefaultsOnly): GenericPortraitLibrary (TObjectPtr<UVGenericPortraitLibrary>) — assigned in BP_VNPCManager class defaults
+- `Initialize()`: binds HandleChapterTransition to VGameFlowManager::OnChapterTransition
+- `Deinitialize()`: unbinds, clears RegisteredNPCs
+- `RegisterNPC(AVNPCCharacter*)` — validates NPCID; duplicate guard: same actor → Verbose log skip; different actor same ID (level re-streamed) → replace entry
+- `UnregisterNPC(AVNPCCharacter*)` — removes by NPCID
+- `GetNPCsInCity(FName)` — calls PruneStaleNPCs(), iterates registry checking GetHomeCity()
+- `GetNPCByID(FName)` — returns nullptr + removes stale entry if actor was GC'd
+- `IsNPCAvailableNow(NPC)` — delegates to NPC->IsAvailableInCurrentChapter()
+- `GetRegisteredNPCCount()` — prunes then returns Num()
+- `GetGenericPortraitLibrary()` — inline getter for GenericPortraitLibrary
+- Delegate: `FVOnNPCAvailabilityChanged(FName NPCID)` → OnNPCAvailabilityChanged
+- `PruneStaleNPCs()` — const with const_cast pattern: collects stale keys, then `const_cast<UVNPCManager*>(this)->RegisteredNPCs.Remove(Key)`
+- `UpdateNPCChapterAvailability(int32)` — shows available NPCs, hides unavailable; only touches visibility if needed; broadcasts OnNPCAvailabilityChanged
+- `HandleChapterTransition(int32, FName)` — calls UpdateNPCChapterAvailability(NewChapter)
+- Registry: `TMap<FName, TWeakObjectPtr<AVNPCCharacter>> RegisteredNPCs` — TWeakObjectPtr prevents GC issues when actors are destroyed
+
+#### AVTravelingMerchant (AVNPCCharacter subclass — VTravelingMerchant.h/.cpp)
+- Represents Fettlewick the traveling merchant — one actor placed per city level (9 actors total)
+- Key UPROPERTYs: ChapterCitySchedule (TMap<int32, FName> — chapter index → city name), FettlewickInventoryIDs (TArray<FName>), ShopkeeperComp (TObjectPtr<UVShopkeeperComponent>)
+- Chapter→City schedule (GDD): Ch0=none, Ch1=Firstaria, Ch2=Traderna, Ch3=Irongate, Ch4=Dawnmere, Ch5=Cloudfall, Ch6=Scorchwall, Ch7=Duskfall, Finale(8)=Fraterna
+- `BeginPlay`: Super::BeginPlay() → binds HandleChapterTransition to VGameFlowManager → GetCityForChapter(current) → copies FettlewickInventoryIDs to ShopkeeperComp->StandardInventoryIDs
+- `CanInteract_Implementation` — calls Super (base NPC checks: chapter, hidden, dialogue active) → checks !CurrentCityThisChapter.IsNone() → checks `GetHomeCity() == CurrentCityThisChapter`; each city actor has its own HomeCity matching the level; only the correct city's actor passes
+- `GetInteractPromptText_Implementation` — returns `"Browse Fettlewick's Wares"` (not the generic Talk prompt)
+- `GetCityForChapter(int32)` — TMap lookup; returns NAME_None if Fettlewick isn't present that chapter
+- `IsInCity(FName)`, `IsActiveThisChapter()` — public query helpers
+- `HandleChapterTransition(int32, FName)` — saves PreviousCity; updates CurrentCityThisChapter; fires OnFettlewickDeparted(PreviousCity) if left; fires OnFettlewickArrived(CurrentCityThisChapter) if present; calls ShopkeeperComp->RefreshStock()
+- BlueprintImplementableEvents: OnFettlewickArrived(CityID), OnFettlewickDeparted(CityID)
+
+IMPORTANT — Night visibility: Generic-type NPCs are hidden at Night via UpdateScheduledLocation_Implementation. Named NPCs (Shopkeeper, GuildContact, KeyNPC, etc.) have an indoor Night schedule slot — they move indoors but remain visible and interactable.
+
+IMPORTANT — KeyNPC standing bypass: HasRequiredStanding() returns true immediately for EVNPCType::KeyNPC. Story-critical NPCs must always be accessible regardless of city reputation. Set NPCType=KeyNPC in the data asset for quest-gating characters.
+
+IMPORTANT — Fettlewick multi-actor pattern: 9 AVTravelingMerchant actors placed (one per city level). All share the same ChapterCitySchedule. Only the actor whose HomeCity matches CurrentCityThisChapter passes CanInteract_Implementation. Others are present in their level but are hidden by the base NPC availability system.
+
+IMPORTANT — No save data: NPC system has no save data. Schedule state (current city, visibility) is fully reconstructed from VGameFlowManager chapter and VTimeSubsystem zone on BeginPlay. VNPCManager registry is session-only (TWeakObjectPtr, not persisted).
+
+IMPORTANT — Phase 48 DataTable TODO: Both VShopkeeperComponent::SellToPlayer and BuyFromPlayer use `const int32 BaseValue = 0` as a placeholder. Phase 48 will replace this with DataTable lookup via DT_Items. All price logic is correct — only the base value source needs updating.
+
+IMPORTANT — Blueprint setup: Create BP_VNPCManager (child of UVNPCManager), assign DA_GenericPortraitLibrary. Create BP_VNPCCharacter (child of AVNPCCharacter) — implement OnScheduledLocationChanged to call AI MoveToActor, implement OnNPCInitialized to set mesh/animation. ShopkeeperComp and GuildContactComponent are added in the Blueprint subclass and must be assigned to ShopkeeperComp UPROPERTY reference in BeginPlay. Fettlewick: Create BP_Fettlewick (child of AVTravelingMerchant), fill ChapterCitySchedule TMap, assign ShopkeeperComp reference, implement OnFettlewickArrived/Departed for arrival VFX.
