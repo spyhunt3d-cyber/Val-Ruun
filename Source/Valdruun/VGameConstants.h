@@ -1411,4 +1411,28 @@ namespace ValdruunConstants
      */
     constexpr float FettlewickBuyBackRate = 0.75f;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // CHARACTER CREATION SCREEN (Phase 31)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VCharacterCreationWidget when added to the viewport.
+     * Highest z-order in the game — character creation blocks all other UI.
+     * Above combat rewards (35), shop (25), achievements (20), HUD (10).
+     */
+    constexpr int32 CharacterCreationWidgetZOrder = 50;
+
+    /**
+     * Maximum character count for the protagonist's name (Screen 3).
+     * 24 characters accommodates names up to two words.
+     * Blueprint enforces this limit on the UEditableText widget.
+     */
+    constexpr int32 CharacterCreationNameMaxLength = 24;
+
+    /**
+     * Number of origin choices on Screen 6.
+     * Each origin sets a distinct starting reputation bonus (see VOriginSelectWidget).
+     */
+    constexpr int32 CharacterCreationOriginCount = 4;
+
 } // namespace ValdruunConstants
