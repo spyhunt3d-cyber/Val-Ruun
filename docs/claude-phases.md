@@ -1164,3 +1164,84 @@ IMPORTANT — VValdruunGameInstance::ApplySettings() must call `GetSubsystem<UVG
 - `OnSpeedSettingsReset()` (BlueprintImplementableEvent, Category="Settings|Speed") — Blueprint resets the four toggle buttons to their 1× display state without the player clicking each
 
 IMPORTANT — Blueprint setup (all Patch B): Create BP_VGameSpeedManager (child of UVGameSpeedManager) — no designer fields needed; subsystem auto-registers. Assign four speed toggles in BP_VSettingsWidget (Gameplay section) to call SetPendingCombat/Dialogue/Overworld/CutsceneSpeed. Add Reset button calling ResetSpeedToDefault. Attach UVAnimationStateComponent to BP_VBaseCharacter; implement OnTimeScaleChanged to call Spine::SetTimeScale. VHUD toggle button calls ToggleCombatSpeed and binds OnCombatSpeedChanged for label refresh. Call NotifyLockedMomentStarted/Ended from battle manager (Burst Phase), VCinematicManager Blueprint (cutscene), and boss phase transition Blueprint.
+
+### Phase 34 — Chain Reaction Tracker
+
+**New files:** `Source/Valdruun/Combat/VChainReactionData.h`, `VChainReactionTracker.h/.cpp`, `Source/Valdruun/UI/VChainReactionWidget.h/.cpp`
+**Modified files:** `VTypes.h` (EVChainTargets enum), `VGameConstants.h` (Phase 34 constants block)
+
+**VTypes.h additions:**
+- `EVChainTargets` (3 values: Single/Row/All) — describes which enemies receive a chain reaction's bonus damage and status effect
+
+**VGameConstants.h additions (Phase 34):**
+- `ChainReactionNotificationSeconds` (2.0f) — how long each chain flash banner displays before auto-dismissing
+- `WeaveReactionCount` (4) — total number of distinct Loomcaster Weave Reactions; used for "The True Weave" achievement check
+- `ChainReactionWidgetZOrder` (30) — sits above the combat HUD (ZOrder 0) but below the skill menu overlays
+
+**How this differs from VChainReactionSystem (existing architecture fix):**
+- `VChainReactionSystem` — status-based chains (Frozen + Fire hit = Melt); uses a short round-based event history; cleared each round
+- `VChainReactionTracker` — element-sequence chains (Character A's LAST element was Fire → Character B NOW uses Ice = Glacial Burst); tracks the last action per party member persistently across the entire battle; intended for the four Loomcaster Weave Reactions
+
+Both attach to the battle manager actor as UActorComponent. Both broadcast their own delegates. The battle manager Blueprint binds to both.
+
+#### UVChainReactionData (new UDataAsset — VChainReactionData.h)
+- Asset naming: `DA_Chain_<ChainID>` (e.g. DA_Chain_GlacialBurst, DA_Chain_Stormtide)
+- **Identity:** ChainID (FName, unique key), ChainDisplayName (FText, shown in widget banner)
+- **Trigger:** TriggerSkills (TArray<FName>, empty = element-only match), TriggerElements (TArray<EVElementType>, must have exactly 2: [0]=setup, [1]=trigger), OwningClass (EVClassType, default Loomcaster — attribution/UI only, not a restriction), bIsCrossParty (bool, true = requires two different party members), bIsWeaveReaction (bool, true for the four Loomcaster chains)
+- **Effect:** EffectDescription (FText), BonusDamageMultiplier (float, 1.0–10.0), AppliedStatusEffect (EVStatusEffect), StatusEffectDuration (int32, EditCondition: status != None), AffectedTargets (EVChainTargets), MomentumBonus (float, 0–100)
+- **Visual:** SetupElementIcon (UTexture2D*, left icon in widget), TriggerElementIcon (UTexture2D*, right icon), BannerColor (FLinearColor)
+- IMPORTANT — Lightning→Air: GDD Stormtide is "Water + Lightning" but EVElementType has no Lightning. Correct code mapping is Water+Air (Stormcaller is the storm/air class). Fully documented in VGameConstants.h comment and the data asset header.
+
+**The four Loomcaster Weave Reactions (bIsWeaveReaction = true):**
+| Chain | TriggerElements | BonusDamageMultiplier | AffectedTargets | AppliedStatusEffect |
+|---|---|---|---|---|
+| Glacial Burst | [Fire, Ice] | 2.5 | All | Frozen |
+| Stormtide | [Water, Air] | 2.0 | All | Slow |
+| Null Pulse | [Light, Shadow] | 1.8 | All | Blind |
+| Erosion Gale | [Earth, Air] | 2.2 | All | Brunt |
+
+#### FVLastCharacterAction (internal USTRUCT — VChainReactionTracker.h)
+- Stores the most recent skill action taken by one party member
+- Fields: Character (TWeakObjectPtr<AVBaseCharacter> — safe if character dies), LastElement (EVElementType, None = hasn't acted yet), LastSkillID (FName, NAME_None = hasn't acted yet)
+- One entry per active party member in LastActionPerCharacter; found by scanning for Character pointer equality
+
+#### UVChainReactionTracker (UActorComponent — VChainReactionTracker.h/.cpp)
+- `ClassGroup="Combat"`, BlueprintSpawnableComponent; `PrimaryComponentTick.bCanEverTick = false` (event-driven)
+- Delegate: `FVOnChainReactionFired(UVChainReactionData* ChainData, AVBaseCharacter* Attacker, AVBaseCharacter* Target)` → OnChainReactionFired
+- **Setup API:**
+  - `RegisterChainData(UVChainReactionData*)` — validates non-null, non-empty ChainID, ≥2 TriggerElements, no duplicate ChainID; appends to RegisteredChains; logs warning on any validation failure
+  - `ResetForNewBattle()` — clears RegisteredChains, LastActionPerCharacter, FiredWeaveReactionIDs, bTrueWeaveAchievementFired, CachedMomentumGauge
+  - `SetMomentumGauge(UVMomentumGauge*)` — stores as TWeakObjectPtr; warns if null (chains will fire without momentum award)
+- **Per-skill recording:**
+  - `RecordCharacterAction(Character, SkillID, ElementUsed, Target)` — call AFTER each skill resolves (damage + status already applied); for party members only
+  - Critical ordering: (1) PruneDeadCharacters → (2) FindMatchingChain (scans existing history) → (3) update this character's record → (4) ExecuteChain if match found
+  - FindMatchingChain is called BEFORE the record is updated to prevent a character matching their own just-used element as the "setup"
+- **Query API:** GetRegisteredChainCount(), GetWeaveReactionsThisBattle() → TArray<FName>, AreAllWeaveReactionsFired() → bool
+- **Private helpers:**
+  - `FindMatchingChain(Character, SkillID, ElementUsed) const` — checks TriggerElements[1] matches current element; checks TriggerSkills[1] if defined; scans LastActionPerCharacter for a DIFFERENT character whose LastElement == TriggerElements[0] (and optionally LastSkillID == TriggerSkills[0]); returns first match or nullptr
+  - `ExecuteChain(ChainData, Attacker, Target)` — (1) broadcasts OnChainReactionFired, (2) VMomentumGauge::AddMomentum(ChainData->MomentumBonus), (3) adds ChainID to FiredWeaveReactionIDs if bIsWeaveReaction, (4) NotifyCombatConditionMet("Notify_TheTrueWeave") when all 4 Weave Reactions fired and !bTrueWeaveAchievementFired
+  - `FindOrAddActionRecord(Character)` — linear scan of LastActionPerCharacter; creates new entry if not found; returns mutable reference
+  - `PruneDeadCharacters()` — removes entries whose Character TWeakObjectPtr is stale (actor garbage collected); called at top of RecordCharacterAction
+  - `GetAchievementManager() const` — GetOwner() → GetGameInstance() → GetSubsystem<UVAchievementManager>(); returns nullptr with warning if absent
+- **Private state:** RegisteredChains (TArray<TObjectPtr<UVChainReactionData>>), LastActionPerCharacter (TArray<FVLastCharacterAction>), FiredWeaveReactionIDs (TSet<FName>), CachedMomentumGauge (TWeakObjectPtr<UVMomentumGauge>), bTrueWeaveAchievementFired (bool)
+
+#### UVChainReactionWidget (Abstract UUserWidget — UI/VChainReactionWidget.h/.cpp)
+- Flash notification shown when a chain reaction fires; supports a built-in display queue
+- **Lifecycle:** NativeConstruct sets NotificationDuration = ChainReactionNotificationSeconds (2.0f); NativeTick counts DismissCountdown down and fires OnAutoDismiss() when it hits 0; sets bChainActive=false before firing so NativeTick stops counting during exit animation
+- **Public API:**
+  - `ShowChain(UVChainReactionData*)` — if idle: DisplayChain() immediately; if already showing: appends to PendingChains TArray
+  - `DismissAndShowNext()` — Blueprint calls this from OnAutoDismiss after exit animation; clears current data; pops PendingChains[0] and DisplayChain() it, or fires OnAllChainsDismissed() if queue empty
+  - `GetDismissProgress()` — returns (elapsed / NotificationDuration) clamped [0,1]; goes 0→1 as timer counts down; Blueprint binds to progress bar Percent each tick
+  - `GetPendingChainCount()` — count of chains waiting in queue; readable by battle manager for combo counter badge
+  - `GetCurrentChainData()` — DataAsset for the currently-showing chain; null when idle
+- **BlueprintImplementableEvents:** OnChainDataReady(ChainData) — populate icons, name, color, play entrance anim; OnAutoDismiss() — play exit anim, MUST call DismissAndShowNext() at end; OnAllChainsDismissed() — hide or RemoveFromParent
+- **Private state:** CurrentChainData, PendingChains, bChainActive, DismissCountdown
+- **Private helper:** DisplayChain(ChainData) — sets CurrentChainData, resets DismissCountdown to NotificationDuration, sets bChainActive=true, fires OnChainDataReady
+
+IMPORTANT — Momentum award: VChainReactionTracker calls VMomentumGauge::AddMomentum(ChainData->MomentumBonus) directly when a chain fires. The battle manager Blueprint does NOT need to call VCombatComponent::NotifyChainReaction() for DataAsset-driven chains — this prevents double-counting.
+
+IMPORTANT — "The True Weave" achievement: fires automatically via VChainReactionTracker::ExecuteChain when all 4 Weave Reactions (bIsWeaveReaction=true) have fired in one battle. The achievement condition string is "Notify_TheTrueWeave". bTrueWeaveAchievementFired prevents re-notification if a 5th bIsWeaveReaction chain somehow fires.
+
+IMPORTANT — Widget queue contract: Blueprint MUST call DismissAndShowNext() after its OnAutoDismiss exit animation finishes. Failing to call it leaves the queue permanently stalled. Each OnAutoDismiss is one call, one DismissAndShowNext.
+
+IMPORTANT — Blueprint setup: Battle manager Blueprint binds OnChainReactionFired. On fire: create or reuse UVChainReactionWidget → call ShowChain(ChainData) → AddToViewport at ChainReactionWidgetZOrder (30) if not already added. The widget handles all queuing internally — do not manage a separate queue in Blueprint. Register all DA_Chain_* DataAssets via RegisterChainData() at combat start. Call SetMomentumGauge() at the same time. Call ResetForNewBattle() at combat end.

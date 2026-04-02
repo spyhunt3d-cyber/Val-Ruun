@@ -1548,4 +1548,37 @@ namespace ValdruunConstants
      */
     constexpr float CombatSpeedMinDelay = 0.05f;
 
+
+    // =========================================================
+    // CHAIN REACTION TRACKER (Phase 34)
+    // =========================================================
+
+    /**
+     * How long the chain reaction notification widget stays on screen before
+     * auto-dismissing. Z-order is ChainReactionWidgetZOrder (30).
+     */
+    constexpr float ChainReactionNotificationSeconds = 2.0f;
+
+    /**
+     * Total number of Loomcaster Weave Reactions in the game.
+     * VChainReactionTracker compares FiredWeaveReactionIDs.Num() against this
+     * to know when to notify VAchievementManager for "The True Weave".
+     *
+     * Weave Reactions:
+     *   1. Glacial Burst  — Fire + Ice  (massive AoE freeze burst)
+     *   2. Stormtide      — Water + Air (chain lightning across all enemies)
+     *   3. Null Pulse     — Light + Shadow (True Damage, bypasses all resistance)
+     *   4. Erosion Gale   — Earth + Air (shatters enemy formation)
+     *
+     * NOTE: "Water + Lightning" in design docs maps to Water + Air in code.
+     *       Valdruun has no Lightning element; Air is the Stormcaller element.
+     */
+    constexpr int32 WeaveReactionCount = 4;
+
+    /**
+     * Z-order for the chain reaction flash notification widget.
+     * Sits above the combat HUD (VHUD at 0) but below the skill menu overlays.
+     */
+    constexpr int32 ChainReactionWidgetZOrder = 30;
+
 } // namespace ValdruunConstants
