@@ -153,6 +153,58 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // PATCH J — WEAPON COMBAT DISPLAY DATA
+    // Visual fields used by VSkillTreePreviewWidget (Phase 70), VStatSheetWidget,
+    // and the equipment HUD slot. All assets assigned in the editor.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Small icon used in the character's equipment slot on the HUD and in the
+     * VStatSheetWidget equipment panel. Recommended size: 48×48 px.
+     * Null = Blueprint shows a plain weapon-type silhouette fallback.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+    TObjectPtr<UTexture2D> HUDIcon;
+
+    /**
+     * Color used to tint weapon name text and borders in the equipment UI.
+     * Typically follows weapon tier: Iron = grey, Bronze = tan, Silver = silver,
+     * Gold = gold, Resonant = blue-white (#A0D4FF).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+    FLinearColor RarityColor = FLinearColor::White;
+
+    /**
+     * Glow color for the weapon sprite and HUD icon when equipped.
+     * Element-coded: None = off-white, Fire = orange, Ice = cyan, etc.
+     * Blueprint lerps this over the icon tint for a subtle shimmer.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+    FLinearColor WeaponGlowColor = FLinearColor(0.9f, 0.9f, 0.9f, 1.0f);
+
+    /**
+     * Particle system played at the character's hand when the weapon is equipped
+     * (e.g. a brief sparking effect for Resonant weapons, fire flash for Embral gear).
+     * Null = no equip particle effect.
+     * Blueprint spawns this via UGameplayStatics::SpawnEmitterAttached.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+    TObjectPtr<UParticleSystem> EquipParticleSystem;
+
+    /**
+     * Per-stat bar colors used in the weapon comparison display in VStatBreakdownWidget.
+     * Key = stat name as FName ("ATK", "SPD", etc.); Value = bar fill color.
+     * Missing keys fall back to a neutral white bar in Blueprint.
+     *
+     * Example entries:
+     *   "ATK" → FLinearColor(1.0, 0.35, 0.1, 1.0)  // orange-red for physical damage
+     *   "SPD" → FLinearColor(0.2, 0.8, 0.4, 1.0)   // green for speed
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+    TMap<FName, FLinearColor> StatBarColors;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // ECONOMY
     // ─────────────────────────────────────────────────────────────────────
 

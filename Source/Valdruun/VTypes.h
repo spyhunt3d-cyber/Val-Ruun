@@ -122,6 +122,32 @@ enum class EVHalfRaceType : uint8
 
 
 // =========================================================
+// CHARACTER STAT IDENTITY (Phase 70 — Full Mastery selection)
+// =========================================================
+
+/**
+ * Identifies one of the seven character stats by name.
+ * Used by the Full Mastery (Level 30) system to record which stat the player
+ * chose to receive permanent S-tier retroactive growth.
+ * EVCharacterStatID::None = Full Mastery not yet chosen.
+ *
+ * GDD reference: § 5.2 — Landmark Level Bonuses (Level 30)
+ */
+UENUM(BlueprintType)
+enum class EVCharacterStatID : uint8
+{
+    None    UMETA(DisplayName = "None (not yet chosen)"),
+    HP      UMETA(DisplayName = "HP"),
+    MP      UMETA(DisplayName = "MP"),
+    ATK     UMETA(DisplayName = "ATK"),
+    DEF     UMETA(DisplayName = "DEF"),
+    SPD     UMETA(DisplayName = "SPD"),
+    MAG     UMETA(DisplayName = "MAG"),
+    RES     UMETA(DisplayName = "RES")
+};
+
+
+// =========================================================
 // STAT GROWTH GRADES
 // =========================================================
 
@@ -385,6 +411,21 @@ struct FVCharacterStats
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
     int32 SkillPointsAvailable = 0;
+
+    /**
+     * The stat chosen by the player at Level 30 (Full Mastery landmark).
+     * Once set, VStatRecalculationSystem applies a retroactive S-tier growth
+     * bonus to this stat for all levels gained up to 30.
+     * EVCharacterStatID::None means the choice has not been made yet.
+     * Only meaningful on the protagonist — companions do not have Full Mastery.
+     *
+     * IMPORTANT: this field must be persisted. VSaveManager reads it from
+     * FVCharacterStats and writes it back when saving.
+     *
+     * Phase 70 addition.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+    EVCharacterStatID FullMasteryStat = EVCharacterStatID::None;
 };
 
 
