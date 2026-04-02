@@ -833,6 +833,24 @@ enum class EVActionIntentType : uint8
 
 
 /**
+ * EVChainTargets
+ *
+ * Who is affected when a chain reaction fires its bonus effect.
+ * Set on UVChainReactionData::AffectedTargets — VChainReactionTracker
+ * passes this to the battle manager so it knows how to apply the chain bonus.
+ *
+ * Phase 34 — Chain Reaction Tracker
+ */
+UENUM(BlueprintType)
+enum class EVChainTargets : uint8
+{
+    Single  UMETA(DisplayName = "Single Target"), // Only the direct target of the triggering hit
+    Row     UMETA(DisplayName = "Entire Row"),     // All enemies in the same battle row as the target
+    All     UMETA(DisplayName = "All Enemies")     // Every living enemy on the field
+};
+
+
+/**
  * EVGameSpeedContext
  *
  * The four separate speed-multiplier contexts in VGameSpeedManager.
