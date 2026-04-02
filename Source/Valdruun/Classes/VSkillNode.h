@@ -7,6 +7,31 @@
 #include "VSkillNode.generated.h"
 
 /**
+ * Which action slot a skill consumes when used in combat.
+ * VSkillStateTracker reads this to decide whether the action is still available
+ * on the character's current turn.
+ *
+ * Phase 35 addition.
+ */
+UENUM(BlueprintType)
+enum class EVSkillActionSlot : uint8
+{
+    /** Primary Action — attacks, offensive skills, spells. Most skills use this. */
+    Primary  UMETA(DisplayName = "Primary Action"),
+
+    /** Quick Action — repositions, defensive activations, minor off-hand skills. */
+    Quick    UMETA(DisplayName = "Quick Action"),
+
+    /**
+     * Passive — no action slot consumed. The skill is always active and cannot be
+     * selected from the combat menu. VSkillStateTracker marks these bIsPassive = true
+     * and never lists them as selectable actions.
+     */
+    Passive  UMETA(DisplayName = "Passive (no action cost)")
+};
+
+
+/**
  * UVSkillNode
  *
  * A data asset representing a single node in a class or weapon skill tree.
@@ -196,6 +221,34 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	EVTargetScope TargetScope = EVTargetScope::SingleEnemy;
 
+	/**
+	 * Which action slot this skill consumes when used in combat.
+	 * Primary = offensive skills/spells, Quick = repositions / minor activations,
+	 * Passive = always-on, never selectable.
+	 *
+	 * VSkillStateTracker reads this to check whether the correct slot is still
+	 * available before listing the skill as selectable this turn.
+	 *
+	 * Phase 35 addition.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	EVSkillActionSlot ActionSlotType = EVSkillActionSlot::Primary;
+
+	/**
+	 * Number of turns this skill is on cooldown after being used.
+	 * 0 = no cooldown (can be used every turn if MP allows).
+	 * VSkillStateTracker decrements this at the start of each turn.
+	 * Clamped to SkillMaxCooldownTurns (5) by VSkillStateTracker at runtime.
+	 *
+	 * Forbidden Techniques always have CooldownTurns = 0 because the MP drain
+	 * already acts as a natural once-per-battle gate via ForbiddenTechniqueUsedThisBattle.
+	 *
+	 * Phase 35 addition.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat",
+	          meta = (ClampMin = 0, ClampMax = 5))
+	int32 CooldownTurns = 0;
+
 
 	// ─────────────────────────────────────────────────────────────────────
 	// PHASE 49 PREVIEW FIELDS
@@ -280,6 +333,77 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
 	          meta = (ClampMin = 0))
 	int32 StatusEffectDuration = 0;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// PATCH J — SKILL COMBAT DISPLAY DATA
+	// Visual fields used by VSkillSlotWidget (Phase 35) and VInCombatSkillMenuWidget.
+	// All textures and particles are assigned in the DataAsset editor.
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Small icon shown in the combat skill slot (VSkillSlotWidget) and the
+	 * pre-confirm skill hover panel. Recommended size: 64×64 px.
+	 * Leave null to show a fallback grey icon in Blueprint.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+	TObjectPtr<UTexture2D> SkillIcon;
+
+	/**
+	 * Tint color for SkillIcon — typically matches the skill's element color
+	 * (e.g. blue for Ice, orange for Fire) or the class theme color.
+	 * Blueprint multiplies the icon texture by this color.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+	FLinearColor SkillIconColor = FLinearColor::White;
+
+	/**
+	 * Optional small illustration shown in the hover tooltip / pre-confirm panel.
+	 * Use a 128×128 or 256×128 art piece showing the skill visually.
+	 * Null = no illustration, show description text only.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+	TObjectPtr<UTexture2D> TooltipIllustration;
+
+	/**
+	 * Particle system spawned at the skill's target location when the skill activates.
+	 * Used for skill VFX (fire burst, ice spray, etc.).
+	 * Blueprint spawns this via UGameplayStatics::SpawnEmitterAtLocation.
+	 * Null = skill has no particle activation effect.
+	 *
+	 * NOTE: Use UParticleSystem (Cascade) here for now. Phase 49 TODO: migrate to
+	 * UNiagaraSystem if the VFX artist works in Niagara instead.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+	TObjectPtr<UParticleSystem> ActivationParticleSystem;
+
+	/**
+	 * Background texture for the skill node card in the skill tree UI.
+	 * Each tier has its own visual treatment (Tier 1 = plain, Tier 5 = ornate).
+	 * Recommended: set a different asset per tier in the editor.
+	 * Null = Blueprint falls back to a solid color rectangle using the node tier.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)")
+	TObjectPtr<UTexture2D> NodeTierBackgroundTexture;
+
+	/**
+	 * Glow texture overlaid on Signature skill slots (VSkillSlotWidget amber glow).
+	 * Only meaningful when NodeType == EVSkillNodeType::Signature.
+	 * This texture is the glow ring/aura asset (not the icon itself).
+	 * Null = Blueprint uses a procedural amber pulse instead.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)",
+	          meta = (EditCondition = "NodeType == EVSkillNodeType::Signature"))
+	TObjectPtr<UTexture2D> SignatureGlowTexture;
+
+	/**
+	 * Glow texture overlaid on Forbidden Technique slots (VSkillSlotWidget red glow).
+	 * Only meaningful when NodeType == EVSkillNodeType::Forbidden.
+	 * Null = Blueprint uses a procedural crimson pulse instead.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display (Patch J)",
+	          meta = (EditCondition = "NodeType == EVSkillNodeType::Forbidden"))
+	TObjectPtr<UTexture2D> ForbiddenGlowTexture;
 
 
 	// ─────────────────────────────────────────────────────────────────────

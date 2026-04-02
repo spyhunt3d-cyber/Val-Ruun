@@ -139,7 +139,7 @@ cd valdruun
 | 32 | Battle Formation Screen | ✅ Complete |
 | 33 | In-Combat Skill Menu + Game Speed Multiplier System | ✅ Complete |
 | 34 | Chain Reaction Tracker — element-sequence chains, Weave Reactions, notification widget | ✅ Complete |
-| 35 | Skill State Tracker | ⏳ Pending |
+| 35 | Skill State Tracker + Patch J (Skill & Weapon Combat Display Data) | ✅ Complete |
 | 36 | Zone & Level Manager | ⏳ Pending |
 | 37 | Dungeon Manager | ⏳ Pending |
 | 38 | Map Reveal System | ⏳ Pending |
@@ -174,7 +174,7 @@ cd valdruun
 | 67 | Pause, Game Over & First Boot | ⏳ Pending |
 | 68 | Button Prompts & Inventory Sort | ⏳ Pending |
 | 69 | Quest HUD, Subtitle Sync & Platform Hooks | ⏳ Pending |
-| 70 | Character Page & Progression Display | ⏳ Pending |
+| 70 | Character Page & Progression Display | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~265 |
-| Total lines of C++ | ~80,000 |
+| C++ source files | ~279 |
+| Total lines of C++ | ~87,000 |
 | Game subsystems (UGameInstanceSubsystem) | 25 |
-| Actor components | 12 |
+| Actor components | 13 |
 | Data asset types (UDataAsset) | 30 |
-| UUserWidget screens | 29 |
+| UUserWidget screens | 37 |
 | Save structs | 9 |
 
 ---
 
 ## Next Steps
 
-1. Phase 35 — next system per phase schedule
+1. Phase 36 — Zone & Level Manager
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

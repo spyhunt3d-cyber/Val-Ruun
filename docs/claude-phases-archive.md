@@ -1,10 +1,14 @@
 # Valdruun — Phase Archive (Phases 1–10)
 
+> **This file has been superseded.** The renamed canonical version is `docs/claude-phases-archive-1-10.md`.
+> This file is kept for git history continuity only. Do not edit it.
+
 This file contains the completed phase records for Phases 1–10.
 These systems are finalized. Only read this file if you are modifying a foundational system
 (combat math, character base class, world subsystems, save structure, UI foundation, input).
 
-Active phases (11+) are in `docs/claude-phases.md`.
+Archives: Phases 1–10 → `docs/claude-phases-archive-1-10.md` | Phases 11–25 → `docs/claude-phases-archive-11-25.md`
+Active phases (26+) are in `docs/claude-phases.md`.
 
 ---
 

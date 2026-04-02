@@ -1581,4 +1581,72 @@ namespace ValdruunConstants
      */
     constexpr int32 ChainReactionWidgetZOrder = 30;
 
+
+    // =========================================================
+    // SKILL STATE TRACKER (Phase 35)
+    // =========================================================
+
+    /**
+     * The EVSkillActionSlot value for skills that use the Primary Action this turn.
+     * Most offensive skills (damage, debuff, reposition) are Primary Actions.
+     * Defined here as a reminder constant — the actual field is on UVSkillNode.
+     */
+    // (No additional numeric constants needed — action slots read directly from
+    //  UVSkillNode::ActionSlotType via EVSkillActionSlot enum in VSkillNode.h.)
+
+    /**
+     * Maximum cooldown turns a non-Forbidden skill can have.
+     * Designer safety clamp — prevents data entry errors that would lock a skill
+     * for an entire battle.
+     */
+    constexpr int32 SkillMaxCooldownTurns = 5;
+
+
+    // =========================================================
+    // CHARACTER PAGE + PROGRESSION DISPLAY (Phase 70)
+    // =========================================================
+
+    /** Z-order for the full character page overlay. Above everything during exploration. */
+    constexpr int32 CharacterPageWidgetZOrder = 60;
+
+    /**
+     * Z-order for the Full Mastery stat-selection modal that appears when the
+     * protagonist reaches Level 30. Must sit above the character page.
+     */
+    constexpr int32 FullMasterySelectionModalZOrder = 65;
+
+    /**
+     * The exact character level at which Burst Mastery activates (Lv10 landmark).
+     * VLandmarkProgressWidget shows this as the "Burst Mastery" node in the timeline.
+     * Matches ValdruunConstants::BurstPhaseDurationLv10Bonus which fires at this level.
+     */
+    constexpr int32 LandmarkLevel_BurstMastery = 10;
+
+    /**
+     * The exact level at which the protagonist's secondary (half-race) passive activates.
+     * VLandmarkProgressWidget shows this as the "Half-Race Awakening" node.
+     * Matches the gate in UVHalfRaceComponent::ActivateSecondaryPassive().
+     */
+    constexpr int32 LandmarkLevel_HalfRaceAwakening = 15;
+
+    /**
+     * The exact level at which Class Mastery activates (+15% to primary stat).
+     * VLandmarkProgressWidget shows this as the "Class Mastery" node.
+     * Matches the gate in AVBaseCharacter::GetStatWithModifiers() for ClassMasteryStatBonus.
+     */
+    constexpr int32 LandmarkLevel_ClassMastery = 20;
+
+    /**
+     * The exact level at which Full Mastery becomes choosable (Lv30 = standard cap).
+     * VLandmarkProgressWidget shows this as the "Full Mastery" node.
+     * Matches LevelCapStandard.
+     */
+    constexpr int32 LandmarkLevel_FullMastery = 30;
+
+    /**
+     * Number of landmarks displayed in VLandmarkProgressWidget (Lv5/10/15/20/25/30).
+     * Used to size the timeline TArray without magic numbers.
+     */
+    constexpr int32 LandmarkCount = 6;
+
 } // namespace ValdruunConstants
