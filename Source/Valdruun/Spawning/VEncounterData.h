@@ -232,6 +232,23 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Encounter|Boss")
     bool bIsBossEncounter = false;
 
+    /**
+     * If true, the Battle Formation Screen (VFormationWidget) is shown before
+     * this encounter begins, letting the player arrange row positions.
+     *
+     * When false, combat starts immediately using each character's current BattleRow
+     * (set from the last formation screen or from the default formation applied
+     * by VFormationWidget::ApplyDefaultFormation when skipped).
+     *
+     * Enable for boss fights and important story encounters where the player
+     * should have time to consider positioning. Leave false for ambient
+     * overworld encounters where immediate engagement is preferred.
+     *
+     * Phase 32 — Battle Formation Screen
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Encounter|Formation")
+    bool bShowFormationScreen = false;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // COMPLETION FLAGS

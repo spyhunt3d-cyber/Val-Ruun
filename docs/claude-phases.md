@@ -976,3 +976,72 @@ IMPORTANT — FinalizeCreation protagonist setters: AVProtagonist::SetCharacterN
 IMPORTANT — Blueprint trigger: BeginCreation() is called by Elder Bram's dialogue Blueprint when Quest 3 "The Resonance Disc responds" dialogue beat completes (VDialogueManager::OnDialogueEnded fires → Blueprint checks Q3 creation trigger flag → calls GetSubsystem<UVCharacterCreationManager>()->BeginCreation(Protagonist)).
 
 IMPORTANT — Blueprint setup: Create BP_VCharacterCreationManager (child of UVCharacterCreationManager) — no designer properties needed; subsystem auto-registers. Create BP_VCharacterCreationWidget (Abstract) — implement all BlueprintImplementableEvents (OnCreationWidgetReady, OnScreenTransitioned, OnCreationFinished). Create BP_VCreationPreviewWidget, BP_VRaceSelectWidget, BP_VClassSelectWidget (assign ClassDisplayDataAssets TMap with all 11 DA_ClassDisplay_* assets), BP_VWeaponSelectWidget (assign same ClassDisplayDataAssets TMap), BP_VOriginSelectWidget. Master widget creates and nests all sub-widgets in OnCreationWidgetReady. Use CharacterCreationWidgetZOrder (50) when adding to viewport.
+
+### Phase 32 — Battle Formation Screen
+
+**New files:**
+- `Source/Valdruun/UI/VFormationSlotWidget.h/.cpp` — one cell in the 3×3 grid
+- `Source/Valdruun/UI/VFormationWidget.h/.cpp` — the full formation screen manager
+
+**Modified files:** `VEncounterData.h` (bShowFormationScreen field), `VGameConstants.h` (Phase 32 constants block)
+
+**VGameConstants.h additions (Phase 32):** `FormationWidgetZOrder` (45), `FormationPartySize` (3), `FormationRowCount` (3)
+
+**No VTypes.h changes.** `FVFormationEntry` is defined in VFormationSlotWidget.h (both widgets use it; VFormationWidget includes VFormationSlotWidget anyway).
+
+**No save data additions.** Formation state lives on `AVBaseCharacter::BattleRow` which is written at confirm. The existing BattleRow field from Phase 2 is the persisted source of truth.
+
+**No Build.cs changes.**
+
+#### VEncounterData.h modification (Phase 32)
+- `bool bShowFormationScreen = false` UPROPERTY added in the `Encounter|Formation` category, after `bIsBossEncounter`
+- Enables formation screen for boss fights and important story encounters where positioning matters
+- When false: combat starts immediately using each character's current BattleRow
+
+#### FVFormationEntry (USTRUCT — VFormationSlotWidget.h)
+- One party member's current formation assignment; VFormationWidget owns a TArray (max 3)
+- Fields: CharacterID (FName, "Protagonist" for protagonist, VCompanionIDs constants for companions), DisplayName, PortraitTexture (null for shadow protagonist), AssignedRow (EVBattleRow), CharacterClass (EVClassType for recommended-row badge), bIsProtagonist (bool)
+- Defined in VFormationSlotWidget.h because the slot widget is the primary consumer; VFormationWidget includes the slot header anyway
+
+#### UVFormationSlotWidget (Abstract UUserWidget — VFormationSlotWidget.h/.cpp)
+- One cell in the 3×3 grid; knows its (Row, Column) coordinates after InitializeSlot()
+- `InitializeSlot(EVBattleRow, int32)` — sets coordinates, guards bInitialized, fires OnSlotDataReady with empty state
+- `SetOccupant(FVFormationEntry)` — computes bShowRecommendedBadge via GetRecommendedRowForClass(), fires OnSlotDataReady
+- `ClearOccupant()` — fires OnSlotDataReady with bIsOccupied=false
+- `SetSelected(bool)` — no-op guard, fires OnSelectionChanged; managed entirely by VFormationWidget
+- `SetDragTarget(bool)` — no-op guard, fires OnDragTargetStateChanged
+- `GetRowTooltipText(EVBattleRow) static` — reads MeleeDamageVanguard/Mid/Rearguard + MagicDamageVanguard/MidRear + DefenseBonusMid/Rearguard from VGameConstants; returns NSLOCTEXT FText; Rearguard uses "Ranged 100%" per GDD § 3.3
+- `GetRowDisplayName(EVBattleRow) static` — returns NSLOCTEXT short name ("Vanguard"/"Mid"/"Rearguard")
+- `GetRecommendedRowForClass(EVClassType) static` — 11-class mapping per GDD § 3.3 + § 4: Vanguard={Gravewarden, Ruinedge, Mirrorclad}, Mid={Nullhunter, Voidtracker, ResonanceBlade, Stormcaller}, Rearguard={Loomcaster, Spiritcaller, Veilthread, BloodriteHealer}
+- `NativeOnSlotClicked()` — BlueprintCallable; Blueprint button's OnClicked calls this; broadcasts OnSlotClicked(Row, Column, CharacterID)
+- Delegate: `FVOnSlotClicked(EVBattleRow SlotRow, int32 SlotColumn, FName CharacterID)` → OnSlotClicked
+- BlueprintImplementableEvents: OnSlotDataReady(bIsOccupied, CharacterID, DisplayName, Portrait, bShowRecommendedBadge), OnSelectionChanged(bool), OnDragTargetStateChanged(bool)
+
+#### UVFormationWidget (Abstract UUserWidget — VFormationWidget.h/.cpp)
+- The full formation screen; opened by VEncounterManager (pre-encounter) or pause menu Blueprint
+- `OpenFormationScreen(UVEncounterData*)` — BuildFormationFromActiveParty() → fires OnFormationScreenOpened(PendingFormation); EncounterData may be null (pause menu path)
+- `ConfirmFormation()` — CommitFormationToCharacters() → OnFormationConfirmed.Broadcast()
+- `SkipFormation()` — ApplyDefaultFormation() → CommitFormationToCharacters() → OnFormationSkipped.Broadcast()
+- `CancelFormation()` — no commit, ClearSelection(), OnFormationCancelled.Broadcast() (pause menu only)
+- `RegisterSlotWidget(Slot, Row, Column)` — called by Blueprint for each of the 9 cells after OnFormationScreenOpened; calls Slot->InitializeSlot(), binds Slot->OnSlotClicked delegate, stores in SlotGrid flat array, calls RefreshSlotsForColumn()
+- Grid storage: `TArray<TObjectPtr<UVFormationSlotWidget>> SlotGrid` — flat array, index = (RowInt × FormationPartySize) + Column; pre-filled with nullptr in OpenFormationScreen()
+- `HandleSlotClicked(Row, Column, CharacterID)` — 5-case state machine: (1) same slot deselects, (2) different row same column → MoveCharacterToRow, (3) nothing selected + occupied → select, (4) different column → ignored (columns fixed), (5) empty with nothing selected → ignored
+- `HandleDragDrop(Column, SourceRow, TargetRow)` — calls MoveCharacterToRow then ClearSelection
+- `MoveFocusByDelta(DeltaRow, DeltaColumn)` — wraps at grid edges, fires OnFocusCellChanged
+- `ConfirmFocusedSlot()` — fires HandleSlotClicked for the focused cell (gamepad confirm)
+- `BuildFormationFromActiveParty()` — reads protagonist via PlayerController→GetPawn()→Cast<AVProtagonist>; reads companions via VCompanionManager::GetActiveParty() + GetCompanionDisplayData(); reads existing BattleRow from VExperienceManager::GetRegisteredCharacter()→BattleRow; uses "neutral" portrait key from VCompanionDisplayData::PortraitTextures; shadow protagonist gets DisplayName="???" + null portrait
+- `ApplyDefaultFormation()` — index 0=Vanguard, index 1=Mid, index 2=Rearguard (GDD § 3.3 default)
+- `CommitFormationToCharacters()` — protagonist: PC→GetPawn()→Cast<AVProtagonist>→BattleRow; companions: VExperienceManager::GetRegisteredCharacter()→BattleRow
+- `MoveCharacterToRow(Column, FromRow, ToRow)` — each column has one character, so it's always a pure move (no in-column swap is possible), fires OnFormationRowChanged
+- `RefreshSlotsForColumn(Column)` — walks all 3 rows, calls SetOccupant() on the occupied row, ClearOccupant() on the other two
+- `GetRecommendedRowForClass(EVClassType) static BlueprintPure` — delegates to UVFormationSlotWidget::GetRecommendedRowForClass() (one source of truth)
+- Delegates: OnFormationConfirmed, OnFormationSkipped, OnFormationCancelled (all no-param multicast)
+- BlueprintImplementableEvents: OnFormationScreenOpened(FormationEntries), OnFormationRowChanged(MovedID, FromRow, ToRow, SwappedID), OnFocusCellChanged(NewRow, NewColumn)
+
+IMPORTANT — Column model: each character occupies one column permanently (Protagonist=0, Companion0=1, Companion1=2). Rows are what the player changes. Cross-column swaps are not allowed and are silently ignored by HandleSlotClicked. MoveCharacterToRow operates within a single column only.
+
+IMPORTANT — Shadow protagonist portrait: PortraitTexture=nullptr for bIsShadow=true. Blueprint's OnSlotDataReady must show a silhouette placeholder when Portrait is null. Follows the same pattern as VFormationSlotWidget header doc comment.
+
+IMPORTANT — Blueprint setup: Create BP_VFormationSlotWidget (child of Abstract UVFormationSlotWidget) — implement OnSlotDataReady (portrait card vs empty placeholder), OnSelectionChanged (selection ring animation), OnDragTargetStateChanged (drop-target border). Create BP_VFormationWidget (child of Abstract UVFormationWidget) — implement OnFormationScreenOpened (create 9 slots, call RegisterSlotWidget for each), OnFormationRowChanged (slide card animation). Open from VEncounterManager::OnEncounterInitiated when bShowFormationScreen=true. Use FormationWidgetZOrder (45). Bind OnFormationConfirmed to continue the encounter flow.
+
+IMPORTANT — Pause menu path: when the player opens formation from the pause menu mid-exploration, pass null EncounterData. ConfirmFormation() still writes BattleRow to characters. CancelFormation() is available only on this path — VEncounterManager's pre-encounter path should not expose a cancel option (player must choose confirm or skip).

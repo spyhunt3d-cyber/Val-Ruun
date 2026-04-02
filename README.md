@@ -136,7 +136,7 @@ cd valdruun
 | 29 | Shop Transaction System | ✅ Complete |
 | 30 | Combat Rewards Screen | ✅ Complete |
 | 31 | Character Creation Screen | ✅ Complete |
-| 32 | Battle Formation Screen | ⏳ Pending |
+| 32 | Battle Formation Screen | ✅ Complete |
 | 33 | Combat Turn Order Widget | ⏳ Pending |
 | 34 | Chain Reaction Tracker | ⏳ Pending |
 | 35 | Skill State Tracker | ⏳ Pending |
@@ -184,12 +184,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~250 |
-| Total lines of C++ | ~74,500 |
+| C++ source files | ~254 |
+| Total lines of C++ | ~76,000 |
 | Game subsystems (UGameInstanceSubsystem) | 24 |
 | Actor components | 10 |
 | Data asset types (UDataAsset) | 29 |
-| UUserWidget screens | 25 |
+| UUserWidget screens | 27 |
 | Save structs | 9 |
 
 ---
