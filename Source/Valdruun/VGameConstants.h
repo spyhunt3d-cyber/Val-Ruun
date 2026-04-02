@@ -1435,4 +1435,30 @@ namespace ValdruunConstants
      */
     constexpr int32 CharacterCreationOriginCount = 4;
 
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BATTLE FORMATION SCREEN (Phase 32)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VFormationWidget when added to the viewport.
+     * Appears above HUD (10), currency HUD (12), and achievement popups (20).
+     * Below character creation (50) and pause menu (100) — it never competes
+     * with those screens since formation only appears pre-encounter.
+     */
+    constexpr int32 FormationWidgetZOrder = 45;
+
+    /**
+     * Maximum number of party members in a formation (protagonist + 2 companions).
+     * Determines how many formation slots the grid holds.
+     * Matches MaxActiveCompanions (2) + 1 for the protagonist.
+     */
+    constexpr int32 FormationPartySize = 3;
+
+    /**
+     * Number of battlefield rows shown in the formation grid (Vanguard / Mid / Rearguard).
+     * Defined here so the widget can loop over rows without a magic number.
+     */
+    constexpr int32 FormationRowCount = 3;
+
 } // namespace ValdruunConstants
