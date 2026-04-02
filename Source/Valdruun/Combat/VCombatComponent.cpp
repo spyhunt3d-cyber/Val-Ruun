@@ -5,6 +5,8 @@
 #include "VMomentumGauge.h"
 #include "VGameConstants.h"
 #include "Characters/VBaseCharacter.h"
+#include "Core/VGameSpeedManager.h"
+#include "Engine/GameInstance.h"
 
 
 // =============================================================================
@@ -466,4 +468,58 @@ void UVCombatComponent::SetMomentumGauge(UVMomentumGauge* Gauge)
 	}
 
 	MomentumGauge = Gauge;
+}
+
+
+// =============================================================================
+// GAME SPEED HELPERS (Phase 33 Patch B)
+// =============================================================================
+
+float UVCombatComponent::GetTurnTransitionDelay() const
+{
+	// Route through VGameSpeedManager so locked moments (boss phase transition,
+	// Burst Phase, etc.) automatically restore the real-time 1× delay.
+	AActor* Owner = GetOwner();
+	if (!Owner)
+	{
+		return ValdruunConstants::CombatTurnTransitionDelay;
+	}
+
+	UGameInstance* GI = Owner->GetGameInstance();
+	if (!GI)
+	{
+		return ValdruunConstants::CombatTurnTransitionDelay;
+	}
+
+	UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+	if (!SpeedMgr)
+	{
+		return ValdruunConstants::CombatTurnTransitionDelay;
+	}
+
+	return SpeedMgr->GetTurnTransitionDelay();
+}
+
+float UVCombatComponent::GetEnemyActionDelay() const
+{
+	// Same routing pattern as GetTurnTransitionDelay().
+	AActor* Owner = GetOwner();
+	if (!Owner)
+	{
+		return ValdruunConstants::CombatEnemyActionDelay;
+	}
+
+	UGameInstance* GI = Owner->GetGameInstance();
+	if (!GI)
+	{
+		return ValdruunConstants::CombatEnemyActionDelay;
+	}
+
+	UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+	if (!SpeedMgr)
+	{
+		return ValdruunConstants::CombatEnemyActionDelay;
+	}
+
+	return SpeedMgr->GetEnemyActionDelay();
 }

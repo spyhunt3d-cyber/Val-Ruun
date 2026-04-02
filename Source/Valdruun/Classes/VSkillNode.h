@@ -186,6 +186,101 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	EVElementType SkillElement = EVElementType::None;
 
+	/**
+	 * Who this skill can target. Used by VInCombatSkillMenuWidget to build the
+	 * "Target:" line in the pre-confirm skill preview panel, and by Phase 49
+	 * (VDamageCalculator) for AoE hit routing.
+	 *
+	 * Phase 33 Patch — Pre-Confirm Skill Preview
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	EVTargetScope TargetScope = EVTargetScope::SingleEnemy;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// PHASE 49 PREVIEW FIELDS
+	// These fields are editorial flags / values set by designers in the DataAsset.
+	// They give the pre-confirm skill preview panel (Phase 33 Patch) enough data
+	// to show meaningful outcome estimates before Phase 49 (VDamageCalculator)
+	// is implemented. Phase 49 will replace the simplified math with full formulas
+	// but will continue reading these fields for classification.
+	// ─────────────────────────────────────────────────────────────────────
+
+	/** True if this skill deals damage to one or more enemies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)")
+	bool bIsDamageSkill = false;
+
+	/**
+	 * True if this damage skill uses the MAG stat (magic/elemental attacks).
+	 * False = physical attack, uses ATK vs DEF.
+	 * Only meaningful when bIsDamageSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (EditCondition = "bIsDamageSkill"))
+	bool bIsMagicSkill = false;
+
+	/**
+	 * Damage output multiplier relative to the attacker's ATK or MAG stat.
+	 * E.g. 1.4 = deal 140% of attacker stat (before defense).
+	 * Used by the preview calculation; Phase 49 will consume this formally.
+	 * Only meaningful when bIsDamageSkill or bIsHealingSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (ClampMin = 0.1f, ClampMax = 10.0f))
+	float PowerMultiplier = 1.0f;
+
+	/** True if this skill restores HP to one or more party members. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)")
+	bool bIsHealingSkill = false;
+
+	/** True if this healing skill also revives downed party members. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (EditCondition = "bIsHealingSkill"))
+	bool bIsReviveSkill = false;
+
+	/** True if this skill applies a stat buff (ATK/DEF/SPD/MAG/RES up). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)")
+	bool bIsBuffSkill = false;
+
+	/**
+	 * Human-readable description of the stat change for buff skills.
+	 * Shown verbatim in the preview panel (e.g. "ATK +30% for 3 turns").
+	 * Designer fills this in the DataAsset; no runtime computation.
+	 * Only meaningful when bIsBuffSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (EditCondition = "bIsBuffSkill"))
+	FText BuffStatChangeDescription;
+
+	/** True if this skill moves the caster between battlefield rows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)")
+	bool bIsRepositionSkill = false;
+
+	/**
+	 * The row the caster will move to when this reposition skill is used.
+	 * Only meaningful when bIsRepositionSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (EditCondition = "bIsRepositionSkill"))
+	EVBattleRow RepositionTargetRow = EVBattleRow::Vanguard;
+
+	/**
+	 * Status effect this skill applies to its target (EVStatusEffect::None = none).
+	 * Shown in the preview panel as a small icon + name + duration.
+	 * Only meaningful when bIsDamageSkill = true (debuffs on attacks).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)")
+	EVStatusEffect AppliedStatusEffect = EVStatusEffect::None;
+
+	/**
+	 * Duration in turns of the applied status effect.
+	 * 0 = effect has no fixed duration (permanent until cured or battle ends).
+	 * Only meaningful when AppliedStatusEffect != None.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
+	          meta = (ClampMin = 0))
+	int32 StatusEffectDuration = 0;
+
 
 	// ─────────────────────────────────────────────────────────────────────
 	// RUNTIME QUERIES (const — no side effects, safe to call anywhere)

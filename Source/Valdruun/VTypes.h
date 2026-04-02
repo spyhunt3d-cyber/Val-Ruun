@@ -797,3 +797,79 @@ enum class EVShopTier : uint8
     Gold        UMETA(DisplayName = "Gold"),        // Rare specialists — high-end stock
     Resonant    UMETA(DisplayName = "Resonant")     // Secret tier — Revered / Black Market only
 };
+
+
+/**
+ * EVActionIntentType
+ *
+ * Telegraphs what action an enemy intends to take on their next turn.
+ * Shown as a small icon overlay on the enemy's portrait in VTurnPortraitWidget.
+ *
+ * Availability is difficulty-gated (Phase 33 — Combat Turn Order Widget):
+ *   The Woven Path:  Always shown for all enemies.
+ *   The Unveiled:    Only shown when earned (Hunter's Mark, Foresight,
+ *                    Resonance Scan, or prior Bestiary entry for this enemy).
+ *   The Nullborn:    Never shown except PhaseTransition (fairness rule).
+ *
+ * PhaseTransition is shown on ALL difficulties 2 turns before an Archon
+ * crosses a HP phase threshold — players need time to prepare.
+ *
+ * Phase 33 — Combat Turn Order Widget
+ */
+UENUM(BlueprintType)
+enum class EVActionIntentType : uint8
+{
+    Unknown         UMETA(DisplayName = "Unknown"),          // No data — icon hidden
+    PhysicalAttack  UMETA(DisplayName = "Physical Attack"),  // Sword icon
+    MagicAttack     UMETA(DisplayName = "Magic Attack"),     // Magic circle icon
+    AoEAttack       UMETA(DisplayName = "AoE Attack"),       // Expanding circle icon
+    Buff            UMETA(DisplayName = "Buff"),             // Upward arrow icon
+    Guard           UMETA(DisplayName = "Guard"),            // Shield icon
+    HighDamage      UMETA(DisplayName = "High Damage"),      // Skull icon — telegraphed heavy hit
+    NullAttack      UMETA(DisplayName = "Null Attack"),      // Silver-white pulse icon
+    Summon          UMETA(DisplayName = "Summon"),           // Spawn icon
+    PhaseTransition UMETA(DisplayName = "Phase Transition")  // Warning diamond — boss only
+};
+
+
+/**
+ * EVGameSpeedContext
+ *
+ * The four separate speed-multiplier contexts in VGameSpeedManager.
+ * Each has its own speed setting so players can tune them independently.
+ *
+ * Phase 33 Patch B — Game Speed Multiplier System
+ */
+UENUM(BlueprintType)
+enum class EVGameSpeedContext : uint8
+{
+    Combat    UMETA(DisplayName = "Combat"),    // Turn transitions, enemy action delays
+    Dialogue  UMETA(DisplayName = "Dialogue"),  // Text scroll, auto-advance timer
+    Overworld UMETA(DisplayName = "Overworld"), // Character animations out of combat
+    Cutscene  UMETA(DisplayName = "Cutscene")   // Panel display duration in TypeB cinematics
+};
+
+
+/**
+ * EVTargetScope
+ *
+ * Describes who a skill can target. Used by VInCombatSkillMenuWidget to
+ * build the compact "Target:" line in the pre-confirm skill preview panel.
+ *
+ * Set by designers on UVSkillNode::TargetScope.
+ *
+ * Phase 33 Patch — Pre-Confirm Skill Preview
+ * Phase 49 (VDamageCalculator) will consume this for AoE damage routing.
+ */
+UENUM(BlueprintType)
+enum class EVTargetScope : uint8
+{
+    SingleEnemy    UMETA(DisplayName = "Single Enemy"),    // One enemy the player selects
+    AllEnemies     UMETA(DisplayName = "All Enemies"),     // Every enemy on the field
+    VanguardRow    UMETA(DisplayName = "Vanguard Row"),    // All enemies in Vanguard
+    MidRow         UMETA(DisplayName = "Mid Row"),         // All enemies in Mid
+    RearguardRow   UMETA(DisplayName = "Rearguard Row"),   // All enemies in Rearguard
+    Self           UMETA(DisplayName = "Self"),            // Caster only
+    SingleAlly     UMETA(DisplayName = "Single Ally"),     // One party member the player selects
+    AllAllies      UMETA(DisplayName = "All Allies")       // Entire party
+};

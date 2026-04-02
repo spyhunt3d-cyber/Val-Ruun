@@ -1045,3 +1045,122 @@ IMPORTANT — Shadow protagonist portrait: PortraitTexture=nullptr for bIsShadow
 IMPORTANT — Blueprint setup: Create BP_VFormationSlotWidget (child of Abstract UVFormationSlotWidget) — implement OnSlotDataReady (portrait card vs empty placeholder), OnSelectionChanged (selection ring animation), OnDragTargetStateChanged (drop-target border). Create BP_VFormationWidget (child of Abstract UVFormationWidget) — implement OnFormationScreenOpened (create 9 slots, call RegisterSlotWidget for each), OnFormationRowChanged (slide card animation). Open from VEncounterManager::OnEncounterInitiated when bShowFormationScreen=true. Use FormationWidgetZOrder (45). Bind OnFormationConfirmed to continue the encounter flow.
 
 IMPORTANT — Pause menu path: when the player opens formation from the pause menu mid-exploration, pass null EncounterData. ConfirmFormation() still writes BattleRow to characters. CancelFormation() is available only on this path — VEncounterManager's pre-encounter path should not expose a cancel option (player must choose confirm or skip).
+
+### Phase 33 — In-Combat Skill Menu + Patch B (Game Speed Multiplier System)
+
+#### Phase 33 Base — VInCombatSkillMenuWidget + VSkillNode Patch
+
+**New files:** `Source/Valdruun/UI/VInCombatSkillMenuWidget.h/.cpp`
+**Modified files:** `VSkillNode.h` (Phase 49 preview fields + EVTargetScope field), `VTypes.h` (EVTargetScope + EVGameSpeedContext enums)
+
+**VTypes.h additions:**
+- `EVGameSpeedContext` (4 values: Combat/Dialogue/Overworld/Cutscene) — identifies which speed context is being set or queried
+- `EVTargetScope` (8 values: SingleEnemy/AllEnemies/VanguardRow/MidRow/RearguardRow/Self/SingleAlly/AllAllies) — describes who a skill can target; used by VInCombatSkillMenuWidget hover panel
+
+**VSkillNode.h additions (two new UPROPERTY sections):**
+- **TargetScope** (EVTargetScope, EditDefaultsOnly, Combat Properties section) — ranges inline with other combat fields
+- **PHASE 49 PREVIEW FIELDS section** (11 designer-set editorial fields):
+  - `bool bIsDamageSkill`, `bIsMagicSkill`, `bIsHealingSkill`, `bIsReviveSkill`, `bIsBuffSkill`, `bIsRepositionSkill`
+  - `float PowerMultiplier` (ClampMin=0.1, ClampMax=10.0, default 1.0) — rough power indicator for hover panel math
+  - `FText BuffStatChangeDescription` — e.g. "+30% DEF for 2 turns"
+  - `EVBattleRow RepositionTargetRow` (EditCondition: bIsRepositionSkill)
+  - `EVStatusEffect AppliedStatusEffect`, `int32 StatusEffectDuration`
+  - All fields use EditCondition meta so irrelevant fields collapse in the editor
+  - NOTE: these are editorial/display data only; Phase 49 (VDamageCalculator) replaces the hover preview with authoritative math
+
+**UVInCombatSkillMenuWidget** (Abstract UUserWidget):
+- Manages the in-combat skill selection overlay; one instance mounted on VHUD
+- `FVSkillHoverPreviewData` USTRUCT — all fields needed by the hover panel: SkillName, Description, MPCost, bCostsAllMP, bIsForbiddenTechnique, DamageMin/Max, BreakTargetsCount, HealEstimate, StatusEffectName/Duration, RepositionRow, TargetScopeText
+- `OpenSkillMenu(AVBaseCharacter*, TArray<UVSkillNode*>)` — takes the acting character + filtered available skills (SP gate + equipped weapon gate must be applied by the caller); fires OnSkillMenuOpened
+- `CloseSkillMenu()` — fires OnSkillMenuClosed, clears CachedCharacter + AvailableSkills
+- `SelectSkill(UVSkillNode*)` — broadcasts OnSkillSelected(SkillNode); does not close the menu automatically — Battle Manager Blueprint handles close-on-select timing
+- `HandleSkillHovered(UVSkillNode*)` — builds FVSkillHoverPreviewData via BuildHoverPreview(), fires OnSkillHoverDataReady; no-op if same node
+- `HandleSkillUnhovered()` — fires OnSkillHoverCleared
+- `BuildHoverPreview(UVSkillNode*, AVBaseCharacter*) const` (private) — populates preview struct from Phase 49 preview fields + Phase 49 math stub (reads ATK/MAG vs DEF/RES with Phase 49 TODO comment)
+- `BuildTargetScopeText(EVTargetScope) const` (private) — switch returning NSLOCTEXT string for each scope value
+- `FillDamageEstimate(FVSkillHoverPreviewData&, UVSkillNode*, AVBaseCharacter*) const` (private) — simplified ATK×Power vs DEF for physical, MAG×Power vs RES for magic; clamped ≥ 1; ±15% for min/max spread
+- `FillBreakPreview(FVSkillHoverPreviewData&, UVSkillNode*, AVBaseCharacter*) const` (private) — checks VBreakSystem::ShieldLayers.Contains(SkillElement) on a single target; counts matches; "Phase 35: multi-target break preview pending"
+- `GetMeleeMultiplierForRow(EVBattleRow) static` / `GetDefenseBonusForRow(EVBattleRow) static` — static private helpers read from VGameConstants (MeleeDamageVanguard/Mid/Rearguard and DefenseBonusMid/Rearguard constants); used by FillDamageEstimate to scale estimates by current target row
+- `RefreshIntentIcons()` — returns Unknown for all slots; Phase 35 TODO comment (VTacticalAdvisorSystem not yet implemented)
+- Delegates: `FVOnSkillSelected(UVSkillNode*)` → OnSkillSelected; BlueprintImplementableEvents: OnSkillMenuOpened, OnSkillMenuClosed, OnSkillHoverDataReady(PreviewData), OnSkillHoverCleared, OnSkillUnavailable(FText Reason)
+- IMPORTANT — MPCost vs SPCost: SkillNode::MPCost is the in-combat mana cost (float → rounded); SkillNode::SPCost is the unlock cost in skill points. The hover panel displays MPCost. Never use SPCost for runtime cost display.
+- IMPORTANT — IsAllMPSkill(): Forbidden Technique nodes cost all remaining MP, indicated by SkillNode::IsAllMPSkill() (NodeType == ForbiddenTechnique). Use this; bIsForbiddenTechnique does not exist on VSkillNode.
+- IMPORTANT — VBreakSystem API: The only public shield data is `UPROPERTY BlueprintReadOnly TArray<EVElementType> ShieldLayers`. There is no GetShieldCount() or HasShieldElement() — use ShieldLayers.Num() and ShieldLayers.Contains() directly.
+
+---
+
+#### Phase 33 Patch B — Game Speed Multiplier System
+
+**New files:** `Source/Valdruun/Core/VGameSpeedManager.h/.cpp`, `Source/Valdruun/Characters/VAnimationStateComponent.h/.cpp`
+**Modified files:** `VHUD.h/.cpp`, `VCombatComponent.h/.cpp`, `VDialogueWidget.h/.cpp`, `VSettingsWidget.h/.cpp`
+
+**VGameConstants.h additions (Phase 33 Patch B):**
+- `GameSpeedNormal` (1.0f), `GameSpeedFast` (1.5f), `GameSpeedFaster` (2.0f), `GameSpeedMax` (3.0f) — valid Combat steps
+- `DialogueSpeedInstant` (0.0f) — special value meaning auto-advance fires on the next tick
+- `GameSpeedLocked` (1.0f) — always-1× value applied during locked moments (informational constant, not a runtime sentinel)
+- `CombatTurnTransitionDelay`, `CombatEnemyActionDelay`, `CombatSpeedMinDelay` (0.05f) — used by VGameSpeedManager::GetTurnTransitionDelay/GetEnemyActionDelay
+
+**FVSettingsSaveData additions (VValdruunSaveGame.h):**
+- `float SavedCombatSpeed` (default 1.0f)
+- `float SavedDialogueSpeed` (default 1.0f)
+- `float SavedOverworldSpeed` (default 1.0f)
+- `float SavedCutsceneSpeed` (default 1.0f)
+
+#### UVGameSpeedManager (UGameInstanceSubsystem — Core/VGameSpeedManager.h/.cpp)
+- `Initialize()` — reads the four speed values from VValdruunGameInstance::GetCurrentSettings() and calls SetSpeedFromSettings(); binds nothing (external objects bind TO its delegate, not the reverse)
+- `Deinitialize()` — no delegate cleanup required; external bindings via OnGameSpeedChanged are managed by the binding objects
+- `GetEffectiveMultiplier(EVGameSpeedContext)` — returns 1.0 if LockCount > 0, else returns SpeedSettings[context] (the player's raw setting)
+- `GetRawMultiplier(EVGameSpeedContext)` — always returns SpeedSettings[context], bypassing lock; for the Settings UI to display the player's saved preference even during a locked moment
+- `SetSpeedMultiplier(EVGameSpeedContext, float)` — validates via ValidateSpeedValue(), stores, calls BroadcastSpeedChanged(context)
+- `SetSpeedFromSettings(Combat, Dialogue, Overworld, Cutscene)` — four separate SetSpeedMultiplier calls; used by VValdruunGameInstance::ApplySettings()
+- `NotifyLockedMomentStarted(FName Reason)` — increments LockCount; if 0→1 (first lock), broadcasts all four contexts at 1.0; logs the reason for debugging nested locks
+- `NotifyLockedMomentEnded(FName Reason)` — decrements LockCount (floor 0); if 1→0 (final unlock), broadcasts all four contexts at their actual settings; nested locks (LockCount > 1 after decrement) do nothing
+- `IsSpeedLocked()` — returns LockCount > 0
+- `GetTurnTransitionDelay()` — `FMath::Max(CombatSpeedMinDelay, CombatTurnTransitionDelay / GetEffectiveMultiplier(Combat))`
+- `GetEnemyActionDelay()` — same pattern with CombatEnemyActionDelay
+- `IsDialogueInstant()` — returns FMath::IsNearlyZero(GetEffectiveMultiplier(Dialogue))
+- `ValidateSpeedValue(EVGameSpeedContext, float)` (private) — snaps to nearest valid discrete step: Combat={1.0,1.5,2.0,3.0}, Dialogue={0.0,1.0,1.5,2.0} (default snap to 1.0, not 0.0/Instant), Overworld={1.0,1.5,2.0}, Cutscene={1.0,1.5,2.0}
+- `BroadcastSpeedChanged(EVGameSpeedContext)` (private) — fires `OnGameSpeedChanged.Broadcast(Context, GetEffectiveMultiplier(Context))`
+- Private: `float SpeedSettings[4]` (indexed by EVGameSpeedContext cast to int32); `int32 LockCount` (counts nested locked moments)
+- Delegate: `DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGameSpeedChanged, EVGameSpeedContext, Context, float, NewEffectiveMultiplier)` → `OnGameSpeedChanged`
+- Locked moments that must call NotifyLockedMomentStarted: boss phase transitions, Burst Phase window, Sevenfold Motif playback, True Ending cutscene, death sequence
+
+IMPORTANT — Re-entrant lock design: two systems can start a locked moment simultaneously (e.g. Burst Phase starts during a boss phase transition). LockCount handles this — speed resumes only when both are resolved. Always pass a unique FName reason for debugging.
+
+IMPORTANT — VValdruunGameInstance::ApplySettings() must call `GetSubsystem<UVGameSpeedManager>()->SetSpeedFromSettings(...)` after applying other settings. This is a Phase 59 Blueprint hookup for the GameInstance's existing ApplySettings path.
+
+#### VHUD additions (VHud.h/.cpp — Phase 33 Patch B)
+- `ToggleCombatSpeed()` (BlueprintCallable) — cycles raw multiplier 1.0→1.5→2.0→3.0→1.0; no-op if VGameSpeedManager absent or IsSpeedLocked(); calls SetSpeedMultiplier(Combat, Next)
+- `GetCurrentCombatSpeed()` (BlueprintPure) — returns VGameSpeedManager::GetRawMultiplier(Combat), or 1.0 if absent
+- `GetCombatSpeedLabelText()` (BlueprintPure) — returns NSLOCTEXT FText "1×"/"1.5×"/"2×"/"3×" using Unicode × (U+00D7); any unmapped value returns "1×"
+- `OnCombatSpeedChanged(float NewMultiplier)` (BlueprintImplementableEvent) — Blueprint updates the speed button label and plays a brief pulse animation
+
+#### VCombatComponent additions (VCombatComponent.h/.cpp — Phase 33 Patch B)
+- `GetTurnTransitionDelay()` (BlueprintPure, Category="Combat|Speed") — delegates to VGameSpeedManager::GetTurnTransitionDelay(); falls back to ValdruunConstants::CombatTurnTransitionDelay if subsystem absent
+- `GetEnemyActionDelay()` (BlueprintPure, Category="Combat|Speed") — delegates to VGameSpeedManager::GetEnemyActionDelay(); falls back to ValdruunConstants::CombatEnemyActionDelay if subsystem absent
+- IMPORTANT — Battle Manager Blueprint must use these helpers instead of hardcoded delays for turn timing. No direct access to VGameSpeedManager is needed from Blueprint.
+
+#### VDialogueWidget additions (VDialogueWidget.h/.cpp — Phase 33 Patch B)
+- `GetDialogueSpeedMultiplier()` (private, const) — reads VGameSpeedManager::GetEffectiveMultiplier(Dialogue); returns 1.0 if subsystem absent (fail-open)
+- `NativeTick` modified: reads speed multiplier each tick; if IsNearlyZero(multiplier) → Instant mode fires AdvanceLinear immediately on the first tick without a countdown; otherwise `AutoAdvanceTimer -= InDeltaTime * SpeedMultiplier` (multiplier >1 drains faster)
+
+#### UVAnimationStateComponent (UActorComponent — Characters/VAnimationStateComponent.h/.cpp)
+- ClassGroup="Characters", BlueprintSpawnableComponent; PrimaryComponentTick.bCanEverTick=false (delegate-driven, no per-frame polling)
+- `BeginPlay` — caches VGameSpeedManager via GetOwner()->GetGameInstance()->GetSubsystem<>; binds HandleGameSpeedChanged to OnGameSpeedChanged; applies current Overworld multiplier immediately (character may be spawning after speed was already set)
+- `EndPlay` — unbinds HandleGameSpeedChanged to prevent stale callbacks after actor ends
+- `SetSpineComponent(UActorComponent*)` — caches via TWeakObjectPtr; calls ApplyTimeScale(CurrentTimeScale) immediately so the Spine skeleton starts at the correct rate on first assignment; Blueprint calls this in its BeginPlay after the Spine component is available
+- `GetCurrentTimeScale()` (BlueprintPure) — returns CurrentTimeScale
+- `SetTimeScaleOverride(float)` (BlueprintCallable) — clamps to [0, 10], calls ApplyTimeScale; for one-off skill animations or special effects; call ApplySpeedManagerTimeScale() to restore manager-driven value
+- `ApplySpeedManagerTimeScale()` (BlueprintCallable) — re-reads VGameSpeedManager::GetEffectiveMultiplier(Overworld) and applies it; call after any SetTimeScaleOverride to clean up
+- `OnTimeScaleChanged(float NewTimeScale)` (BlueprintImplementableEvent) — Blueprint calls USpineSkeletonComponent::SetTimeScale(NewTimeScale) here; C++ cannot call Spine methods directly (avoids hard plugin dependency)
+- `HandleGameSpeedChanged(EVGameSpeedContext, float)` (private UFUNCTION) — early-return if Context != Overworld; combat animations play at 1× always (turn timing is controlled by VCombatComponent::GetTurnTransitionDelay, not animation rate)
+- `ApplyTimeScale(float)` (private) — sets CurrentTimeScale; fires OnTimeScaleChanged; all time scale changes route through here
+- Private: `TWeakObjectPtr<UActorComponent> CachedSpineComponent`, `float CurrentTimeScale = 1.0f`
+- DO NOT add a hard `#include` of Spine headers — Spine is a plugin that may not be present in all build configurations
+
+#### VSettingsWidget additions (VSettingsWidget.h/.cpp — Phase 33 Patch B)
+- `SetPendingCombatSpeed(float)`, `SetPendingDialogueSpeed(float)`, `SetPendingOverworldSpeed(float)`, `SetPendingCutsceneSpeed(float)` (BlueprintCallable, Category="Settings|Speed") — store values in PendingSettings; sanity-warn for values outside [0,10]; validation to discrete steps happens in VGameSpeedManager on ApplySettings
+- `ResetSpeedToDefault()` (BlueprintCallable, Category="Settings|Speed") — sets all four to GameSpeedNormal (1.0f); fires OnSpeedSettingsReset; does NOT apply to game — player must still Confirm
+- `OnSpeedSettingsReset()` (BlueprintImplementableEvent, Category="Settings|Speed") — Blueprint resets the four toggle buttons to their 1× display state without the player clicking each
+
+IMPORTANT — Blueprint setup (all Patch B): Create BP_VGameSpeedManager (child of UVGameSpeedManager) — no designer fields needed; subsystem auto-registers. Assign four speed toggles in BP_VSettingsWidget (Gameplay section) to call SetPendingCombat/Dialogue/Overworld/CutsceneSpeed. Add Reset button calling ResetSpeedToDefault. Attach UVAnimationStateComponent to BP_VBaseCharacter; implement OnTimeScaleChanged to call Spine::SetTimeScale. VHUD toggle button calls ToggleCombatSpeed and binds OnCombatSpeedChanged for label refresh. Call NotifyLockedMomentStarted/Ended from battle manager (Burst Phase), VCinematicManager Blueprint (cutscene), and boss phase transition Blueprint.

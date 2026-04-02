@@ -311,6 +311,17 @@ private:
     void PlayVoiceAudio(const FVDialogueNode& Node);
 
     /**
+     * Returns the current dialogue speed multiplier from VGameSpeedManager.
+     *
+     * 0.0 = Instant (suppress all delays), 1.0 = Normal, 1.5 / 2.0 = faster.
+     * Returns 1.0 if VGameSpeedManager is unavailable (fail-open).
+     *
+     * Called by NativeTick to scale the auto-advance countdown rate.
+     * Phase 33 Patch B — Game Speed Multiplier System.
+     */
+    float GetDialogueSpeedMultiplier() const;
+
+    /**
      * Called when voice audio finishes playing naturally (not skipped).
      * Clears bVoiceAudioPlaying and allows auto-advance to resume ticking.
      */

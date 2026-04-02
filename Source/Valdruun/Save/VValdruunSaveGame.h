@@ -428,6 +428,52 @@ struct FVSettingsSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Settings|Dialogue")
     float DialogueAutoAdvanceSeconds = 3.0f;
+
+    // ── Phase 33 — Combat Turn Order + Skill Preview ──────────────────────
+
+    /**
+     * When true, hovering a skill in the combat skill menu shows the projected
+     * outcome panel (estimated damage, shield interactions, status effects).
+     * Default true. Veterans who find the numbers distracting can disable this.
+     * Gated by VSettingsWidget → Gameplay → "Show skill outcome preview".
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Combat")
+    bool bShowSkillOutcomePreview = true;
+
+    // ── Phase 33 Patch B — Game Speed Multiplier ──────────────────────────
+
+    /**
+     * Speed multiplier for combat turn transitions and enemy action delays.
+     * Valid values: 1.0 / 1.5 / 2.0 / 3.0 (ValdruunConstants::GameSpeed* consts).
+     * Default 1.0 — normal speed.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Speed")
+    float SavedCombatSpeed = 1.0f;
+
+    /**
+     * Speed multiplier for dialogue text scrolling and auto-advance timer.
+     * Valid values: 1.0 / 1.5 / 2.0 / 0.0 (instant — no scroll, press to advance).
+     * Default 1.0 — normal speed.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Speed")
+    float SavedDialogueSpeed = 1.0f;
+
+    /**
+     * Speed multiplier for overworld character animations (Spine TimeScale).
+     * Valid values: 1.0 / 1.5 / 2.0.
+     * Default 1.0 — normal speed.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Speed")
+    float SavedOverworldSpeed = 1.0f;
+
+    /**
+     * Speed multiplier for cinematic panel display duration (TypeB cinematics).
+     * Does not affect voice line pitch or subtitle timing.
+     * Valid values: 1.0 / 1.5 / 2.0.
+     * Default 1.0 — normal speed.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Settings|Speed")
+    float SavedCutsceneSpeed = 1.0f;
 };
 
 

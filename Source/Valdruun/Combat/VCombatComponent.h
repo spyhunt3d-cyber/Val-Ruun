@@ -180,6 +180,41 @@ public:
 
 
 	// ─────────────────────────────────────────────────────────────────────
+	// GAME SPEED HELPERS (Phase 33 Patch B)
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Returns the speed-scaled turn-transition delay in seconds.
+	 *
+	 * The battle manager Blueprint reads this when setting its inter-turn timer.
+	 * Routes through VGameSpeedManager so locked moments automatically restore 1×.
+	 *
+	 * Formula: CombatTurnTransitionDelay / CombatSpeedMultiplier,
+	 *          clamped ≥ CombatSpeedMinDelay.
+	 *
+	 * Returns ValdruunConstants::CombatTurnTransitionDelay (0.6s) if VGameSpeedManager
+	 * is unavailable.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Combat|Speed")
+	float GetTurnTransitionDelay() const;
+
+	/**
+	 * Returns the speed-scaled enemy-action delay in seconds.
+	 *
+	 * The battle manager Blueprint reads this before calling ExecuteAITurn().
+	 * Routes through VGameSpeedManager so locked moments automatically restore 1×.
+	 *
+	 * Formula: CombatEnemyActionDelay / CombatSpeedMultiplier,
+	 *          clamped ≥ CombatSpeedMinDelay.
+	 *
+	 * Returns ValdruunConstants::CombatEnemyActionDelay (0.4s) if VGameSpeedManager
+	 * is unavailable.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Combat|Speed")
+	float GetEnemyActionDelay() const;
+
+
+	// ─────────────────────────────────────────────────────────────────────
 	// TURN FLOW
 	// ─────────────────────────────────────────────────────────────────────
 

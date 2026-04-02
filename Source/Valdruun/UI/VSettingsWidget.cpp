@@ -84,6 +84,82 @@ void UVSettingsWidget::SetPendingDayLength(int32 Minutes)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
+// GAME SPEED SETTINGS (Phase 33 Patch B)
+// ─────────────────────────────────────────────────────────────────────────────
+
+void UVSettingsWidget::SetPendingCombatSpeed(float Multiplier)
+{
+    // Store the requested multiplier in the pending snapshot.
+    // VGameSpeedManager::ValidateSpeedValue() will snap it to the nearest valid
+    // step {1.0, 1.5, 2.0, 3.0} when ApplySettings() is called — no validation here.
+    if (Multiplier < 0.0f || Multiplier > 10.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSettingsWidget::SetPendingCombatSpeed — value %.2f is outside the "
+                 "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
+            Multiplier);
+    }
+    PendingSettings.SavedCombatSpeed = Multiplier;
+}
+
+void UVSettingsWidget::SetPendingDialogueSpeed(float Multiplier)
+{
+    // Valid steps: 0.0 (Instant), 1.0, 1.5, 2.0.
+    // 0.0 is allowed here — Instant mode is a legitimate player preference.
+    if (Multiplier < 0.0f || Multiplier > 10.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSettingsWidget::SetPendingDialogueSpeed — value %.2f is outside the "
+                 "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
+            Multiplier);
+    }
+    PendingSettings.SavedDialogueSpeed = Multiplier;
+}
+
+void UVSettingsWidget::SetPendingOverworldSpeed(float Multiplier)
+{
+    // Valid steps: 1.0, 1.5, 2.0.
+    if (Multiplier < 0.0f || Multiplier > 10.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSettingsWidget::SetPendingOverworldSpeed — value %.2f is outside the "
+                 "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
+            Multiplier);
+    }
+    PendingSettings.SavedOverworldSpeed = Multiplier;
+}
+
+void UVSettingsWidget::SetPendingCutsceneSpeed(float Multiplier)
+{
+    // Valid steps: 1.0, 1.5, 2.0.
+    if (Multiplier < 0.0f || Multiplier > 10.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSettingsWidget::SetPendingCutsceneSpeed — value %.2f is outside the "
+                 "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
+            Multiplier);
+    }
+    PendingSettings.SavedCutsceneSpeed = Multiplier;
+}
+
+void UVSettingsWidget::ResetSpeedToDefault()
+{
+    // Reset all four speed settings to 1.0 (Normal) in the pending snapshot.
+    // This does NOT apply to the game yet — the player still needs to hit Confirm.
+    PendingSettings.SavedCombatSpeed    = ValdruunConstants::GameSpeedNormal;
+    PendingSettings.SavedDialogueSpeed  = ValdruunConstants::GameSpeedNormal;
+    PendingSettings.SavedOverworldSpeed = ValdruunConstants::GameSpeedNormal;
+    PendingSettings.SavedCutsceneSpeed  = ValdruunConstants::GameSpeedNormal;
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVSettingsWidget::ResetSpeedToDefault — all four speed settings reset to 1.0 (Normal)."));
+
+    // Notify Blueprint so it can reset the four toggle buttons to their 1× display state.
+    OnSpeedSettingsReset();
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CONFIRM / CANCEL
 // ─────────────────────────────────────────────────────────────────────────────
 
