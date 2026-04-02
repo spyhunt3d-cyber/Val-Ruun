@@ -2,6 +2,8 @@
 #include "VBaseCharacter.h"
 #include "VCombatComponent.h"
 #include "VMomentumGauge.h"
+#include "Core/VGameSpeedManager.h"
+#include "Engine/GameInstance.h"
 
 
 // =============================================================================
@@ -271,4 +273,84 @@ void AVHUD::HandleMomentumChanged(float NewValue, float MaxValue)
     }
 
     CachedMomentumPercent = NewValue / MaxValue;
+}
+
+
+// =============================================================================
+// GAME SPEED TOGGLE (Phase 33 Patch B)
+// =============================================================================
+
+void AVHUD::ToggleCombatSpeed()
+{
+    // Read VGameSpeedManager from the game instance subsystem.
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+    if (!SpeedMgr)
+    {
+        UE_LOG(LogTemp, Warning,
+               TEXT("AVHUD::ToggleCombatSpeed — VGameSpeedManager not found."));
+        return;
+    }
+
+    // If a locked moment is active (Burst Phase, boss transition, etc.),
+    // the speed button should be dimmed in Blueprint and this call is a no-op.
+    if (SpeedMgr->IsSpeedLocked())
+    {
+        return;
+    }
+
+    // Cycle 1× → 1.5× → 2× → 3× → 1× (wraps).
+    // Read the raw multiplier (not effective, in case a lock is transiently active).
+    const float Current = SpeedMgr->GetRawMultiplier(EVGameSpeedContext::Combat);
+
+    float Next = 1.0f;
+    if      (FMath::IsNearlyEqual(Current, 1.0f, 0.01f))  Next = 1.5f;
+    else if (FMath::IsNearlyEqual(Current, 1.5f, 0.01f))  Next = 2.0f;
+    else if (FMath::IsNearlyEqual(Current, 2.0f, 0.01f))  Next = 3.0f;
+    // else: 3× or any other value → wrap back to 1×
+
+    SpeedMgr->SetSpeedMultiplier(EVGameSpeedContext::Combat, Next);
+
+    // Let Blueprint update the speed button label.
+    OnCombatSpeedChanged(SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Combat));
+}
+
+float AVHUD::GetCurrentCombatSpeed() const
+{
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return 1.0f;
+    }
+
+    UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+    if (!SpeedMgr)
+    {
+        return 1.0f;
+    }
+
+    return SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Combat);
+}
+
+FText AVHUD::GetCombatSpeedLabelText() const
+{
+    const float Speed = GetCurrentCombatSpeed();
+
+    // Format as "1×", "1.5×", "2×", "3×".
+    // Use fixed strings rather than FText::AsNumber to avoid locale-specific decimals.
+    if      (FMath::IsNearlyEqual(Speed, 1.0f, 0.01f))  return NSLOCTEXT("VHUD", "Speed1x",   "1\u00D7");
+    else if (FMath::IsNearlyEqual(Speed, 1.5f, 0.01f))  return NSLOCTEXT("VHUD", "Speed15x",  "1.5\u00D7");
+    else if (FMath::IsNearlyEqual(Speed, 2.0f, 0.01f))  return NSLOCTEXT("VHUD", "Speed2x",   "2\u00D7");
+    else if (FMath::IsNearlyEqual(Speed, 3.0f, 0.01f))  return NSLOCTEXT("VHUD", "Speed3x",   "3\u00D7");
+    else
+    {
+        // Unexpected value — show it numerically as a fallback.
+        return FText::Format(NSLOCTEXT("VHUD", "SpeedFmt", "{0}\u00D7"),
+                             FText::AsNumber(Speed));
+    }
 }

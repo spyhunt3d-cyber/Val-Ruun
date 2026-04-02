@@ -114,6 +114,69 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // GAME SPEED SETTINGS (Phase 33 Patch B)
+    // Blueprint calls these when the player changes a speed toggle in
+    // Settings → Gameplay. Values are validated against valid steps;
+    // invalid values log a warning and snap to the nearest valid step.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Set the combat speed in the pending snapshot.
+     * Valid values: 1.0 / 1.5 / 2.0 / 3.0.
+     *
+     * @param Multiplier  The requested combat speed multiplier.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Settings|Speed")
+    void SetPendingCombatSpeed(float Multiplier);
+
+    /**
+     * Set the dialogue speed in the pending snapshot.
+     * Valid values: 0.0 (Instant) / 1.0 / 1.5 / 2.0.
+     *
+     * @param Multiplier  The requested dialogue speed multiplier.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Settings|Speed")
+    void SetPendingDialogueSpeed(float Multiplier);
+
+    /**
+     * Set the overworld speed in the pending snapshot.
+     * Valid values: 1.0 / 1.5 / 2.0.
+     *
+     * @param Multiplier  The requested overworld speed multiplier.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Settings|Speed")
+    void SetPendingOverworldSpeed(float Multiplier);
+
+    /**
+     * Set the cutscene speed in the pending snapshot.
+     * Valid values: 1.0 / 1.5 / 2.0.
+     *
+     * @param Multiplier  The requested cutscene speed multiplier.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Settings|Speed")
+    void SetPendingCutsceneSpeed(float Multiplier);
+
+    /**
+     * Reset all four speed settings in the pending snapshot to 1.0 (Normal).
+     * Blueprint calls this from the "Reset Speed to Default" button in the
+     * Gameplay section.
+     *
+     * Fires OnSpeedSettingsReset so Blueprint resets the four toggle buttons
+     * to their 1× labels without the player needing to click each one.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Settings|Speed")
+    void ResetSpeedToDefault();
+
+
+    /**
+     * Fired by ResetSpeedToDefault() so Blueprint can reset all four speed
+     * toggle buttons to their 1× display state without the player clicking each.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Settings|Speed")
+    void OnSpeedSettingsReset();
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // CONFIRM / CANCEL
     // ─────────────────────────────────────────────────────────────────────
 

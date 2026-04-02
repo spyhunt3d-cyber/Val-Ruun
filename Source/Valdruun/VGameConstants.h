@@ -1461,4 +1461,91 @@ namespace ValdruunConstants
      */
     constexpr int32 FormationRowCount = 3;
 
+
+    // =========================================================
+    // COMBAT TURN ORDER WIDGET (Phase 33)
+    // =========================================================
+
+    /** Minimum upcoming turns shown in the turn order queue even when the party is small. */
+    constexpr int32 TurnQueueMinVisible = 6;
+
+    /** Maximum status-effect icons shown on a portrait before a "+ N more" indicator appears. */
+    constexpr int32 TurnPortraitMaxStatusIcons = 3;
+
+    /** Z-order for VTurnOrderWidget on the combat HUD. */
+    constexpr int32 TurnOrderWidgetZOrder = 8;
+
+    /** Width of each portrait card in the turn order queue (pixels). */
+    constexpr float TurnPortraitWidth = 56.0f;
+
+    /** Height of each portrait card in the turn order queue (pixels). */
+    constexpr float TurnPortraitHeight = 64.0f;
+
+    /** Width / height of the intent icon overlay on enemy portraits (pixels). */
+    constexpr float IntentIconSize = 16.0f;
+
+    /** How many turns before a boss phase transition the warning diamond appears. */
+    constexpr int32 PhaseTransitionWarningTurns = 2;
+
+    /**
+     * How many enemy turns before a phase threshold triggers the Phase Transition intent.
+     * Counts ahead in the queue from the boss's current position.
+     */
+    constexpr int32 PhaseTransitionLookAheadTurns = 2;
+
+    /** Z-order for the in-combat skill menu widget. */
+    constexpr int32 InCombatSkillMenuZOrder = 30;
+
+    /** Z-order for the skill preview panel inside the skill menu. */
+    constexpr int32 SkillPreviewPanelZOrder = 31;
+
+
+    // =========================================================
+    // GAME SPEED MULTIPLIER (Phase 33 Patch B)
+    // =========================================================
+
+    /** Normal (1×) game speed — the default baseline. */
+    constexpr float GameSpeedNormal = 1.0f;
+
+    /** Slightly faster (1.5×) game speed preset. */
+    constexpr float GameSpeedFast = 1.5f;
+
+    /** Fast (2×) game speed preset — most players settle here. */
+    constexpr float GameSpeedFaster = 2.0f;
+
+    /** Very fast (3×) game speed preset — for experienced players. */
+    constexpr float GameSpeedMax = 3.0f;
+
+    /**
+     * The special "Instant" dialogue speed value.
+     * When DialogueSpeed == DialogueSpeedInstant, text appears immediately
+     * with no scroll animation; the player presses Confirm to advance.
+     */
+    constexpr float DialogueSpeedInstant = 0.0f;
+
+    /**
+     * Narrative moments that are ALWAYS played at 1× regardless of speed setting:
+     * boss phase transitions, True Ending beats, the Sevenfold Motif, death sequences.
+     * Systems check this constant rather than hardcoding 1.0f.
+     */
+    constexpr float GameSpeedLocked = 1.0f;
+
+    /**
+     * How long to wait between turn transitions in combat at 1× speed (seconds).
+     * Divided by the combat speed multiplier at runtime. Minimum clamped to 0.05s.
+     */
+    constexpr float CombatTurnTransitionDelay = 0.6f;
+
+    /**
+     * How long the enemy "pauses" before executing its action at 1× speed (seconds).
+     * Divided by the combat speed multiplier at runtime.
+     */
+    constexpr float CombatEnemyActionDelay = 0.4f;
+
+    /**
+     * Minimum allowable delay after speed division — prevents animations breaking
+     * at 3× by clamping to a floor before the next turn fires.
+     */
+    constexpr float CombatSpeedMinDelay = 0.05f;
+
 } // namespace ValdruunConstants

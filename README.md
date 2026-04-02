@@ -137,7 +137,7 @@ cd valdruun
 | 30 | Combat Rewards Screen | ✅ Complete |
 | 31 | Character Creation Screen | ✅ Complete |
 | 32 | Battle Formation Screen | ✅ Complete |
-| 33 | Combat Turn Order Widget | ⏳ Pending |
+| 33 | In-Combat Skill Menu + Game Speed Multiplier System | ✅ Complete |
 | 34 | Chain Reaction Tracker | ⏳ Pending |
 | 35 | Skill State Tracker | ⏳ Pending |
 | 36 | Zone & Level Manager | ⏳ Pending |
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~254 |
-| Total lines of C++ | ~76,000 |
-| Game subsystems (UGameInstanceSubsystem) | 24 |
-| Actor components | 10 |
+| C++ source files | ~260 |
+| Total lines of C++ | ~78,500 |
+| Game subsystems (UGameInstanceSubsystem) | 25 |
+| Actor components | 11 |
 | Data asset types (UDataAsset) | 29 |
-| UUserWidget screens | 27 |
+| UUserWidget screens | 28 |
 | Save structs | 9 |
 
 ---
 
 ## Next Steps
 
-1. Phase 29 — next system per phase schedule
+1. Phase 34 — next system per phase schedule
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

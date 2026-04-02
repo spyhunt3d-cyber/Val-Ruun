@@ -223,6 +223,53 @@ public:
     UFUNCTION(BlueprintImplementableEvent, Category = "HUD|Combat")
     void OnCombatEnded();
 
+    /**
+     * Fired by ToggleCombatSpeed() when the combat speed cycles.
+     * Blueprint updates the speed indicator button label and icon.
+     *
+     * @param NewMultiplier  The effective speed multiplier after the toggle
+     *                       (1.0 / 1.5 / 2.0 / 3.0).
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "HUD|Speed")
+    void OnCombatSpeedChanged(float NewMultiplier);
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // GAME SPEED TOGGLE (Phase 33 Patch B)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Cycles the Combat speed context: 1× → 1.5× → 2× → 3× → 1× (wraps).
+     *
+     * Input bindings (handled by VPlayerController, which calls this function):
+     *   Keyboard: F key
+     *   Controller: Select + R1
+     *
+     * No-op if VGameSpeedManager is unavailable or a locked moment is active.
+     * Fires OnCombatSpeedChanged(NewMultiplier) for Blueprint to update the label.
+     *
+     * NOTE: Speed cycling is disabled during Burst Phase and boss phase transitions
+     * (VGameSpeedManager::IsSpeedLocked() returns true) — the button dims in Blueprint.
+     */
+    UFUNCTION(BlueprintCallable, Category = "HUD|Speed")
+    void ToggleCombatSpeed();
+
+    /**
+     * Returns the current effective combat speed multiplier (1.0 / 1.5 / 2.0 / 3.0).
+     * Blueprint reads this to set the initial label text when the HUD is created.
+     * Returns 1.0 if VGameSpeedManager is unavailable.
+     */
+    UFUNCTION(BlueprintPure, Category = "HUD|Speed")
+    float GetCurrentCombatSpeed() const;
+
+    /**
+     * Returns a short display label for the current combat speed.
+     * Examples: "1×", "1.5×", "2×", "3×".
+     * Blueprint binds this to the speed button's text block.
+     */
+    UFUNCTION(BlueprintPure, Category = "HUD|Speed")
+    FText GetCombatSpeedLabelText() const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // CACHED COMBAT STATE

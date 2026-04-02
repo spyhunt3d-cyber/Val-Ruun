@@ -13,6 +13,9 @@
 // Game instance (reads settings for auto-advance)
 #include "UI/VValdruunGameInstance.h"
 
+// Speed manager (Phase 33 Patch B — dialogue speed multiplier)
+#include "Core/VGameSpeedManager.h"
+
 // Logging
 #include "Logging/LogMacros.h"
 
@@ -126,7 +129,25 @@ void UVDialogueWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
         return;
     }
 
-    AutoAdvanceTimer -= InDeltaTime;
+    // Phase 33 Patch B — read the current dialogue speed multiplier.
+    // 0.0 = Instant (fire immediately), >1.0 = faster countdown.
+    const float SpeedMultiplier = GetDialogueSpeedMultiplier();
+
+    // Instant mode: advance on the very first tick after the node is displayed,
+    // as long as voice audio is not blocking (checked above).
+    if (FMath::IsNearlyZero(SpeedMultiplier))
+    {
+        bAutoAdvanceCountingDown = false;
+        if (DialogueManagerRef.IsValid())
+        {
+            DialogueManagerRef->AdvanceLinear();
+        }
+        return;
+    }
+
+    // Scale the countdown rate by the speed multiplier.
+    // At 1×: normal rate. At 2×: timer drains twice as fast.
+    AutoAdvanceTimer -= InDeltaTime * SpeedMultiplier;
 
     if (AutoAdvanceTimer <= 0.0f)
     {
@@ -370,4 +391,29 @@ void UVDialogueWidget::HandleVoiceAudioFinished()
 
     UE_LOG(LogDialogueWidget, Verbose,
         TEXT("VDialogueWidget: Voice audio finished naturally."));
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRIVATE HELPERS (Phase 33 Patch B)
+// ─────────────────────────────────────────────────────────────────────────────
+
+float UVDialogueWidget::GetDialogueSpeedMultiplier() const
+{
+    // Read the live effective multiplier from VGameSpeedManager.
+    // "Effective" means the multiplier already accounts for locked moments —
+    // during Burst Phase or True Ending, it returns 1.0 regardless of the setting.
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return 1.0f;   // Fail-open to normal speed.
+    }
+
+    UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+    if (!SpeedMgr)
+    {
+        return 1.0f;   // Subsystem absent — normal speed.
+    }
+
+    return SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Dialogue);
 }
