@@ -520,6 +520,7 @@ Read it when you need to understand what a specific system does or what was deci
 **Phase archives (not auto-imported — open manually when modifying a finalized system):**
 - `docs/claude-phases-archive-1-10.md` — Phases 1–10: foundation, combat math, world subsystems, save structure, UI base, input
 - `docs/claude-phases-archive-11-25.md` — Phases 11–25: game flow, enemy AI, dialogue, audio, pets, XP, camera, interaction, party swap, minimap, achievements, bestiary, memory stones, codex, spawn
+- `docs/claude-phases-archive-26-40.md` — Phases 26–40: NPC system, loot, shops, currency, rewards screens, character creation, formation, skill menus, chain reactions, skill states, zones, dungeons, map reveal, Null Anchors, Cascade finale
 
 ---
 
