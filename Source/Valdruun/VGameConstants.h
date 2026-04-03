@@ -1684,4 +1684,35 @@ namespace ValdruunConstants
     // = 0.5 + 0.5 + 0.5 = 1.5 seconds total (GDD spec: 1.5s total zone transition).
 
 
+    // =========================================================
+    // DUNGEON MANAGER (Phase 37)
+    // =========================================================
+
+    /**
+     * Every dungeon in Valdruun has exactly 3 zones: Entry, Mid, and Boss.
+     * GDD § 9.1: "Every dungeon follows a 3-zone structure."
+     * This constant is used by VDungeonData (default ZoneCount) and by future
+     * systems that need to verify or iterate the zone structure of a dungeon.
+     * Do not change this value — the 3-zone structure is a core design constraint.
+     */
+    constexpr int32 DungeonZoneCount = 3;
+
+    /**
+     * Number of distinct dungeons in Valdruun (one per kingdom except Selmyra
+     * which has the Undercroft of Fraterna instead of a traditional dungeon).
+     * GDD § 14: 9 dungeon zones listed.
+     * Used for achievement tracking ("Clear all dungeons") and the dungeon log.
+     */
+    constexpr int32 DungeonTotalCount = 9;
+
+    /**
+     * Quest flag prefix written by VDungeonManager when a dungeon boss is defeated.
+     * Full flag key: "DungeonBossDefeated_" + DungeonID (e.g. "DungeonBossDefeated_RingSeven").
+     * VQuestManager::GetFlag() uses this prefix; future story checks read it to confirm
+     * the corresponding Null Anchor has been exposed.
+     */
+    // NOTE: This is a string prefix constant, not a constexpr, so it lives in the source
+    // files that use it as an FName. Documented here for discoverability.
+
+
 } // namespace ValdruunConstants

@@ -7,6 +7,10 @@
 #include "World/VKingdomDisplayData.h"      // UVKingdomDisplayData (Patch K)
 #include "VZoneData.generated.h"
 
+// Forward declaration — avoids #include of VDungeonData.h in the header.
+// Full header included by VDungeonManager.cpp for the FindDungeonData() call.
+class UVDungeonData;
+
 /**
  * UVZoneData
  *
@@ -207,6 +211,20 @@ public:
      */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Display (Patch K)")
     TObjectPtr<UTexture2D> ZoneTypeIcon;
+
+    /**
+     * The dungeon definition asset for this zone — only set when bIsDungeon = true.
+     * VDungeonManager reads this to determine boss encounter data, Memory Stone IDs,
+     * HiddenChestCount, and whether a Nullrift puzzle is required.
+     *
+     * Leave null for all non-dungeon zones (cities, overworld).
+     * For dungeon zones, assign the matching DA_Dungeon_* asset
+     * (e.g. DA_Dungeon_VethkarrUnderice for the Vethkarr Underice dungeon zone).
+     * Added in Phase 37 — Dungeon Manager.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Dungeon (Phase 37)",
+        meta = (EditCondition = "bIsDungeon"))
+    TObjectPtr<UVDungeonData> DungeonData;
 
 
     // ─────────────────────────────────────────────────────────────────────

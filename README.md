@@ -141,7 +141,7 @@ cd valdruun
 | 34 | Chain Reaction Tracker — element-sequence chains, Weave Reactions, notification widget | ✅ Complete |
 | 35 | Skill State Tracker + Patch J (Skill & Weapon Combat Display Data) | ✅ Complete |
 | 36 | Zone & Level Manager + Patch K (Kingdom & Zone Display Data) | ✅ Complete |
-| 37 | Dungeon Manager | ⏳ Pending |
+| 37 | Dungeon Manager | ✅ Complete |
 | 38 | Map Reveal System | ⏳ Pending |
 | 39 | Null Anchor Tracker | ⏳ Pending |
 | 40 | Cascade Finale System | ⏳ Pending |
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~285 |
-| Total lines of C++ | ~90,000 |
-| Game subsystems (UGameInstanceSubsystem) | 26 |
+| C++ source files | ~290 |
+| Total lines of C++ | ~90,500 |
+| Game subsystems (UGameInstanceSubsystem) | 27 |
 | Actor components | 13 |
-| Data asset types (UDataAsset) | 32 |
+| Data asset types (UDataAsset) | 33 |
 | UUserWidget screens | 38 |
-| Save structs | 9 |
+| Save structs | 11 |
 
 ---
 
 ## Next Steps
 
-1. Phase 37 — Dungeon Zone
+1. Phase 38 — Map Reveal System
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

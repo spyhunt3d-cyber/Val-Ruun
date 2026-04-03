@@ -988,3 +988,101 @@ IMPORTANT — VBuffStackManager missing: The positive buff section in VActiveBuf
 IMPORTANT — FullMasteryStat persistence: FVCharacterStats::FullMasteryStat (EVCharacterStatID) must be read and written by VSaveManager. If the save system doesn't yet handle this field, it will silently default to None on load. Add it to the FVCharacterStats save serialization when updating VSaveManager.
 
 IMPORTANT — Blueprint setup: Create BP_VCharacterPageWidget (child of Abstract UVCharacterPageWidget, ZOrder CharacterPageWidgetZOrder=60). Implement OnCharacterPageReady to create and nest the four sub-widgets, then call all four Assign* functions. Implement OnTabChanged to animate tab switch and show/hide correct panel. Create BP_VStatSheetWidget, BP_VStatBreakdownWidget, BP_VLandmarkProgressWidget, BP_VActiveBuffPanelWidget, BP_VSkillTreePreviewWidget as children of their respective Abstract base classes.
+
+---
+
+### Phase 36 — Zone & Level Manager + Patch K (Kingdom & Zone Display Data)
+
+**New files:** `Source/Valdruun/World/VZoneManager.h/.cpp`, `Source/Valdruun/World/VZoneTransitionWidget.h/.cpp`, `Source/Valdruun/World/VKingdomDisplayData.h` (Patch K), `Source/Valdruun/World/VZoneData.h`
+
+**VTypes.h additions (Phase 36):** `EVZoneType` (5 values: Overworld/City/Dungeon/BossArena/SafeZone)
+
+**VGameConstants.h additions (Phase 36):** `ZoneTransitionFadeDuration` (0.5f), `ZoneTransitionCardDisplaySeconds` (2.0f), `ZoneTransitionWidgetZOrder` (70), `KingdomCount` (9), `ZonesPerKingdom` (varies — editorial comment only; not a compile-time constant)
+
+#### UVZoneData (UDataAsset — VZoneData.h)
+- Asset naming: `DA_Zone_<ZoneID>` (e.g. DA_Zone_Firstaria)
+- Core identity: ZoneID (FName), ZoneName (FText), Kingdom (EVKingdom), ZoneType (EVZoneType, default Overworld)
+- Environment: StartingNullriftLevel (0–1), DefaultWeather (EVWeatherType), AmbientMusicOverride (USoundBase*, null = kingdom music), bIsDungeon (bool)
+- Connections: ConnectedZones (TArray<FName>), RequiredChapter (int32, 0–10)
+- Patch K display: KingdomDisplayData (UVKingdomDisplayData*), ZonePortraitTexture (UTexture2D*, 256×144), ZoneTypeIcon (UTexture2D*, 32×32)
+- Phase 37 addition: DungeonData (TObjectPtr<UVDungeonData>, EditCondition: bIsDungeon) — added when Phase 37 needed a way for VDungeonManager::FindDungeonData() to locate the dungeon's data asset via the zone registry
+
+#### UVKingdomDisplayData (UDataAsset — VKingdomDisplayData.h — Patch K)
+- Asset naming: `DA_Kingdom_<KingdomName>` (e.g. DA_Kingdom_Rimvael)
+- Fields: Kingdom (EVKingdom), KingdomName (FText), KingdomSubtitle (FText), PrimaryColor/SecondaryColor (FLinearColor), KingdomBannerTexture, KingdomPortraitTexture, KingdomMapTexture
+
+#### UVZoneManager (UGameInstanceSubsystem — VZoneManager.h/.cpp)
+- Registry: `TMap<FName, TObjectPtr<UVZoneData>> RegisteredZones` — populated by RegisterZone(); all DA_Zone_* assets call this at game start
+- `TransitionToZone(TargetZoneID, TransitionType)` — validates registered + chapter gate; calls VTimeSubsystem::PauseTime(bIsDungeon) and UnpauseTime(!bIsDungeon); calls VWeatherSystem::SetZoneWeather; calls VSpawnManager::SpawnAllEligibleVolumes or SuppressSpawning based on IsSafeZone()
+- `GetZoneDataByID(FName)` — primary lookup used by VDungeonManager::FindDungeonData()
+- `GetCurrentZoneData()` — returns the active zone's UVZoneData
+- `IsInDungeon()` — returns CachedCurrentZone && CachedCurrentZone->bIsDungeon
+- Delegate: `FVOnZoneTransitioned(FName OldZoneID, FName NewZoneID)` → OnZoneTransitioned
+
+#### UVZoneTransitionWidget (Abstract UUserWidget — VZoneTransitionWidget.h/.cpp)
+- Shown during zone transitions; Z-order 70 (above all in-game UI)
+- `PlayTransition(UVZoneData*)` — fires OnTransitionDataReady(ZoneData); Blueprint plays fade-in, holds on card, fires NotifyTransitionHoldComplete(), C++ fires OnTransitionComplete
+- BlueprintImplementableEvents: OnTransitionDataReady(ZoneData), OnTransitionComplete
+
+IMPORTANT — Zone vs Dungeon ID: ZoneID on UVZoneData doubles as the DungeonID on UVDungeonData for dungeon zones. VDungeonManager::FindDungeonData() looks up VZoneManager by DungeonID and returns ZoneData->DungeonData. This only works if designers set ZoneID == DungeonID on their assets.
+
+IMPORTANT — bIsDungeon vs ZoneType: Two separate fields on UVZoneData. A SafeZone-type zone can still set bIsDungeon=true for a story sanctuary that pauses time but has no enemies. VZoneManager reads bIsDungeon (not ZoneType) for time pause logic.
+
+---
+
+### Phase 37 — Dungeon Manager
+
+**New files:** `Source/Valdruun/World/VDungeonData.h`, `Source/Valdruun/World/VDungeonManager.h/.cpp`, `Source/Valdruun/World/VDungeonCheckpointActor.h/.cpp`
+
+**Modified files:** `Source/Valdruun/Save/VValdruunSaveGame.h` (two new save structs), `Source/Valdruun/World/VZoneData.h` (DungeonData field added), `VGameConstants.h` (Phase 37 constants block)
+
+**VGameConstants.h additions (Phase 37):** `DungeonZoneCount` (3), `DungeonTotalCount` (9)
+
+**VValdruunSaveGame.h additions:** `FVDungeonProgressEntry` USTRUCT (DungeonID, ActivatedCheckpoints, ClearedEnemyGroups, OpenedChests, PuzzlesSolved, bBossDefeated), `FVDungeonSaveData` USTRUCT (TArray<FVDungeonProgressEntry> DungeonProgress), `FVDungeonSaveData DungeonData` field on `UVValdruunSaveGame`
+
+**VZoneData.h additions (Phase 37):** `TObjectPtr<UVDungeonData> DungeonData` UPROPERTY (Category: "Zone|Dungeon (Phase 37)", EditCondition: bIsDungeon); forward declaration `class UVDungeonData` added at top
+
+#### UVDungeonData (UDataAsset — VDungeonData.h)
+- Asset naming: `DA_Dungeon_<DungeonName>` (e.g. DA_Dungeon_VethkarrUnderice)
+- Key fields: DungeonID (FName, must match ZoneID on the DA_Zone_* asset), DungeonName (FText), DungeonSubtitle (FText), ZoneCount (int32, always 3 per GDD § 9.1), BossEncounter (TObjectPtr<UVEncounterData>), RequiredChapter (int32), MemoryStoneIDs (TArray<FName>), HiddenChestCount (int32, default 1), EliteEncounterCount (int32, default 1), bNullriftPuzzleRequired (bool), RewardKeyItem (TObjectPtr<UVItemData>)
+- 9 dungeons: VethkarrUnderice (Rimvael Ch.6, Nullrift=true), DriftfallSpire (Aethori Ch.3), SunkenWound (MarenCourt Ch.2), CinderhollowVaults (Embral Ch.5, Nullrift=true), RingSeven (Durmghal Ch.2, Nullrift=true), WitheringGrove (Lumaveth Ch.4), MirroredDeep (Noxvael Ch.8, Nullrift=true), PridefieldGrounds (Ferakhul Ch.4), UndercryptFraterna (Selmyra Ch.8)
+
+#### FVDungeonRunState (USTRUCT — VDungeonManager.h)
+- Runtime session state per dungeon (not persisted directly — serialized via FVDungeonProgressEntry)
+- Fields: DungeonID (FName), ActivatedCheckpoints (TArray<FName>, insertion-ordered), ClearedEnemyGroups (TArray<FName>), OpenedChests (TArray<FName>), PuzzlesSolved (TArray<FName>), bBossDefeated (bool)
+
+#### UVDungeonManager (UGameInstanceSubsystem — VDungeonManager.h/.cpp)
+- `Initialize()` — caches VWaystoneSubsystem, VQuestManager, VSaveManager as TWeakObjectPtr; logs warning if any absent
+- `NotifyCheckpointActivated(DungeonID, BeaconID)` — guards against double-activation; calls VWaystoneSubsystem::UnlockBeacon(BeaconID); sets quest flag `"Checkpoint_<DungeonID>_<BeaconID>"`; calls VSaveManager::MarkDirty(); broadcasts OnDungeonCheckpointActivated
+- `NotifyEnemyGroupCleared(DungeonID, EncounterID)` — adds to ClearedEnemyGroups; calls MarkDirty()
+- `NotifyChestOpened(DungeonID, ChestID)` — adds to OpenedChests; calls MarkDirty()
+- `NotifyPuzzleSolved(DungeonID, PuzzleID)` — adds to PuzzlesSolved; calls MarkDirty()
+- `NotifyBossDefeated(DungeonID)` — sets bBossDefeated; sets quest flag `"DungeonBossDefeated_<DungeonID>"`; if dungeon bNullriftPuzzleRequired → sets `"NullAnchorExposed_<DungeonID>"`; calls VSaveManager::NotifyBossDefeated(); broadcasts OnDungeonBossDefeated
+- Query API: `IsCheckpointActivated(DungeonID, BeaconID)`, `IsEnemyGroupCleared`, `IsChestOpened`, `IsPuzzleSolved`, `IsBossDefeated`, `GetLastActivatedCheckpoint`, `GetDungeonRunState`, `HasEnteredDungeon`, `GetDefeatedBossCount`
+- `SaveToSaveGame(UVValdruunSaveGame*)` — packs DungeonRunStates TMap into FVDungeonSaveData::DungeonProgress TArray
+- `LoadFromSaveGame(const UVValdruunSaveGame*)` — clears then rebuilds DungeonRunStates from FVDungeonProgressEntry array
+- Private: `GetOrCreateRunState(DungeonID)` using TMap::FindOrAdd; `FindDungeonData(DungeonID)` — gets VZoneManager, calls GetZoneDataByID(DungeonID), returns ZoneData->DungeonData
+- Delegates: `FVOnDungeonBossDefeated(FName DungeonID)` → OnDungeonBossDefeated; `FVOnDungeonCheckpointActivated(FName DungeonID, FName BeaconID)` → OnDungeonCheckpointActivated
+
+#### AVDungeonCheckpointActor (AActor + IVInteractable — VDungeonCheckpointActor.h/.cpp)
+- Identity: DungeonID (FName), BeaconID (FName) — both set in editor Details panel per placed actor
+- Beacon ID convention: `"Beacon_<DungeonID>_<Location>"` (e.g. "Beacon_RingSeven_Entrance")
+- `BeginPlay` — caches 3 subsystems via TWeakObjectPtr; checks VWaystoneSubsystem::IsBeaconUnlocked(BeaconID) → sets bActivatedThisSession (restores visual state on level reload)
+- `Interact_Implementation` — first activation: calls NotifyCheckpointActivated, sets bActivatedThisSession, fires OnFirstActivation BIE; always: fires OnBeaconInteracted(bIsFirstActivation) BIE
+- `GetInteractPromptText_Implementation` — "Activate Beacon" (dormant) vs "Rest at Beacon" (active)
+- `CanInteract_Implementation` — false ONLY if DungeonID or BeaconID IsNone (misconfiguration guard); always interactable otherwise
+- `ConfirmRest(Interactor)` — BlueprintCallable; called by Blueprint from checkpoint menu; calls MarkDirty (BEFORE HP/MP restore so session checkpoint is saved even if player quits during rest); fires OnRestConfirmed BIE (Blueprint restores HP/MP); deliberately does NOT advance time or restore Waystone charges
+- `RequestManualSave(SlotIndex)` — BlueprintCallable; validates slot 0–2 (slot 3 = auto-save, blocked); calls VSaveManager::SaveToSlot(SlotIndex)
+- `IsActivated()` — BlueprintPure; returns bActivatedThisSession
+- BlueprintImplementableEvents: OnFirstActivation (pillar glow-up anim), OnBeaconInteracted(bIsFirstActivation) (show checkpoint menu), OnRestConfirmed (animate rest + restore HP/MP + call OnRestComplete)
+- `OnRestComplete()` — BlueprintCallable + BlueprintNativeEvent; Blueprint calls this after rest animation; C++ default is a no-op with Verbose log
+
+IMPORTANT — DungeonID == ZoneID: VDungeonManager::FindDungeonData() routes through VZoneManager using DungeonID as the lookup key. This only works if the designer sets DungeonID on VDungeonCheckpointActor AND on UVDungeonData to the same value as ZoneID on the zone's UVZoneData asset.
+
+IMPORTANT — Checkpoint rest vs Inn: Three explicit differences — (1) no gold cost, (2) no time advance (dungeons are timeless, VTimeSubsystem is paused), (3) no Waystone charge restore (inn-exclusive per GDD § 3.5). ConfirmRest does NOT call VTimeSubsystem::SetTimeOfDay or VWaystoneSubsystem::RestoreCharges.
+
+IMPORTANT — HP/MP restore in Blueprint: C++ fires OnRestConfirmed; Blueprint iterates the active party and calls HP/MP restore on each character. This matches VInnInteractable's pattern — the party composition and character stat API are Blueprint-driven.
+
+IMPORTANT — VSaveManager::NotifyBossDefeated(): Called by VDungeonManager on boss defeat. This is a more significant auto-save trigger than MarkDirty — it should write the save immediately, not wait for the 15-minute timer.
+
+IMPORTANT — Blueprint setup: Create BP_VDungeonCheckpointActor (child of AVDungeonCheckpointActor). Implement OnFirstActivation (pillar glow particle, crystal beam Niagara effect). Implement OnBeaconInteracted (show checkpoint UMG widget: Rest / Save / Cancel). Implement OnRestConfirmed (rest animation, then iterate party and restore HP/MP, then call OnRestComplete). Assign VDungeonManager::RegisterChainData all DA_Dungeon_* assets via the zone registry — VDungeonManager finds them automatically through VZoneManager, no manual asset list needed.
