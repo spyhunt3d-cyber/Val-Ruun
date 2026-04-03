@@ -6,11 +6,6 @@
 #include "EngineUtils.h"  // TActorIterator
 
 
-// Delegate broadcast when a spirit beast enters battle.
-// VHUDWidget listens to add the spirit's health bar to the UI.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSpiritBeastSummoned,
-    AVBaseCharacter*, SpiritBeast);
-
 
 void UVSkillEffectSummon::Execute(
     AVBaseCharacter*                Caster,

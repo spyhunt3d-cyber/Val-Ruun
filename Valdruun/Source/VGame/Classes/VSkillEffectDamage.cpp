@@ -6,9 +6,9 @@
 #include "Combat/VBreakSystem.h"
 #include "Combat/VCombatComponent.h"
 #include "Combat/VStatusEffectManager.h"
-#include "VDifficultySubsystem.h"
+#include "World/VDifficultySubsystem.h"
 #include "Engine/World.h"
-#include "GameFramework/GameInstance.h"
+#include "Engine/GameInstance.h"
 
 
 void UVSkillEffectDamage::Execute(
