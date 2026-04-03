@@ -10,7 +10,7 @@
 #include "Quests/VQuestManager.h"
 
 // City standing — used to apply the ExposureStandingReward when an agent is exposed.
-#include "VCityStanding.h"
+#include "Quests/VCityStanding.h"
 
 #include "Engine/GameInstance.h"
 

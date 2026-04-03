@@ -6,7 +6,7 @@
 
 // All subsystem headers  -  VSaveManager is the integration point for every system.
 #include "Quests/VQuestManager.h"
-#include "VCityStanding.h"
+#include "Quests/VCityStanding.h"
 #include "VApprovalSystem.h"
 #include "VCompanionManager.h"
 #include "VCampfireSystem.h"

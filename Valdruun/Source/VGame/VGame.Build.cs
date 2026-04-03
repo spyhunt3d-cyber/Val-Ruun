@@ -43,5 +43,22 @@ public class VGame : ModuleRules
 		// #include "AI/VEnemyCharacter.h" resolve correctly from any subdirectory.
 		// Without this, UE5's non-legacy include path mode doesn't auto-add the root.
 		PublicIncludePaths.Add(ModuleDirectory);
+
+		// Add all source subdirectories as private include paths so bare includes
+		// (e.g. #include "VApprovalSystem.h") resolve correctly even when a file is
+		// compiled in adaptive (non-unity) mode.  In a unity build these worked via
+		// transitive inclusion; in adaptive mode each file must find its headers
+		// independently.  Adding the subdirs here is the idiomatic UE5 fix.
+		string[] SubDirs = {
+			"Combat", "Characters", "Classes", "World", "Quests", "Items",
+			"Companions", "Pets", "Cinematics", "Save", "UI", "Audio",
+			"Achievements", "Codex", "Spawning", "NPC", "Economy",
+			"Progression", "Camera", "Interaction", "Dialogue", "Data",
+			"Story", "Core", "AI"
+		};
+		foreach (string Sub in SubDirs)
+		{
+			PrivateIncludePaths.Add(System.IO.Path.Combine(ModuleDirectory, Sub));
+		}
 	}
 }

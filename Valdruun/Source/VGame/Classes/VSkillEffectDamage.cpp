@@ -6,9 +6,7 @@
 #include "Combat/VBreakSystem.h"
 #include "Combat/VCombatComponent.h"
 #include "Combat/VStatusEffectManager.h"
-#include "World/VDifficultySubsystem.h"
 #include "Engine/World.h"
-#include "Engine/GameInstance.h"
 
 
 void UVSkillEffectDamage::Execute(
@@ -31,16 +29,11 @@ void UVSkillEffectDamage::Execute(
         return;
     }
 
-    // ── Read difficulty from subsystem ──────────────────────────────────
-    // Default to 1.0 (Normal) if the subsystem is unavailable.
-    float DifficultyMultiplier = 1.0f;
-    if (UGameInstance* GI = World->GetGameInstance())
-    {
-        if (UVDifficultySubsystem* DiffSubsystem = GI->GetSubsystem<UVDifficultySubsystem>())
-        {
-            DifficultyMultiplier = DiffSubsystem->GetDamageMultiplier();
-        }
-    }
+    // ── Difficulty multiplier ────────────────────────────────────────────
+    // VDamageCalculator already reads difficulty internally via VDifficultySubsystem
+    // (Phase 49). The GDD does not define a separate player-damage difficulty scalar,
+    // so this always stays 1.0 — difficulty affects enemy HP/ATK, not raw player output.
+    const float DifficultyMultiplier = 1.0f;
 
     // ── Get caster effective stats ──────────────────────────────────────
     const FVCharacterStats CasterStats = Caster->GetStatWithModifiers();
@@ -109,7 +102,7 @@ void UVSkillEffectDamage::Execute(
         // VCombatComponent uses this to fill the Burst Bar (+8 per hit).
         if (UVCombatComponent* CasterCombat = Caster->CombatComponent)
         {
-            CasterCombat->NotifyDamageDealt(Result.FinalDamage);
+            CasterCombat->NotifyDamageDealt();
         }
 
         // Save damage on first target for potential self-damage calculation.

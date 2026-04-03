@@ -3,6 +3,7 @@
 #include "VCascadeManager.h"
 #include "../Companions/VCompanionManager.h"
 #include "../Companions/VCompanionDisplayData.h"
+#include "../Companions/VApprovalSystem.h"
 #include "../World/VNullAnchorManager.h"
 
 #include "Engine/GameInstance.h"
@@ -222,9 +223,15 @@ TArray<FVCascadeCompanionBenchEntry> UVCascadeWidget::BuildBenchEntries() const
         return Entries;
     }
 
-    // Get all unlocked companions from the roster.
-    TArray<FName> CompanionIDs;
-    CachedCompanionManager->GetAllUnlockedCompanionIDs(CompanionIDs);
+    // Get all recruited companions from the roster.
+    const TArray<FName> CompanionIDs = CachedCompanionManager->GetAllRecruitedCompanions();
+
+    // Look up the approval system once for portrait tier selection.
+    UVApprovalSystem* ApprovalSys = nullptr;
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        ApprovalSys = GI->GetSubsystem<UVApprovalSystem>();
+    }
 
     for (FName CompID : CompanionIDs)
     {
@@ -236,8 +243,14 @@ TArray<FVCascadeCompanionBenchEntry> UVCascadeWidget::BuildBenchEntries() const
             CachedCompanionManager->GetCompanionDisplayData(CompID);
         if (DisplayData)
         {
-            Entry.CompanionName    = DisplayData->DisplayName;
-            Entry.PortraitTexture  = DisplayData->GetPortraitTexture(FName("neutral"));
+            Entry.CompanionName = DisplayData->DisplayName;
+
+            // GetPortraitTexture needs the current approval tier for the portrait pack.
+            // Default to Guarded if VApprovalSystem is unavailable.
+            const EVApprovalTier Tier = ApprovalSys
+                ? ApprovalSys->GetApprovalTier(CompID)
+                : EVApprovalTier::Guarded;
+            Entry.PortraitTexture = DisplayData->GetPortraitTexture(FName("neutral"), Tier);
         }
 
         // Get the companion's class element for element-match hint.

@@ -1,5 +1,8 @@
 #include "VSpawnManager.h"
 
+// VGameConstants  -  SpawnPlayerExitRadius constant (ValdruunConstants namespace).
+#include "VGameConstants.h"
+
 // VSpawnVolume  -  the actor type we register and iterate.
 #include "Spawning/VSpawnVolume.h"
 
@@ -315,12 +318,12 @@ void UVSpawnManager::PruneStaleVolumes()
 // DELEGATE HANDLERS
 // =============================================================================
 
-void UVSpawnManager::HandleChapterTransition(int32 NewChapter, FName DestLevelName)
+void UVSpawnManager::HandleChapterTransition(int32 OldChapter, int32 NewChapter)
 {
     UE_LOG(LogTemp, Log,
-        TEXT("UVSpawnManager::HandleChapterTransition  -  chapter %d → '%s'. "
+        TEXT("UVSpawnManager::HandleChapterTransition  -  chapter %d → %d. "
              "Despawning all, then triggering chapter respawn."),
-        NewChapter, *DestLevelName.ToString());
+        OldChapter, NewChapter);
 
     // First despawn  -  chapter transition loads a new level.
     // Enemies in the old level will be cleaned up by EndPlay, but volumes that

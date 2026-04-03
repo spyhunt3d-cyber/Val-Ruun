@@ -250,11 +250,11 @@ private:
      * Calls TriggerChapterTransitionRespawn() when the chapter advances.
      * Also calls DespawnAllVolumes() before the transition clears the old level.
      *
-     * @param NewChapter    The chapter the game is transitioning TO.
-     * @param DestLevelName The level being loaded.
+     * @param OldChapter  The chapter the game is transitioning FROM.
+     * @param NewChapter  The chapter the game is transitioning TO.
      */
     UFUNCTION()
-    void HandleChapterTransition(int32 NewChapter, FName DestLevelName);
+    void HandleChapterTransition(int32 OldChapter, int32 NewChapter);
 
     /**
      * Bound to VGameFlowManager::OnFlowStateChanged in Initialize().
