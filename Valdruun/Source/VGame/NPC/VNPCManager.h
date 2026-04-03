@@ -233,5 +233,5 @@ private:
      * Calls UpdateNPCChapterAvailability(), refreshes guild contacts.
      */
     UFUNCTION()
-    void HandleChapterTransition(int32 NewChapter, FName DestLevelName);
+    void HandleChapterTransition(int32 OldChapter, int32 NewChapter);
 };

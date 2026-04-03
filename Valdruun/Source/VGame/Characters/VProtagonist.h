@@ -4,9 +4,13 @@
 #include "VBaseCharacter.h"
 #include "VProtagonist.generated.h"
 
-// Forward declaration for the half-race passive manager (Phase 5).
-// VHalfRaceComponent.h/.cpp will be created in Source/Valdruun/Characters/.
+// Forward declaration for the half-race basic stat modifier component (Phase 5).
 class UVHalfRaceComponent;
+
+// Forward declaration for the full half-race passive logic component (Phase 52).
+// Implements all 8 half-race passives with their Phase 1 and Phase 2 logic,
+// and tracks bHalfRaceDualActive for the Voryn fight interaction.
+class UVHalfRacePassiveManager;
 
 // Forward declaration for the Niagara eye-light particle system.
 // Requires the "Niagara" module in Valdruun.Build.cs — see TODO in .cpp.
@@ -207,15 +211,33 @@ public:
 	// ─────────────────────────────────────────────────────────────────────
 
 	/**
-	 * Manages the dual racial passive system.
-	 * Primary passive is active from game start.
+	 * Manages the dual racial passive system — stat modifiers and basic phase tracking.
+	 * Primary passive is active from game start (after CompleteCharacterCreation).
 	 * Secondary (half-race) passive activates permanently at Level 15.
 	 *
-	 * Phase 5 note: Created in VHalfRaceComponent.h/.cpp.
-	 * Pointer is null until that file exists — callers must null-check.
+	 * This component handles STAT MODIFIERS (ApplyRacialModifiers).
+	 * For complex conditional passive logic (immunity, dodge, Voryn interaction),
+	 * see HalfRacePassiveManager below.
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVHalfRaceComponent> HalfRaceComponent;
+
+	/**
+	 * Implements the full executable logic for all 8 half-race passives.
+	 * Phase 1 activates from character creation; Phase 2 activates at Level 15.
+	 *
+	 * Handles: immunity checks (Frostkin), dodge rolls (Tidesoul), fire bonuses
+	 * (Ashblood), DEF-double thresholds (Stonemarked), bonus action grants
+	 * (Glimmerborn), once-per-battle abilities (Veilborn), Primal Surge
+	 * (Wildheart), and the Voryn dual-passive interaction flag.
+	 *
+	 * bHalfRaceDualActive is set true when both Phase 1 and Phase 2 are
+	 * simultaneously active — VorynAI reads this to determine if copying fails.
+	 *
+	 * Phase 52 — Half-Race Passive Manager
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVHalfRacePassiveManager> HalfRacePassiveManager;
 
 
 protected:

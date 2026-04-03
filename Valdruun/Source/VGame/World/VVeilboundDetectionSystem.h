@@ -325,6 +325,36 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // DETECTION METHOD 4 — Glimmerborn Racial Passive (Phase 52)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Enable passive detection for the Glimmerborn half-race passive.
+     * Glimmerborn Phase 1: the protagonist can see all hidden and invisible entities.
+     *
+     * Called by UVHalfRacePassiveManager::InitializePassives() when the half-race
+     * is Glimmerborn and Phase 1 activates (at character creation).
+     *
+     * When active, IsPassiveDetectionActive() returns true, and
+     * IsVeilboundDetectable() factors this in as an additional detection method.
+     * Passive detection persists for the entire game session — it is never removed.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Veilbound Detection")
+    void EnablePassiveDetection();
+
+    /**
+     * Returns true if Glimmerborn passive detection is currently active.
+     * When true, the protagonist can see all hidden/invisible entities, including
+     * Veilbound NPCs, regardless of other detection methods.
+     *
+     * Read by dialogue portrait Blueprints and the minimap to determine
+     * whether to show Veilbound indicators without requiring a kit or dossier.
+     */
+    UFUNCTION(BlueprintPure, Category = "Veilbound Detection")
+    bool IsPassiveDetectionActive() const;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // DELEGATES
     // ─────────────────────────────────────────────────────────────────────
 
@@ -368,4 +398,13 @@ private:
      */
     UPROPERTY()
     bool bDossierRevealed = false;
+
+    /**
+     * True when the Glimmerborn half-race passive is active (Phase 52).
+     * Set by EnablePassiveDetection() — never cleared once set.
+     * When true, all registered Veilbound entities are detectable.
+     * Not serialized — re-established when HalfRacePassiveManager initializes.
+     */
+    UPROPERTY()
+    bool bPassiveDetectionActive = false;
 };

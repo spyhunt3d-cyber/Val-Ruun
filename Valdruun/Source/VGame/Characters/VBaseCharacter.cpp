@@ -4,6 +4,7 @@
 #include "Combat/VStatusEffectManager.h"
 #include "Combat/VBreakSystem.h"
 #include "Combat/VBurstSystem.h"
+#include "Combat/VBuffStackManager.h"   // Phase 51 — buff/debuff stat modifiers
 
 
 // =============================================================================
@@ -25,6 +26,7 @@ AVBaseCharacter::AVBaseCharacter()
 	StatusEffectManager = CreateDefaultSubobject<UVStatusEffectManager>(TEXT("StatusEffectManager"));
 	BreakSystem         = CreateDefaultSubobject<UVBreakSystem>(TEXT("BreakSystem"));
 	BurstSystem         = CreateDefaultSubobject<UVBurstSystem>(TEXT("BurstSystem"));
+	BuffStackManager    = CreateDefaultSubobject<UVBuffStackManager>(TEXT("BuffStackManager")); // Phase 51
 }
 
 
@@ -265,6 +267,45 @@ FVCharacterStats AVBaseCharacter::GetStatWithModifiers() const
 	// that multiplier is applied BY THE ATTACKER when resolving hit damage by reading
 	// Target->BreakSystem->GetIncomingDamageMultiplier(). Keeping it separate avoids
 	// double-applying the multiplier through the stat system.
+
+	// ── Buff / debuff stat modifiers (Phase 51 — VBuffStackManager) ──────────────
+	// BuffStackManager tracks ATK buffs, DEF debuffs, Frenzy's paired modifiers,
+	// racial bonuses, and enemy debuffs. Each stat is adjusted in two steps:
+	//   1. Multiplicative modifier: Stat *= (1.0 + GetTotalStatModifier(Stat))
+	//      e.g. a +25% ATK buff → ATK *= 1.25
+	//   2. Flat additive bonus: Stat += GetTotalFlatBonus(Stat)
+	//      e.g. Stonemarked +18 DEF → DEF += 18
+	// Multiplicative is applied before additive so flat bonuses don't get scaled.
+	if (BuffStackManager)
+	{
+		// ATK
+		Modified.ATK *= (1.0f + BuffStackManager->GetTotalStatModifier(EVStatType::ATK));
+		Modified.ATK += BuffStackManager->GetTotalFlatBonus(EVStatType::ATK);
+
+		// DEF
+		Modified.DEF *= (1.0f + BuffStackManager->GetTotalStatModifier(EVStatType::DEF));
+		Modified.DEF += BuffStackManager->GetTotalFlatBonus(EVStatType::DEF);
+
+		// SPD
+		Modified.SPD *= (1.0f + BuffStackManager->GetTotalStatModifier(EVStatType::SPD));
+		Modified.SPD += BuffStackManager->GetTotalFlatBonus(EVStatType::SPD);
+
+		// MAG
+		Modified.MAG *= (1.0f + BuffStackManager->GetTotalStatModifier(EVStatType::MAG));
+		Modified.MAG += BuffStackManager->GetTotalFlatBonus(EVStatType::MAG);
+
+		// RES
+		Modified.RES *= (1.0f + BuffStackManager->GetTotalStatModifier(EVStatType::RES));
+		Modified.RES += BuffStackManager->GetTotalFlatBonus(EVStatType::RES);
+
+		// Clamp all stats to a minimum of 1.0 — zero or negative stats would break
+		// the damage formula (DEF / (DEF + 100) becomes undefined near zero).
+		Modified.ATK = FMath::Max(1.0f, Modified.ATK);
+		Modified.DEF = FMath::Max(1.0f, Modified.DEF);
+		Modified.SPD = FMath::Max(1.0f, Modified.SPD);
+		Modified.MAG = FMath::Max(1.0f, Modified.MAG);
+		Modified.RES = FMath::Max(1.0f, Modified.RES);
+	}
 
 	// Phase 4 TODO: Apply equipment bonuses (VInventoryComponent):
 	//   Modified.ATK += WeaponData->AttackBonus;

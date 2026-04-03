@@ -18,6 +18,9 @@
 // VGameConstants  -  PetMoveSpeed, PetIdleTimeoutSeconds, PetTeleportDistanceThreshold, etc.
 #include "VGameConstants.h"
 
+// PaperFlipbookComponent — used for the 2D sprite flipbook visual.
+#include "PaperFlipbookComponent.h"
+
 // UE5 components and helpers.
 #include "NiagaraComponent.h"
 #include "Components/SphereComponent.h"

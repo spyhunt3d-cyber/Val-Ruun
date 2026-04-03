@@ -3,9 +3,13 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 
-// VHalfRaceComponent manages the dual racial passive system (primary + secondary).
+// VHalfRaceComponent manages the dual racial passive system (stat modifiers, phase tracking).
 // The component is created in the constructor and initialized via CompleteCharacterCreation().
 #include "VHalfRaceComponent.h"
+
+// VHalfRacePassiveManager implements the full executable logic for all 8 half-race passives.
+// Phase 1 activates in CompleteCharacterCreation(); Phase 2 activates in ApplyLandmarkBonus(15).
+#include "VHalfRacePassiveManager.h"
 
 // VOverworldFollowSubsystem  -  receives the protagonist's position each frame
 // to build the shared breadcrumb trail used by all party followers (Phase 15B).
@@ -34,6 +38,10 @@ AVProtagonist::AVProtagonist()
 	// Create the racial passive component. Initialize() is called later from
 	// CompleteCharacterCreation() after the player has chosen their race.
 	HalfRaceComponent = CreateDefaultSubobject<UVHalfRaceComponent>(TEXT("HalfRaceComponent"));
+
+	// Create the full passive logic component (Phase 52). InitializePassives() is called
+	// from CompleteCharacterCreation(); ActivatePhase2() is called from ApplyLandmarkBonus(15).
+	HalfRacePassiveManager = CreateDefaultSubobject<UVHalfRacePassiveManager>(TEXT("HalfRacePassiveManager"));
 
 	// The EyeLightComponent for the white eye-lights is created here but
 	// requires the Niagara module in Build.cs before it can be used.
@@ -271,6 +279,14 @@ void AVProtagonist::CompleteCharacterCreation(
 		HalfRaceComponent->Initialize(PrimaryRace, SecondaryRace);
 	}
 
+	// Initialize the full half-race passive logic (Phase 52).
+	// This activates Phase 1 of the chosen half-race passive immediately.
+	// Phase 2 will be activated at Level 15 via ApplyLandmarkBonus(15).
+	if (HalfRacePassiveManager)
+	{
+		HalfRacePassiveManager->InitializePassives(SecondaryRace);
+	}
+
 	// Phase 6 TODO: Apply OriginChoice reputation bonuses via VCityStanding or VQuestManager.
 	// The four bonuses are:
 	//   0 = +5 Selmyra Standing    (VCityIDs::Fraterna)
@@ -330,13 +346,21 @@ void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
 	{
 	case 15:
 		// Lv15: Activate the half-race secondary passive permanently.
-		// VHalfRaceComponent::OnSecondaryPassiveActivated() fires for Blueprint VFX.
+		// VHalfRaceComponent handles stat modifier side; VHalfRacePassiveManager
+		// handles complex conditional logic side. Both must activate here.
 		if (HalfRaceComponent)
 		{
 			HalfRaceComponent->ActivateSecondaryPassive();
 		}
+		// Activate Phase 2 of the full passive logic.
+		// This also sets bHalfRaceDualActive = true (the Voryn interaction flag).
+		if (HalfRacePassiveManager)
+		{
+			HalfRacePassiveManager->ActivatePhase2();
+		}
 		UE_LOG(LogTemp, Log,
-			TEXT("AVProtagonist [%s]: Lv15  -  Half-race secondary passive activated."),
+			TEXT("AVProtagonist [%s]: Lv15  -  Half-race secondary passive activated "
+			     "(both HalfRaceComponent and HalfRacePassiveManager)."),
 			*GetName());
 		break;
 

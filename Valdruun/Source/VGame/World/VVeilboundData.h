@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "VNPCData.h"       // UVNPCData — Veilbound NPCs are regular NPCs with extra fields
+#include "NPC/VNPCData.h"       // UVNPCData — Veilbound NPCs are regular NPCs with extra fields
 #include "VVeilboundData.generated.h"
 
 

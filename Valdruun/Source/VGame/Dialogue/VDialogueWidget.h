@@ -325,6 +325,5 @@ private:
      * Called when voice audio finishes playing naturally (not skipped).
      * Clears bVoiceAudioPlaying and allows auto-advance to resume ticking.
      */
-    UFUNCTION()
-    void HandleVoiceAudioFinished();
+    void HandleVoiceAudioFinished(UAudioComponent* AudioComp);
 };

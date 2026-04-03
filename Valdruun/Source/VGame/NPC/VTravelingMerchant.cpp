@@ -151,7 +151,7 @@ FText AVTravelingMerchant::GetInteractPromptText_Implementation() const
 // DELEGATE HANDLERS
 // =============================================================================
 
-void AVTravelingMerchant::HandleChapterTransition(int32 NewChapter, FName DestLevelName)
+void AVTravelingMerchant::HandleChapterTransition(int32 OldChapter, int32 NewChapter)
 {
     const FName PreviousCity = CurrentCityThisChapter;
     CurrentCityThisChapter = GetCityForChapter(NewChapter);

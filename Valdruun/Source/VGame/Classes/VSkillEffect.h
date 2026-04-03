@@ -91,16 +91,22 @@ public:
 	 * @param World       The UWorld used for gameplay queries (line traces, spawning, etc.).
 	 *                    Pass GetWorld() from the caller; never null in a live game session.
 	 */
+	// UObjects cannot have true C++ pure virtuals — UHT generates a constructor
+	// for every UCLASS which conflicts with = 0. Use PURE_VIRTUAL instead.
+	// Subclasses MUST override both methods; a check() in the default body
+	// will catch any accidental missing overrides at runtime.
 	virtual void Execute(
-		AVBaseCharacter*              Caster,
+		AVBaseCharacter*                Caster,
 		const TArray<AVBaseCharacter*>& Targets,
-		const UVSkillNode*            SkillNode,
-		UWorld*                       World) = 0;
+		const UVSkillNode*              SkillNode,
+		UWorld*                         World)
+		PURE_VIRTUAL(UVSkillEffect::Execute, );
 
 	/**
 	 * Returns the type identifier for this effect.
 	 * Used by the executor and HUD to identify what kind of effect just fired
 	 * (e.g., to play the correct VFX or show the correct floating number color).
 	 */
-	virtual EVSkillEffectType GetEffectType() const = 0;
+	virtual EVSkillEffectType GetEffectType() const
+		PURE_VIRTUAL(UVSkillEffect::GetEffectType, return EVSkillEffectType::Damage; );
 };

@@ -20,9 +20,6 @@ AVValdruunPlayerController::AVValdruunPlayerController()
     // Enable Tick so we can accumulate the cutscene skip hold time each frame.
     PrimaryActorTick.bCanEverTick = true;
 
-    // Use our custom input component class instead of the default UInputComponent.
-    // This ensures SetupInputComponent() casts correctly to UVValdruunInputComponent.
-    InputComponentClass = UVValdruunInputComponent::StaticClass();
 }
 
 
@@ -66,6 +63,11 @@ void AVValdruunPlayerController::Tick(float DeltaTime)
 
 void AVValdruunPlayerController::SetupInputComponent()
 {
+    // Pre-create our custom component so Super::SetupInputComponent() skips its
+    // default UInputComponent creation (it guards with: if (InputComponent == nullptr)).
+    InputComponent = NewObject<UVValdruunInputComponent>(this, TEXT("PC_InputComponent0"));
+    InputComponent->RegisterComponent();
+
     Super::SetupInputComponent();
 
     // Validate that the InputConfig DataAsset has been set in the Blueprint defaults.

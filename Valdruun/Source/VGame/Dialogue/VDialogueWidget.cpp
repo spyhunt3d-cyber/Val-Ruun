@@ -384,7 +384,7 @@ void UVDialogueWidget::PlayVoiceAudio(const FVDialogueNode& Node)
     // TrySkipVoiceLine() clears it early if the player skips.
 }
 
-void UVDialogueWidget::HandleVoiceAudioFinished()
+void UVDialogueWidget::HandleVoiceAudioFinished(UAudioComponent* AudioComp)
 {
     // Audio finished naturally  -  allow auto-advance to tick again.
     bVoiceAudioPlaying = false;

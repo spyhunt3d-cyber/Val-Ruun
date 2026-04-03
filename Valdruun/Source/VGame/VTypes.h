@@ -231,7 +231,9 @@ enum class EVClassType : uint8
     Voidtracker     UMETA(DisplayName = "Voidtracker"),
     Stormcaller     UMETA(DisplayName = "Stormcaller"),
     ResonanceBlade  UMETA(DisplayName = "Resonance Blade"),
-    BloodriteHealer UMETA(DisplayName = "Bloodrite Healer")
+    BloodriteHealer UMETA(DisplayName = "Bloodrite Healer"),
+    /** Sentinel — weapon skill node; not owned by any class. */
+    None            UMETA(DisplayName = "None (Weapon Skill)")
 };
 
 
@@ -265,7 +267,9 @@ enum class EVWeaponType : uint8
     OracleStaff,
     // Special (found mid-game, not starting weapons)
     VoidBlade       UMETA(DisplayName = "Void Blade"),
-    BoneLance       UMETA(DisplayName = "Bone Lance")
+    BoneLance       UMETA(DisplayName = "Bone Lance"),
+    /** Sentinel — class skill node; not owned by any weapon tree. */
+    None            UMETA(DisplayName = "None (Class Skill)")
 };
 
 

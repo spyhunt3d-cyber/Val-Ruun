@@ -5,13 +5,14 @@
 #include "VTypes.h"
 #include "VBaseCharacter.generated.h"
 
-// Forward declarations for Phase 3 combat components.
-// All four components live in Source/Valdruun/Combat/ and are created
+// Forward declarations for combat components.
+// All components live in Source/VGame/Combat/ and are created
 // in AVBaseCharacter's constructor via CreateDefaultSubobject.
 class UVCombatComponent;
 class UVStatusEffectManager;
 class UVBreakSystem;
 class UVBurstSystem;
+class UVBuffStackManager;  // Phase 51 — Party Buff Stack Manager
 
 /**
  * AVBaseCharacter
@@ -135,6 +136,21 @@ public:
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVBurstSystem> BurstSystem;
+
+	/**
+	 * Tracks all active buff and debuff modifiers on this character.
+	 * Separate from VStatusEffectManager (which handles behavior-altering statuses like
+	 * Bleed, Stun, Frozen). This component handles STAT MODIFIERS: ATK buffs, DEF debuffs,
+	 * Frenzy's paired ATK/DEF modifiers, racial bonuses, and enemy debuffs.
+	 *
+	 * GetStatWithModifiers() calls BuffStackManager->GetTotalStatModifier() and
+	 * GetTotalFlatBonus() for each stat to fold active buffs into the live stats.
+	 *
+	 * Created in the constructor — never null on a properly initialized character.
+	 * Phase 51 — Party Buff Stack Manager
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVBuffStackManager> BuffStackManager;
 
 
 	// ─────────────────────────────────────────────────────────────────────

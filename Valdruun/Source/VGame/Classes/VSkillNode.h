@@ -184,6 +184,31 @@ public:
 
 
 	// ─────────────────────────────────────────────────────────────────────
+	// OWNERSHIP — which class or weapon tree owns this node
+	// Exactly one of these should be non-None per node asset.
+	// Class skill nodes set ClassOwner and leave WeaponOwner = None.
+	// Weapon skill nodes set WeaponOwner and leave ClassOwner = None.
+	// Used by UVDataRegistry::GetClassSkillNodes / GetWeaponSkillNodes.
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * The class whose skill tree this node belongs to.
+	 * Set to the owning class (e.g. EVClassType::Ruinedge) for class skill nodes.
+	 * Leave as None for weapon skill nodes.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ownership")
+	EVClassType ClassOwner = EVClassType::None;
+
+	/**
+	 * The weapon type whose skill tree this node belongs to.
+	 * Set to the owning weapon (e.g. EVWeaponType::Longsword) for weapon skill nodes.
+	 * Leave as None for class skill nodes.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ownership")
+	EVWeaponType WeaponOwner = EVWeaponType::None;
+
+
+	// ─────────────────────────────────────────────────────────────────────
 	// LEVEL REQUIREMENT
 	// ─────────────────────────────────────────────────────────────────────
 
