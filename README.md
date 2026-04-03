@@ -165,7 +165,7 @@ cd valdruun
 | 43 | True Ending Tracker | ✅ Complete |
 | 44 | Veilbound Detection System | ✅ Complete |
 | 45 | Unveiled Rank System | ✅ Complete |
-| 46 | Fast Travel Screen | ⏳ Pending |
+| 46 | Fast Travel Screen | ✅ Complete |
 | 47 | Overworld Encounter Zone | ⏳ Pending |
 | 48 | Data Asset Population | ⏳ Pending |
 | 49 | Damage Calculation & Elemental Table | ⏳ Pending |
@@ -199,20 +199,20 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~333 |
-| Total lines of C++ | ~106,000 |
+| C++ source files | ~337 |
+| Total lines of C++ | ~107,500 |
 | Game subsystems (UGameInstanceSubsystem) | 35 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 39 |
-| UUserWidget screens | 42 |
+| UUserWidget screens | 44 |
 | Save structs | 13 |
 
 ---
 
 ## Next Steps
 
-1. Phase 46 — Fast Travel Screen (next planned phase)
-2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, etc.)
+1. Phase 47 — Overworld Encounter Zone (next planned phase)
+2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
 

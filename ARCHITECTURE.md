@@ -483,6 +483,59 @@ C++ methods callable from Blueprint:
 
 ---
 
+## Phase 46 — Fast Travel Screen
+
+### VFastTravelWidget
+**File:** `Source/Valdruun/UI/VFastTravelWidget.h/.cpp`
+**Inherits from:** UUserWidget
+**Purpose:** Scrollable destination list for Waystone fast travel. Opened from the world
+map (standard charges) or inns (free travel). Confirmation step before travel commits.
+
+```
+FVFastTravelEntry struct — per-destination payload:
+  ZoneID, ZoneName, KingdomName, ZoneTypeIcon
+  bIsCurrentLocation — "You are here" badge
+  bIsUnavailable + UnavailableReason — locked row with tooltip
+
+Open modes:
+  Open()        — standard, consumes WaystoneCostPerTravel (1) charge
+  OpenFromInn() — sets bInnFreeTravel=true, no charge consumed
+
+Unavailability checks (BuildDestinationList):
+  Quest-locked  → "Unavailable during current objective"
+  Seraphveil    → "Blocked — Seraphveil territory"
+  No charges    → "No Waystone charges remaining"
+
+Blueprint events:
+  PopulateDestinationList()              — build scroll rows from CachedDestinations
+  UpdateChargeDisplay()                  — filled/empty icons; hidden when inn-free
+  ShowConfirmationPanel(Entry)           — Confirm / Cancel UI
+  DismissConfirmationPanel()             — cancel returns to list
+
+Confirmation:
+  ConfirmTravel(ZoneID) → calls WaystoneSubsystem::FastTravel() or inn bypass
+  OnFastTravelConfirmed(ZoneID) delegate → caller loads the level
+```
+
+### VFastTravelDestinationWidget
+**File:** `Source/Valdruun/UI/VFastTravelDestinationWidget.h/.cpp`
+**Inherits from:** UUserWidget
+**Purpose:** Single row in the fast travel list. Receives one FVFastTravelEntry from the
+parent VFastTravelWidget and renders location name, kingdom, zone icon, and availability state.
+
+```
+SetEntry(Entry, ParentWidget) — cache data and fire OnEntryReady()
+NotifySelected()              — Blueprint calls this on tap/click; forwards to parent delegate
+
+Blueprint event:
+  OnEntryReady() — populate all visual fields from CachedEntry
+    ZoneName text, KingdomName sub-label, ZoneTypeIcon image
+    "You are here" badge (bIsCurrentLocation)
+    Greyed-out overlay + reason tooltip (bIsUnavailable, UnavailableReason)
+```
+
+---
+
 ## 7. Companion System
 
 ### VCompanionManager
