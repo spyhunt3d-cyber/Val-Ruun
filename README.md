@@ -24,38 +24,44 @@ Valdruun is a single-player narrative RPG featuring:
 ```
 valdruun/
 ├── docs/
-│   ├── game-bible/          Full design documentation (5 documents)
-│   └── claude-phases.md     Per-phase implementation notes
-├── Valdruun/
-│   └── Source/VGame/     C++ gameplay systems (compiled by UBT)
-│       ├── Combat/          ATB+, Break, Burst, Status Effects, Chain Reactions
-│       ├── Characters/      Protagonist, Companions, Stats, Animation State
-│       ├── Classes/         11 playable classes, skill trees, weapon trees
-│       ├── World/           Ley lines, weather, time, dungeons, zones, map reveal
-│       ├── Quests/          Quest manager, guild system, city standing
-│       ├── Items/           Inventory, weapons, crafting, loot
-│       ├── Companions/      Roster, approval, campfire scenes
-│       ├── Save/            Save slots, decision flags
-│       ├── UI/              HUD, menus, map, widgets
-│       ├── Progression/     XP system, level-up flow, New Game Plus
-│       ├── AI/              Enemy AI controllers, boss characters
-│       ├── Audio/           Audio manager, Sevenfold tracker, MetaSounds
-│       ├── Camera/          Exploration and combat cameras
-│       ├── Cinematics/      Cinematic manager, cutscene widget
-│       ├── Codex/           Bestiary, memory stones, lore codex
-│       ├── Dialogue/        Dialogue manager, speaker data, dialogue widget
-│       ├── Economy/         Currency, shops, trade
-│       ├── Input/           Enhanced Input config, player controller
-│       ├── Interaction/     Interactable interface, inn/NPC/chest/beacon
-│       ├── NPC/             NPC data, schedules, shopkeeper, guild contact
-│       ├── Pets/            Pet data, follower subsystem, pet actor
-│       ├── Spawning/        Spawn volumes, encounter manager
-│       ├── Story/           Cascade Finale, Chapter State Machine, True Ending Tracker
-│       └── Core/            Game speed manager, shared utilities
-├── Content/                 UE5 assets (Blueprints, Maps, Audio, Sprites)
-├── Config/                  UE5 configuration files
-├── CLAUDE.md                Claude Code project context (read first)
-└── ARCHITECTURE.md          Full engineering specification
+│   ├── game-bible/              Full design documentation (5 documents)
+│   └── claude-phases.md         Per-phase implementation notes
+├── Valdruun/                    UE5 project root (.uproject lives here)
+│   ├── Source/
+│   │   ├── VGame/               C++ module — compiled by UBT into VGame.so
+│   │   │   ├── Combat/          ATB+, Break, Burst, Status Effects, Chain Reactions
+│   │   │   ├── Characters/      Protagonist, Companions, Stats, Animation State
+│   │   │   ├── Classes/         11 playable classes, skill trees, weapon trees
+│   │   │   ├── World/           Ley lines, weather, time, dungeons, zones, map reveal
+│   │   │   ├── Quests/          Quest manager, guild system, city standing
+│   │   │   ├── Items/           Inventory, weapons, crafting, loot
+│   │   │   ├── Companions/      Roster, approval, campfire scenes
+│   │   │   ├── Save/            Save slots, decision flags
+│   │   │   ├── UI/              HUD, menus, map, widgets
+│   │   │   ├── Progression/     XP system, level-up flow, New Game Plus
+│   │   │   ├── AI/              Enemy AI controllers, boss characters
+│   │   │   ├── Audio/           Audio manager, Sevenfold tracker, MetaSounds
+│   │   │   ├── Camera/          Exploration and combat cameras
+│   │   │   ├── Cinematics/      Cinematic manager, cutscene widget
+│   │   │   ├── Codex/           Bestiary, memory stones, lore codex
+│   │   │   ├── Dialogue/        Dialogue manager, speaker data, dialogue widget
+│   │   │   ├── Economy/         Currency, shops, trade
+│   │   │   ├── Input/           Enhanced Input config, player controller
+│   │   │   ├── Interaction/     Interactable interface, inn/NPC/chest/beacon
+│   │   │   ├── NPC/             NPC data, schedules, shopkeeper, guild contact
+│   │   │   ├── Pets/            Pet data, follower subsystem, pet actor
+│   │   │   ├── Spawning/        Spawn volumes, encounter manager
+│   │   │   ├── Story/           Cascade Finale, Chapter State Machine, True Ending Tracker
+│   │   │   └── Core/            Game speed manager, shared utilities
+│   │   ├── Valdruun.Target.cs   Game target (produces Valdruun executable)
+│   │   └── ValdruunEditor.Target.cs
+│   ├── Content/                 UE5 assets (Blueprints, Maps, Audio, Sprites)
+│   ├── Config/                  UE5 configuration files
+│   └── Plugins/
+│       ├── UnrealClaude/        Claude Code MCP integration for the editor
+│       └── SpinePlugin/         2D skeletal animation runtime
+├── CLAUDE.md                    Claude Code project context (read first)
+└── ARCHITECTURE.md              Full engineering specification
 ```
 
 ---

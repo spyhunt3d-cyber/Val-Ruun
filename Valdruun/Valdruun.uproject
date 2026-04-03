@@ -5,7 +5,7 @@
 	"Description": "",
 	"Modules": [
 		{
-			"Name": "Valdruun",
+			"Name": "VGame",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		}

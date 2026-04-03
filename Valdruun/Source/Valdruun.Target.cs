@@ -10,6 +10,6 @@ public class ValdruunTarget : TargetRules
 		Type = TargetType.Game;
 		DefaultBuildSettings = BuildSettingsVersion.V6;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_7;
-		ExtraModuleNames.Add("Valdruun");
+		ExtraModuleNames.Add("VGame");
 	}
 }
