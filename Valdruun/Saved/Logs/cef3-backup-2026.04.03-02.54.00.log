@@ -1,0 +1,11 @@
+[994741:994741:0402/225055.598505:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[994741:994741:0402/225055.883313:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[994741:994741:0402/225057.594634:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[994741:994741:0402/225057.594647:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
+[994741:994741:0402/225057.847962:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[994741:994741:0402/225057.847977:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
+[994741:994741:0402/225058.017553:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[994741:994741:0402/225058.017577:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
+[994741:994741:0402/225058.895872:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
+[994741:995217:0402/225359.068483:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[994741:995217:0402/225400.155533:ERROR:cast_crl.cc(443)] CRL - Verification failed.

@@ -1,0 +1,9 @@
+{
+	"messages": [
+		{
+			"user": "okay, how do I compile now?",
+			"assistant": "A few options:\n\n**From the Editor:**\n- `Tools` ￢ﾆﾒ `Compile` (or `Ctrl+Alt+F11`)\n- The toolbar has a **Compile** button (hammer icon) if you have it visible\n\n**From the terminal:**\n```bash\n# From your project root\n/home/brenden/UnrealEngine/Engine/Build/BatchFiles/Linux/Build.sh ValdruunEditor Linux Development -Project=\"/path/to/Valdruun/Valdruun.uproject\" -WaitMutex\n```\n\n**Recommended for iterative dev ￢ﾀﾔ Live Coding:**\n- `Ctrl+Alt+F11` triggers a live compile without restarting the editor\n- Make sure Live Coding is enabled: `Edit` ￢ﾆﾒ `Editor Preferences` ￢ﾆﾒ `Live Coding` ￢ﾆﾒ enable it\n\nWhat's your current setup ￢ﾀﾔ are you compiling from inside the editor or from the terminal?"
+		}
+	],
+	"last_updated": "2026-04-03T03:23:13Z"
+}
