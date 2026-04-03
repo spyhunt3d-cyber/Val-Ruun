@@ -1715,4 +1715,137 @@ namespace ValdruunConstants
     // files that use it as an FName. Documented here for discoverability.
 
 
+    // =========================================================
+    // MAP REVEAL SYSTEM (Phase 38)
+    // =========================================================
+
+    /**
+     * Total Ley Beacons on the continent of Valdruun (GDD § 14).
+     * The beacon network is the primary map-reveal mechanic:
+     *   activating a beacon fully reveals the surrounding map region.
+     * Total: 31 standard + 9 dungeon + 7 Seraphveil = 47.
+     */
+    constexpr int32 TotalLeyBeacons = 47;
+
+    /**
+     * Standard Ley Beacons — accessible in the overworld once found.
+     * These appear in open regions, on mountaintops, in ruins, and at city
+     * outskirts. No story gate required beyond reaching the location.
+     */
+    constexpr int32 StandardLeyBeacons = 31;
+
+    /**
+     * Dungeon Ley Beacons — one inside each of the 9 main dungeons.
+     * Only reachable after entering the dungeon; activated via
+     * AVDungeonCheckpointActor which calls VWaystoneSubsystem::UnlockBeacon().
+     * DungeonLeyBeacons + StandardLeyBeacons + SeraphveilLeyBeacons == TotalLeyBeacons.
+     */
+    constexpr int32 DungeonLeyBeacons = 9;
+
+    /**
+     * Seraphveil territory Ley Beacons — locked until the story flag
+     * "SeraphveilAccess_<RegionID>" is set for the corresponding region.
+     * These are located inside areas the Seraphveil control. The player cannot
+     * activate them until the story progresses to the Seraphveil campaign arc.
+     */
+    constexpr int32 SeraphveilLeyBeacons = 7;
+
+    // Compile-time assertion that the three beacon groups sum correctly.
+    // If this fails, update the constants to match the actual beacon layout.
+    static_assert(StandardLeyBeacons + DungeonLeyBeacons + SeraphveilLeyBeacons == TotalLeyBeacons,
+                  "Beacon counts must sum to TotalLeyBeacons (47).");
+
+
+    // =========================================================
+    // NULL ANCHOR TRACKER (Phase 39)
+    // =========================================================
+
+    /**
+     * Number of Null Anchors planted by the Seraphveil across Valdruun.
+     * Already defined above for the Ley Line system — documented again here
+     * for discoverability when working on Phase 39 systems.
+     * Value: TotalNullAnchors = 9 (see Ley Lines section above).
+     * The Cascade finale requires all 9 to be destroyed simultaneously.
+     */
+    // TotalNullAnchors = 9 — already defined above; not re-declared here.
+
+    /**
+     * How much a Null Anchor's output rate is reduced when weakened with
+     * a Resonance Disc. Weakened anchors spread corruption at half speed,
+     * giving the player a longer window to prepare the Cascade.
+     * Value: 0.50 = 50% reduction.
+     */
+    constexpr float AnchorWeakenedOutputMultiplier = 0.50f;
+
+    /**
+     * How much the Nullrift level in an anchor's zone is immediately reduced
+     * when the player discovers (physically reaches) that anchor.
+     * Discovery triggers a small ley line pulse that slightly pushes back corruption.
+     * This gives the player positive feedback for finding an anchor even before
+     * using a Resonance Disc on it.
+     * Value: 0.05 = 5% Nullrift reduction (normalized 0–1 scale).
+     */
+    constexpr float AnchorDiscoveryNullriftReduction = 0.05f;
+
+    /**
+     * Item ID for the Resonance Disc — the key item used to partially weaken
+     * a Null Anchor. One disc is consumed per anchor weakening. The ID matches
+     * the DT_Items DataTable row and UVItemData asset naming convention.
+     * Used by AVNullAnchorActor::UseResonanceDisc() to check and remove the item.
+     */
+    const FName ResonanceDiscItemID = FName(TEXT("ResonanceDisc"));
+
+
+    // =========================================================
+    // CASCADE FINALE SYSTEM (Phase 40)
+    // =========================================================
+
+    /**
+     * Number of teams deployed in the Cascade finale.
+     * One team per Null Anchor. Team 1 is always the player's team targeting
+     * Anchor_1 (The Hush, Firstaria). Teams 2–9 are assigned by the player
+     * to the remaining 8 anchors.
+     */
+    constexpr int32 CascadeTeamCount = 9;
+
+    /**
+     * The team index of the player's own Cascade team.
+     * The player's team always targets Anchor_1 (The Hush) and always succeeds —
+     * it is the narrative-critical anchor tied to the main quest resolution.
+     */
+    constexpr int32 CascadePlayerTeamID = 1;
+
+    /**
+     * Widget Z-order for the Cascade team assignment screen.
+     * Sits above all other in-game UI. The assignment screen is a major
+     * story moment and should cover the entire display.
+     */
+    constexpr int32 CascadeWidgetZOrder = 80;
+
+    /**
+     * Minimum success chance for any NPC-only team (no companion assigned).
+     * Teams assigned only allied NPCs with no companion have at least this
+     * base chance so the Cascade can always technically succeed.
+     * Value: 0.35 = 35% minimum success floor.
+     */
+    constexpr float CascadeMinSuccessChance = 0.35f;
+
+    /**
+     * Base success chance bonus for assigning a companion to a team.
+     * Each companion adds this flat bonus on top of the base difficulty roll.
+     * Companions whose class element matches the anchor's kingdom element
+     * receive an additional AnchorElementMatchBonus.
+     * Value: 0.25 = +25% from assigning any companion.
+     */
+    constexpr float CascadeCompanionBonus = 0.25f;
+
+    /**
+     * Additional bonus when the companion's class element matches the
+     * anchor's kingdom element (e.g. a Stormcaller on an Air-affinity anchor).
+     * Stacks with CascadeCompanionBonus.
+     * Value: 0.20 = +20% elemental match bonus.
+     */
+    constexpr float CascadeAnchorElementMatchBonus = 0.20f;
+
+
 } // namespace ValdruunConstants
