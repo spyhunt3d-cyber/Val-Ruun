@@ -478,6 +478,89 @@ struct FVSettingsSaveData
 
 
 /**
+ * FVDungeonProgressEntry
+ *
+ * Per-dungeon progress snapshot for one dungeon at save time (Phase 37).
+ * Tracks which checkpoints the player has activated, which enemy groups
+ * have been cleared, which chests have been opened, which puzzles have been
+ * solved, and whether the boss has been defeated.
+ *
+ * State persists on re-entry — entering a dungeon again after leaving does NOT
+ * reset cleared enemies or opened chests (VDungeonManager restores this on load).
+ */
+USTRUCT(BlueprintType)
+struct FVDungeonProgressEntry
+{
+    GENERATED_BODY()
+
+    /** Unique identifier matching UVDungeonData::DungeonID. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName DungeonID;
+
+    /**
+     * Checkpoint beacon IDs that have been activated in this dungeon.
+     * Ordered — the last entry is the most recently activated beacon.
+     * VWaystoneSubsystem holds the persistent fast-travel unlock state;
+     * this array mirrors that for restoration after load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> ActivatedCheckpoints;
+
+    /**
+     * EncounterIDs of enemy groups cleared this run.
+     * Cleared groups do not respawn on re-entry (persisted here).
+     * Matches EncounterID fields on FVEnemySpawnEntry in AVDungeonZone.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> ClearedEnemyGroups;
+
+    /**
+     * ChestIDs of hidden chests that have been opened.
+     * Opened chests remain open on dungeon re-entry.
+     * Chest IDs are assigned by the level designer on the chest actors.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> OpenedChests;
+
+    /**
+     * PuzzleIDs of puzzles that have been solved.
+     * Solved puzzles remain solved on re-entry (doors stay open, seals stay broken).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> PuzzlesSolved;
+
+    /**
+     * True if the dungeon's boss has been defeated.
+     * VDungeonManager sets this via NotifyBossDefeated() and also writes
+     * the "DungeonBossDefeated_<DungeonID>" quest flag for broader query support.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    bool bBossDefeated = false;
+};
+
+
+/**
+ * FVDungeonSaveData
+ *
+ * Container for all per-dungeon progress entries (Phase 37).
+ * VDungeonManager::SaveToSaveGame() writes this, LoadFromSaveGame() reads it.
+ */
+USTRUCT(BlueprintType)
+struct FVDungeonSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Progress entries for each dungeon the player has interacted with.
+     * Only dungeons that have been entered at least once appear here.
+     * VDungeonManager indexes these by DungeonID at load time.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FVDungeonProgressEntry> DungeonProgress;
+};
+
+
+/**
  * FVBestiarySaveData
  *
  * Serializes the player's bestiary progress (Phase 22).
@@ -822,6 +905,22 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Achievements")
     TArray<FName> UnlockedAchievementIDs;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // DUNGEON STATE (Phase 37)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Per-dungeon progress: cleared enemies, opened chests, solved puzzles,
+     * activated checkpoints, and boss defeat state for all 9 dungeons.
+     *
+     * Restored into VDungeonManager via LoadFromSaveGame() on load.
+     * Populated by VDungeonManager::SaveToSaveGame() before writing.
+     * State persists on dungeon re-entry (enemies don't respawn, chests stay open).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Dungeon")
+    FVDungeonSaveData DungeonData;
 
 
     // ─────────────────────────────────────────────────────────────────────
