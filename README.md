@@ -199,11 +199,11 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~323 |
-| Total lines of C++ | ~103,000 |
-| Game subsystems (UGameInstanceSubsystem) | 32 |
+| C++ source files | ~326 |
+| Total lines of C++ | ~103,600 |
+| Game subsystems (UGameInstanceSubsystem) | 33 |
 | Actor components | 14 |
-| Data asset types (UDataAsset) | 37 |
+| Data asset types (UDataAsset) | 38 |
 | UUserWidget screens | 42 |
 | Save structs | 13 |
 
@@ -211,7 +211,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 44 — Veilbound Detection System
+1. Phase 45 — (next planned phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

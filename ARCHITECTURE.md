@@ -362,6 +362,53 @@ Dawnmere, Duskfall, Cloudfall, Maulvast, Scorchwall
 Starting standing varies by race — stored in race definition data assets.
 ```
 
+### VVeilboundData
+**File:** `Source/Valdruun/World/VVeilboundData.h`
+**Inherits from:** UVNPCData → UDataAsset
+**Purpose:** Data asset for a Veilbound NPC — extends the base NPC definition with
+infiltration rank, cover identity, and the flag/reward to apply on exposure.
+
+```
+EVVeilboundRank: Scout | Cultist | Knight | Inquisitor
+bIsVeilbound: bool            (safety flag — must be true to register)
+VeilboundRank: EVVeilboundRank
+InfiltrationDepth: int32      (years embedded, flavour only)
+KingdomRole: FText            (cover identity shown post-detection)
+ExposureFlag: FName           (written to VQuestManager on exposure)
+ExposureStandingReward: int32 (VCityStanding::ModifyStanding delta on exposure)
+
+Asset naming: DA_Veilbound_<NPCName>  e.g. DA_Veilbound_LordCaerus
+Known agents: Lord Veilbound Caerus (Fraterna, Inquisitor), two Selmyra Royal Court
+agents, scattered Scouts/Cultists, Dovvan in Firstaria (informant path).
+```
+
+### VVeilboundDetectionSystem
+**File:** `Source/Valdruun/World/VVeilboundDetectionSystem.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Tracks all registered Veilbound NPCs and the three detection methods.
+Manages exposure events that set quest flags and adjust city standing.
+
+```
+VeilboundRegistry: TMap<FName, UVVeilboundData*>  (NPCID → data, built at Initialize())
+ExposedVeilboundIDs: TSet<FName>                  (serialized by VSaveManager)
+bDossierRevealed: bool                            (serialized by VSaveManager)
+
+Detection methods:
+  Method 1 — IsKitDetectionActive(Inventory): HasItem("VeilboundIdentificationKit")
+              → portrait shimmer on Veilbound NPCs in dialogue
+  Method 2 — IsNullScentActive(SkillTree): IsNodeUnlocked("Voidtracker_T3_NullScent")
+              → minimap markers via GetVeilboundNPCIDsInCity(CityID)
+  Method 3 — SetDossierRevealed(): Chapter 3+ Cassin story event
+              → all agents permanently identified
+
+IsVeilboundDetectable(NPCID, Inventory, SkillTree, CurrentCityID) → combines all 3
+ExposeVeilbound(NPCID) → sets ExposureFlag, applies ExposureStandingReward, fires delegate
+
+Decision flag examples for Veilbound:
+  "Veilbound_LordCaerus_Exposed"  → 1 when Caerus exposed
+  "Veilbound_Dovvan_Exposed"      → 1 when Dovvan confronted (vs. kept as informant)
+```
+
 ---
 
 ## 7. Companion System
