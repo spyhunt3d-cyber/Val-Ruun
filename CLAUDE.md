@@ -85,12 +85,12 @@ system. This contradicts the fast-paced action design goal.
 ## C++ Module Structure
 
 All C++ source files live inside the UE5 project:
-**`Valdruun/Source/Valdruun/`** — this is the path UBT compiles.
-The outer `Source/Valdruun/` directory (repo root level) is outside the `.uproject`
+**`Valdruun/Source/VGame/`** — this is the path UBT compiles. (Module renamed from `Valdruun` to `VGame`)
+The outer `Source/VGame/` directory (repo root level) is outside the `.uproject`
 and is NOT compiled by UBT. Do NOT write new files there.
 
 ```
-Valdruun/Source/Valdruun/
+Valdruun/Source/VGame/
 ├── Combat/
 │   ├── VCombatComponent        ATB+ turn queue, action economy
 │   ├── VBreakSystem            Null Shield layers, Stagger
@@ -268,233 +268,233 @@ needed, read the file first and edit only the specific part that requires
 updating.
 
 ```
-Valdruun/Source/Valdruun/VGameConstants.h
-Valdruun/Source/Valdruun/VTypes.h
+Valdruun/Source/VGame/VGameConstants.h
+Valdruun/Source/VGame/VTypes.h
 
-Valdruun/Source/Valdruun/Characters/VBaseCharacter.h/.cpp
-Valdruun/Source/Valdruun/Characters/VProtagonist.h/.cpp
+Valdruun/Source/VGame/Characters/VBaseCharacter.h/.cpp
+Valdruun/Source/VGame/Characters/VProtagonist.h/.cpp
 
-Valdruun/Source/Valdruun/Combat/VStatusEffectManager.h/.cpp
-Valdruun/Source/Valdruun/Combat/VBreakSystem.h/.cpp
-Valdruun/Source/Valdruun/Combat/VBurstSystem.h/.cpp
-Valdruun/Source/Valdruun/Combat/VMomentumGauge.h/.cpp
-Valdruun/Source/Valdruun/Combat/VCombatComponent.h/.cpp
+Valdruun/Source/VGame/Combat/VStatusEffectManager.h/.cpp
+Valdruun/Source/VGame/Combat/VBreakSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VBurstSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VMomentumGauge.h/.cpp
+Valdruun/Source/VGame/Combat/VCombatComponent.h/.cpp
 
-Valdruun/Source/Valdruun/World/VDifficultySubsystem.h/.cpp
-Valdruun/Source/Valdruun/World/VLeyLineSubsystem.h/.cpp
-Valdruun/Source/Valdruun/World/VTimeSubsystem.h/.cpp
-Valdruun/Source/Valdruun/World/VWeatherSystem.h/.cpp
-Valdruun/Source/Valdruun/World/VWaystoneSubsystem.h/.cpp
-Valdruun/Source/Valdruun/World/VVeilboundData.h
-Valdruun/Source/Valdruun/World/VVeilboundDetectionSystem.h/.cpp
+Valdruun/Source/VGame/World/VDifficultySubsystem.h/.cpp
+Valdruun/Source/VGame/World/VLeyLineSubsystem.h/.cpp
+Valdruun/Source/VGame/World/VTimeSubsystem.h/.cpp
+Valdruun/Source/VGame/World/VWeatherSystem.h/.cpp
+Valdruun/Source/VGame/World/VWaystoneSubsystem.h/.cpp
+Valdruun/Source/VGame/World/VVeilboundData.h
+Valdruun/Source/VGame/World/VVeilboundDetectionSystem.h/.cpp
 
-Valdruun/Source/Valdruun/Classes/VSkillNode.h
-Valdruun/Source/Valdruun/Classes/VSkillTree.h/.cpp
-Valdruun/Source/Valdruun/Classes/VClassBase.h/.cpp
-Valdruun/Source/Valdruun/Classes/VWeaponSkillTree.h/.cpp
+Valdruun/Source/VGame/Classes/VSkillNode.h
+Valdruun/Source/VGame/Classes/VSkillTree.h/.cpp
+Valdruun/Source/VGame/Classes/VClassBase.h/.cpp
+Valdruun/Source/VGame/Classes/VWeaponSkillTree.h/.cpp
 
-Valdruun/Source/Valdruun/Items/VItemData.h
-Valdruun/Source/Valdruun/Items/VWeaponData.h
-Valdruun/Source/Valdruun/Items/VInventoryComponent.h/.cpp
-Valdruun/Source/Valdruun/Items/VCraftingSystem.h/.cpp
+Valdruun/Source/VGame/Items/VItemData.h
+Valdruun/Source/VGame/Items/VWeaponData.h
+Valdruun/Source/VGame/Items/VInventoryComponent.h/.cpp
+Valdruun/Source/VGame/Items/VCraftingSystem.h/.cpp
 
-Valdruun/Source/Valdruun/Quests/VQuestData.h
-Valdruun/Source/Valdruun/Quests/VQuestManager.h/.cpp
-Valdruun/Source/Valdruun/Quests/VGuildPost.h/.cpp
-Valdruun/Source/Valdruun/Quests/VCityStanding.h/.cpp
-Valdruun/Source/Valdruun/Quests/VUnveiledRankDisplayData.h
-Valdruun/Source/Valdruun/Quests/VUnveiledRankManager.h/.cpp
-Valdruun/Source/Valdruun/Quests/VUnveiledRankWidget.h/.cpp
+Valdruun/Source/VGame/Quests/VQuestData.h
+Valdruun/Source/VGame/Quests/VQuestManager.h/.cpp
+Valdruun/Source/VGame/Quests/VGuildPost.h/.cpp
+Valdruun/Source/VGame/Quests/VCityStanding.h/.cpp
+Valdruun/Source/VGame/Quests/VUnveiledRankDisplayData.h
+Valdruun/Source/VGame/Quests/VUnveiledRankManager.h/.cpp
+Valdruun/Source/VGame/Quests/VUnveiledRankWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Companions/VCompanionData.h
-Valdruun/Source/Valdruun/Companions/VCompanionManager.h/.cpp
-Valdruun/Source/Valdruun/Companions/VApprovalSystem.h/.cpp
-Valdruun/Source/Valdruun/Companions/VCampfireSystem.h/.cpp
+Valdruun/Source/VGame/Companions/VCompanionData.h
+Valdruun/Source/VGame/Companions/VCompanionManager.h/.cpp
+Valdruun/Source/VGame/Companions/VApprovalSystem.h/.cpp
+Valdruun/Source/VGame/Companions/VCampfireSystem.h/.cpp
 
-Valdruun/Source/Valdruun/Save/VDecisionFlag.h
-Valdruun/Source/Valdruun/Save/VValdruunSaveGame.h/.cpp
-Valdruun/Source/Valdruun/Save/VSaveManager.h/.cpp
+Valdruun/Source/VGame/Save/VDecisionFlag.h
+Valdruun/Source/VGame/Save/VValdruunSaveGame.h/.cpp
+Valdruun/Source/VGame/Save/VSaveManager.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VHUD.h/.cpp
-Valdruun/Source/Valdruun/UI/VInventoryWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VSkillTreeWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VWorldMapWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VFastTravelWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VFastTravelDestinationWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VValdruunGameInstance.h/.cpp
-Valdruun/Source/Valdruun/UI/VMainMenuWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VPauseMenuWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VSettingsWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VSaveLoadWidget.h/.cpp
+Valdruun/Source/VGame/UI/VHUD.h/.cpp
+Valdruun/Source/VGame/UI/VInventoryWidget.h/.cpp
+Valdruun/Source/VGame/UI/VSkillTreeWidget.h/.cpp
+Valdruun/Source/VGame/UI/VWorldMapWidget.h/.cpp
+Valdruun/Source/VGame/UI/VFastTravelWidget.h/.cpp
+Valdruun/Source/VGame/UI/VFastTravelDestinationWidget.h/.cpp
+Valdruun/Source/VGame/UI/VValdruunGameInstance.h/.cpp
+Valdruun/Source/VGame/UI/VMainMenuWidget.h/.cpp
+Valdruun/Source/VGame/UI/VPauseMenuWidget.h/.cpp
+Valdruun/Source/VGame/UI/VSettingsWidget.h/.cpp
+Valdruun/Source/VGame/UI/VSaveLoadWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Input/VInputConfig.h
-Valdruun/Source/Valdruun/Input/VValdruunInputComponent.h/.cpp
-Valdruun/Source/Valdruun/Input/VPlayerController.h/.cpp
+Valdruun/Source/VGame/Input/VInputConfig.h
+Valdruun/Source/VGame/Input/VValdruunInputComponent.h/.cpp
+Valdruun/Source/VGame/Input/VPlayerController.h/.cpp
 Config/Input/VInputMappingContext.h
 
-Valdruun/Source/Valdruun/VValdruunGameMode.h/.cpp
-Valdruun/Source/Valdruun/VValdruunGameState.h/.cpp
-Valdruun/Source/Valdruun/VGameFlowManager.h/.cpp
+Valdruun/Source/VGame/VValdruunGameMode.h/.cpp
+Valdruun/Source/VGame/VValdruunGameState.h/.cpp
+Valdruun/Source/VGame/VGameFlowManager.h/.cpp
 
-Valdruun/Source/Valdruun/AI/VEnemyData.h
-Valdruun/Source/Valdruun/AI/VEnemyAIController.h/.cpp
-Valdruun/Source/Valdruun/AI/VEnemyCharacter.h/.cpp
-Valdruun/Source/Valdruun/AI/VBossCharacter.h/.cpp
-Valdruun/Source/Valdruun/AI/VRiftbornCharacter.h/.cpp
+Valdruun/Source/VGame/AI/VEnemyData.h
+Valdruun/Source/VGame/AI/VEnemyAIController.h/.cpp
+Valdruun/Source/VGame/AI/VEnemyCharacter.h/.cpp
+Valdruun/Source/VGame/AI/VBossCharacter.h/.cpp
+Valdruun/Source/VGame/AI/VRiftbornCharacter.h/.cpp
 
-Valdruun/Source/Valdruun/Combat/VChainReactionSystem.h/.cpp
-Valdruun/Source/Valdruun/Characters/VCompanion.h/.cpp
-Valdruun/Source/Valdruun/Characters/VHalfRaceComponent.h/.cpp
-Valdruun/Source/Valdruun/World/VDungeonZone.h/.cpp
+Valdruun/Source/VGame/Combat/VChainReactionSystem.h/.cpp
+Valdruun/Source/VGame/Characters/VCompanion.h/.cpp
+Valdruun/Source/VGame/Characters/VHalfRaceComponent.h/.cpp
+Valdruun/Source/VGame/World/VDungeonZone.h/.cpp
 
-Valdruun/Source/Valdruun/Dialogue/VDialogueChoice.h
-Valdruun/Source/Valdruun/Dialogue/VDialogueNode.h
-Valdruun/Source/Valdruun/Dialogue/VDialogueData.h/.cpp
-Valdruun/Source/Valdruun/Dialogue/VSpeakerDisplayData.h/.cpp
-Valdruun/Source/Valdruun/Dialogue/VDialogueManager.h/.cpp
-Valdruun/Source/Valdruun/Dialogue/VDialogueWidget.h/.cpp
+Valdruun/Source/VGame/Dialogue/VDialogueChoice.h
+Valdruun/Source/VGame/Dialogue/VDialogueNode.h
+Valdruun/Source/VGame/Dialogue/VDialogueData.h/.cpp
+Valdruun/Source/VGame/Dialogue/VSpeakerDisplayData.h/.cpp
+Valdruun/Source/VGame/Dialogue/VDialogueManager.h/.cpp
+Valdruun/Source/VGame/Dialogue/VDialogueWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Audio/VMusicLayer.h
-Valdruun/Source/Valdruun/Audio/VAudioManager.h/.cpp
-Valdruun/Source/Valdruun/Audio/VSevenfoldTracker.h/.cpp
-Valdruun/Source/Valdruun/Audio/VSpineEventSoundMap.h/.cpp
+Valdruun/Source/VGame/Audio/VMusicLayer.h
+Valdruun/Source/VGame/Audio/VAudioManager.h/.cpp
+Valdruun/Source/VGame/Audio/VSevenfoldTracker.h/.cpp
+Valdruun/Source/VGame/Audio/VSpineEventSoundMap.h/.cpp
 
-Valdruun/Source/Valdruun/Pets/VPetData.h
-Valdruun/Source/Valdruun/Pets/VPetFollowerSubsystem.h/.cpp
-Valdruun/Source/Valdruun/Pets/VPetCompanionActor.h/.cpp
+Valdruun/Source/VGame/Pets/VPetData.h
+Valdruun/Source/VGame/Pets/VPetFollowerSubsystem.h/.cpp
+Valdruun/Source/VGame/Pets/VPetCompanionActor.h/.cpp
 
-Valdruun/Source/Valdruun/World/VOverworldFollowSubsystem.h/.cpp
+Valdruun/Source/VGame/World/VOverworldFollowSubsystem.h/.cpp
 
-Valdruun/Source/Valdruun/Cinematics/VCinematicData.h
-Valdruun/Source/Valdruun/Cinematics/VCinematicManager.h/.cpp
-Valdruun/Source/Valdruun/Cinematics/VCutsceneWidget.h/.cpp
+Valdruun/Source/VGame/Cinematics/VCinematicData.h
+Valdruun/Source/VGame/Cinematics/VCinematicManager.h/.cpp
+Valdruun/Source/VGame/Cinematics/VCutsceneWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Progression/VLevelUpData.h/.cpp
-Valdruun/Source/Valdruun/Progression/VExperienceManager.h/.cpp
-Valdruun/Source/Valdruun/Progression/VLevelUpWidget.h/.cpp
+Valdruun/Source/VGame/Progression/VLevelUpData.h/.cpp
+Valdruun/Source/VGame/Progression/VExperienceManager.h/.cpp
+Valdruun/Source/VGame/Progression/VLevelUpWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Camera/VCameraManager.h/.cpp
-Valdruun/Source/Valdruun/Camera/VExplorationCamera.h/.cpp
-Valdruun/Source/Valdruun/Camera/VCombatCamera.h/.cpp
+Valdruun/Source/VGame/Camera/VCameraManager.h/.cpp
+Valdruun/Source/VGame/Camera/VExplorationCamera.h/.cpp
+Valdruun/Source/VGame/Camera/VCombatCamera.h/.cpp
 
-Valdruun/Source/Valdruun/Interaction/IVInteractable.h
-Valdruun/Source/Valdruun/Interaction/VInteractionComponent.h/.cpp
-Valdruun/Source/Valdruun/Interaction/VInnInteractable.h/.cpp
-Valdruun/Source/Valdruun/Interaction/VNPCInteractable.h/.cpp
-Valdruun/Source/Valdruun/Interaction/VChestInteractable.h/.cpp
-Valdruun/Source/Valdruun/Interaction/VLeyBeaconInteractable.h/.cpp
+Valdruun/Source/VGame/Interaction/IVInteractable.h
+Valdruun/Source/VGame/Interaction/VInteractionComponent.h/.cpp
+Valdruun/Source/VGame/Interaction/VInnInteractable.h/.cpp
+Valdruun/Source/VGame/Interaction/VNPCInteractable.h/.cpp
+Valdruun/Source/VGame/Interaction/VChestInteractable.h/.cpp
+Valdruun/Source/VGame/Interaction/VLeyBeaconInteractable.h/.cpp
 
-Valdruun/Source/Valdruun/Companions/VCompanionDisplayData.h/.cpp
-Valdruun/Source/Valdruun/UI/VCompanionCardWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VPartySwapWidget.h/.cpp
+Valdruun/Source/VGame/Companions/VCompanionDisplayData.h/.cpp
+Valdruun/Source/VGame/UI/VCompanionCardWidget.h/.cpp
+Valdruun/Source/VGame/UI/VPartySwapWidget.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VMapIconData.h/.cpp
-Valdruun/Source/Valdruun/UI/VMinimapWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VCompassWidget.h/.cpp
+Valdruun/Source/VGame/UI/VMapIconData.h/.cpp
+Valdruun/Source/VGame/UI/VMinimapWidget.h/.cpp
+Valdruun/Source/VGame/UI/VCompassWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Achievements/VAchievementData.h
-Valdruun/Source/Valdruun/Achievements/VAchievementCategoryData.h
-Valdruun/Source/Valdruun/Achievements/VAchievementManager.h/.cpp
-Valdruun/Source/Valdruun/Achievements/VAchievementWidget.h/.cpp
+Valdruun/Source/VGame/Achievements/VAchievementData.h
+Valdruun/Source/VGame/Achievements/VAchievementCategoryData.h
+Valdruun/Source/VGame/Achievements/VAchievementManager.h/.cpp
+Valdruun/Source/VGame/Achievements/VAchievementWidget.h/.cpp
 
-Valdruun/Source/Valdruun/AI/VBossDisplayData.h
-Valdruun/Source/Valdruun/Codex/VBestiaryData.h
-Valdruun/Source/Valdruun/Codex/VBestiaryManager.h/.cpp
-Valdruun/Source/Valdruun/Codex/VBestiaryWidget.h/.cpp
+Valdruun/Source/VGame/AI/VBossDisplayData.h
+Valdruun/Source/VGame/Codex/VBestiaryData.h
+Valdruun/Source/VGame/Codex/VBestiaryManager.h/.cpp
+Valdruun/Source/VGame/Codex/VBestiaryWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Codex/VMemoryStoneData.h
-Valdruun/Source/Valdruun/Codex/VMemoryStoneManager.h/.cpp
-Valdruun/Source/Valdruun/Codex/VMemoryStoneWidget.h/.cpp
+Valdruun/Source/VGame/Codex/VMemoryStoneData.h
+Valdruun/Source/VGame/Codex/VMemoryStoneManager.h/.cpp
+Valdruun/Source/VGame/Codex/VMemoryStoneWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Codex/VCodexData.h
-Valdruun/Source/Valdruun/Codex/VCodexCategoryData.h
-Valdruun/Source/Valdruun/Codex/VCodexManager.h/.cpp
-Valdruun/Source/Valdruun/Codex/VCodexWidget.h/.cpp
+Valdruun/Source/VGame/Codex/VCodexData.h
+Valdruun/Source/VGame/Codex/VCodexCategoryData.h
+Valdruun/Source/VGame/Codex/VCodexManager.h/.cpp
+Valdruun/Source/VGame/Codex/VCodexWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Spawning/VSpawnData.h
-Valdruun/Source/Valdruun/Spawning/VEncounterData.h
-Valdruun/Source/Valdruun/Spawning/VSpawnVolume.h/.cpp
-Valdruun/Source/Valdruun/Spawning/VSpawnManager.h/.cpp
-Valdruun/Source/Valdruun/Spawning/VEncounterManager.h/.cpp
+Valdruun/Source/VGame/Spawning/VSpawnData.h
+Valdruun/Source/VGame/Spawning/VEncounterData.h
+Valdruun/Source/VGame/Spawning/VSpawnVolume.h/.cpp
+Valdruun/Source/VGame/Spawning/VSpawnManager.h/.cpp
+Valdruun/Source/VGame/Spawning/VEncounterManager.h/.cpp
 
-Valdruun/Source/Valdruun/NPC/VNPCData.h
-Valdruun/Source/Valdruun/NPC/VNPCSchedule.h
-Valdruun/Source/Valdruun/NPC/VNPCCharacter.h/.cpp
-Valdruun/Source/Valdruun/NPC/VNPCManager.h/.cpp
-Valdruun/Source/Valdruun/NPC/VShopkeeperComponent.h/.cpp
-Valdruun/Source/Valdruun/NPC/VGuildContactComponent.h/.cpp
-Valdruun/Source/Valdruun/NPC/VTravelingMerchant.h/.cpp
-Valdruun/Source/Valdruun/NPC/VNPCDisplayData.h
-Valdruun/Source/Valdruun/NPC/VGenericPortraitLibrary.h
+Valdruun/Source/VGame/NPC/VNPCData.h
+Valdruun/Source/VGame/NPC/VNPCSchedule.h
+Valdruun/Source/VGame/NPC/VNPCCharacter.h/.cpp
+Valdruun/Source/VGame/NPC/VNPCManager.h/.cpp
+Valdruun/Source/VGame/NPC/VShopkeeperComponent.h/.cpp
+Valdruun/Source/VGame/NPC/VGuildContactComponent.h/.cpp
+Valdruun/Source/VGame/NPC/VTravelingMerchant.h/.cpp
+Valdruun/Source/VGame/NPC/VNPCDisplayData.h
+Valdruun/Source/VGame/NPC/VGenericPortraitLibrary.h
 
-Valdruun/Source/Valdruun/Items/VLootTable.h
-Valdruun/Source/Valdruun/Items/VLootManager.h/.cpp
-Valdruun/Source/Valdruun/Items/VLootPickupActor.h/.cpp
-Valdruun/Source/Valdruun/UI/VLootResultWidget.h/.cpp
+Valdruun/Source/VGame/Items/VLootTable.h
+Valdruun/Source/VGame/Items/VLootManager.h/.cpp
+Valdruun/Source/VGame/Items/VLootPickupActor.h/.cpp
+Valdruun/Source/VGame/UI/VLootResultWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Economy/VCurrencyManager.h/.cpp
-Valdruun/Source/Valdruun/Economy/VCurrencyWidget.h/.cpp
-Valdruun/Source/Valdruun/Economy/VShopItemSlotWidget.h/.cpp
-Valdruun/Source/Valdruun/Economy/VShopWidget.h/.cpp
-Valdruun/Source/Valdruun/Economy/VTradeWidget.h/.cpp
+Valdruun/Source/VGame/Economy/VCurrencyManager.h/.cpp
+Valdruun/Source/VGame/Economy/VCurrencyWidget.h/.cpp
+Valdruun/Source/VGame/Economy/VShopItemSlotWidget.h/.cpp
+Valdruun/Source/VGame/Economy/VShopWidget.h/.cpp
+Valdruun/Source/VGame/Economy/VTradeWidget.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VXPBarWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VCombatRewardsWidget.h/.cpp
+Valdruun/Source/VGame/UI/VXPBarWidget.h/.cpp
+Valdruun/Source/VGame/UI/VCombatRewardsWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Classes/VClassDisplayData.h/.cpp
-Valdruun/Source/Valdruun/UI/VCharacterCreationManager.h/.cpp
-Valdruun/Source/Valdruun/UI/VCharacterCreationWidget.h/.cpp
+Valdruun/Source/VGame/Classes/VClassDisplayData.h/.cpp
+Valdruun/Source/VGame/UI/VCharacterCreationManager.h/.cpp
+Valdruun/Source/VGame/UI/VCharacterCreationWidget.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VFormationSlotWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VFormationWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VRaceSelectWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VClassSelectWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VWeaponSelectWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VOriginSelectWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VCreationPreviewWidget.h/.cpp
+Valdruun/Source/VGame/UI/VFormationSlotWidget.h/.cpp
+Valdruun/Source/VGame/UI/VFormationWidget.h/.cpp
+Valdruun/Source/VGame/UI/VRaceSelectWidget.h/.cpp
+Valdruun/Source/VGame/UI/VClassSelectWidget.h/.cpp
+Valdruun/Source/VGame/UI/VWeaponSelectWidget.h/.cpp
+Valdruun/Source/VGame/UI/VOriginSelectWidget.h/.cpp
+Valdruun/Source/VGame/UI/VCreationPreviewWidget.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VInCombatSkillMenuWidget.h/.cpp
+Valdruun/Source/VGame/UI/VInCombatSkillMenuWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Core/VGameSpeedManager.h/.cpp
-Valdruun/Source/Valdruun/Characters/VAnimationStateComponent.h/.cpp
+Valdruun/Source/VGame/Core/VGameSpeedManager.h/.cpp
+Valdruun/Source/VGame/Characters/VAnimationStateComponent.h/.cpp
 
-Valdruun/Source/Valdruun/Combat/VChainReactionData.h
-Valdruun/Source/Valdruun/Combat/VChainReactionTracker.h/.cpp
-Valdruun/Source/Valdruun/UI/VChainReactionWidget.h/.cpp
+Valdruun/Source/VGame/Combat/VChainReactionData.h
+Valdruun/Source/VGame/Combat/VChainReactionTracker.h/.cpp
+Valdruun/Source/VGame/UI/VChainReactionWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Combat/VSkillStateTracker.h/.cpp
-Valdruun/Source/Valdruun/UI/VSkillSlotWidget.h/.cpp
+Valdruun/Source/VGame/Combat/VSkillStateTracker.h/.cpp
+Valdruun/Source/VGame/UI/VSkillSlotWidget.h/.cpp
 
-Valdruun/Source/Valdruun/UI/VStatBreakdownWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VStatSheetWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VLandmarkProgressWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VActiveBuffPanelWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VSkillTreePreviewWidget.h/.cpp
-Valdruun/Source/Valdruun/UI/VCharacterPageWidget.h/.cpp
+Valdruun/Source/VGame/UI/VStatBreakdownWidget.h/.cpp
+Valdruun/Source/VGame/UI/VStatSheetWidget.h/.cpp
+Valdruun/Source/VGame/UI/VLandmarkProgressWidget.h/.cpp
+Valdruun/Source/VGame/UI/VActiveBuffPanelWidget.h/.cpp
+Valdruun/Source/VGame/UI/VSkillTreePreviewWidget.h/.cpp
+Valdruun/Source/VGame/UI/VCharacterPageWidget.h/.cpp
 
-Valdruun/Source/Valdruun/World/VKingdomDisplayData.h
-Valdruun/Source/Valdruun/World/VZoneData.h
-Valdruun/Source/Valdruun/World/VZoneManager.h/.cpp
-Valdruun/Source/Valdruun/UI/VZoneTransitionWidget.h/.cpp
+Valdruun/Source/VGame/World/VKingdomDisplayData.h
+Valdruun/Source/VGame/World/VZoneData.h
+Valdruun/Source/VGame/World/VZoneManager.h/.cpp
+Valdruun/Source/VGame/UI/VZoneTransitionWidget.h/.cpp
 
-Valdruun/Source/Valdruun/World/VDungeonData.h
-Valdruun/Source/Valdruun/World/VDungeonManager.h/.cpp
-Valdruun/Source/Valdruun/World/VDungeonCheckpointActor.h/.cpp
+Valdruun/Source/VGame/World/VDungeonData.h
+Valdruun/Source/VGame/World/VDungeonManager.h/.cpp
+Valdruun/Source/VGame/World/VDungeonCheckpointActor.h/.cpp
 
-Valdruun/Source/Valdruun/World/VMapRegionData.h
-Valdruun/Source/Valdruun/World/VMapRevealManager.h/.cpp
-Valdruun/Source/Valdruun/World/VMapDisplayData.h
+Valdruun/Source/VGame/World/VMapRegionData.h
+Valdruun/Source/VGame/World/VMapRevealManager.h/.cpp
+Valdruun/Source/VGame/World/VMapDisplayData.h
 
-Valdruun/Source/Valdruun/World/VNullAnchorData.h
-Valdruun/Source/Valdruun/World/VNullAnchorManager.h/.cpp
-Valdruun/Source/Valdruun/World/VNullAnchorActor.h/.cpp
-Valdruun/Source/Valdruun/World/VNullAnchorWidget.h/.cpp
+Valdruun/Source/VGame/World/VNullAnchorData.h
+Valdruun/Source/VGame/World/VNullAnchorManager.h/.cpp
+Valdruun/Source/VGame/World/VNullAnchorActor.h/.cpp
+Valdruun/Source/VGame/World/VNullAnchorWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Story/VCascadeTeamData.h
-Valdruun/Source/Valdruun/Story/VCascadeManager.h/.cpp
-Valdruun/Source/Valdruun/Story/VCascadeWidget.h/.cpp
+Valdruun/Source/VGame/Story/VCascadeTeamData.h
+Valdruun/Source/VGame/Story/VCascadeManager.h/.cpp
+Valdruun/Source/VGame/Story/VCascadeWidget.h/.cpp
 
-Valdruun/Source/Valdruun/Progression/VNewGamePlusManager.h/.cpp
+Valdruun/Source/VGame/Progression/VNewGamePlusManager.h/.cpp
 ```
 
 ---

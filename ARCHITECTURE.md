@@ -16,7 +16,7 @@ Read alongside `CLAUDE.md` and the game bible documents.
 - Game state: `AVValdruunGameState`
 
 ### Module Structure
-The game uses a single primary module `Valdruun` with the following `Build.cs` dependencies:
+The game uses a single primary module `VGame` with the following `Build.cs` dependencies:
 ```
 PublicDependencyModuleNames: Core, CoreUObject, Engine, InputCore,
     EnhancedInput, UMG, SlateCore, Slate, GameplayTasks, AIModule
@@ -27,7 +27,7 @@ PublicDependencyModuleNames: Core, CoreUObject, Engine, InputCore,
 ## 2. Combat System
 
 ### VCombatComponent
-**File:** `Source/Valdruun/Combat/VCombatComponent.h/.cpp`
+**File:** `Source/VGame/Combat/VCombatComponent.h/.cpp`
 **Attached to:** All characters (protagonist, companions, enemies)
 **Purpose:** Manages the ATB+ turn system, action economy, and combat state.
 
@@ -50,7 +50,7 @@ Key functions:
 ```
 
 ### VBreakSystem
-**File:** `Source/Valdruun/Combat/VBreakSystem.h/.cpp`
+**File:** `Source/VGame/Combat/VBreakSystem.h/.cpp`
 **Purpose:** Manages enemy Null Shield layers and Stagger state.
 
 ```
@@ -69,7 +69,7 @@ Key functions:
 ```
 
 ### VStatusEffectManager
-**File:** `Source/Valdruun/Combat/VStatusEffectManager.h/.cpp`
+**File:** `Source/VGame/Combat/VStatusEffectManager.h/.cpp`
 **Purpose:** Applies, ticks, and removes all 14 status effects.
 
 ```cpp
@@ -103,7 +103,7 @@ struct FVStatusEffectInstance
 ```
 
 ### VBurstSystem
-**File:** `Source/Valdruun/Combat/VBurstSystem.h/.cpp`
+**File:** `Source/VGame/Combat/VBurstSystem.h/.cpp`
 **Purpose:** Manages the Burst Phase — the real-time free attack window.
 
 ```
@@ -116,7 +116,7 @@ BurstPhase rules:
 ```
 
 ### VMomentumGauge
-**File:** `Source/Valdruun/Combat/VMomentumGauge.h/.cpp`
+**File:** `Source/VGame/Combat/VMomentumGauge.h/.cpp`
 **Purpose:** Team-wide shared resource, fills via kills/Breaks/chains.
 
 ```
@@ -132,7 +132,7 @@ BurstPhase rules:
 ## 3. Character System
 
 ### VBaseCharacter
-**File:** `Source/Valdruun/Characters/VBaseCharacter.h/.cpp`
+**File:** `Source/VGame/Characters/VBaseCharacter.h/.cpp`
 **Inherits from:** ACharacter
 **Purpose:** Shared base for protagonist, companions, and enemies.
 
@@ -159,7 +159,7 @@ Key functions:
 ```
 
 ### VProtagonist
-**File:** `Source/Valdruun/Characters/VProtagonist.h/.cpp`
+**File:** `Source/VGame/Characters/VProtagonist.h/.cpp`
 **Inherits from:** VBaseCharacter
 **Purpose:** Player character with Shadow state and creation system.
 
@@ -186,7 +186,7 @@ Creation data (set during character creation screen):
 ```
 
 ### VCharacterStats
-**File:** `Source/Valdruun/Characters/VCharacterStats.h`
+**File:** `Source/VGame/Characters/VCharacterStats.h`
 **Purpose:** Stat growth tables and level-up calculation.
 
 ```
@@ -214,7 +214,7 @@ Lv30: Full Mastery (one stat permanent S treatment)
 ## 4. Class & Skill System
 
 ### VClassBase
-**File:** `Source/Valdruun/Classes/VClassBase.h/.cpp`
+**File:** `Source/VGame/Classes/VClassBase.h/.cpp`
 **Purpose:** Base for all 11 player classes.
 
 ```
@@ -231,7 +231,7 @@ Each class has:
 ```
 
 ### VSkillNode (Data Asset)
-**File:** `Source/Valdruun/Classes/VSkillNode.h`
+**File:** `Source/VGame/Classes/VSkillNode.h`
 **Inherits from:** UDataAsset
 
 ```
@@ -258,7 +258,7 @@ EVSkillNodeType:
 ## 5. World Systems
 
 ### VLeyLineSubsystem
-**File:** `Source/Valdruun/World/VLeyLineSubsystem.h/.cpp`
+**File:** `Source/VGame/World/VLeyLineSubsystem.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Manages the ley line network state and Nullrift spread.
 
@@ -278,7 +278,7 @@ Effects at runtime:
 ```
 
 ### VTimeSubsystem
-**File:** `Source/Valdruun/World/VTimeSubsystem.h/.cpp`
+**File:** `Source/VGame/World/VTimeSubsystem.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** 24-minute day cycle, time-of-day effects.
 
@@ -296,7 +296,7 @@ Pauses during: combat, cutscenes, menus, dungeons (dungeons are timeless)
 ```
 
 ### VWaystoneSubsystem
-**File:** `Source/Valdruun/World/VWaystoneSubsystem.h/.cpp`
+**File:** `Source/VGame/World/VWaystoneSubsystem.h/.cpp`
 **Purpose:** Fast travel charge management and beacon registry.
 
 ```
@@ -317,7 +317,7 @@ RestoreCharges()   // Called on inn rest — restores to MaxCharges
 ## 6. Quest System
 
 ### VQuestManager
-**File:** `Source/Valdruun/Quests/VQuestManager.h/.cpp`
+**File:** `Source/VGame/Quests/VQuestManager.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Central hub for all quest state.
 
@@ -340,7 +340,7 @@ Major decision flags (examples):
 ```
 
 ### VCityStanding
-**File:** `Source/Valdruun/Quests/VCityStanding.h/.cpp`
+**File:** `Source/VGame/Quests/VCityStanding.h/.cpp`
 **Purpose:** Per-city reputation system, 6 tiers.
 
 ```cpp
@@ -363,7 +363,7 @@ Starting standing varies by race — stored in race definition data assets.
 ```
 
 ### VVeilboundData
-**File:** `Source/Valdruun/World/VVeilboundData.h`
+**File:** `Source/VGame/World/VVeilboundData.h`
 **Inherits from:** UVNPCData → UDataAsset
 **Purpose:** Data asset for a Veilbound NPC — extends the base NPC definition with
 infiltration rank, cover identity, and the flag/reward to apply on exposure.
@@ -383,7 +383,7 @@ agents, scattered Scouts/Cultists, Dovvan in Firstaria (informant path).
 ```
 
 ### VVeilboundDetectionSystem
-**File:** `Source/Valdruun/World/VVeilboundDetectionSystem.h/.cpp`
+**File:** `Source/VGame/World/VVeilboundDetectionSystem.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Tracks all registered Veilbound NPCs and the three detection methods.
 Manages exposure events that set quest flags and adjust city standing.
@@ -410,7 +410,7 @@ Decision flag examples for Veilbound:
 ```
 
 ### VUnveiledRankDisplayData
-**File:** `Source/Valdruun/Quests/VUnveiledRankDisplayData.h`
+**File:** `Source/VGame/Quests/VUnveiledRankDisplayData.h`
 **Inherits from:** UDataAsset
 **Purpose:** DataAsset mapping one EVUnveiledRank to its badge texture, tint color, and
 UI copy strings. One asset per rank (DA_Rank_Outsider through DA_Rank_BlackMark).
@@ -430,7 +430,7 @@ Note: EVUnveiledRank mirrors the int32 rank in VGuildPost (cast directly).
 ```
 
 ### VUnveiledRankManager
-**File:** `Source/Valdruun/Quests/VUnveiledRankManager.h/.cpp`
+**File:** `Source/VGame/Quests/VUnveiledRankManager.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Manages rank advancement logic for The Unveiled guild.
 Tracks cumulative marks earned and tier quest counts; decides when to advance rank.
@@ -462,7 +462,7 @@ Delegates:
 ```
 
 ### VUnveiledRankWidget
-**File:** `Source/Valdruun/Quests/VUnveiledRankWidget.h/.cpp`
+**File:** `Source/VGame/Quests/VUnveiledRankWidget.h/.cpp`
 **Inherits from:** UUserWidget (Abstract)
 **Purpose:** Rank badge, progress bar, and cumulative marks display for Guild Post
 screen and pause menu guild tab.
@@ -486,7 +486,7 @@ C++ methods callable from Blueprint:
 ## Phase 46 — Fast Travel Screen
 
 ### VFastTravelWidget
-**File:** `Source/Valdruun/UI/VFastTravelWidget.h/.cpp`
+**File:** `Source/VGame/UI/VFastTravelWidget.h/.cpp`
 **Inherits from:** UUserWidget
 **Purpose:** Scrollable destination list for Waystone fast travel. Opened from the world
 map (standard charges) or inns (free travel). Confirmation step before travel commits.
@@ -518,7 +518,7 @@ Confirmation:
 ```
 
 ### VFastTravelDestinationWidget
-**File:** `Source/Valdruun/UI/VFastTravelDestinationWidget.h/.cpp`
+**File:** `Source/VGame/UI/VFastTravelDestinationWidget.h/.cpp`
 **Inherits from:** UUserWidget
 **Purpose:** Single row in the fast travel list. Receives one FVFastTravelEntry from the
 parent VFastTravelWidget and renders location name, kingdom, zone icon, and availability state.
@@ -539,7 +539,7 @@ Blueprint event:
 ## 7. Companion System
 
 ### VCompanionManager
-**File:** `Source/Valdruun/Companions/VCompanionManager.h/.cpp`
+**File:** `Source/VGame/Companions/VCompanionManager.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Manages the full companion roster, active party, and bench XP.
 
@@ -556,7 +556,7 @@ Rules:
 ```
 
 ### VApprovalSystem
-**File:** `Source/Valdruun/Companions/VApprovalSystem.h/.cpp`
+**File:** `Source/VGame/Companions/VApprovalSystem.h/.cpp`
 **Purpose:** Tracks companion approval (invisible to player).
 
 ```
@@ -584,7 +584,7 @@ Davan:  Justice and moral clarity
 ## 8. Save System
 
 ### VValdruunSaveGame
-**File:** `Source/Valdruun/Save/VValdruunSaveGame.h`
+**File:** `Source/VGame/Save/VValdruunSaveGame.h`
 **Inherits from:** USaveGame
 
 ```
@@ -621,7 +621,7 @@ Auto-save fires on:
 ## 9. Difficulty System
 
 ### VDifficultySubsystem
-**File:** `Source/Valdruun/World/VDifficultySubsystem.h/.cpp`
+**File:** `Source/VGame/World/VDifficultySubsystem.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Live difficulty values read by all scaling systems.
 

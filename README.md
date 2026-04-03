@@ -27,7 +27,7 @@ valdruun/
 │   ├── game-bible/          Full design documentation (5 documents)
 │   └── claude-phases.md     Per-phase implementation notes
 ├── Valdruun/
-│   └── Source/Valdruun/     C++ gameplay systems (compiled by UBT)
+│   └── Source/VGame/     C++ gameplay systems (compiled by UBT)
 │       ├── Combat/          ATB+, Break, Burst, Status Effects, Chain Reactions
 │       ├── Characters/      Protagonist, Companions, Stats, Animation State
 │       ├── Classes/         11 playable classes, skill trees, weapon trees
