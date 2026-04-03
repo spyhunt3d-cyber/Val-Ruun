@@ -144,7 +144,7 @@ cd valdruun
 | 37 | Dungeon Manager | ✅ Complete |
 | 38 | Map Reveal System + Patch L (Map Visual Data) | ✅ Complete |
 | 39 | Null Anchor Tracker | ✅ Complete |
-| 40 | Cascade Finale System | ⏳ Pending |
+| 40 | Cascade Finale System | ✅ Complete |
 | 41 | New Game Plus Manager | ⏳ Pending |
 | 42 | Chapter State Machine | ⏳ Pending |
 | 43 | True Ending Tracker | ⏳ Pending |
@@ -184,19 +184,19 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~300 |
-| Total lines of C++ | ~95,000 |
-| Game subsystems (UGameInstanceSubsystem) | 29 |
+| C++ source files | ~306 |
+| Total lines of C++ | ~97,500 |
+| Game subsystems (UGameInstanceSubsystem) | 30 |
 | Actor components | 14 |
-| Data asset types (UDataAsset) | 36 |
-| UUserWidget screens | 39 |
+| Data asset types (UDataAsset) | 37 |
+| UUserWidget screens | 40 |
 | Save structs | 13 |
 
 ---
 
 ## Next Steps
 
-1. Phase 40 — Cascade Finale System (VCascadeManager, VCascadeTeamData, VCascadeWidget)
+1. Phase 41 — New Game Plus Manager
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria

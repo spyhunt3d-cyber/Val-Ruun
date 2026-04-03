@@ -1219,3 +1219,63 @@ IMPORTANT — VLeyLineSubsystem API expected: VNullAnchorManager calls ReduceZon
 IMPORTANT — ResonanceDiscItemID is "ResonanceDisc" (VGameConstants::ResonanceDiscItemID). Phase 48 DataTable integration will validate this FName against DT_Items. Until then it's a known constant.
 
 IMPORTANT — Blueprint setup: Create BP_VNullAnchorManager (child of UVNullAnchorManager), assign all 9 DA_Anchor_* assets. Create BP_VNullAnchorActor (child of AVNullAnchorActor) — implement OnAnchorStateVisualChanged to drive Niagara/material per state, OnFirstDiscovery for discovery VFX, OnResonanceDiscUsed for weakening animation, OnShowAnchorMenu to open anchor menu UMG. Create BP_VNullAnchorWidget (child of Abstract UVNullAnchorWidget) — implement OnAnchorListReady to build 9 anchor cards, OnAnchorSelected to populate detail panel. Open from codex screen or pause menu; no specific ZOrder constraint.
+
+---
+
+### Phase 40 — Cascade Finale System
+
+**New files:** `Source/Valdruun/Story/VCascadeTeamData.h`, `VCascadeManager.h/.cpp`, `VCascadeWidget.h/.cpp`
+**New directory:** `Source/Valdruun/Story/` — first use of this module (story orchestration layer)
+
+**Modified files:** `VGameConstants.h` (TrueEndingBondCompanionCount constant added)
+
+**VGameConstants.h additions (Phase 40):** `CascadeTeamCount` (9), `CascadePlayerTeamID` (1), `CascadeWidgetZOrder` (80), `CascadeMinSuccessChance` (0.35f), `CascadeCompanionBonus` (0.25f), `CascadeAnchorElementMatchBonus` (0.20f), `TrueEndingBondCompanionCount` (2)
+
+**No VTypes.h additions.** `EVCascadePhase` (4 values: Planning/Executing/Complete/TrueEnding) and `FVCascadeTeamAssignment` USTRUCT are defined in VCascadeManager.h. `FVCascadeCompanionBenchEntry` and `FVCascadeTeamCardData` USTRUCTs are in VCascadeWidget.h.
+
+**No VValdruunSaveGame.h additions.** Cascade results are narrative; they are stored via VQuestManager flags ("CascadeComplete", "TrueEndingAchieved") set by the cinematic Blueprint after OnCascadeComplete fires.
+
+#### UVCascadeTeamData (UDataAsset — Story/VCascadeTeamData.h)
+- Asset naming: `DA_CascadeTeam_<N>_<Name>` (e.g. DA_CascadeTeam_1_Player, DA_CascadeTeam_9_Coalition)
+- Fields: TeamID (1–9), TeamName/TeamDescription (FText), TargetAnchorID (FName), bIsPlayerTeam (bool), RecommendedElement (EVElementType), BaseDifficulty (float 0–1), PreassignedNPCAllyIDs (TArray<FName>), TeamPortrait, TeamColor, MapMarkerPosition
+- 9 teams (see header for full table — Team 1 Player / The Hush through Team 9 Coalition / FraternalCore)
+
+#### EVCascadePhase (defined in VCascadeManager.h)
+- 4 values: Planning / Executing / Complete / TrueEnding
+
+#### FVCascadeTeamAssignment (USTRUCT — VCascadeManager.h)
+- Runtime state: TeamData (UVCascadeTeamData*), AssignedCompanionID (FName), AssignedNPCAllyIDs (TArray<FName>), CachedSuccessChance (float), bSucceeded (bool)
+
+#### UVCascadeManager (UGameInstanceSubsystem — Story/VCascadeManager.h/.cpp)
+- `AllTeamDataAssets TArray<TObjectPtr<UVCascadeTeamData>>` — assign 9 DA_CascadeTeam_* in BP_VCascadeManager class defaults
+- `Initialize()` — caches 5 subsystems (AnchorManager, CompanionManager, QuestManager, SaveManager, AudioManager); calls BuildTeamAssignments()
+- `StartCascadePlanning()` — resets assignments; advances to Planning; broadcasts OnCascadePhaseChanged
+- `AssignCompanionToTeam(TeamID, CompanionID)` — upgrade-only swap: removes companion from current team first; recalculates success chance; broadcasts OnCascadeTeamAssignmentChanged
+- `ConfirmCascadeAssignments()` — validates Planning phase; advances to Executing; calls ExecuteCascade()
+- `ExecuteCascade()` (private) — Team 1 always succeeds; NPC teams roll FMath::FRand() < CachedSuccessChance; broadcasts OnCascadeTeamResultResolved per team; calls FireSevenfoldMotif; advances to Complete or TrueEnding; broadcasts OnCascadeComplete
+- **Success formula:** `FinalChance = Clamp(1 - BaseDifficulty + CompanionBonus(0.25) + ElementMatchBonus(0.20), 0.35, 1.0)`
+- **True Ending conditions (all 4 required):**
+  1. AreAllNPCTeamsSuccessful() — all 8 NPC teams won their assaults
+  2. QuestManager flag "HasKaelsEmber" != 0 (set by KaelsEmber item on pickup)
+  3. GetBondCompanionCount() >= TrueEndingBondCompanionCount (2)
+  4. QuestManager flag "DossierDeliveredToCoalition" != 0
+- `FireSevenfoldMotif(bTrueEnding)` — calls VAudioManager->GetSevenfoldTracker()->NotifyMotifComplete(bAllSeven); Standard=notes 1–6, True=notes 1–7
+- `ClassTypeToElement(EVClassType)` (private static free function in .cpp) — 11-class mapping to primary element used by GetCompanionClassElement
+- Delegates: FVOnCascadeTeamAssignmentChanged(TeamID), FVOnCascadePhaseChanged(Phase), FVOnCascadeTeamResultResolved(TeamID, bSucceeded), FVOnCascadeComplete(bIsTrueEnding)
+
+#### UVCascadeWidget (Abstract UUserWidget — Story/VCascadeWidget.h/.cpp)
+- `ShowPlanningScreen()` — builds TeamCards (9 FVCascadeTeamCardData) + BenchEntries; fires OnPlanningScreenReady(TeamCards, BenchEntries)
+- `OnCompanionDropped(CompanionID, TeamID)` — routes to AssignCompanionToTeam; delegate handles refresh
+- `OnCompanionRemovedFromTeam(TeamID)` — calls AssignCompanionToTeam(TeamID, NAME_None)
+- `HandleTeamAssignmentChanged(TeamID)` — rebuilds one card; fires OnTeamCardUpdated; rebuilds bench; checks True Ending eligibility change → OnTrueEndingEligibilityChanged if changed
+- `BuildTeamCardData(Assignment)` — resolves anchor name via VNullAnchorManager::GetAnchorDisplayName (respects "???" rule); maps all assignment fields
+- `BuildBenchEntries()` — reads all unlocked companions from VCompanionManager; sets bIsAssigned/AssignedToTeamID from VCascadeManager
+- BlueprintImplementableEvents: OnPlanningScreenReady(TeamCards, BenchEntries), OnTeamCardUpdated(Card), OnBenchUpdated(Entries), OnCascadePhaseChanged(Phase), OnTeamResultRevealed(TeamID, bSucceeded), OnCascadeResolved(bIsTrueEnding), OnTrueEndingEligibilityChanged(bIsNowEligible)
+
+IMPORTANT — True Ending KaelsEmber check: IsTrueEndingEligible() uses a QuestManager flag "HasKaelsEmber" as a proxy for inventory check (VInventoryComponent requires world context unavailable in GameInstanceSubsystem). The Blueprint responsible for KaelsEmber item pickup must call VQuestManager::SetFlag("HasKaelsEmber", 1) when the item is obtained.
+
+IMPORTANT — Sevenfold Motif: VSevenfoldTracker::NotifyMotifComplete(bool bAllSeven) is the expected API. If the method signature differs (e.g. separate NotifyStandardEnd/NotifyTrueEnd), update FireSevenfoldMotif() in VCascadeManager.cpp accordingly.
+
+IMPORTANT — Phase 59 Blueprint hookup: VCascadeManager needs VCompanionManager::GetAllUnlockedCompanionIDs(), GetCompanionDisplayData(), GetBondedCompanionCount(), IsCompanionUnlocked(), GetCompanionClass(), and IsCompanionAssigned() to all exist on VCompanionManager. These are assumed from Phase 7/19. If any method names differ, update VCascadeManager.cpp calls.
+
+IMPORTANT — Blueprint setup: Create BP_VCascadeManager (child of UVCascadeManager), assign all 9 DA_CascadeTeam_* assets to AllTeamDataAssets. Create BP_VCascadeWidget (child of Abstract UVCascadeWidget, ZOrder CascadeWidgetZOrder=80). Implement OnPlanningScreenReady to build the 9 team cards, planning map, and companion bench. Implement OnTeamResultRevealed for sequential result animation (one card flips per team). Implement OnCascadeResolved to trigger the Standard or True Ending cinematic. Bind VNullAnchorManager::OnAllAnchorsDestroyed to StartCascadePlanning (auto-trigger when all anchors are destroyed), or expose a "Plan the Cascade" option in the pause menu that calls StartCascadePlanning manually.
