@@ -887,3 +887,81 @@ All Valdruun data definitions (skills, items, companions) should be DataAssets.
 A hierarchical string identifier (e.g., "Status.Bleed", "Element.Fire").
 UE5's preferred way to identify game concepts without hardcoded strings.
 Consider using these for status effects and elements in later phases.
+
+---
+
+## Phase 49 — Damage Calculation & Elemental Table
+
+All damage math lives in `Source/VGame/Combat/`.
+**DO NOT duplicate this logic in skills, enemies, or anywhere else.**
+All combat damage must flow through `UVDamageCalculator::CalculateDamage()`.
+
+### VElementalTable (header-only)
+- Static 9×9 constexpr float table indexed by `EVElementType` (uint8)
+- `GetMultiplier(AttackElem, DefenderElem)` — 2.0 / 1.0 / 0.5
+- Null attacker **always returns 1.0** — bypasses all resistances, gains no bonuses
+- None (physical) attacker always returns 1.0
+- `IsWeakness()` / `IsResisted()` — convenience checks for FVDamageResult flags
+
+Relationships:
+```
+Fire  → Ice, Earth (2.0)     Ice   → Air, Water (2.0)
+Water → Fire, Earth (2.0)    Earth → Air (2.0)
+Air   → Water, Ice (2.0)     Light ↔ Shadow (2.0 both ways, circular)
+Air ↔ Ice (2.0 both ways, circular)
+```
+
+### VDamageCalculator (static class)
+Entry point: `UVDamageCalculator::CalculateDamage(const FVDamageParams&) → FVDamageResult`
+
+Formula (GDD § 3.1):
+```
+BaseDamage      = ATK (or MAG) × SkillMultiplier
+ElementMod      = VElementalTable::GetMultiplier(...)
+RowMod          = row multiplier (melee vs magic × attacker row position)
+DefenseReduc    = DEF / (DEF + 100)   ← soft cap, never reaches 1.0
+StaggerMod      = 1.5 if defender Staggered, else 1.0
+CritMod         = 1.5 if bIsCritical, else 1.0
+FinalDamage     = Base × Elem × Row × (1 - Defense) × Stagger × Crit × Difficulty
+                  clamped to ≥ 1
+```
+
+Row multipliers (physical): Vanguard=1.0, Mid=0.6, Rearguard=0.3
+Row multipliers (magic):    Vanguard=0.8, Mid/Rear=1.0
+
+`FVDamageParams` fields: AttackerStats, DefenderStats, SkillMultiplier, AttackElement,
+DefenderElement, AttackerRow, bIsCritical, bIsStaggered, bIsPhysical, DifficultyMultiplier,
+ActiveAttackerEffects, ActiveDefenderEffects.
+
+`FVDamageResult` fields: FinalDamage + breakdown (Base/Element/Row/Defense/Stagger/Crit
+multipliers) + hit-type flags (bWasWeakness, bWasResisted, bWasCritical).
+
+### VCriticalHitSystem (static class)
+- `RollCrit(BonusCritChance = 0.0) → bool`
+  - Total = 0.05 (BaseCritChance) + BonusCritChance, clamped [0,1]
+  - Uses FMath::FRand()
+- `GetEffectiveCritChance(BonusCritChance) → float` — for UI tooltips
+
+Call `RollCrit()` before `CalculateDamage()` and store result in `FVDamageParams::bIsCritical`.
+
+### VGuardParrySystem (ActorComponent)
+Attached to all AVBaseCharacter instances.
+
+**Guard** (Reaction Action):
+- `ActivateGuard()` → consumes Reaction, sets bIsGuarding
+- `ProcessIncomingDamage(raw)` → returns raw × 0.70 (30% off)
+- `DeactivateGuard()` after hit resolves
+
+**Parry** (Reaction Action, 0.3s window):
+- `OpenParryWindow()` → starts timer, broadcasts OnParryWindowOpened
+- `AttemptParry(rawDamage) → bool`
+  - Checks window open + input timing within ParryTimingWindowSeconds
+  - On success: negates damage, reflects 50%, grants 20 Burst, broadcasts OnPerfectParry(ReturnDamage)
+  - Mirrorclad class handler binds OnPerfectParry to copy attacker buff
+
+**Dodge** (Quick Action, NOT Reaction):
+- `AttemptDodge() → bool`
+  - Consumes Quick Action; caller applies 0 damage on success
+
+Delegates: OnGuardActivated, OnPerfectParry(float), OnDodgeExecuted,
+OnParryWindowOpened, OnParryWindowClosed
