@@ -242,9 +242,9 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3×3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3×3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 36 (zone & level manager + Patch K kingdom & zone display data), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 36 — Zone & Level Manager
+**Next task:** Phase 37 — Dungeon Zone
 
 UE5 project is created and all foundation C++ is written.
 Total: **~279 source files**, **~87,000 lines** of C++ (estimate after Phase 70).
@@ -454,6 +454,11 @@ Source/Valdruun/UI/VLandmarkProgressWidget.h/.cpp
 Source/Valdruun/UI/VActiveBuffPanelWidget.h/.cpp
 Source/Valdruun/UI/VSkillTreePreviewWidget.h/.cpp
 Source/Valdruun/UI/VCharacterPageWidget.h/.cpp
+
+Source/Valdruun/World/VKingdomDisplayData.h
+Source/Valdruun/World/VZoneData.h
+Source/Valdruun/World/VZoneManager.h/.cpp
+Source/Valdruun/UI/VZoneTransitionWidget.h/.cpp
 ```
 
 ---

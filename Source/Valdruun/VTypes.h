@@ -891,6 +891,97 @@ enum class EVChainTargets : uint8
 };
 
 
+// =============================================================================
+// PHASE 36 — ZONE & LEVEL MANAGER
+// =============================================================================
+
+/**
+ * EVKingdom
+ *
+ * The nine kingdoms of Valdruun, plus None for unclaimed / border territory.
+ * Each kingdom has a distinct elemental identity that governs regional weather,
+ * enemy types, and ley line resonance in that area.
+ *
+ * Kingdom → Dominant Element mapping (GDD § 1 — World Overview):
+ *   Selmyra    → None     (human heartland — politically neutral, no dominant element)
+ *   Rimvael    → Ice      (ice kingdom — perpetual winter, frozen tundra)
+ *   Aethori    → Air      (sky islands — floating landmasses, wind magic)
+ *   MarenCourt → Water    (tidal coast — reef cities, tidal temples)
+ *   Embral     → Fire     (volcanic kingdom — forge cities, ember plains)
+ *   Durmghal   → Earth    (dwarven underhome — underground halls, stone magic)
+ *   Lumaveth   → Light    (fae kingdom — crystal forests, dawn rituals)
+ *   Noxvael    → Shadow   (shadow kingdom — underground cities, veil magic)
+ *   Ferakhul   → None     (beastkin territory — primal lands, no dominant magic)
+ *
+ * Used by: UVZoneData, UVKingdomDisplayData, UVZoneManager (EVKingdom→FName conversion)
+ * GDD reference: § 1 — World Overview, § 2 — Nine Kingdoms
+ * Phase 36 — Zone & Level Manager
+ */
+UENUM(BlueprintType)
+enum class EVKingdom : uint8
+{
+    None        UMETA(DisplayName = "None"),           // Unclaimed / border territory
+    Selmyra     UMETA(DisplayName = "Selmyra"),        // Human heartland — None element
+    Rimvael     UMETA(DisplayName = "Rimvael"),        // Ice kingdom — perpetual winter
+    Aethori     UMETA(DisplayName = "Aethori"),        // Air kingdom — sky islands
+    MarenCourt  UMETA(DisplayName = "Maren Court"),    // Water kingdom — tidal coast
+    Embral      UMETA(DisplayName = "Embral"),         // Fire kingdom — volcanic terrain
+    Durmghal    UMETA(DisplayName = "Durmghal"),       // Earth / dwarven underhome
+    Lumaveth    UMETA(DisplayName = "Lumaveth"),       // Light / fae crystal forests
+    Noxvael     UMETA(DisplayName = "Noxvael"),        // Shadow kingdom — underground
+    Ferakhul    UMETA(DisplayName = "Ferakhul")        // Beastkin territory — primal lands
+};
+
+
+/**
+ * EVZoneType
+ *
+ * The functional category of a zone. Determines spawn rules, time-of-day
+ * behaviour, and Nullrift damage rules without requiring per-zone overrides.
+ *
+ * Safe zones (City and SafeZone types):
+ *   • No enemy spawn volumes active
+ *   • No Nullrift passive damage to party members
+ *   • Cities are always safe. Inns within cities are also safe.
+ *
+ * Dungeon zones:
+ *   • Timeless — VTimeSubsystem is paused while the party is inside
+ *   • Day/night NPC schedules do not advance inside dungeons
+ *   • Time resumes when the party exits back to Overworld or City
+ *
+ * BossArena zones:
+ *   • Treated as Dungeon for time purposes (timeless)
+ *   • No ambient enemy spawns — only the boss encounter is active
+ *   • Usually loaded as a separate level from the dungeon that contains it
+ *
+ * GDD reference: § 9 — Dungeon Design Standards, § 7 — City Structure
+ * Phase 36 — Zone & Level Manager
+ */
+UENUM(BlueprintType)
+enum class EVZoneType : uint8
+{
+    /** Urban hub zone. Always a safe zone — no enemy spawns, no Nullrift damage.
+     *  Time continues normally inside cities. NPCs follow their schedules. */
+    City        UMETA(DisplayName = "City"),
+
+    /** Open outdoor zone between cities. Enemies may spawn. Time advances.
+     *  Nullrift level and weather actively affect the player. */
+    Overworld   UMETA(DisplayName = "Overworld"),
+
+    /** Underground or enclosed dungeon. Timeless — VTimeSubsystem paused.
+     *  Enemy spawns active. Nullrift can be at elevated starting levels. */
+    Dungeon     UMETA(DisplayName = "Dungeon"),
+
+    /** Dedicated boss encounter arena. Timeless (same as Dungeon).
+     *  No ambient enemy spawns — only the encounter triggers the battle. */
+    BossArena   UMETA(DisplayName = "Boss Arena"),
+
+    /** Generic safe resting area (inn interior, campfire, rest point).
+     *  No enemy spawns. No Nullrift damage. Time continues (not timeless). */
+    SafeZone    UMETA(DisplayName = "Safe Zone")
+};
+
+
 /**
  * EVGameSpeedContext
  *

@@ -1649,4 +1649,39 @@ namespace ValdruunConstants
      */
     constexpr int32 LandmarkCount = 6;
 
+    // =========================================================
+    // ZONE & LEVEL MANAGER (Phase 36)
+    // =========================================================
+
+    /**
+     * Widget Z-order for the zone transition overlay.
+     * Must sit above everything (HUD, shop, character page) so the fade
+     * covers the full screen during every zone transition.
+     * ZOrder 100 places it above CharacterPageWidgetZOrder (60) and
+     * CombatRewardsWidgetZOrder (35) — the highest ZOrder in the project.
+     */
+    constexpr int32 ZoneTransitionWidgetZOrder = 100;
+
+    /**
+     * Duration in seconds to fade the screen to black when leaving a zone.
+     * Fade-out + TextHold + Fade-in = 0.5 + 0.5 + 0.5 = 1.5s total (GDD spec).
+     */
+    constexpr float ZoneTransitionFadeOutSeconds = 0.5f;
+
+    /**
+     * Duration in seconds the black screen is held while the kingdom and zone
+     * name text is displayed. Players have time to read the zone name before
+     * the scene fades back in.
+     */
+    constexpr float ZoneTransitionTextHoldSeconds = 0.5f;
+
+    /**
+     * Duration in seconds to fade back in from black when entering a zone.
+     */
+    constexpr float ZoneTransitionFadeInSeconds = 0.5f;
+
+    // ZoneTransitionFadeOutSeconds + ZoneTransitionTextHoldSeconds + ZoneTransitionFadeInSeconds
+    // = 0.5 + 0.5 + 0.5 = 1.5 seconds total (GDD spec: 1.5s total zone transition).
+
+
 } // namespace ValdruunConstants

@@ -814,6 +814,77 @@ IMPORTANT — Blueprint setup: Attach VSkillStateTracker component to BP_VBaseCh
 
 ---
 
+### Phase 36 — Zone & Level Manager + Patch K (Kingdom & Zone Display Data)
+
+**New files:**
+- `Source/Valdruun/World/VKingdomDisplayData.h` — UDataAsset, one per kingdom (9 total); pure display data for transition widget, minimap, world map (Patch K)
+- `Source/Valdruun/World/VZoneData.h` — UDataAsset per zone; defines ZoneID, Kingdom, ZoneType, NullriftLevel, weather, music, connections, chapter gate; includes all Patch K display fields
+- `Source/Valdruun/World/VZoneManager.h/.cpp` — UGameInstanceSubsystem; zone registry, TransitionToZone(), NotifyZoneLevelLoaded(), save/load support
+
+- `Source/Valdruun/UI/VZoneTransitionWidget.h/.cpp` — Abstract UUserWidget; 3-phase fade (FadeOut → TextDisplay → FadeIn), 1.5s total; shows kingdom name + zone name + loading indicator
+
+**VTypes.h additions (Phase 36):**
+- `EVKingdom` (10 values: None + 9 kingdoms — Selmyra/Rimvael/Aethori/MarenCourt/Embral/Durmghal/Lumaveth/Noxvael/Ferakhul)
+- `EVZoneType` (5 values: City/Overworld/Dungeon/BossArena/SafeZone)
+
+**VGameConstants.h additions (Phase 36):**
+- `ZoneTransitionWidgetZOrder` (100), `ZoneTransitionFadeOutSeconds` (0.5f), `ZoneTransitionTextHoldSeconds` (0.5f), `ZoneTransitionFadeInSeconds` (0.5f)
+- Total transition duration: 0.5 + 0.5 + 0.5 = 1.5s (matches GDD spec)
+
+**No VTypes.h struct additions.** `EVZoneTransitionPhase` is defined in VZoneTransitionWidget.h — widget-local, not shared.
+
+**No save data additions.** VisitedZones (TSet<FName>) and CurrentZoneID are stored via VZoneManager::GetVisitedZonesForSave() + RestoreFromSaveData() which VSaveManager must call. VSaveManager integration is a Phase 59 hookup TODO.
+
+**No Build.cs changes.**
+
+#### UVKingdomDisplayData (UDataAsset — World/VKingdomDisplayData.h — Patch K)
+- Asset naming: `DA_Kingdom_<KingdomName>` (e.g. DA_Kingdom_Selmyra, DA_Kingdom_Rimvael)
+- Fields: Kingdom (EVKingdom), KingdomName/KingdomSubtitle/RulerTitle (FText), CrestTexture, LoadingScreenArt, ChapterAnnouncementBG, MinimapColorTint, PrimaryColor/SecondaryColor, DominantElement (EVElementType), ElementIconTexture, AmbientMusicAsset/AmbientNightMusicAsset/NullriftWeatherMusicAsset (USoundBase*), FogArtTexture/RevealedMapTexture
+- Used by: VZoneTransitionWidget (loading screen art, colors), VWorldMapWidget (map tint, fog), VMinimapWidget (minimap color)
+
+#### UVZoneData (UDataAsset — World/VZoneData.h)
+- Asset naming: `DA_Zone_<ZoneID>` (e.g. DA_Zone_Firstaria, DA_Zone_GlacierPass)
+- Core identity fields: ZoneID (FName), ZoneName (FText), Kingdom (EVKingdom), ZoneType (EVZoneType)
+- Environment fields: StartingNullriftLevel (float 0–1, first visit seed only), DefaultWeather (EVWeatherType), AmbientMusicOverride (USoundBase* — zone-specific override, null = kingdom music auto), bIsDungeon (bool — controls time pause, NOT redundant with ZoneType: allows SafeZone that is still timeless)
+- Connection fields: ConnectedZones (TArray<FName>), RequiredChapter (int32 0–10)
+- Patch K display fields: KingdomDisplayData (UVKingdomDisplayData*), ZonePortraitTexture, ZoneTypeIcon
+- Helper: `IsSafeZone()` BlueprintPure — returns true for City and SafeZone types; VZoneManager calls this to suppress enemy spawning and Nullrift ticks
+
+#### UVZoneManager (UGameInstanceSubsystem — World/VZoneManager.h/.cpp)
+- `AllZoneDataAssets TArray<TObjectPtr<UVZoneData>>` UPROPERTY(EditDefaultsOnly) — assign all DA_Zone_* in BP_VZoneManager class defaults; Initialize() builds ZoneRegistry TMap<FName, UVZoneData*> for O(1) lookup
+- `TransitionToZone(FName ZoneID)` — 9-step sequence: validate → update IDs + VisitedZones → HandleDungeonTimePause → SetZoneWeather → SetCurrentKingdom (audio) → DespawnAllVolumes → SetZoneNullriftLevel (first visit only) → SetFlag("FirstVisit_"+ZoneID) + MarkDirty (first visit) → Broadcast OnZoneTransitioned
+- `NotifyZoneLevelLoaded()` — called by Blueprint after level streaming finishes; calls SpawnAllEligibleVolumes (if not safe zone) + broadcasts OnZoneLevelReady
+- `ValidateTransition()` — 5 checks: not NAME_None, in registry, not already in zone, chapter unlocked, no transition in progress
+- `HandleDungeonTimePause(NewZoneData)` — calls TimeSubsystem::ResumeTime() if bTimePausedForDungeon=true (leaving dungeon), then PauseTime() if NewZoneData->bIsDungeon (entering dungeon); bTimePausedForDungeon tracks if VZoneManager specifically paused time (avoids calling ResumeTime on a pause held by combat or menus)
+- `KingdomEnumToFName(EVKingdom)` static private — maps EVKingdom enum to FName matching VKingdomIDs namespace; returns NAME_None for EVKingdom::None (no music switch)
+- Delegates: `OnZoneTransitioned(PreviousZoneID, NewZoneID, ZoneData)`, `OnZoneLevelReady(ZoneID)`, `OnZoneFirstVisit(ZoneID)`
+- Query API: GetCurrentZoneID, GetPreviousZoneID, GetCurrentZoneData, GetZoneDataByID, IsCurrentZoneSafe, IsCurrentZoneTimeless, HasVisitedZone, GetAllVisitedZones, GetCurrentZoneNullriftLevel, GetRegisteredZoneCount
+- Save API: RestoreFromSaveData(VisitedZones[], CurrentZoneID), GetVisitedZonesForSave()
+
+#### UVZoneTransitionWidget (Abstract UUserWidget — UI/VZoneTransitionWidget.h/.cpp)
+- ZOrder: ZoneTransitionWidgetZOrder (100) — highest in the project, covers all other UI
+- `EVZoneTransitionPhase` (5 values: Idle/FadeOut/TextDisplay/FadeIn/Complete) — defined in header
+- `PopulateDisplayData(ZoneName, KingdomData*, bShowLoadingIcon)` — call BEFORE BeginFadeOut; stores data for Blueprint getters
+- `BeginFadeOut()` — starts FadeOut phase; auto-advances to TextDisplay when complete; fires OnScreenFullyBlack
+- `BeginFadeIn()` — called by Blueprint after OnZoneLevelReady; enforces minimum ZoneTransitionTextHoldSeconds (0.5s) before FadeIn starts even if called early; bFadeInRequested flag handles the race between "level ready" and "minimum hold elapsed"
+- FadeAlpha drives: FadeOut = 0→1 over 0.5s, TextDisplay = held at 1.0, FadeIn = 1→0 over 0.5s
+- `GetFadeAlpha()`, `GetCurrentPhase()`, `ShouldShowText()` (true during TextDisplay+FadeIn), `ShouldShowLoadingIndicator()`, `GetZoneName()`, `GetKingdomDisplayData()`, `GetTextDisplayProgress()` (0→1 during hold)
+- BlueprintImplementableEvents: OnScreenFullyBlack (cue level streaming), OnTransitionComplete (call RemoveFromParent), OnPhaseChanged(NewPhase)
+
+IMPORTANT — Two-step transition: TransitionToZone() does all subsystem state work synchronously and fires OnZoneTransitioned. Blueprint triggers level streaming. After streaming finishes, Blueprint calls NotifyZoneLevelLoaded() which calls SpawnAllEligibleVolumes() and fires OnZoneLevelReady. Blueprint then calls widget.BeginFadeIn(). Never call SpawnAllEligibleVolumes() directly from Blueprint for zone transitions — let NotifyZoneLevelLoaded() handle it.
+
+IMPORTANT — bIsDungeon vs ZoneType: bIsDungeon on UVZoneData controls time pause separately from ZoneType. Edge case: a dungeon-tier zone that is a SafeZone (Ley Line sanctuary, story-protected room) should have ZoneType=SafeZone AND bIsDungeon=true — it's safe but still timeless. VZoneManager reads bIsDungeon for time and IsSafeZone() for spawn/Nullrift.
+
+IMPORTANT — Nullrift seeding: VZoneManager::SetZoneNullriftLevel(ZoneID, StartingNullriftLevel) is called only on first visit. After that, VLeyLineSubsystem manages the level independently. Do NOT reset the Nullrift level on subsequent entries to the same zone — you would erase player-driven purification progress.
+
+IMPORTANT — Phase 45 TODO: UVZoneData::DefaultWeather is a single EVWeatherType. Phase 45 will replace this with a VWeatherData asset defining a weighted weather pool. Until then, TransitionToZone() calls WeatherSystem->SetZoneWeather(ZoneID, DefaultWeather) on every entry.
+
+IMPORTANT — Phase 59 Blueprint hookup: VZoneManager::RestoreFromSaveData and GetVisitedZonesForSave() must be wired into VSaveManager's load/save flow. The VisitedZones TSet and CurrentZoneID are not yet persisted — Phase 59 will add them to FVWorldSaveData.
+
+IMPORTANT — Blueprint setup: Create BP_VZoneManager (child of UVZoneManager), assign all DA_Zone_* assets to AllZoneDataAssets in class defaults. Create BP_VZoneTransitionWidget (child of Abstract UVZoneTransitionWidget), bind GetFadeAlpha() to the black overlay material each tick. Implement OnScreenFullyBlack to trigger level streaming. Bind VZoneManager::OnZoneLevelReady to call widget.BeginFadeIn(). Implement OnTransitionComplete to call RemoveFromParent.
+
+---
+
 ### Phase 70 — Character Page and Progression Display
 
 **New files:**
