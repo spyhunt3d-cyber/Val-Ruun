@@ -28,7 +28,7 @@ void UVTurnOrderWidget::NativeConstruct()
     if (!CachedDifficultySubsystem.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VTurnOrderWidget — VDifficultySubsystem not found. "
+               TEXT("VTurnOrderWidget  -  VDifficultySubsystem not found. "
                     "Intent icons will default to The Unveiled (Normal) gating."));
     }
 }
@@ -57,7 +57,7 @@ void UVTurnOrderWidget::InitializeForBattle(
     if (SortedCombatants.IsEmpty())
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VTurnOrderWidget::InitializeForBattle — empty combatant list. "
+               TEXT("VTurnOrderWidget::InitializeForBattle  -  empty combatant list. "
                     "No portraits will be created."));
         return;
     }
@@ -65,7 +65,7 @@ void UVTurnOrderWidget::InitializeForBattle(
     if (!TurnPortraitWidgetClass)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VTurnOrderWidget::InitializeForBattle — TurnPortraitWidgetClass "
+               TEXT("VTurnOrderWidget::InitializeForBattle  -  TurnPortraitWidgetClass "
                     "is not assigned. Assign BP_VTurnPortraitWidget in class defaults."));
         return;
     }
@@ -76,7 +76,7 @@ void UVTurnOrderWidget::InitializeForBattle(
         if (!Character)
         {
             UE_LOG(LogTemp, Warning,
-                   TEXT("VTurnOrderWidget::InitializeForBattle — null character "
+                   TEXT("VTurnOrderWidget::InitializeForBattle  -  null character "
                         "in combatant list. Skipping."));
             continue;
         }
@@ -104,7 +104,7 @@ void UVTurnOrderWidget::InitializeForBattle(
         else
         {
             UE_LOG(LogTemp, Warning,
-                   TEXT("VTurnOrderWidget — character '%s' has no VCombatComponent. "
+                   TEXT("VTurnOrderWidget  -  character '%s' has no VCombatComponent. "
                         "Turn events will not fire for this portrait."),
                    *Character->GetName());
         }
@@ -118,7 +118,7 @@ void UVTurnOrderWidget::InitializeForBattle(
     for (const auto& P : OrderedPortraits) { RawPointers.Add(P.Get()); }
     OnQueueBuilt(RawPointers);
 
-    // Apply initial intent icons (Phase 35 stub — all Unknown until system exists).
+    // Apply initial intent icons (Phase 35 stub  -  all Unknown until system exists).
     RefreshIntentIcons();
 }
 
@@ -179,7 +179,7 @@ void UVTurnOrderWidget::NotifyCharacterDied(AVBaseCharacter* DeadCharacter)
     PortraitMap.Remove(Key);
     EnemiesWithEarnedIntelligence.Remove(Key);
 
-    // Unbind delegates — the character is no longer an active combatant.
+    // Unbind delegates  -  the character is no longer an active combatant.
     UVCombatComponent* Combat =
         DeadCharacter->FindComponentByClass<UVCombatComponent>();
     if (Combat)
@@ -226,7 +226,7 @@ void UVTurnOrderWidget::NotifyEnemySpawned(
 
 void UVTurnOrderWidget::RefreshQueueOrder()
 {
-    // VCombatComponent::TurnQueue is authoritative — rebuild OrderedPortraits
+    // VCombatComponent::TurnQueue is authoritative  -  rebuild OrderedPortraits
     // to match it. We do not create or destroy widgets here; only reorder them.
     //
     // Because the VCombatComponent whose queue we trust is on any combatant
@@ -310,7 +310,7 @@ void UVTurnOrderWidget::RefreshIntentIcons()
 {
     // VTacticalAdvisorSystem (Phase 35) will provide real intent data.
     // Until it exists, all enemies receive Unknown (icon hidden).
-    // This stub is intentional — the gating and display logic below is fully
+    // This stub is intentional  -  the gating and display logic below is fully
     // implemented; only the data source is pending.
 
     const EVDifficulty Difficulty = GetCurrentDifficulty();
@@ -328,7 +328,7 @@ void UVTurnOrderWidget::RefreshIntentIcons()
         // const EVActionIntentType RawIntent = Advisory.IntentType;
         const EVActionIntentType RawIntent = EVActionIntentType::Unknown;
 
-        // Apply difficulty gating — VTurnPortraitWidget receives only the final
+        // Apply difficulty gating  -  VTurnPortraitWidget receives only the final
         // (possibly downgraded to Unknown) intent type.
         AVBaseCharacter* Enemy = Portrait->GetOwningCharacter();
         const EVActionIntentType GatedIntent =
@@ -395,7 +395,7 @@ void UVTurnOrderWidget::HandleTurnBegun(AVBaseCharacter* Character)
         OnTurnAdvanced(Portrait);
     }
 
-    // Refresh all live data and intent icons — status effects may have
+    // Refresh all live data and intent icons  -  status effects may have
     // resolved, HP changed from DoT, or new scout information arrived.
     RefreshAllPortraits();
     RefreshIntentIcons();
@@ -425,7 +425,7 @@ UVTurnPortraitWidget* UVTurnOrderWidget::CreatePortraitFor(AVBaseCharacter* Char
     if (!TurnPortraitWidgetClass)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VTurnOrderWidget::CreatePortraitFor — TurnPortraitWidgetClass "
+               TEXT("VTurnOrderWidget::CreatePortraitFor  -  TurnPortraitWidgetClass "
                     "is null. Cannot create portrait."));
         return nullptr;
     }
@@ -436,7 +436,7 @@ UVTurnPortraitWidget* UVTurnOrderWidget::CreatePortraitFor(AVBaseCharacter* Char
     if (!Portrait)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VTurnOrderWidget::CreatePortraitFor — CreateWidget returned null "
+               TEXT("VTurnOrderWidget::CreatePortraitFor  -  CreateWidget returned null "
                     "for character '%s'."), *Character->GetName());
         return nullptr;
     }
@@ -452,7 +452,7 @@ EVDifficulty UVTurnOrderWidget::GetCurrentDifficulty() const
         return CachedDifficultySubsystem->GetCurrentDifficulty();
     }
 
-    // Fail open — treat as Normal so the player is not penalized by a missing subsystem.
+    // Fail open  -  treat as Normal so the player is not penalized by a missing subsystem.
     return EVDifficulty::Unveiled;
 }
 
@@ -464,7 +464,7 @@ bool UVTurnOrderWidget::ShouldShowIntentForEnemy(
         return false;
     }
 
-    // PhaseTransition is always shown on all difficulties — fairness carve-out.
+    // PhaseTransition is always shown on all difficulties  -  fairness carve-out.
     // Players need 2 turns of warning before an Archon phase transition.
     if (IntentType == EVActionIntentType::PhaseTransition)
     {
@@ -476,17 +476,17 @@ bool UVTurnOrderWidget::ShouldShowIntentForEnemy(
     switch (Difficulty)
     {
         case EVDifficulty::WovenPath:
-            // Easy mode — always show all intents.
+            // Easy mode  -  always show all intents.
             return true;
 
         case EVDifficulty::Unveiled:
-            // Normal — only show if the player has earned the intelligence
+            // Normal  -  only show if the player has earned the intelligence
             // for this specific enemy (Hunter's Mark, Foresight, Scan, Bestiary).
             return EnemiesWithEarnedIntelligence.Contains(
                 TWeakObjectPtr<AVBaseCharacter>(Enemy));
 
         case EVDifficulty::Nullborn:
-            // Hard — no intent icons under any condition (except PhaseTransition above).
+            // Hard  -  no intent icons under any condition (except PhaseTransition above).
             return false;
 
         default:

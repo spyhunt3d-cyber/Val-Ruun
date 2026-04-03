@@ -6,7 +6,7 @@
 // VDecisionFlag has the SevenfoldMotif_Bits constant
 #include "Save/VDecisionFlag.h"
 
-// Constants — SevenfoldTotalNotes = 7
+// Constants  -  SevenfoldTotalNotes = 7
 #include "VGameConstants.h"
 
 // Logging
@@ -60,7 +60,7 @@ void UVSevenfoldTracker::NotifyMotifAppearance(EVMotifScene Scene)
     OnMotifNotesPlayed.Broadcast(NoteIndices, Scene);
 
     UE_LOG(LogSevenfold, Log,
-        TEXT("VSevenfoldTracker: Motif scene '%s' triggered — %d notes played. Total heard: %d/%d."),
+        TEXT("VSevenfoldTracker: Motif scene '%s' triggered  -  %d notes played. Total heard: %d/%d."),
         *UEnum::GetValueAsString(Scene),
         NoteIndices.Num(),
         GetHeardNoteCount(),
@@ -140,12 +140,12 @@ TArray<int32> UVSevenfoldTracker::GetNotesForScene(EVMotifScene Scene) const
 
         case EVMotifScene::KaelEmberDrop:
             // GDD: "Kael Ember drop: notes 1–4, 7 out of order"
-            // Note 7 (index 6) plays early and out of sequence — signals True Ending path.
+            // Note 7 (index 6) plays early and out of sequence  -  signals True Ending path.
             return { 0, 1, 2, 3, 6 };
 
         case EVMotifScene::NewGamePlus:
             // GDD: "NG+ start: notes 1–7, pause before 7"
-            // All 7 notes — Blueprint handles the 0.5s pause before index 6.
+            // All 7 notes  -  Blueprint handles the 0.5s pause before index 6.
             return { 0, 1, 2, 3, 4, 5, 6 };
 
         case EVMotifScene::TrueEnding:
@@ -182,7 +182,7 @@ void UVSevenfoldTracker::MarkNotesHeard(const TArray<int32>& NoteIndices)
             continue;
         }
 
-        // Set the bit for this note (idempotent — already-set bits stay set).
+        // Set the bit for this note (idempotent  -  already-set bits stay set).
         CachedNoteBitmask |= (1 << Index);
     }
 

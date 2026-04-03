@@ -12,7 +12,7 @@
 
 void UVMemoryStoneWidget::NativeConstruct()
 {
-    // Always call Super first — UUserWidget::NativeConstruct() sets up the widget's
+    // Always call Super first  -  UUserWidget::NativeConstruct() sets up the widget's
     // internal UMG state before we attach our delegates.
     Super::NativeConstruct();
 
@@ -24,7 +24,7 @@ void UVMemoryStoneWidget::NativeConstruct()
     if (!CachedStoneMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneWidget::NativeConstruct — VMemoryStoneManager not found. "
+            TEXT("UVMemoryStoneWidget::NativeConstruct  -  VMemoryStoneManager not found. "
                  "Gallery will not function. "
                  "Fix: confirm BP_VMemoryStoneManager is configured as a Game Instance subsystem."));
         return;
@@ -58,7 +58,7 @@ void UVMemoryStoneWidget::OpenGallery()
     if (!CachedStoneMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneWidget::OpenGallery — CachedStoneMgr is null. Cannot open gallery."));
+            TEXT("UVMemoryStoneWidget::OpenGallery  -  CachedStoneMgr is null. Cannot open gallery."));
         return;
     }
 
@@ -69,7 +69,7 @@ void UVMemoryStoneWidget::OpenGallery()
     // Blueprint uses this array to build the full grid of 31 entries.
     TArray<UVMemoryStoneData*> AllStones = CachedStoneMgr->GetAllStonesOrdered();
 
-    // Fire to Blueprint — it renders the grid.
+    // Fire to Blueprint  -  it renders the grid.
     OnGalleryOpened(AllStones);
 }
 
@@ -78,7 +78,7 @@ void UVMemoryStoneWidget::CloseGallery()
     bGalleryOpen = false;
     SelectedStoneID = NAME_None;
 
-    // Fire to Blueprint — it plays the close animation and calls RemoveFromParent().
+    // Fire to Blueprint  -  it plays the close animation and calls RemoveFromParent().
     OnGalleryClosed();
 }
 
@@ -91,7 +91,7 @@ void UVMemoryStoneWidget::HandleStoneClicked(FName StoneID)
 
     if (CachedStoneMgr->IsStoneCollected(StoneID))
     {
-        // Stone is collected — update selection and show the detail panel.
+        // Stone is collected  -  update selection and show the detail panel.
         SelectedStoneID = StoneID;
 
         UVMemoryStoneData* StoneData = CachedStoneMgr->GetStoneData(StoneID);
@@ -103,7 +103,7 @@ void UVMemoryStoneWidget::HandleStoneClicked(FName StoneID)
     }
     else
     {
-        // Stone not yet found — show the locked hint. No selection change.
+        // Stone not yet found  -  show the locked hint. No selection change.
         OnLockedStoneClicked(StoneID);
     }
 }
@@ -114,7 +114,7 @@ void UVMemoryStoneWidget::PlaySelectedStone()
     if (SelectedStoneID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneWidget::PlaySelectedStone — no stone selected. "
+            TEXT("UVMemoryStoneWidget::PlaySelectedStone  -  no stone selected. "
                  "The Play button should only be visible when a collected stone is selected."));
         return;
     }
@@ -130,13 +130,13 @@ void UVMemoryStoneWidget::PlaySelectedStone()
     if (!CachedStoneMgr->IsStoneCollected(SelectedStoneID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneWidget::PlaySelectedStone — selected stone '%s' is not collected. "
+            TEXT("UVMemoryStoneWidget::PlaySelectedStone  -  selected stone '%s' is not collected. "
                  "Fix: only show the Play button for collected stones."),
             *SelectedStoneID.ToString());
         return;
     }
 
-    // Route playback through the manager — it handles VCinematicManager, flags, and motif.
+    // Route playback through the manager  -  it handles VCinematicManager, flags, and motif.
     CachedStoneMgr->PlayStone(SelectedStoneID);
 }
 
@@ -200,8 +200,8 @@ void UVMemoryStoneWidget::HandleStoneCollected(FName CollectedStoneID)
 {
     // A stone was collected while the gallery is open (rare but handled).
     // Fire two Blueprint events:
-    //   1. OnNewStoneCollectedWhileOpen — refreshes the specific grid slot.
-    //   2. OnProgressUpdated — refreshes the header count.
+    //   1. OnNewStoneCollectedWhileOpen  -  refreshes the specific grid slot.
+    //   2. OnProgressUpdated  -  refreshes the header count.
     OnNewStoneCollectedWhileOpen(CollectedStoneID);
 
     if (CachedStoneMgr)

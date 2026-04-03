@@ -8,13 +8,13 @@
 // Full header needed because we read fields from it in InitializeFromData().
 #include "Companions/VCompanionData.h"
 
-// VOverworldFollowSubsystem — provides the shared breadcrumb trail position for this frame.
+// VOverworldFollowSubsystem  -  provides the shared breadcrumb trail position for this frame.
 #include "World/VOverworldFollowSubsystem.h"
 
-// VGameConstants — CompanionOverworldFollowSpeed, CompanionFollowAcceptanceRadius.
+// VGameConstants  -  CompanionOverworldFollowSpeed, CompanionFollowAcceptanceRadius.
 #include "VGameConstants.h"
 
-// VExperienceManager — companions register here at BeginPlay so GrantXP() can call
+// VExperienceManager  -  companions register here at BeginPlay so GrantXP() can call
 // AddXP() on each companion actor and detect level-ups for widget display (Phase 16).
 #include "Progression/VExperienceManager.h"
 
@@ -56,7 +56,7 @@ void AVCompanion::BeginPlay()
     Super::BeginPlay();
 
     // Cache the protagonist actor for use in the follow-AI Tick.
-    // Retrieved via the first player controller's pawn — that is always the protagonist.
+    // Retrieved via the first player controller's pawn  -  that is always the protagonist.
     // Stored as a TWeakObjectPtr so we don't prevent GC if the protagonist is destroyed.
     if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
     {
@@ -66,14 +66,14 @@ void AVCompanion::BeginPlay()
     if (!CachedProtagonist.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCompanion [%s]: BeginPlay — Could not cache the protagonist pawn. "
+            TEXT("AVCompanion [%s]: BeginPlay  -  Could not cache the protagonist pawn. "
                  "Follow behavior will be inactive until a valid pawn is found. "
                  "Ensure the player controller has a possessed pawn before this companion spawns."),
             *GetName());
     }
 
     // Initialize from the data asset if it was assigned in the editor.
-    // VCompanionManager also calls this after SpawnActor — the guard in
+    // VCompanionManager also calls this after SpawnActor  -  the guard in
     // InitializeFromData prevents double initialization from becoming a problem.
     if (CompanionDataAsset)
     {
@@ -82,7 +82,7 @@ void AVCompanion::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCompanion [%s]: BeginPlay — CompanionDataAsset is not assigned. "
+            TEXT("AVCompanion [%s]: BeginPlay  -  CompanionDataAsset is not assigned. "
                  "The companion will not be initialized. Assign a UVCompanionData asset "
                  "in the editor or call InitializeFromData() after spawning."),
             *GetName());
@@ -90,7 +90,7 @@ void AVCompanion::BeginPlay()
 
     // Register with VExperienceManager so GrantXP() can call AddXP() on this actor.
     // CompanionID must already be set (done above via InitializeFromData()).
-    // If CompanionID is None, the registration is silently skipped — the
+    // If CompanionID is None, the registration is silently skipped  -  the
     // error from InitializeFromData() above is sufficient.
     if (!CompanionID.IsNone())
     {
@@ -108,7 +108,7 @@ void AVCompanion::BeginPlay()
         }
     }
 
-    // All companions begin in Exploration mode — they are physical world actors
+    // All companions begin in Exploration mode  -  they are physical world actors
     // until the battle manager switches them to Combat mode.
     CurrentMode = EVCompanionMode::Exploration;
 }
@@ -151,7 +151,7 @@ void AVCompanion::Tick(float DeltaTime)
     if (!Trail)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCompanion [%s]: Tick — VOverworldFollowSubsystem not found. "
+            TEXT("AVCompanion [%s]: Tick  -  VOverworldFollowSubsystem not found. "
                  "Follow behavior inactive this frame."),
             *GetName());
         return;
@@ -170,7 +170,7 @@ void AVCompanion::Tick(float DeltaTime)
 
     // ── Wait until the history buffer is deep enough for this slot ────────
     // During the first ~0.9s after level load (slot0) or ~1.8s (slot1), the
-    // history doesn't have enough frames yet — skip movement until it's ready.
+    // history doesn't have enough frames yet  -  skip movement until it's ready.
     if (!Trail->IsSlotReady(MySlot))
     {
         return;
@@ -193,7 +193,7 @@ void AVCompanion::Tick(float DeltaTime)
         bIsAtFollowPosition = true;
 
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCompanion [%s]: Teleported to trail position — fell %.0f cm behind. "
+            TEXT("AVCompanion [%s]: Teleported to trail position  -  fell %.0f cm behind. "
                  "Check for geometry traps near %s."),
             *GetName(), DistanceToTarget, *TargetLocation.ToString());
         return;
@@ -210,13 +210,13 @@ void AVCompanion::Tick(float DeltaTime)
 
     // ── Move toward the trail target ──────────────────────────────────────
     // AddMovementInput respects CharacterMovementComponent collision, avoidance,
-    // and step-up — safer than SetActorLocation for an ACharacter.
+    // and step-up  -  safer than SetActorLocation for an ACharacter.
     bIsAtFollowPosition = false;
 
     const FVector Direction = (TargetLocation - CurrentLocation).GetSafeNormal();
     AddMovementInput(Direction, 1.0f);
 
-    // Set max walk speed from constants — applied each tick so it stays consistent
+    // Set max walk speed from constants  -  applied each tick so it stays consistent
     // even if something else temporarily changed MaxWalkSpeed (e.g. a status effect).
     UCharacterMovementComponent* MoveComp = GetCharacterMovement();
     if (MoveComp)
@@ -270,7 +270,7 @@ void AVCompanion::SetCompanionMode(EVCompanionMode NewMode)
             *GetName());
     }
 
-    // Notify Blueprint — use this to swap sprite sets, toggle the interaction
+    // Notify Blueprint  -  use this to swap sprite sets, toggle the interaction
     // prompt widget, and play the mode-transition animation.
     OnModeChanged(NewMode);
 }
@@ -282,7 +282,7 @@ void AVCompanion::SetCompanionMode(EVCompanionMode NewMode)
 
 void AVCompanion::InitializeFromData(UVCompanionData* Data)
 {
-    // Validate — InitializeFromData cannot operate without a data asset.
+    // Validate  -  InitializeFromData cannot operate without a data asset.
     if (!Data)
     {
         UE_LOG(LogTemp, Error,
@@ -300,7 +300,7 @@ void AVCompanion::InitializeFromData(UVCompanionData* Data)
     if (CompanionID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCompanion [%s]: InitializeFromData() — Data->CompanionID is NAME_None. "
+            TEXT("AVCompanion [%s]: InitializeFromData()  -  Data->CompanionID is NAME_None. "
                  "All subsystem lookups (approval, campfire) will fail. "
                  "Set CompanionID in the UVCompanionData asset."),
             *GetName());
@@ -320,7 +320,7 @@ void AVCompanion::InitializeFromData(UVCompanionData* Data)
     BaseStats.Level = Data->StartingLevel;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVCompanion [%s]: Initialized from data — CompanionID='%s', DisplayName='%s', "
+        TEXT("AVCompanion [%s]: Initialized from data  -  CompanionID='%s', DisplayName='%s', "
              "BattleRow=%d, StartingLevel=%d."),
         *GetName(),
         *CompanionID.ToString(),
@@ -352,7 +352,7 @@ EVApprovalTier AVCompanion::GetApprovalTier() const
     }
 
     // Retrieve the approval subsystem from the game instance.
-    // UVApprovalSystem lives for the entire game session — it should always exist.
+    // UVApprovalSystem lives for the entire game session  -  it should always exist.
     if (UGameInstance* GI = GetGameInstance())
     {
         if (UVApprovalSystem* ApprovalSystem = GI->GetSubsystem<UVApprovalSystem>())
@@ -362,7 +362,7 @@ EVApprovalTier AVCompanion::GetApprovalTier() const
     }
 
     UE_LOG(LogTemp, Warning,
-        TEXT("AVCompanion [%s]: GetApprovalTier() — Could not reach UVApprovalSystem. "
+        TEXT("AVCompanion [%s]: GetApprovalTier()  -  Could not reach UVApprovalSystem. "
              "Ensure VApprovalSystem is initialized (it is a UGameInstanceSubsystem). "
              "Returning Guarded (lowest tier) as a safe fallback."),
         *GetName());
@@ -393,7 +393,7 @@ bool AVCompanion::GetIsAtLeastTier(EVApprovalTier RequiredTier) const
     }
 
     UE_LOG(LogTemp, Warning,
-        TEXT("AVCompanion [%s]: GetIsAtLeastTier() — Could not reach UVApprovalSystem. "
+        TEXT("AVCompanion [%s]: GetIsAtLeastTier()  -  Could not reach UVApprovalSystem. "
              "Returning false as a safe fallback."),
         *GetName());
 

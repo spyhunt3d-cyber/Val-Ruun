@@ -316,7 +316,7 @@ private:
      * if the display timer has already expired.
      */
     UFUNCTION()
-    void OnVoiceAudioFinished();
+    void OnVoiceAudioFinished(UAudioComponent* AudioComp);
 
     /**
      * Returns true if both the display timer AND voiceover (if any) are done.

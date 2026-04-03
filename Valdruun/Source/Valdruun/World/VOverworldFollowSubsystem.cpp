@@ -1,21 +1,21 @@
 #include "VOverworldFollowSubsystem.h"
 
-// Protagonist — we cast the player pawn to this to cache it.
+// Protagonist  -  we cast the player pawn to this to cache it.
 #include "Characters/VProtagonist.h"
 
-// VCompanion — for scanning active companion actors in the world.
+// VCompanion  -  for scanning active companion actors in the world.
 #include "Characters/VCompanion.h"
 
-// VPetCompanionActor — for scanning active pet actors in the world.
+// VPetCompanionActor  -  for scanning active pet actors in the world.
 #include "Pets/VPetCompanionActor.h"
 
-// VCompanionManager — to query the active party when refreshing companion slots.
+// VCompanionManager  -  to query the active party when refreshing companion slots.
 #include "Companions/VCompanionManager.h"
 
-// VPetFollowerSubsystem — to query spawned pet actors when refreshing pet slots.
+// VPetFollowerSubsystem  -  to query spawned pet actors when refreshing pet slots.
 #include "Pets/VPetFollowerSubsystem.h"
 
-// VGameConstants — for MaxHistorySize calculation and slot spacing constants.
+// VGameConstants  -  for MaxHistorySize calculation and slot spacing constants.
 #include "VGameConstants.h"
 
 // UE5 helpers for world access and player controller.
@@ -39,7 +39,7 @@ void UVOverworldFollowSubsystem::Initialize(FSubsystemCollectionBase& Collection
     MaxHistorySize = FMath::RoundToInt(ValdruunConstants::PartyTrailHistorySeconds * 60.0f);
     PositionHistory.Reserve(MaxHistorySize + 1);
 
-    // Clear slot assignments — no followers are wired up at init time.
+    // Clear slot assignments  -  no followers are wired up at init time.
     CompanionSlots[0].Reset();
     CompanionSlots[1].Reset();
     PetSlots[0].Reset();
@@ -81,7 +81,7 @@ void UVOverworldFollowSubsystem::UpdateTrail()
 
         if (!CachedProtagonist.IsValid())
         {
-            // Protagonist pawn not yet available — normal during loading.
+            // Protagonist pawn not yet available  -  normal during loading.
             return;
         }
     }
@@ -101,7 +101,7 @@ void UVOverworldFollowSubsystem::UpdateTrail()
 FVector UVOverworldFollowSubsystem::GetTrailPosition(EVTrailSlot Slot,
                                                       float LateralOffsetOverride) const
 {
-    // Guard — empty history means we cannot serve a valid position.
+    // Guard  -  empty history means we cannot serve a valid position.
     if (PositionHistory.Num() == 0)
     {
         return FVector::ZeroVector;
@@ -110,14 +110,14 @@ FVector UVOverworldFollowSubsystem::GetTrailPosition(EVTrailSlot Slot,
     // Determine the target history index for this slot.
     const int32 TargetIndex = GetBreadcrumbIndexForSlot(Slot);
 
-    // Clamp to the valid range — during the first few seconds after level load
+    // Clamp to the valid range  -  during the first few seconds after level load
     // the history may not yet be deep enough to reach all slots.
     const int32 ClampedIndex = FMath::Min(TargetIndex, PositionHistory.Num() - 1);
 
     // Start with the sampled position.
     FVector Result = PositionHistory[ClampedIndex];
 
-    // Apply lateral offset — perpendicular to the direction of movement at this
+    // Apply lateral offset  -  perpendicular to the direction of movement at this
     // history point, so followers spread out naturally on straight paths and curves.
     const float LateralAmount = (LateralOffsetOverride != 0.0f)
         ? LateralOffsetOverride
@@ -166,7 +166,7 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
     if (!World)
     {
         UE_LOG(LogOverworldTrail, Warning,
-            TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots — World is null."));
+            TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots  -  World is null."));
         return;
     }
 
@@ -180,7 +180,7 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
     if (!CompMgr)
     {
         UE_LOG(LogOverworldTrail, Warning,
-            TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots — VCompanionManager not found."));
+            TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots  -  VCompanionManager not found."));
         return;
     }
 
@@ -209,7 +209,7 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
     }
 
     UE_LOG(LogOverworldTrail, Log,
-        TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots — %d companion(s) assigned to trail."),
+        TEXT("UVOverworldFollowSubsystem::RefreshCompanionSlots  -  %d companion(s) assigned to trail."),
         SlotsFilled);
 }
 
@@ -223,7 +223,7 @@ void UVOverworldFollowSubsystem::RefreshPetSlots()
     if (!World)
     {
         UE_LOG(LogOverworldTrail, Warning,
-            TEXT("UVOverworldFollowSubsystem::RefreshPetSlots — World is null."));
+            TEXT("UVOverworldFollowSubsystem::RefreshPetSlots  -  World is null."));
         return;
     }
 
@@ -242,7 +242,7 @@ void UVOverworldFollowSubsystem::RefreshPetSlots()
     }
 
     UE_LOG(LogOverworldTrail, Log,
-        TEXT("UVOverworldFollowSubsystem::RefreshPetSlots — %d pet(s) assigned to trail."),
+        TEXT("UVOverworldFollowSubsystem::RefreshPetSlots  -  %d pet(s) assigned to trail."),
         SlotsFilled);
 }
 
@@ -258,7 +258,7 @@ AVCompanion* UVOverworldFollowSubsystem::GetCompanionInSlot(EVTrailSlot Slot) co
     }
 
     UE_LOG(LogOverworldTrail, Warning,
-        TEXT("UVOverworldFollowSubsystem::GetCompanionInSlot — Slot %d is not a companion slot."),
+        TEXT("UVOverworldFollowSubsystem::GetCompanionInSlot  -  Slot %d is not a companion slot."),
         static_cast<int32>(Slot));
     return nullptr;
 }
@@ -275,7 +275,7 @@ AVPetCompanionActor* UVOverworldFollowSubsystem::GetPetInSlot(EVTrailSlot Slot) 
     }
 
     UE_LOG(LogOverworldTrail, Warning,
-        TEXT("UVOverworldFollowSubsystem::GetPetInSlot — Slot %d is not a pet slot."),
+        TEXT("UVOverworldFollowSubsystem::GetPetInSlot  -  Slot %d is not a pet slot."),
         static_cast<int32>(Slot));
     return nullptr;
 }

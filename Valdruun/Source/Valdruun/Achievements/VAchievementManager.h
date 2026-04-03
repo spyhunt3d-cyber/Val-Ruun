@@ -377,7 +377,7 @@ private:
      *          implicitly checks all 8 companions for Revered if at Bond tier.
      */
     UFUNCTION()
-    void HandleApprovalTierChanged(FName CompanionID, EVApprovalTier NewTier);
+    void HandleApprovalTierChanged(FName CompanionID, EVApprovalTier OldTier, EVApprovalTier NewTier);
 
     /**
      * Bound to VWaystoneSubsystem::OnFastTravelCompleted.

@@ -35,7 +35,7 @@ bool UVWaystoneSubsystem::UnlockBeacon(FName BeaconID)
     if (BeaconID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVWaystoneSubsystem::UnlockBeacon — BeaconID is None. Cannot register."));
+            TEXT("UVWaystoneSubsystem::UnlockBeacon  -  BeaconID is None. Cannot register."));
         return false;
     }
 
@@ -43,9 +43,9 @@ bool UVWaystoneSubsystem::UnlockBeacon(FName BeaconID)
     const bool bAlreadyKnown = UnlockedBeacons.Contains(BeaconID);
     if (bAlreadyKnown)
     {
-        // Not an error — touching a Waystone the player already activated is fine.
+        // Not an error  -  touching a Waystone the player already activated is fine.
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVWaystoneSubsystem::UnlockBeacon — Beacon '%s' is already unlocked."),
+            TEXT("UVWaystoneSubsystem::UnlockBeacon  -  Beacon '%s' is already unlocked."),
             *BeaconID.ToString());
         return false;
     }
@@ -53,7 +53,7 @@ bool UVWaystoneSubsystem::UnlockBeacon(FName BeaconID)
     UnlockedBeacons.Add(BeaconID);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVWaystoneSubsystem: New beacon unlocked — '%s'. "
+        TEXT("UVWaystoneSubsystem: New beacon unlocked  -  '%s'. "
              "Total beacons: %d."),
         *BeaconID.ToString(),
         UnlockedBeacons.Num());
@@ -87,7 +87,7 @@ bool UVWaystoneSubsystem::FastTravel(FName DestinationID)
     if (bFastTravelLocked)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVWaystoneSubsystem::FastTravel — Fast travel is locked by a quest or story event. "
+            TEXT("UVWaystoneSubsystem::FastTravel  -  Fast travel is locked by a quest or story event. "
                  "Cannot travel to '%s'."),
             *DestinationID.ToString());
         return false;
@@ -96,7 +96,7 @@ bool UVWaystoneSubsystem::FastTravel(FName DestinationID)
     if (!UnlockedBeacons.Contains(DestinationID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVWaystoneSubsystem::FastTravel — Destination '%s' has not been unlocked. "
+            TEXT("UVWaystoneSubsystem::FastTravel  -  Destination '%s' has not been unlocked. "
                  "The player must visit and activate this Waystone first."),
             *DestinationID.ToString());
         return false;
@@ -105,7 +105,7 @@ bool UVWaystoneSubsystem::FastTravel(FName DestinationID)
     if (CurrentCharges < ValdruunConstants::WaystoneCostPerTravel)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVWaystoneSubsystem::FastTravel — No Waystone charges remaining (0 / %d). "
+            TEXT("UVWaystoneSubsystem::FastTravel  -  No Waystone charges remaining (0 / %d). "
                  "Rest at an inn to restore charges."),
             MaxCharges);
         return false;
@@ -121,7 +121,7 @@ bool UVWaystoneSubsystem::FastTravel(FName DestinationID)
         CurrentCharges,
         MaxCharges);
 
-    // Fire both delegates — OnFastTravelCompleted tells the caller to load the level;
+    // Fire both delegates  -  OnFastTravelCompleted tells the caller to load the level;
     // OnWaystoneChargesChanged updates the HUD charge display.
     OnFastTravelCompleted.Broadcast(DestinationID);
     OnWaystoneChargesChanged.Broadcast(CurrentCharges, MaxCharges);
@@ -166,9 +166,9 @@ void UVWaystoneSubsystem::UpgradeMaxCharges()
 {
     if (bChargesUpgraded)
     {
-        // The Vethran artifact can only be obtained once — this is a no-op after that.
+        // The Vethran artifact can only be obtained once  -  this is a no-op after that.
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVWaystoneSubsystem::UpgradeMaxCharges — Already upgraded to %d charges."),
+            TEXT("UVWaystoneSubsystem::UpgradeMaxCharges  -  Already upgraded to %d charges."),
             MaxCharges);
         return;
     }

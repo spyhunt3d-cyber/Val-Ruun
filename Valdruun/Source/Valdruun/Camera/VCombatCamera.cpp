@@ -1,9 +1,9 @@
 #include "VCombatCamera.h"
 
-// UCameraComponent — the actual UE5 camera with FOV and post-process settings.
+// UCameraComponent  -  the actual UE5 camera with FOV and post-process settings.
 #include "Camera/CameraComponent.h"
 
-// VGameConstants — all camera timing and distance constants.
+// VGameConstants  -  all camera timing and distance constants.
 #include "VGameConstants.h"
 
 // Standard UE5 math for smooth interpolation (VInterpTo, Lerp, etc.).
@@ -60,7 +60,7 @@ void AVCombatCamera::Tick(float DeltaTime)
 
             if (PhaseTransitionProgress >= 1.0f)
             {
-                // Pull-back complete — start the push-in.
+                // Pull-back complete  -  start the push-in.
                 PhaseTransitionStage    = 1;
                 PhaseTransitionProgress = 0.0f;
             }
@@ -189,7 +189,7 @@ void AVCombatCamera::InitializeForCombat(FVector BattleCenter)
     SetActorLocation(CurrentCameraPosition);
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVCombatCamera::InitializeForCombat — positioned at %s for battle at %s."),
+        TEXT("AVCombatCamera::InitializeForCombat  -  positioned at %s for battle at %s."),
         *CurrentCameraPosition.ToString(), *BattleCenter.ToString());
 }
 
@@ -200,7 +200,7 @@ void AVCombatCamera::InitializeForCombat(FVector BattleCenter)
 
 void AVCombatCamera::FocusOnCharacter(AActor* Character)
 {
-    // Ignore if a Burst Phase is active — Burst push-in has priority.
+    // Ignore if a Burst Phase is active  -  Burst push-in has priority.
     // The camera will return to focus logic after the Burst ends.
     if (bBurstPushInActive || bBurstPullBackActive)
     {
@@ -227,7 +227,7 @@ void AVCombatCamera::FocusOnCharacter(AActor* Character)
     const FVector CharacterLoc    = Character->GetActorLocation();
     const FVector FocusShift      = FVector(CharacterLoc.X - BaseOverviewPosition.X,
                                             CharacterLoc.Y - BaseOverviewPosition.Y,
-                                            0.0f) * 0.4f; // 40% shift — not a hard center
+                                            0.0f) * 0.4f; // 40% shift  -  not a hard center
 
     FocusTarget           = Character;
     FocusStartPosition    = CurrentCameraPosition;
@@ -260,7 +260,7 @@ void AVCombatCamera::StartBurstPushIn()
     bBurstPushInActive    = true;
     bBurstPullBackActive  = false;   // Cancel any pull-back in progress.
 
-    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartBurstPushIn — pushing %.0f cm toward active character."),
+    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartBurstPushIn  -  pushing %.0f cm toward active character."),
         ValdruunConstants::CameraBurstPushInDistance);
 }
 
@@ -272,7 +272,7 @@ void AVCombatCamera::StartBurstPullBack()
     bBurstPullBackActive = true;
     bBurstPushInActive   = false;   // Cancel push-in if still running.
 
-    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartBurstPullBack — returning to pre-burst overview."));
+    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartBurstPullBack  -  returning to pre-burst overview."));
 }
 
 
@@ -290,7 +290,7 @@ void AVCombatCamera::SetBossFightMode(bool bIsBoss)
     CameraComponent->SetFieldOfView(TargetFOV);
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVCombatCamera::SetBossFightMode — FOV set to %.1f degrees (%s)."),
+        TEXT("AVCombatCamera::SetBossFightMode  -  FOV set to %.1f degrees (%s)."),
         TargetFOV, bIsBoss ? TEXT("Boss") : TEXT("Standard"));
 }
 
@@ -300,7 +300,7 @@ void AVCombatCamera::StartPhaseTransition()
     if (bPhaseTransitionActive)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCombatCamera::StartPhaseTransition — called while a transition is already active. "
+            TEXT("AVCombatCamera::StartPhaseTransition  -  called while a transition is already active. "
                  "Restarting from current position."));
     }
 
@@ -314,5 +314,5 @@ void AVCombatCamera::StartPhaseTransition()
     PhaseTransitionProgress = 0.0f;
     bPhaseTransitionActive  = true;
 
-    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartPhaseTransition — boss phase transition camera beat started."));
+    UE_LOG(LogTemp, Log, TEXT("AVCombatCamera::StartPhaseTransition  -  boss phase transition camera beat started."));
 }

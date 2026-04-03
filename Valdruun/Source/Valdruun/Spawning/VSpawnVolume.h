@@ -214,7 +214,7 @@ public:
      * If TimeSubsystem is unavailable, this check is skipped (safe fallback).
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn Volume|Conditions",
-              meta = (Bitmask, BitmaskEnum = "EVTimeOfDayMask"))
+              meta = (Bitmask, BitmaskEnum = "/Script/Valdruun.EVTimeOfDayMask"))
     int32 TimeOfDayMask = 0x0F;  // SpawnTimeMaskAll — all time zones
 
     /**

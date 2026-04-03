@@ -51,7 +51,7 @@ void UVCityStanding::SetStartingStanding(FName CityID, EVStandingLevel Level)
     if (CityID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCityStanding::SetStartingStanding — CityID is None. Ignoring."));
+            TEXT("UVCityStanding::SetStartingStanding  -  CityID is None. Ignoring."));
         return;
     }
 
@@ -60,7 +60,7 @@ void UVCityStanding::SetStartingStanding(FName CityID, EVStandingLevel Level)
                                                          ValdruunConstants::CityStandingMin,
                                                          ValdruunConstants::CityStandingMax);
 
-    // Silent set — no delegate broadcast during initialization to avoid
+    // Silent set  -  no delegate broadcast during initialization to avoid
     // world actors reacting to setup changes before the world is ready.
     UE_LOG(LogTemp, Log,
         TEXT("UVCityStanding: Starting standing for '%s' set to %d (race initialization)."),
@@ -77,7 +77,7 @@ void UVCityStanding::ModifyStanding(FName CityID, int32 Delta)
     if (CityID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCityStanding::ModifyStanding — CityID is None. Ignoring."));
+            TEXT("UVCityStanding::ModifyStanding  -  CityID is None. Ignoring."));
         return;
     }
 
@@ -101,7 +101,7 @@ void UVCityStanding::SetStanding(FName CityID, EVStandingLevel Level)
     if (CityID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCityStanding::SetStanding — CityID is None. Ignoring."));
+            TEXT("UVCityStanding::SetStanding  -  CityID is None. Ignoring."));
         return;
     }
 
@@ -128,7 +128,7 @@ EVStandingLevel UVCityStanding::GetStanding(FName CityID) const
 
 int32 UVCityStanding::GetStandingValue(FName CityID) const
 {
-    // Cities not in the map default to Neutral (2) — should not happen after
+    // Cities not in the map default to Neutral (2)  -  should not happen after
     // Initialize(), but safe to handle for any unknown zone city IDs.
     const int32* ValuePtr = CityStandingValues.Find(CityID);
     return ValuePtr ? *ValuePtr : ValdruunConstants::CityStandingNeutralValue;
@@ -147,10 +147,10 @@ bool UVCityStanding::IsRevered(FName CityID) const
 float UVCityStanding::GetShopPriceMultiplier(FName CityID) const
 {
     // Returns the price multiplier based on the player's standing with this city.
-    // Sentinel value -1.0 means "Exiled — no shop access at all."
+    // Sentinel value -1.0 means "Exiled  -  no shop access at all."
     // The UI and shop logic must check for -1.0 before displaying prices.
     //
-    // Constants from VGameConstants.h — no magic numbers here.
+    // Constants from VGameConstants.h  -  no magic numbers here.
 
     switch (GetStanding(CityID))
     {
@@ -173,7 +173,7 @@ float UVCityStanding::GetShopPriceMultiplier(FName CityID) const
 
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVCityStanding::GetShopPriceMultiplier — Unrecognized standing for '%s'. "
+            TEXT("UVCityStanding::GetShopPriceMultiplier  -  Unrecognized standing for '%s'. "
                  "Returning 1.0."),
             *CityID.ToString());
         return 1.0f;
@@ -196,7 +196,7 @@ void UVCityStanding::RestoreFromSaveData(const TMap<FName, int32>& SavedStanding
 
     for (const TPair<FName, int32>& Entry : SavedStandings)
     {
-        // Clamp all restored values — guards against save file corruption.
+        // Clamp all restored values  -  guards against save file corruption.
         const int32 ClampedValue = FMath::Clamp(Entry.Value,
                                                 ValdruunConstants::CityStandingMin,
                                                 ValdruunConstants::CityStandingMax);

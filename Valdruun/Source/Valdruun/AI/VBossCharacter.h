@@ -89,9 +89,9 @@ public:
      *
      * @param Amount      Damage after resistances (pre-applied by caller).
      * @param Element     Elemental type of the hit.
-     * @param Instigator  Actor responsible for the damage.
+     * @param DamageInstigator  Actor responsible for the damage.
      */
-    virtual void TakeDamage(float Amount, EVElementType Element, AActor* Instigator) override;
+    virtual void TakeDamage(float Amount, EVElementType Element, AActor* DamageInstigator) override;
 
 
     // ─────────────────────────────────────────────────────────────────────

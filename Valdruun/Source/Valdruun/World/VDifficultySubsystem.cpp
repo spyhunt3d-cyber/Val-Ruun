@@ -21,12 +21,12 @@ void UVDifficultySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 
 // =============================================================================
-// DIFFICULTY — GET / SET
+// DIFFICULTY  -  GET / SET
 // =============================================================================
 
 EVDifficulty UVDifficultySubsystem::GetCurrentDifficulty() const
 {
-    // Always query this at the moment you need it — never cache.
+    // Always query this at the moment you need it  -  never cache.
     // Difficulty can change at any inn without warning.
     return CurrentDifficulty;
 }
@@ -35,7 +35,7 @@ void UVDifficultySubsystem::SetDifficulty(EVDifficulty NewDifficulty)
 {
     if (CurrentDifficulty == NewDifficulty)
     {
-        // No change — no need to broadcast or log.
+        // No change  -  no need to broadcast or log.
         return;
     }
 
@@ -67,7 +67,7 @@ float UVDifficultySubsystem::GetEnemyHPMultiplier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardEnemyHPMultiplier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetEnemyHPMultiplier — Unrecognized difficulty. Returning 1.0."));
+            TEXT("UVDifficultySubsystem::GetEnemyHPMultiplier  -  Unrecognized difficulty. Returning 1.0."));
         return 1.0f;
     }
 }
@@ -82,7 +82,7 @@ float UVDifficultySubsystem::GetEnemyATKMultiplier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardEnemyATKMultiplier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetEnemyATKMultiplier — Unrecognized difficulty. Returning 1.0."));
+            TEXT("UVDifficultySubsystem::GetEnemyATKMultiplier  -  Unrecognized difficulty. Returning 1.0."));
         return 1.0f;
     }
 }
@@ -97,7 +97,7 @@ float UVDifficultySubsystem::GetPartyHPMultiplier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardPartyHPMultiplier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetPartyHPMultiplier — Unrecognized difficulty. Returning 1.0."));
+            TEXT("UVDifficultySubsystem::GetPartyHPMultiplier  -  Unrecognized difficulty. Returning 1.0."));
         return 1.0f;
     }
 }
@@ -113,7 +113,7 @@ float UVDifficultySubsystem::GetBurstBarFillMultiplier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardBurstFillMultiplier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetBurstBarFillMultiplier — Unrecognized difficulty. Returning 1.0."));
+            TEXT("UVDifficultySubsystem::GetBurstBarFillMultiplier  -  Unrecognized difficulty. Returning 1.0."));
         return 1.0f;
     }
 }
@@ -129,7 +129,7 @@ int32 UVDifficultySubsystem::GetNullShieldModifier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardNullShieldModifier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetNullShieldModifier — Unrecognized difficulty. Returning 0."));
+            TEXT("UVDifficultySubsystem::GetNullShieldModifier  -  Unrecognized difficulty. Returning 0."));
         return 0;
     }
 }
@@ -145,7 +145,7 @@ float UVDifficultySubsystem::GetNullriftAccumulationMultiplier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::NullriftHardMultiplier;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetNullriftAccumulationMultiplier — Unrecognized difficulty. Returning 1.0."));
+            TEXT("UVDifficultySubsystem::GetNullriftAccumulationMultiplier  -  Unrecognized difficulty. Returning 1.0."));
         return 1.0f;
     }
 }
@@ -162,7 +162,7 @@ float UVDifficultySubsystem::GetBurstPhaseDurationModifier() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardBurstPhasePenalty;  // -1.0
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetBurstPhaseDurationModifier — Unrecognized difficulty. Returning 0.0."));
+            TEXT("UVDifficultySubsystem::GetBurstPhaseDurationModifier  -  Unrecognized difficulty. Returning 0.0."));
         return 0.0f;
     }
 }
@@ -178,7 +178,7 @@ float UVDifficultySubsystem::GetCampRestorePercent() const
     case EVDifficulty::Nullborn:  return ValdruunConstants::HardCampRestPercent;      // 0.40
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::GetCampRestorePercent — Unrecognized difficulty. Returning 0.6."));
+            TEXT("UVDifficultySubsystem::GetCampRestorePercent  -  Unrecognized difficulty. Returning 0.6."));
         return ValdruunConstants::CampRestRestorePercent;
     }
 }
@@ -205,7 +205,7 @@ void UVDifficultySubsystem::SetCurrentChapter(int32 NewChapter)
     if (NewChapter < 1 || NewChapter > ValdruunConstants::TotalGameChapters)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVDifficultySubsystem::SetCurrentChapter — Chapter %d is out of range (1–%d). "
+            TEXT("UVDifficultySubsystem::SetCurrentChapter  -  Chapter %d is out of range (1–%d). "
                  "Chapter not updated."),
             NewChapter, ValdruunConstants::TotalGameChapters);
         return;

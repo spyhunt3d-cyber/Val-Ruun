@@ -32,7 +32,7 @@ void UVTimeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     if (!World)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVTimeSubsystem::Initialize — Could not get World. Time tick will not run."));
+            TEXT("UVTimeSubsystem::Initialize  -  Could not get World. Time tick will not run."));
         return;
     }
 
@@ -72,12 +72,12 @@ void UVTimeSubsystem::Deinitialize()
 void UVTimeSubsystem::PauseTime()
 {
     // Increment the pause count. Time only actually pauses when PauseCount
-    // goes from 0 to 1 — additional Pause calls just increment the count.
+    // goes from 0 to 1  -  additional Pause calls just increment the count.
     PauseCount++;
 
     if (PauseCount == 1)
     {
-        // First pause request — pause the timer.
+        // First pause request  -  pause the timer.
         UWorld* World = GetGameInstance()->GetWorld();
         if (World)
         {
@@ -90,7 +90,7 @@ void UVTimeSubsystem::PauseTime()
     else
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVTimeSubsystem::PauseTime — Already paused. PauseCount = %d."),
+            TEXT("UVTimeSubsystem::PauseTime  -  Already paused. PauseCount = %d."),
             PauseCount);
     }
 }
@@ -99,9 +99,9 @@ void UVTimeSubsystem::ResumeTime()
 {
     if (PauseCount <= 0)
     {
-        // Mismatched Resume call — no corresponding Pause was issued.
+        // Mismatched Resume call  -  no corresponding Pause was issued.
         UE_LOG(LogTemp, Warning,
-            TEXT("UVTimeSubsystem::ResumeTime — Called with PauseCount already at 0. "
+            TEXT("UVTimeSubsystem::ResumeTime  -  Called with PauseCount already at 0. "
                  "Check for unmatched PauseTime/ResumeTime calls."));
         return;
     }
@@ -110,7 +110,7 @@ void UVTimeSubsystem::ResumeTime()
 
     if (PauseCount == 0)
     {
-        // All pause requests have been resolved — resume the timer.
+        // All pause requests have been resolved  -  resume the timer.
         UWorld* World = GetGameInstance()->GetWorld();
         if (World)
         {
@@ -123,7 +123,7 @@ void UVTimeSubsystem::ResumeTime()
     else
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVTimeSubsystem::ResumeTime — Still paused by %d other system(s)."),
+            TEXT("UVTimeSubsystem::ResumeTime  -  Still paused by %d other system(s)."),
             PauseCount);
     }
 }
@@ -197,7 +197,7 @@ void UVTimeSubsystem::SetDayNumber(int32 InDayNumber)
     if (InDayNumber < 1)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVTimeSubsystem::SetDayNumber — DayNumber must be >= 1. Clamping to 1."));
+            TEXT("UVTimeSubsystem::SetDayNumber  -  DayNumber must be >= 1. Clamping to 1."));
         InDayNumber = 1;
     }
 
@@ -210,7 +210,7 @@ void UVTimeSubsystem::SetDayNumber(int32 InDayNumber)
 
 
 // =============================================================================
-// PRIVATE — TICK
+// PRIVATE  -  TICK
 // =============================================================================
 
 void UVTimeSubsystem::TickTime()
@@ -225,7 +225,7 @@ void UVTimeSubsystem::TickTime()
         DayNumber++;
 
         UE_LOG(LogTemp, Log,
-            TEXT("UVTimeSubsystem: New day — Day %d begins."),
+            TEXT("UVTimeSubsystem: New day  -  Day %d begins."),
             DayNumber);
 
         // Notify systems that care about daily resets (VCityStanding, etc.)
@@ -254,7 +254,7 @@ EVTimeZone UVTimeSubsystem::TimeToZone(float InTime) const
     //   Night segment A: NightStartTime (0.833) to 1.0
     //   Night segment B: 0.0 to DawnStartTime (0.25)
     //
-    // All thresholds come from VGameConstants.h — no magic numbers here.
+    // All thresholds come from VGameConstants.h  -  no magic numbers here.
 
     if (InTime >= ValdruunConstants::NightStartTime)
     {

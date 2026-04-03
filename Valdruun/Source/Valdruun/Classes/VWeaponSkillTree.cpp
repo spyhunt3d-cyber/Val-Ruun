@@ -15,7 +15,7 @@ void UVWeaponSkillTree::Initialize(EVWeaponType InWeaponType,
 	if (InNodes.Num() == 0)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVWeaponSkillTree::Initialize — InNodes is empty. "
+			TEXT("UVWeaponSkillTree::Initialize  -  InNodes is empty. "
 			     "A weapon tree must have exactly 5 nodes. WeaponType: %d"),
 			static_cast<int32>(InWeaponType));
 		return;
@@ -24,7 +24,7 @@ void UVWeaponSkillTree::Initialize(EVWeaponType InWeaponType,
 	if (InMasteryNodeID.IsNone())
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVWeaponSkillTree::Initialize — InMasteryNodeID is None. "
+			TEXT("UVWeaponSkillTree::Initialize  -  InMasteryNodeID is None. "
 			     "IsMasteryUnlocked() will always return false. "
 			     "Set MasteryNodeID to the Tier 5 capstone's NodeID."));
 	}
@@ -46,7 +46,7 @@ void UVWeaponSkillTree::Initialize(EVWeaponType InWeaponType,
 		else
 		{
 			UE_LOG(LogTemp, Warning,
-				TEXT("UVWeaponSkillTree::Initialize — A null node was passed in InNodes. "
+				TEXT("UVWeaponSkillTree::Initialize  -  A null node was passed in InNodes. "
 				     "Skipping. Ensure all 5 UVSkillNode DataAssets are assigned."));
 		}
 	}
@@ -72,7 +72,7 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 	if (Nodes.Num() == 0)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVWeaponSkillTree::CanUnlockNode — Nodes array is empty. Call Initialize() first."));
+			TEXT("UVWeaponSkillTree::CanUnlockNode  -  Nodes array is empty. Call Initialize() first."));
 		return false;
 	}
 
@@ -81,7 +81,7 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 	if (!Node)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVWeaponSkillTree::CanUnlockNode — NodeID '%s' does not exist in this weapon tree (WeaponType %d)."),
+			TEXT("UVWeaponSkillTree::CanUnlockNode  -  NodeID '%s' does not exist in this weapon tree (WeaponType %d)."),
 			*NodeID.ToString(), static_cast<int32>(WeaponType));
 		return false;
 	}
@@ -89,9 +89,9 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 	// ── 3. Node must not already be unlocked ───────────────────────────────
 	if (UnlockedNodeIDs.Contains(NodeID))
 	{
-		// Not an error — the UI should grey out already-unlocked nodes.
+		// Not an error  -  the UI should grey out already-unlocked nodes.
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVWeaponSkillTree::CanUnlockNode — '%s' is already unlocked."),
+			TEXT("UVWeaponSkillTree::CanUnlockNode  -  '%s' is already unlocked."),
 			*NodeID.ToString());
 		return false;
 	}
@@ -102,7 +102,7 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 		if (!UnlockedNodeIDs.Contains(PrereqID))
 		{
 			UE_LOG(LogTemp, Verbose,
-				TEXT("UVWeaponSkillTree::CanUnlockNode — '%s' requires '%s' to be unlocked first."),
+				TEXT("UVWeaponSkillTree::CanUnlockNode  -  '%s' requires '%s' to be unlocked first."),
 				*NodeID.ToString(), *PrereqID.ToString());
 			return false;
 		}
@@ -115,7 +115,7 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 	if (CharacterLevel < EffectiveMinLevel)
 	{
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVWeaponSkillTree::CanUnlockNode — '%s' requires Level %d (character is Level %d)."),
+			TEXT("UVWeaponSkillTree::CanUnlockNode  -  '%s' requires Level %d (character is Level %d)."),
 			*NodeID.ToString(), EffectiveMinLevel, CharacterLevel);
 		return false;
 	}
@@ -124,7 +124,7 @@ bool UVWeaponSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 
 	if (AvailableSP < Node->SPCost)
 	{
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVWeaponSkillTree::CanUnlockNode — '%s' costs %d SP (character has %d SP)."),
+			TEXT("UVWeaponSkillTree::CanUnlockNode  -  '%s' costs %d SP (character has %d SP)."),
 			*NodeID.ToString(), Node->SPCost, AvailableSP);
 		return false;
 	}
@@ -149,8 +149,8 @@ bool UVWeaponSkillTree::TryUnlockNode(FName NodeID, int32 CharacterLevel, int32&
 	if (!Node)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVWeaponSkillTree::TryUnlockNode — NodeID '%s' passed CanUnlockNode but FindNode "
-			     "returned null. This should not happen — check for DataAsset reload issues."),
+			TEXT("UVWeaponSkillTree::TryUnlockNode  -  NodeID '%s' passed CanUnlockNode but FindNode "
+			     "returned null. This should not happen  -  check for DataAsset reload issues."),
 			*NodeID.ToString());
 		return false;
 	}
@@ -191,7 +191,7 @@ bool UVWeaponSkillTree::IsMasteryUnlocked() const
 	if (MasteryNodeID.IsNone())
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVWeaponSkillTree::IsMasteryUnlocked — MasteryNodeID is not set. "
+			TEXT("UVWeaponSkillTree::IsMasteryUnlocked  -  MasteryNodeID is not set. "
 			     "Call Initialize() with a valid InMasteryNodeID to enable this query."));
 		return false;
 	}
@@ -268,13 +268,13 @@ void UVWeaponSkillTree::RestoreUnlockedNodes(const TArray<FName>& SavedNodeIDs)
 	if (Nodes.Num() == 0)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVWeaponSkillTree::RestoreUnlockedNodes — Nodes array is empty. "
+			TEXT("UVWeaponSkillTree::RestoreUnlockedNodes  -  Nodes array is empty. "
 			     "Call Initialize() before restoring save data."));
 		return;
 	}
 
 	// Clear current state and restore from the save.
-	// No prerequisite re-validation — trust the save data was valid at save time.
+	// No prerequisite re-validation  -  trust the save data was valid at save time.
 	UnlockedNodeIDs.Empty();
 
 	for (const FName& NodeID : SavedNodeIDs)
@@ -288,7 +288,7 @@ void UVWeaponSkillTree::RestoreUnlockedNodes(const TArray<FName>& SavedNodeIDs)
 		else
 		{
 			UE_LOG(LogTemp, Warning,
-				TEXT("UVWeaponSkillTree::RestoreUnlockedNodes — Saved NodeID '%s' no longer exists in "
+				TEXT("UVWeaponSkillTree::RestoreUnlockedNodes  -  Saved NodeID '%s' no longer exists in "
 				     "the weapon tree for WeaponType %d. It may have been removed in a content update. Skipping."),
 				*NodeID.ToString(),
 				static_cast<int32>(WeaponType));
@@ -308,7 +308,7 @@ void UVWeaponSkillTree::RestoreUnlockedNodes(const TArray<FName>& SavedNodeIDs)
 
 UVSkillNode* UVWeaponSkillTree::FindNode(FName NodeID) const
 {
-	// Linear search through 5 nodes — small enough that a TMap would be overkill.
+	// Linear search through 5 nodes  -  small enough that a TMap would be overkill.
 	// Unlike VSkillTree, we search our own Nodes array directly (no parent DataAsset).
 	for (const TObjectPtr<UVSkillNode>& Node : Nodes)
 	{
@@ -318,6 +318,6 @@ UVSkillNode* UVWeaponSkillTree::FindNode(FName NodeID) const
 		}
 	}
 
-	// Not found — callers should handle nullptr gracefully.
+	// Not found  -  callers should handle nullptr gracefully.
 	return nullptr;
 }

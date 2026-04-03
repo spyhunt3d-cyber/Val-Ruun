@@ -22,7 +22,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     TArray<FVStatBreakdownLine> Lines;
 
     // ── 1. Base stat value ────────────────────────────────────────────────────
-    // The raw stat before any modifiers — class growth at current level.
+    // The raw stat before any modifiers  -  class growth at current level.
     const FVCharacterStats& Base = Character->BaseStats;
     const float BaseValue = GetBaseStatValue(Base, StatID);
     AppendLine(Lines,
@@ -40,7 +40,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     }
 
     // ── 3. Racial modifier ────────────────────────────────────────────────────
-    // From UVHalfRaceComponent (protagonist only — returns 0 for companions).
+    // From UVHalfRaceComponent (protagonist only  -  returns 0 for companions).
     const float RacialBonus = GetRacialBonus(Character, StatID);
     if (RacialBonus != 0.0f)
     {
@@ -62,7 +62,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
         AppendLine(Lines,
             NSLOCTEXT("VStatBreakdown", "ClassMastery", "Class Mastery (Lv20+)"),
             ValdruunConstants::ClassMasteryStatBonus,
-            true); // bMultiplier = true — this is a percentage bonus
+            true); // bMultiplier = true  -  this is a percentage bonus
     }
 
     // ── 5. Full Mastery (Lv30 chosen stat, retroactive S-tier bonus) ─────────
@@ -84,7 +84,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     // Pattern: AppendLine(Lines, FText::Format("Buff: {0}", BuffName), BuffAmount, true);
 
     // ── 7. Active debuff penalties (from VStatusEffectManager) ───────────────
-    // Read debuff modifiers that affect this stat — only Slow, Brunt, Frenzy,
+    // Read debuff modifiers that affect this stat  -  only Slow, Brunt, Frenzy,
     // NullriftStack affect stats directly.
     // We reconstruct the penalty delta by comparing Base vs modified values.
     // Simplified implementation: show Nullrift penalty if stacks > 0.
@@ -104,7 +104,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
                     NSLOCTEXT("VStatBreakdown", "NullriftFmt", "Nullrift Corruption (\u00d7{0} stacks)"),
                     FText::AsNumber(NullriftStacks)),
                 -TotalPenalty,
-                true); // bMultiplier — shown as a reduction %
+                true); // bMultiplier  -  shown as a reduction %
         }
 
         // Brunt debuff: -15% DEF.
@@ -141,7 +141,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
             // Phase 70 TODO: VDifficultySubsystem::GetPartyHPMultiplier() is the
             // appropriate call once it's exposed. For now show a static label noting
             // the difficulty modifier applies.
-            // This is a placeholder — the numeric value requires reading the subsystem API.
+            // This is a placeholder  -  the numeric value requires reading the subsystem API.
             AppendLine(Lines,
                 NSLOCTEXT("VStatBreakdown", "Difficulty", "Difficulty Modifier"),
                 0.0f,  // TODO: replace with DiffSub->GetPartyHPMultiplier() - 1.0f
@@ -150,7 +150,7 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     }
 
     // Compute the fully-modified final value to show at the bottom of the panel.
-    // GetStatWithModifiers() is the authoritative source — we call it once here
+    // GetStatWithModifiers() is the authoritative source  -  we call it once here
     // rather than re-implementing its full stack.
     const FVCharacterStats Modified = Character->GetStatWithModifiers();
     const float FinalValue = GetBaseStatValue(Modified, StatID);
@@ -273,7 +273,7 @@ float UVStatBreakdownWidget::GetRacialBonus(AVBaseCharacter* Character,
 
     // Run the racial modifier pass on a zeroed stats struct and read the delta
     // for the requested stat. This mirrors how GetStatWithModifiers() works.
-    FVCharacterStats ZeroStats;  // All stats default to 10.0f — we read the delta.
+    FVCharacterStats ZeroStats;  // All stats default to 10.0f  -  we read the delta.
     const float Before = GetBaseStatValue(ZeroStats, StatID);
 
     RaceComp->ApplyRacialModifiers(ZeroStats);

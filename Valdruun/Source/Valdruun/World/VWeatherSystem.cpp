@@ -29,11 +29,11 @@ void UVWeatherSystem::SetZoneWeather(FName ZoneID, EVWeatherType NewWeather)
     if (ZoneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVWeatherSystem::SetZoneWeather — ZoneID is None. Ignoring."));
+            TEXT("UVWeatherSystem::SetZoneWeather  -  ZoneID is None. Ignoring."));
         return;
     }
 
-    // Only broadcast if the weather actually changes — avoids spurious updates
+    // Only broadcast if the weather actually changes  -  avoids spurious updates
     // during level reload or weather system re-initialization.
     const EVWeatherType* Current = ZoneWeatherMap.Find(ZoneID);
     if (Current && *Current == NewWeather)
@@ -53,19 +53,19 @@ void UVWeatherSystem::SetZoneWeather(FName ZoneID, EVWeatherType NewWeather)
 
 
 // =============================================================================
-// QUERIES — CURRENT WEATHER
+// QUERIES  -  CURRENT WEATHER
 // =============================================================================
 
 EVWeatherType UVWeatherSystem::GetZoneWeather(FName ZoneID) const
 {
-    // Zones not in the map are treated as Clear — no combat modifiers.
+    // Zones not in the map are treated as Clear  -  no combat modifiers.
     const EVWeatherType* WeatherPtr = ZoneWeatherMap.Find(ZoneID);
     return WeatherPtr ? *WeatherPtr : EVWeatherType::Clear;
 }
 
 
 // =============================================================================
-// QUERIES — COMBAT MODIFIERS
+// QUERIES  -  COMBAT MODIFIERS
 // =============================================================================
 
 float UVWeatherSystem::GetElementDamageModifier(FName ZoneID, EVElementType Element) const
@@ -73,7 +73,7 @@ float UVWeatherSystem::GetElementDamageModifier(FName ZoneID, EVElementType Elem
     const EVWeatherType Weather = GetZoneWeather(ZoneID);
 
     // Each weather type boosts or penalizes specific elements.
-    // Bonuses and penalties come from VGameConstants.h — no magic numbers.
+    // Bonuses and penalties come from VGameConstants.h  -  no magic numbers.
     // Returns positive value for bonus, negative for penalty, 0.0 for no effect.
 
     switch (Weather)
@@ -101,7 +101,7 @@ float UVWeatherSystem::GetElementDamageModifier(FName ZoneID, EVElementType Elem
         return 0.0f;
 
     case EVWeatherType::Blizzard:
-        // Blizzard: Ice spells benefit (same as Snow — stacking not intended).
+        // Blizzard: Ice spells benefit (same as Snow  -  stacking not intended).
         if (Element == EVElementType::Ice)   return  ValdruunConstants::WeatherElementBonus;
         return 0.0f;
 
@@ -113,7 +113,7 @@ float UVWeatherSystem::GetElementDamageModifier(FName ZoneID, EVElementType Elem
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVWeatherSystem::GetElementDamageModifier — Unrecognized weather type %d. Returning 0."),
+            TEXT("UVWeatherSystem::GetElementDamageModifier  -  Unrecognized weather type %d. Returning 0."),
             static_cast<int32>(Weather));
         return 0.0f;
     }
@@ -124,7 +124,7 @@ float UVWeatherSystem::GetAccuracyPenalty(FName ZoneID) const
     const EVWeatherType Weather = GetZoneWeather(ZoneID);
 
     // Only certain weathers reduce accuracy. Returns the penalty as a
-    // positive value — the caller subtracts it from base accuracy.
+    // positive value  -  the caller subtracts it from base accuracy.
     // Values from VGameConstants.h.
 
     switch (Weather)
@@ -152,7 +152,7 @@ float UVWeatherSystem::GetAccuracyPenalty(FName ZoneID) const
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVWeatherSystem::GetAccuracyPenalty — Unrecognized weather type %d. Returning 0."),
+            TEXT("UVWeatherSystem::GetAccuracyPenalty  -  Unrecognized weather type %d. Returning 0."),
             static_cast<int32>(Weather));
         return 0.0f;
     }
@@ -160,7 +160,7 @@ float UVWeatherSystem::GetAccuracyPenalty(FName ZoneID) const
 
 bool UVWeatherSystem::DoesClearBurnOnTurnStart(FName ZoneID) const
 {
-    // Rain and Storm suppress fire — the water in the air extinguishes Burn.
+    // Rain and Storm suppress fire  -  the water in the air extinguishes Burn.
     // VStatusEffectManager checks this at the start of each character's turn.
     const EVWeatherType Weather = GetZoneWeather(ZoneID);
     return (Weather == EVWeatherType::Rain || Weather == EVWeatherType::Storm);
@@ -169,7 +169,7 @@ bool UVWeatherSystem::DoesClearBurnOnTurnStart(FName ZoneID) const
 bool UVWeatherSystem::DoesApplySlowAtBattleStart(FName ZoneID) const
 {
     // Snow and Blizzard slow ground movement. VCombatComponent checks this when
-    // setting up a battle — applies Slow to grounded (non-flying) enemies only.
+    // setting up a battle  -  applies Slow to grounded (non-flying) enemies only.
     const EVWeatherType Weather = GetZoneWeather(ZoneID);
     return (Weather == EVWeatherType::Snow || Weather == EVWeatherType::Blizzard);
 }

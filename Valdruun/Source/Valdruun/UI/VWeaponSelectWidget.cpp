@@ -13,7 +13,7 @@ void UVWeaponSelectWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the creation manager — weapon choice and draft reads go through it.
+    // Cache the creation manager  -  weapon choice and draft reads go through it.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -31,7 +31,7 @@ void UVWeaponSelectWidget::NativeConstruct()
 
     if (!D.bClassChosen)
     {
-        // This should never happen — the player cannot reach Screen 5 without Screen 4.
+        // This should never happen  -  the player cannot reach Screen 5 without Screen 4.
         UE_LOG(LogTemp, Warning,
                TEXT("VWeaponSelectWidget: reached weapon screen without a confirmed class. "
                     "Recommendation badges will not appear."));
@@ -65,7 +65,7 @@ void UVWeaponSelectWidget::NotifyWeaponClicked(EVWeaponType Weapon)
     if (!CachedCreationManager)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VWeaponSelectWidget::NotifyWeaponClicked — manager not cached. Ignoring."));
+               TEXT("VWeaponSelectWidget::NotifyWeaponClicked  -  manager not cached. Ignoring."));
         return;
     }
 
@@ -118,7 +118,7 @@ UVClassDisplayData* UVWeaponSelectWidget::GetConfirmedClassDisplayData() const
 
     if (!D.bClassChosen)
     {
-        // No class confirmed yet — recommendation badges cannot be shown.
+        // No class confirmed yet  -  recommendation badges cannot be shown.
         return nullptr;
     }
 
@@ -128,7 +128,7 @@ UVClassDisplayData* UVWeaponSelectWidget::GetConfirmedClassDisplayData() const
     if (!Found || !IsValid(*Found))
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VWeaponSelectWidget::GetConfirmedClassDisplayData — "
+               TEXT("VWeaponSelectWidget::GetConfirmedClassDisplayData  -  "
                     "no display data asset for class %d. Recommendation badges will be hidden. "
                     "Assign it in BP_VWeaponSelectWidget's ClassDisplayDataAssets map."),
                static_cast<int32>(D.ChosenClass));

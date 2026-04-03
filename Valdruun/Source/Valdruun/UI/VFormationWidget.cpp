@@ -1,7 +1,7 @@
 #include "VFormationWidget.h"
 
 #include "VGameConstants.h"
-#include "VEncounterData.h"
+#include "Spawning/VEncounterData.h"
 #include "VFormationSlotWidget.h"
 #include "Companions/VCompanionManager.h"
 #include "Companions/VCompanionDisplayData.h"
@@ -50,7 +50,7 @@ void UVFormationWidget::ConfirmFormation()
     if (!bScreenReady)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::ConfirmFormation — screen not ready. "
+               TEXT("VFormationWidget::ConfirmFormation  -  screen not ready. "
                     "Call OpenFormationScreen first."));
         return;
     }
@@ -76,7 +76,7 @@ void UVFormationWidget::SkipFormation()
 
 void UVFormationWidget::CancelFormation()
 {
-    // Cancel does NOT commit — we discard PendingFormation and leave
+    // Cancel does NOT commit  -  we discard PendingFormation and leave
     // character BattleRow fields untouched.
     ClearSelection();
     OnFormationCancelled.Broadcast();
@@ -88,12 +88,12 @@ void UVFormationWidget::CancelFormation()
 // =============================================================================
 
 void UVFormationWidget::RegisterSlotWidget(
-    UVFormationSlotWidget* Slot, EVBattleRow Row, int32 Column)
+    UVFormationSlotWidget* InSlot, EVBattleRow Row, int32 Column)
 {
-    if (!Slot)
+    if (!InSlot)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::RegisterSlotWidget — null slot passed "
+               TEXT("VFormationWidget::RegisterSlotWidget  -  null slot passed "
                     "(Row=%d, Col=%d). Ignoring."),
                static_cast<int32>(Row), Column);
         return;
@@ -102,7 +102,7 @@ void UVFormationWidget::RegisterSlotWidget(
     if (Column < 0 || Column >= ValdruunConstants::FormationPartySize)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::RegisterSlotWidget — column %d out of range [0, %d). "
+               TEXT("VFormationWidget::RegisterSlotWidget  -  column %d out of range [0, %d). "
                     "Ignoring."),
                Column, ValdruunConstants::FormationPartySize);
         return;
@@ -115,19 +115,19 @@ void UVFormationWidget::RegisterSlotWidget(
     if (!SlotGrid.IsValidIndex(GridIndex))
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VFormationWidget::RegisterSlotWidget — grid index %d out of range "
+               TEXT("VFormationWidget::RegisterSlotWidget  -  grid index %d out of range "
                     "(Row=%d, Col=%d). SlotGrid.Num()=%d."),
                GridIndex, static_cast<int32>(Row), Column, SlotGrid.Num());
         return;
     }
 
     // Initialize the slot's identity so it knows its own coordinates.
-    Slot->InitializeSlot(Row, Column);
+    InSlot->InitializeSlot(Row, Column);
 
     // Bind to the slot's click delegate so this widget handles all swap logic.
-    Slot->OnSlotClicked.AddDynamic(this, &UVFormationWidget::HandleSlotClicked);
+    InSlot->OnSlotClicked.AddDynamic(this, &UVFormationWidget::HandleSlotClicked);
 
-    SlotGrid[GridIndex] = Slot;
+    SlotGrid[GridIndex] = InSlot;
 
     // Populate it immediately based on PendingFormation.
     RefreshSlotsForColumn(Column);
@@ -135,7 +135,7 @@ void UVFormationWidget::RegisterSlotWidget(
 
 
 // =============================================================================
-// INTERACTION — CLICK PATH
+// INTERACTION  -  CLICK PATH
 // =============================================================================
 
 void UVFormationWidget::HandleSlotClicked(EVBattleRow Row, int32 Column, FName CharacterID)
@@ -145,14 +145,14 @@ void UVFormationWidget::HandleSlotClicked(EVBattleRow Row, int32 Column, FName C
         return;
     }
 
-    // Case 1: The clicked slot is already selected — deselect it.
+    // Case 1: The clicked slot is already selected  -  deselect it.
     if (SelectedColumn == Column && SelectedRow == Row)
     {
         ClearSelection();
         return;
     }
 
-    // Case 2: A slot is already selected in the SAME column — attempt a row move.
+    // Case 2: A slot is already selected in the SAME column  -  attempt a row move.
     if (SelectedColumn == Column && SelectedColumn != INDEX_NONE)
     {
         // Move the character from the selected row to the clicked row.
@@ -162,10 +162,10 @@ void UVFormationWidget::HandleSlotClicked(EVBattleRow Row, int32 Column, FName C
         return;
     }
 
-    // Case 3: Nothing is selected yet, and the clicked slot is occupied — select it.
+    // Case 3: Nothing is selected yet, and the clicked slot is occupied  -  select it.
     if (SelectedColumn == INDEX_NONE && CharacterID != NAME_None)
     {
-        ClearSelection();   // safety — ensures no stale selection state
+        ClearSelection();   // safety  -  ensures no stale selection state
 
         SelectedColumn = Column;
         SelectedRow    = Row;
@@ -180,17 +180,17 @@ void UVFormationWidget::HandleSlotClicked(EVBattleRow Row, int32 Column, FName C
 
     // Case 4: A slot in a different column was clicked. Columns are fixed per
     // character (protagonist is always column 0, companions keep their column).
-    // Cross-column swaps are not allowed — do nothing.
+    // Cross-column swaps are not allowed  -  do nothing.
     if (SelectedColumn != INDEX_NONE && SelectedColumn != Column)
     {
         UE_LOG(LogTemp, Verbose,
-               TEXT("VFormationWidget::HandleSlotClicked — cross-column click ignored "
+               TEXT("VFormationWidget::HandleSlotClicked  -  cross-column click ignored "
                     "(selected col %d, clicked col %d). Columns are fixed."),
                SelectedColumn, Column);
         return;
     }
 
-    // Case 5: Clicked an empty slot with nothing selected — ignore.
+    // Case 5: Clicked an empty slot with nothing selected  -  ignore.
 }
 
 void UVFormationWidget::HandleDragDrop(
@@ -203,26 +203,26 @@ void UVFormationWidget::HandleDragDrop(
 
     if (SourceRow == TargetRow)
     {
-        // Dropped back onto the same row — no change needed.
+        // Dropped back onto the same row  -  no change needed.
         return;
     }
 
     if (Column < 0 || Column >= ValdruunConstants::FormationPartySize)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::HandleDragDrop — column %d out of range."),
+               TEXT("VFormationWidget::HandleDragDrop  -  column %d out of range."),
                Column);
         return;
     }
 
-    // Drag-and-drop is just a row move — same logic as the click path.
+    // Drag-and-drop is just a row move  -  same logic as the click path.
     MoveCharacterToRow(Column, SourceRow, TargetRow);
     ClearSelection();
 }
 
 
 // =============================================================================
-// INTERACTION — DIRECTIONAL INPUT
+// INTERACTION  -  DIRECTIONAL INPUT
 // =============================================================================
 
 void UVFormationWidget::MoveFocusByDelta(int32 DeltaRow, int32 DeltaColumn)
@@ -268,7 +268,7 @@ void UVFormationWidget::ConfirmFocusedSlot()
 
 
 // =============================================================================
-// PRIVATE — FORMATION BUILDING
+// PRIVATE  -  FORMATION BUILDING
 // =============================================================================
 
 void UVFormationWidget::BuildFormationFromActiveParty()
@@ -281,7 +281,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
     if (!PC)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VFormationWidget::BuildFormationFromActiveParty — no PlayerController. "
+               TEXT("VFormationWidget::BuildFormationFromActiveParty  -  no PlayerController. "
                     "Cannot build formation."));
         ApplyDefaultFormation();
         return;
@@ -291,7 +291,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
     if (!Protagonist)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VFormationWidget::BuildFormationFromActiveParty — pawn is not "
+               TEXT("VFormationWidget::BuildFormationFromActiveParty  -  pawn is not "
                     "AVProtagonist. Cannot build formation."));
         ApplyDefaultFormation();
         return;
@@ -311,7 +311,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
         ProtagonistEntry.DisplayName = Protagonist->DisplayName;
     }
 
-    // Portrait: null for shadow state — Blueprint shows silhouette placeholder.
+    // Portrait: null for shadow state  -  Blueprint shows silhouette placeholder.
     ProtagonistEntry.PortraitTexture = nullptr;
 
     // Current row assignment and class from the protagonist.
@@ -325,7 +325,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
     UGameInstance* GI = GetGameInstance();
     if (!GI)
     {
-        // Protagonist-only party — already added above.
+        // Protagonist-only party  -  already added above.
         return;
     }
 
@@ -335,7 +335,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
     if (!CompMgr)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::BuildFormationFromActiveParty — "
+               TEXT("VFormationWidget::BuildFormationFromActiveParty  -  "
                     "VCompanionManager not found. Formation will show protagonist only."));
         return;
     }
@@ -375,7 +375,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
         else
         {
             UE_LOG(LogTemp, Warning,
-                   TEXT("VFormationWidget::BuildFormationFromActiveParty — no display "
+                   TEXT("VFormationWidget::BuildFormationFromActiveParty  -  no display "
                         "data for companion '%s'. Name and portrait will be empty."),
                    *CompanionID.ToString());
             CompEntry.DisplayName = FText::FromName(CompanionID);
@@ -392,7 +392,7 @@ void UVFormationWidget::BuildFormationFromActiveParty()
             }
             else
             {
-                // Companion actor not registered — use default row for their column.
+                // Companion actor not registered  -  use default row for their column.
                 // Companion 0 → Mid, Companion 1 → Rearguard (GDD default formation).
                 CompEntry.AssignedRow = (i == 0)
                     ? EVBattleRow::Mid
@@ -466,7 +466,7 @@ void UVFormationWidget::CommitFormationToCharacters()
                 else
                 {
                     UE_LOG(LogTemp, Warning,
-                           TEXT("VFormationWidget::CommitFormationToCharacters — "
+                           TEXT("VFormationWidget::CommitFormationToCharacters  -  "
                                 "companion '%s' not registered in VExperienceManager. "
                                 "BattleRow not written."),
                            *Entry.CharacterID.ToString());
@@ -478,7 +478,7 @@ void UVFormationWidget::CommitFormationToCharacters()
 
 
 // =============================================================================
-// PRIVATE — ROW MOVEMENT
+// PRIVATE  -  ROW MOVEMENT
 // =============================================================================
 
 void UVFormationWidget::MoveCharacterToRow(
@@ -488,7 +488,7 @@ void UVFormationWidget::MoveCharacterToRow(
     if (MovingIndex == INDEX_NONE)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::MoveCharacterToRow — no party member in column %d."),
+               TEXT("VFormationWidget::MoveCharacterToRow  -  no party member in column %d."),
                Column);
         return;
     }
@@ -497,7 +497,7 @@ void UVFormationWidget::MoveCharacterToRow(
     if (PendingFormation[MovingIndex].AssignedRow != FromRow)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationWidget::MoveCharacterToRow — column %d character "
+               TEXT("VFormationWidget::MoveCharacterToRow  -  column %d character "
                     "is in row %d, not expected row %d. Move cancelled."),
                Column,
                static_cast<int32>(PendingFormation[MovingIndex].AssignedRow),
@@ -510,13 +510,13 @@ void UVFormationWidget::MoveCharacterToRow(
 
     // Check if any other character in the same column occupies ToRow.
     // (In this grid model each column has at most one character, but the column
-    // is shared across all 3 rows — so "occupied" means AssignedRow == ToRow.)
+    // is shared across all 3 rows  -  so "occupied" means AssignedRow == ToRow.)
     // Note: PendingFormation is indexed by party slot, not by row, so we just
     // check if the same MovingIndex already occupies ToRow; if not, the target
     // is empty (only one character per column in our model).
     //
     // Since each column has exactly one character, the destination row is always
-    // empty — there is no swap possible within a column.  The character simply
+    // empty  -  there is no swap possible within a column.  The character simply
     // moves from one row to another.  Cross-column swaps are blocked by
     // HandleSlotClicked (different column → ignored).
 
@@ -552,19 +552,19 @@ void UVFormationWidget::RefreshSlotsForColumn(int32 Column)
         if (!Slot)
         {
             // Slot not yet registered (Blueprint hasn't called RegisterSlotWidget
-            // for this cell yet). Skip — it will populate itself on registration.
+            // for this cell yet). Skip  -  it will populate itself on registration.
             continue;
         }
 
         if (EntryIndex != INDEX_NONE &&
             PendingFormation[EntryIndex].AssignedRow == RowEnum)
         {
-            // This row is where the character lives — show them.
+            // This row is where the character lives  -  show them.
             Slot->SetOccupant(PendingFormation[EntryIndex]);
         }
         else
         {
-            // This row is empty for this column — show the placeholder card.
+            // This row is empty for this column  -  show the placeholder card.
             Slot->ClearOccupant();
         }
     }
@@ -572,7 +572,7 @@ void UVFormationWidget::RefreshSlotsForColumn(int32 Column)
 
 
 // =============================================================================
-// PRIVATE — HELPERS
+// PRIVATE  -  HELPERS
 // =============================================================================
 
 UVFormationSlotWidget* UVFormationWidget::GetSlotWidget(
@@ -593,7 +593,7 @@ int32 UVFormationWidget::GetEntryIndexForColumn(int32 Column) const
 {
     // PendingFormation is ordered by party slot: index 0 = protagonist (column 0),
     // index 1 = companion 1 (column 1), index 2 = companion 2 (column 2).
-    // So the entry index equals the column index — if that entry exists.
+    // So the entry index equals the column index  -  if that entry exists.
     if (Column >= 0 && Column < PendingFormation.Num())
     {
         return Column;
@@ -622,7 +622,7 @@ void UVFormationWidget::ClearSelection()
 
 
 // =============================================================================
-// STATIC — CLASS RECOMMENDATION LOOKUP
+// STATIC  -  CLASS RECOMMENDATION LOOKUP
 // =============================================================================
 
 EVBattleRow UVFormationWidget::GetRecommendedRowForClass(EVClassType ClassType)

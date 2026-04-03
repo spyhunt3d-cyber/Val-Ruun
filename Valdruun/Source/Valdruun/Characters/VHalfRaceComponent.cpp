@@ -1,14 +1,15 @@
 #include "VHalfRaceComponent.h"
+#include "Characters/VBaseCharacter.h"
 
 // VGameConstants for all racial passive values.
-// No magic numbers — every coefficient reads from a constant.
+// No magic numbers  -  every coefficient reads from a constant.
 #include "VGameConstants.h"
 
 
 UVHalfRaceComponent::UVHalfRaceComponent()
 {
     // Racial passives are applied on-demand via ApplyRacialModifiers().
-    // No per-frame work is needed — disable tick to save CPU.
+    // No per-frame work is needed  -  disable tick to save CPU.
     PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -22,7 +23,7 @@ void UVHalfRaceComponent::BeginPlay()
     if (!bIsInitialized)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVHalfRaceComponent::BeginPlay — Component on '%s' is not yet initialized. "
+            TEXT("UVHalfRaceComponent::BeginPlay  -  Component on '%s' is not yet initialized. "
                  "This is expected before character creation completes. "
                  "Call Initialize() from AVProtagonist::CompleteCharacterCreation()."),
             *GetNameSafe(GetOwner()));
@@ -36,11 +37,11 @@ void UVHalfRaceComponent::BeginPlay()
 
 void UVHalfRaceComponent::Initialize(EVRaceType InPrimaryRace, EVHalfRaceType InSecondaryRace)
 {
-    // Guard against double initialization — character creation cannot happen twice.
+    // Guard against double initialization  -  character creation cannot happen twice.
     if (bIsInitialized)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVHalfRaceComponent::Initialize — Called on '%s' but the component is already "
+            TEXT("UVHalfRaceComponent::Initialize  -  Called on '%s' but the component is already "
                  "initialized (PrimaryRace: %d, SecondaryRace: %d). Ignoring re-initialization."),
             *GetNameSafe(GetOwner()),
             static_cast<int32>(PrimaryRace),
@@ -57,7 +58,7 @@ void UVHalfRaceComponent::Initialize(EVRaceType InPrimaryRace, EVHalfRaceType In
     bSecondaryPassiveActive = false;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVHalfRaceComponent::Initialize — '%s': PrimaryRace=%d, SecondaryRace=%d. "
+        TEXT("UVHalfRaceComponent::Initialize  -  '%s': PrimaryRace=%d, SecondaryRace=%d. "
              "Primary passive now active. Secondary passive dormant until Level 15."),
         *GetNameSafe(GetOwner()),
         static_cast<int32>(PrimaryRace),
@@ -66,7 +67,7 @@ void UVHalfRaceComponent::Initialize(EVRaceType InPrimaryRace, EVHalfRaceType In
 
 void UVHalfRaceComponent::ActivateSecondaryPassive()
 {
-    // No-op if already active — prevents double application at landmark levels.
+    // No-op if already active  -  prevents double application at landmark levels.
     if (bSecondaryPassiveActive)
     {
         return;
@@ -76,7 +77,7 @@ void UVHalfRaceComponent::ActivateSecondaryPassive()
     if (!bIsInitialized)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVHalfRaceComponent::ActivateSecondaryPassive — Called on '%s' before "
+            TEXT("UVHalfRaceComponent::ActivateSecondaryPassive  -  Called on '%s' before "
                  "Initialize(). Ignoring. Character creation must complete before passives activate."),
             *GetNameSafe(GetOwner()));
         return;
@@ -85,7 +86,7 @@ void UVHalfRaceComponent::ActivateSecondaryPassive()
     bSecondaryPassiveActive = true;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVHalfRaceComponent::ActivateSecondaryPassive — '%s': SecondaryRace %d passive activated permanently."),
+        TEXT("UVHalfRaceComponent::ActivateSecondaryPassive  -  '%s': SecondaryRace %d passive activated permanently."),
         *GetNameSafe(GetOwner()),
         static_cast<int32>(SecondaryRace));
 
@@ -108,7 +109,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
 
     // ── PRIMARY RACE PASSIVES ─────────────────────────────────────────────
     // These are always active after Initialize() is called.
-    // Values from VGameConstants.h — no inline numbers.
+    // Values from VGameConstants.h  -  no inline numbers.
     switch (PrimaryRace)
     {
     case EVRaceType::Rimvael:
@@ -119,7 +120,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
         break;
 
     case EVRaceType::Aethori:
-        // Wind stride: flat SPD bonus — Aethori act earlier in the ATB queue.
+        // Wind stride: flat SPD bonus  -  Aethori act earlier in the ATB queue.
         InOutStats.SPD += 5.0f;
         break;
 
@@ -135,7 +136,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
         break;
 
     case EVRaceType::Dwarf:
-        // Stonemarked base: partial DEF bonus — full value comes at half-race secondary.
+        // Stonemarked base: partial DEF bonus  -  full value comes at half-race secondary.
         InOutStats.DEF += ValdruunConstants::StonemarkedDefenseBonus * 0.5f;
         break;
 
@@ -158,7 +159,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVHalfRaceComponent::ApplyRacialModifiers — Unhandled PrimaryRace %d on '%s'. "
+            TEXT("UVHalfRaceComponent::ApplyRacialModifiers  -  Unhandled PrimaryRace %d on '%s'. "
                  "No primary passive applied."),
             static_cast<int32>(PrimaryRace),
             *GetNameSafe(GetOwner()));
@@ -175,7 +176,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
     switch (SecondaryRace)
     {
     case EVHalfRaceType::Frostkin:
-        // Full Ice immunity — adds heavy RES bonus effective against Ice.
+        // Full Ice immunity  -  adds heavy RES bonus effective against Ice.
         // Replaces the smaller primary Rimvael bonus (additive, so effectively total is higher).
         InOutStats.RES += 20.0f;
         break;
@@ -188,7 +189,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
 
     case EVHalfRaceType::Tidesoul:
         // Phase dodge: physical dodge chance (read via GetDodgeChanceBonus()).
-        // No stat modification here — handled by the combat resolver's dodge check.
+        // No stat modification here  -  handled by the combat resolver's dodge check.
         break;
 
     case EVHalfRaceType::Ashblood:
@@ -206,7 +207,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
         break;
 
     case EVHalfRaceType::Glimmerborn:
-        // Bonus action at full HP — handled by HasBonusActionAtFullHP() query.
+        // Bonus action at full HP  -  handled by HasBonusActionAtFullHP() query.
         // No stat modification here; VCombatComponent reads the query at BeginTurn().
         break;
 
@@ -223,7 +224,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
         // We apply the bonus here only if the HP condition is met.
         if (GetOwner())
         {
-            // Read HP from the owner — GetOwner() is AVProtagonist, which has BaseStats.
+            // Read HP from the owner  -  GetOwner() is AVProtagonist, which has BaseStats.
             // We do a safe cast rather than a hard dependency. If the cast fails, skip.
             if (const AVBaseCharacter* OwnerChar = Cast<AVBaseCharacter>(GetOwner()))
             {
@@ -242,7 +243,7 @@ void UVHalfRaceComponent::ApplyRacialModifiers(FVCharacterStats& InOutStats) con
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVHalfRaceComponent::ApplyRacialModifiers — Unhandled SecondaryRace %d on '%s'. "
+            TEXT("UVHalfRaceComponent::ApplyRacialModifiers  -  Unhandled SecondaryRace %d on '%s'. "
                  "No secondary passive applied."),
             static_cast<int32>(SecondaryRace),
             *GetNameSafe(GetOwner()));
@@ -272,7 +273,7 @@ bool UVHalfRaceComponent::HasBonusActionAtFullHP() const
 {
     // Glimmerborn (Half-Fae) secondary passive: bonus Quick Action at full HP.
     // VCombatComponent reads this in BeginTurn() to add the extra action slot.
-    // The HP-full check is done in VCombatComponent — we just report whether
+    // The HP-full check is done in VCombatComponent  -  we just report whether
     // the passive is capable of granting the bonus.
     return bSecondaryPassiveActive && SecondaryRace == EVHalfRaceType::Glimmerborn;
 }
@@ -286,7 +287,7 @@ bool UVHalfRaceComponent::IsPrimalSurgeActive(float CurrentHPPercent) const
         return false;
     }
 
-    // Compare against the constant — no inline numbers.
+    // Compare against the constant  -  no inline numbers.
     return CurrentHPPercent < ValdruunConstants::PrimalSurgeTriggerHPPercent;
 }
 

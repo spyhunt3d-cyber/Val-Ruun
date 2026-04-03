@@ -11,7 +11,7 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — UUserWidget lifecycle
+// UVMinimapWidget  -  UUserWidget lifecycle
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::NativeConstruct()
@@ -41,7 +41,7 @@ void UVMinimapWidget::NativeConstruct()
     if (!IsValid(GI))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMinimapWidget::NativeConstruct — GameInstance is null. "
+            TEXT("UVMinimapWidget::NativeConstruct  -  GameInstance is null. "
                  "Subsystem delegates not bound."));
         return;
     }
@@ -56,7 +56,7 @@ void UVMinimapWidget::NativeConstruct()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMinimapWidget::NativeConstruct — VWaystoneSubsystem not found. "
+            TEXT("UVMinimapWidget::NativeConstruct  -  VWaystoneSubsystem not found. "
                  "Beacon unlock events will not update the minimap."));
     }
 
@@ -70,7 +70,7 @@ void UVMinimapWidget::NativeConstruct()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMinimapWidget::NativeConstruct — VQuestManager not found. "
+            TEXT("UVMinimapWidget::NativeConstruct  -  VQuestManager not found. "
                  "Quest marker updates will not fire automatically."));
     }
 }
@@ -79,7 +79,7 @@ void UVMinimapWidget::NativeDestruct()
 {
     Super::NativeDestruct();
 
-    // Unbind all delegates — prevents callbacks on a widget that no longer exists.
+    // Unbind all delegates  -  prevents callbacks on a widget that no longer exists.
     const UGameInstance* GI = GetGameInstance();
     if (!IsValid(GI))
     {
@@ -102,7 +102,7 @@ void UVMinimapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
-    // Skip all work while the minimap is hidden — no point computing positions
+    // Skip all work while the minimap is hidden  -  no point computing positions
     // for markers that aren't being rendered.
     if (!bIsVisible)
     {
@@ -137,7 +137,7 @@ void UVMinimapWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Visibility
+// UVMinimapWidget  -  Visibility
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::SetMinimapVisible(bool bVisible)
@@ -156,7 +156,7 @@ void UVMinimapWidget::SetMinimapVisible(bool bVisible)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Kingdom Tint
+// UVMinimapWidget  -  Kingdom Tint
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::SetCurrentKingdom(FName KingdomID)
@@ -170,7 +170,7 @@ void UVMinimapWidget::SetCurrentKingdom(FName KingdomID)
     CurrentKingdomID = KingdomID;
 
     // Look up the target tint from the DataAsset.
-    // The actual tint change lerps in NativeTick — this just sets the destination.
+    // The actual tint change lerps in NativeTick  -  this just sets the destination.
     FLinearColor NewTargetTint = FLinearColor(
         ValdruunConstants::MinimapDefaultTintR,
         ValdruunConstants::MinimapDefaultTintG,
@@ -184,7 +184,7 @@ void UVMinimapWidget::SetCurrentKingdom(FName KingdomID)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMinimapWidget::SetCurrentKingdom — MapIconData is not assigned. "
+            TEXT("UVMinimapWidget::SetCurrentKingdom  -  MapIconData is not assigned. "
                  "Kingdom tint will use the default color. Assign DA_MapIconData in "
                  "BP_VMinimapWidget class defaults."));
     }
@@ -197,7 +197,7 @@ void UVMinimapWidget::SetCurrentKingdom(FName KingdomID)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Scale
+// UVMinimapWidget  -  Scale
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::SetMinimapScale(float NewScale)
@@ -211,7 +211,7 @@ void UVMinimapWidget::SetMinimapScale(float NewScale)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Quest Objective
+// UVMinimapWidget  -  Quest Objective
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::SetActiveQuestObjectivePosition(FVector WorldPos)
@@ -228,7 +228,7 @@ bool UVMinimapWidget::HasActiveQuestObjective() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Marker Registration
+// UVMinimapWidget  -  Marker Registration
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::RegisterMarker(const FVMinimapMarker& Marker)
@@ -236,7 +236,7 @@ void UVMinimapWidget::RegisterMarker(const FVMinimapMarker& Marker)
     if (Marker.MarkerID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMinimapWidget::RegisterMarker — Tried to register a marker with "
+            TEXT("UVMinimapWidget::RegisterMarker  -  Tried to register a marker with "
                  "a None MarkerID. Assign a unique FName to every minimap marker."));
         return;
     }
@@ -249,7 +249,7 @@ void UVMinimapWidget::RegisterMarker(const FVMinimapMarker& Marker)
 void UVMinimapWidget::UnregisterMarker(FName MarkerID)
 {
     // Remove silently. Actors calling this from EndPlay might fire after the widget
-    // is already destroyed — checking IsValid before calling is the caller's job,
+    // is already destroyed  -  checking IsValid before calling is the caller's job,
     // but we tolerate the case gracefully here.
     RegisteredMarkers.Remove(MarkerID);
 }
@@ -261,7 +261,7 @@ void UVMinimapWidget::UpdateMarkerPosition(FName MarkerID, FVector NewPosition)
     {
         Marker->WorldPosition = NewPosition;
     }
-    // No log on miss — too noisy for Tick-rate calls.
+    // No log on miss  -  too noisy for Tick-rate calls.
 }
 
 void UVMinimapWidget::SetMarkerVisible(FName MarkerID, bool bNewVisible)
@@ -281,7 +281,7 @@ TArray<FVMinimapMarker> UVMinimapWidget::GetAllMarkers() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Position Math
+// UVMinimapWidget  -  Position Math
 // ─────────────────────────────────────────────────────────────────────────────
 
 FVector2D UVMinimapWidget::WorldToMinimapPosition(FVector WorldPosition) const
@@ -289,13 +289,13 @@ FVector2D UVMinimapWidget::WorldToMinimapPosition(FVector WorldPosition) const
     // Get the protagonist's current world position as the map center.
     if (!CachedProtagonist.IsValid())
     {
-        // No protagonist cached yet — return center as a safe fallback.
+        // No protagonist cached yet  -  return center as a safe fallback.
         return FVector2D::ZeroVector;
     }
 
     const FVector ProtagonistPos = CachedProtagonist->GetActorLocation();
 
-    // Compute the delta in world units. We ignore the Z axis — the minimap is
+    // Compute the delta in world units. We ignore the Z axis  -  the minimap is
     // a top-down 2D projection (X = East/West, Y = North/South in UE coords).
     // In UE5: X = forward (north), Y = right (east).
     // We map X → vertical (north), Y → horizontal (east) on the 2D minimap.
@@ -336,7 +336,7 @@ float UVMinimapWidget::GetBearingToPosition(FVector WorldPosition) const
 
     const FVector ProtagonistPos = CachedProtagonist->GetActorLocation();
 
-    // Delta in XY plane — ignore Z.
+    // Delta in XY plane  -  ignore Z.
     const float DeltaX = WorldPosition.X - ProtagonistPos.X;
     const float DeltaY = WorldPosition.Y - ProtagonistPos.Y;
 
@@ -370,7 +370,7 @@ float UVMinimapWidget::GetProtagonistFacingAngle() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Time of Day
+// UVMinimapWidget  -  Time of Day
 // ─────────────────────────────────────────────────────────────────────────────
 
 float UVMinimapWidget::GetNormalizedTimeOfDay() const
@@ -409,7 +409,7 @@ EVTimeZone UVMinimapWidget::GetCurrentTimeZone() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMinimapWidget — Delegate Handlers
+// UVMinimapWidget  -  Delegate Handlers
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVMinimapWidget::HandleBeaconUnlocked(FName BeaconID)
@@ -434,7 +434,7 @@ void UVMinimapWidget::HandleBeaconUnlocked(FName BeaconID)
 void UVMinimapWidget::HandleQuestStarted(FName QuestID)
 {
     // Quest objective position is set via SetActiveQuestObjectivePosition() from
-    // level scripts — VQuestData has no world position. This handler is here as
+    // level scripts  -  VQuestData has no world position. This handler is here as
     // a hook for future Phase 38 (World Map) integration if quest markers gain
     // world-space data. For now, just log the event.
     UE_LOG(LogTemp, Verbose,
@@ -448,7 +448,7 @@ void UVMinimapWidget::HandleQuestCompleted(FName QuestID)
 {
     // When a quest completes, clear the objective position so the gold marker
     // disappears. The next quest will set a new position via level script.
-    // We don't know which quest "owned" the current objective position — we
+    // We don't know which quest "owned" the current objective position  -  we
     // always clear on any quest complete. The level script will set a new
     // objective if another quest is active.
     if (HasActiveQuestObjective())

@@ -45,7 +45,7 @@ void UVMainMenuWidget::OnContinuePressed()
     if (MostRecentSaveSlot < 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMainMenuWidget::OnContinuePressed — no valid save slot found. "
+            TEXT("UVMainMenuWidget::OnContinuePressed  -  no valid save slot found. "
                  "Continue button should have been disabled."));
         return;
     }
@@ -61,13 +61,13 @@ void UVMainMenuWidget::OnContinuePressed()
 
 void UVMainMenuWidget::OnLoadGamePressed()
 {
-    // Delegate to Blueprint — it creates VSaveLoadWidget and adds it as an overlay.
+    // Delegate to Blueprint  -  it creates VSaveLoadWidget and adds it as an overlay.
     OpenSaveLoadScreen();
 }
 
 void UVMainMenuWidget::OnSettingsPressed()
 {
-    // Delegate to Blueprint — it creates VSettingsWidget and adds it as an overlay.
+    // Delegate to Blueprint  -  it creates VSettingsWidget and adds it as an overlay.
     OpenSettingsScreen();
 }
 
@@ -79,7 +79,7 @@ void UVMainMenuWidget::OnQuitPressed()
         return;
     }
 
-    // No unsaved-changes check needed here — the player is on the main menu,
+    // No unsaved-changes check needed here  -  the player is on the main menu,
     // where no game state is active.
     GameInst->QuitGame();
 }
@@ -110,7 +110,7 @@ void UVMainMenuWidget::RefreshSaveState()
     // Walk all 4 slots (0 = Manual0, 1 = Manual1, 2 = Manual2, 3 = Auto).
     // For Continue we prefer the first slot that exists, scanning in priority order:
     // manual slots first (0, 1, 2), then auto-save last.
-    // A more robust version would compare file timestamps — wired in a later phase.
+    // A more robust version would compare file timestamps  -  wired in a later phase.
     for (int32 i = 0; i < VSaveSlots::TotalSlots; ++i)
     {
         if (SaveMgr->DoesSaveExist(i))
@@ -127,7 +127,7 @@ void UVMainMenuWidget::RefreshSaveState()
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVMainMenuWidget::RefreshSaveState — bHasAnySave=%s, MostRecentSlot=%d."),
+        TEXT("UVMainMenuWidget::RefreshSaveState  -  bHasAnySave=%s, MostRecentSlot=%d."),
         bHasAnySave ? TEXT("true") : TEXT("false"), MostRecentSaveSlot);
 }
 
@@ -137,7 +137,7 @@ UVValdruunGameInstance* UVMainMenuWidget::GetGameInst() const
     if (!GameInst)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMainMenuWidget::GetGameInst — failed to cast GameInstance to "
+            TEXT("UVMainMenuWidget::GetGameInst  -  failed to cast GameInstance to "
                  "UVValdruunGameInstance. Check Project Settings → Maps & Modes → "
                  "Game Instance Class."));
     }

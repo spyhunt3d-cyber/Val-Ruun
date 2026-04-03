@@ -35,7 +35,7 @@ bool UVNewGamePlusManager::CanStartNewGamePlus(const UVValdruunSaveGame* Complet
     if (!CompletedSave)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::CanStartNewGamePlus: "
-            "CompletedSave is null — cannot start NG+."));
+            "CompletedSave is null  -  cannot start NG+."));
         return false;
     }
 
@@ -49,7 +49,7 @@ bool UVNewGamePlusManager::CanStartNewGamePlus(const UVValdruunSaveGame* Complet
     if (!bComplete)
     {
         UE_LOG(LogTemp, Verbose, TEXT("VNewGamePlusManager::CanStartNewGamePlus: "
-            "CascadeComplete flag not set — game not finished."));
+            "CascadeComplete flag not set  -  game not finished."));
     }
 
     return bComplete;
@@ -57,11 +57,11 @@ bool UVNewGamePlusManager::CanStartNewGamePlus(const UVValdruunSaveGame* Complet
 
 void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
 {
-    // Safety checks — both conditions are programmer errors, not player errors.
+    // Safety checks  -  both conditions are programmer errors, not player errors.
     if (!Save)
     {
         UE_LOG(LogTemp, Error, TEXT("VNewGamePlusManager::StartNewGamePlus: "
-            "Save is null — cannot transform."));
+            "Save is null  -  cannot transform."));
         return;
     }
 
@@ -86,7 +86,7 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
 
     // ── STEP 2: Snapshot carry-over data BEFORE resetting the save ────────
     // We save copies of the fields we want to preserve. Once we reset the
-    // save object we apply them back — this avoids complex "skip this field"
+    // save object we apply them back  -  this avoids complex "skip this field"
     // logic and makes the carry-over intention explicit.
 
     // Protagonist stat / skill snapshot.
@@ -109,7 +109,7 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
     const TMap<FName, int32> CityStandingSnapshot = Save->CityStandingValues;
     const int32 UnveiledRankSnapshot              = Save->UnveiledRank;
 
-    // World — only the fields that persist (beacons, max charges, stones, discs).
+    // World  -  only the fields that persist (beacons, max charges, stones, discs).
     const TArray<FName> BeaconSnapshot          = Save->WorldData.UnlockedBeaconIDs;
     const int32         MaxChargesSnapshot      = Save->WorldData.MaxWaystoneCharges;
     const TArray<FName> StonesCollectedSnapshot = Save->WorldData.MemoryStonesCollected;
@@ -136,14 +136,14 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
     // ── STEP 3: Reset story-critical fields on the save ───────────────────
     // These all start fresh so the narrative replays from the beginning.
 
-    // Chapter metadata — back to Prologue (Chapter 0).
+    // Chapter metadata  -  back to Prologue (Chapter 0).
     Save->CurrentChapter        = 0;
     Save->ChapterDisplayName    = TEXT("Prologue");
     Save->PlaytimeSeconds       = 0.0f;
     Save->bTrueEndingEligible   = false;
     Save->bKaelsEmberObtained   = false;
 
-    // Companion roster resets — companions must be re-recruited through story.
+    // Companion roster resets  -  companions must be re-recruited through story.
     // Their stat data (CompanionData array) will be re-applied below.
     Save->RecruitedCompanionIDs.Empty();
     Save->ActivePartyIDs.Empty();
@@ -157,10 +157,10 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
     // Active guild commissions (guild rank itself carries over).
     Save->ActiveCommissionIDs.Empty();
 
-    // Dungeon progress — all rooms, chests, checkpoints, and bosses reset.
+    // Dungeon progress  -  all rooms, chests, checkpoints, and bosses reset.
     Save->DungeonData = FVDungeonSaveData();
 
-    // Null Anchors — reset all to Unknown (uint8 = 0).
+    // Null Anchors  -  reset all to Unknown (uint8 = 0).
     // The anchors reform at the start of each NG+ cycle.
     Save->NullAnchorData.AnchorStates.Empty();
 
@@ -185,7 +185,7 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
     Save->ActivePetIDs           = ActivePetsSnapshot;
     ApplyCompanionCarryOver(Save, Save); // Adjusts XP fields in CompanionData in-place.
 
-    // Inventory — everything carries over.
+    // Inventory  -  everything carries over.
     Save->InventoryData = InventorySnapshot;
 
     // Crafting and economy.
@@ -195,7 +195,7 @@ void UVNewGamePlusManager::StartNewGamePlus(UVValdruunSaveGame* Save)
 
     // World carry-over (beacons, stones, discs).
     ApplyWorldCarryOver(Save, Save); // Works on the same object after Beacon fields are reset.
-    // Override with the snapshots directly — ApplyWorldCarryOver() reads
+    // Override with the snapshots directly  -  ApplyWorldCarryOver() reads
     // from the same object, so we set them explicitly here for clarity.
     Save->WorldData.UnlockedBeaconIDs   = BeaconSnapshot;
     Save->WorldData.MaxWaystoneCharges  = MaxChargesSnapshot;
@@ -283,7 +283,7 @@ int32 UVNewGamePlusManager::GetCurrentLevelCap() const
 float UVNewGamePlusManager::GetEnemyHPScaling() const
 {
     // No extra scaling on standard runs or on Easy difficulty in NG+.
-    // Easy stays easy — the NG+ scaling reward is for players who are
+    // Easy stays easy  -  the NG+ scaling reward is for players who are
     // already confident in the game systems.
     if (!bIsNewGamePlus)
     {
@@ -295,7 +295,7 @@ float UVNewGamePlusManager::GetEnemyHPScaling() const
     if (!GI)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::GetEnemyHPScaling: "
-            "no GameInstance — returning 1.0 scaling as fallback."));
+            "no GameInstance  -  returning 1.0 scaling as fallback."));
         return 1.0f;
     }
 
@@ -303,7 +303,7 @@ float UVNewGamePlusManager::GetEnemyHPScaling() const
     if (!DiffSys)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::GetEnemyHPScaling: "
-            "VDifficultySubsystem not found — returning 1.0 scaling as fallback."));
+            "VDifficultySubsystem not found  -  returning 1.0 scaling as fallback."));
         return 1.0f;
     }
 
@@ -323,7 +323,7 @@ float UVNewGamePlusManager::GetEnemyHPScaling() const
 
     default:
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::GetEnemyHPScaling: "
-            "Unhandled EVDifficulty value — returning 1.0 scaling as fallback."));
+            "Unhandled EVDifficulty value  -  returning 1.0 scaling as fallback."));
         return 1.0f;
     }
 }
@@ -371,7 +371,7 @@ void UVNewGamePlusManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::SaveToSaveGame: "
-            "SaveGame is null — cannot write NG+ data."));
+            "SaveGame is null  -  cannot write NG+ data."));
         return;
     }
 
@@ -391,7 +391,7 @@ void UVNewGamePlusManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::LoadFromSaveGame: "
-            "SaveGame is null — resetting to non-NG+ state."));
+            "SaveGame is null  -  resetting to non-NG+ state."));
         bIsNewGamePlus = false;
         NGPlusRunNumber = 0;
         UnlockedExclusiveContent.Empty();
@@ -415,7 +415,7 @@ void UVNewGamePlusManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
         else
         {
             UE_LOG(LogTemp, Warning, TEXT("VNewGamePlusManager::LoadFromSaveGame: "
-                "Unrecognized exclusive content ID %d — skipping."), RawValue);
+                "Unrecognized exclusive content ID %d  -  skipping."), RawValue);
         }
     }
 
@@ -456,15 +456,15 @@ void UVNewGamePlusManager::UnlockExclusiveContent(const UVValdruunSaveGame* Comp
 
     UnlockedExclusiveContent.Empty();
 
-    // Archon Rematches — always granted in every NG+ run.
+    // Archon Rematches  -  always granted in every NG+ run.
     // Gives returning players a fresh challenge on the bosses they already know.
     UnlockedExclusiveContent.Add(EVNGPlusExclusiveUnlock::ArchonRematches);
 
-    // Vothris Herald Gauntlet — always granted in every NG+ run.
+    // Vothris Herald Gauntlet  -  always granted in every NG+ run.
     // Provides the most challenging optional combat content in the game.
     UnlockedExclusiveContent.Add(EVNGPlusExclusiveUnlock::HeraldGauntlet);
 
-    // Unveiled Archive — requires all 9 Null Anchors to have been destroyed.
+    // Unveiled Archive  -  requires all 9 Null Anchors to have been destroyed.
     // This is the story reward for the most completionist players.
     const int32 DestroyedCount = CountDestroyedAnchors(CompletedSave);
     if (DestroyedCount >= ValdruunConstants::NGPlusRequiredDestroyedAnchors)
@@ -480,7 +480,7 @@ void UVNewGamePlusManager::UnlockExclusiveContent(const UVValdruunSaveGame* Comp
             DestroyedCount, ValdruunConstants::NGPlusRequiredDestroyedAnchors);
     }
 
-    // True Ending Route — requires Kael's Ember to have been obtained.
+    // True Ending Route  -  requires Kael's Ember to have been obtained.
     // Kael's Ember is a key item tracked via the bKaelsEmberObtained meta field
     // (set by the item pickup Blueprint alongside the "HasKaelsEmber" quest flag).
     if (CompletedSave->bKaelsEmberObtained)
@@ -501,12 +501,12 @@ void UVNewGamePlusManager::ApplyProtagonistCarryOver(
 {
     // The protagonist carries everything EXCEPT their current XP progress.
     // CurrentXP resets to 0 because they begin a fresh leveling arc toward
-    // the new cap of 50. Their earned Level stays — they are still the
+    // the new cap of 50. Their earned Level stays  -  they are still the
     // character they built in the previous run.
     FVProtagonistSaveData& Dest = Target->ProtagonistData;
     Dest = Source;
 
-    // XP reset — begin the new run's XP arc from zero.
+    // XP reset  -  begin the new run's XP arc from zero.
     Dest.CurrentXP = 0.0f;
 
     // HP and MP are intentionally NOT reset here.
@@ -515,7 +515,7 @@ void UVNewGamePlusManager::ApplyProtagonistCarryOver(
     // Resetting here would require computing MaxHP/MaxMP from class growth
     // tables, which this subsystem does not have access to.
 
-    // bIsShadow stays false — the protagonist was already revealed.
+    // bIsShadow stays false  -  the protagonist was already revealed.
     // (Source.bIsShadow should already be false from a completed save.)
 }
 
@@ -535,11 +535,11 @@ void UVNewGamePlusManager::ApplyCompanionCarryOver(
         // Same reasoning as the protagonist: Level carries over, XP resets.
         Companion.CurrentXP = 0.0f;
 
-        // HP and MP: same as protagonist — let the story's natural healing
+        // HP and MP: same as protagonist  -  let the story's natural healing
         // event handle full restoration at the start of the NG+ prologue.
     }
 
-    // IMPORTANT — Phase 59 hookup:
+    // IMPORTANT  -  Phase 59 hookup:
     // When VCompanionManager::RecruitCompanion() is called during a NG+ run,
     // it should check whether an entry already exists in Target->CompanionData
     // for the companion being recruited. If it does, restore those stats
@@ -556,19 +556,19 @@ void UVNewGamePlusManager::ApplyWorldCarryOver(
     // were zeroed during the reset step.
     //
     // Fields carried over (written explicitly in StartNewGamePlus after this call):
-    //   WorldData.UnlockedBeaconIDs     — fast-travel network persists
-    //   WorldData.MaxWaystoneCharges    — upgrade persists (current charges reset)
-    //   WorldData.MemoryStonesCollected — lore collectibles persist
-    //   WorldData.MemoryStonesPlayed    — playback history persists
-    //   WorldData.ResonanceDiscsFound   — lore achievement count persists
+    //   WorldData.UnlockedBeaconIDs      -  fast-travel network persists
+    //   WorldData.MaxWaystoneCharges     -  upgrade persists (current charges reset)
+    //   WorldData.MemoryStonesCollected  -  lore collectibles persist
+    //   WorldData.MemoryStonesPlayed     -  playback history persists
+    //   WorldData.ResonanceDiscsFound    -  lore achievement count persists
     //
     // Fields that do NOT carry over (already reset to defaults before this runs):
-    //   WorldData.ZoneNullriftLevels    — world corruption resets each run
-    //   WorldData.TimeOfDay             — reset to morning (DayStartTime)
-    //   WorldData.DayNumber             — reset to 1
-    //   WorldData.CurrentWaystoneCharges— reset to WaystoneChargesDefault (6)
+    //   WorldData.ZoneNullriftLevels     -  world corruption resets each run
+    //   WorldData.TimeOfDay              -  reset to morning (DayStartTime)
+    //   WorldData.DayNumber              -  reset to 1
+    //   WorldData.CurrentWaystoneCharges -  reset to WaystoneChargesDefault (6)
     //
-    // No actual work to do here — the note serves as documentation that the
+    // No actual work to do here  -  the note serves as documentation that the
     // split between "carry" and "reset" was an intentional design decision.
     (void)Source;
     (void)Target;
@@ -581,30 +581,30 @@ void UVNewGamePlusManager::SetNGPlusFlags(UVValdruunSaveGame* Target) const
     // direct reference to VNewGamePlusManager.
     //
     // DecisionFlags was emptied during the reset step, so we are writing
-    // into a clean map — no stale flags from the old run remain.
+    // into a clean map  -  no stale flags from the old run remain.
 
-    // Core activation flag — checked by the main menu and chapter prologue.
+    // Core activation flag  -  checked by the main menu and chapter prologue.
     Target->DecisionFlags.Add(FName("NGPlus_Active"), 1);
 
-    // Run number as a flag — e.g. if a story beat wants to acknowledge
+    // Run number as a flag  -  e.g. if a story beat wants to acknowledge
     // a third-run player differently ("You've done this before, haven't you?")
     Target->DecisionFlags.Add(FName("NGPlus_RunNumber"), NGPlusRunNumber);
 
-    // Archon Rematch phase — always on in NG+.
+    // Archon Rematch phase  -  always on in NG+.
     // VArchonBossController (Phase 12 area) reads this to add the second phase.
     Target->DecisionFlags.Add(FName("NGPlus_ArchonRematches_Active"), 1);
 
-    // Herald Gauntlet access — always on in NG+.
+    // Herald Gauntlet access  -  always on in NG+.
     // The Fraterna catacombs gate checks this flag before showing the entrance.
     Target->DecisionFlags.Add(FName("NGPlus_HeraldGauntlet_Unlocked"), 1);
 
-    // Unveiled Archive — conditional on all 9 anchors destroyed.
+    // Unveiled Archive  -  conditional on all 9 anchors destroyed.
     if (UnlockedExclusiveContent.Contains(EVNGPlusExclusiveUnlock::UnveiledArchive))
     {
         Target->DecisionFlags.Add(FName("NGPlus_UnveiledArchive_Unlocked"), 1);
     }
 
-    // True Ending Route — conditional on Kael's Ember from prior run.
+    // True Ending Route  -  conditional on Kael's Ember from prior run.
     if (UnlockedExclusiveContent.Contains(EVNGPlusExclusiveUnlock::TrueEndingRoute))
     {
         // Pre-set the HasKaelsEmber flag so the True Ending prerequisites are

@@ -1,9 +1,9 @@
 #include "VCurrencyWidget.h"
 
-// Currency manager — source of gold and marks data and change delegates.
+// Currency manager  -  source of gold and marks data and change delegates.
 #include "Economy/VCurrencyManager.h"
 
-// Guild post — used to check Unveiled Rank for ShouldShowUnveiledMarks().
+// Guild post  -  used to check Unveiled Rank for ShouldShowUnveiledMarks().
 #include "Quests/VGuildPost.h"
 
 // UE5 helpers.
@@ -18,14 +18,14 @@ void UVCurrencyWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache VCurrencyManager — all currency data flows through here.
+    // Cache VCurrencyManager  -  all currency data flows through here.
     UGameInstance* GI = GetGameInstance();
     CachedCurrencyMgr = GI ? GI->GetSubsystem<UVCurrencyManager>() : nullptr;
 
     if (!CachedCurrencyMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyWidget::NativeConstruct — VCurrencyManager not found. "
+            TEXT("UVCurrencyWidget::NativeConstruct  -  VCurrencyManager not found. "
                  "Currency display will show zero and will not update."));
         return;
     }
@@ -37,7 +37,7 @@ void UVCurrencyWidget::NativeConstruct()
     CachedCurrencyMgr->OnUnveiledMarksChanged.AddDynamic(
         this, &UVCurrencyWidget::HandleUnveiledMarksChanged);
 
-    // Fire initial display refresh immediately — widget shows current values
+    // Fire initial display refresh immediately  -  widget shows current values
     // at open rather than waiting for the first transaction.
     const int32 CurrentGold  = CachedCurrencyMgr->GetGold();
     const int32 CurrentMarks = CachedCurrencyMgr->GetUnveiledMarks();
@@ -50,7 +50,7 @@ void UVCurrencyWidget::NativeConstruct()
 
 void UVCurrencyWidget::NativeDestruct()
 {
-    // Unbind delegates before destruction — prevents stale callbacks if the
+    // Unbind delegates before destruction  -  prevents stale callbacks if the
     // widget is removed while a currency transaction is in progress.
     if (CachedCurrencyMgr)
     {
@@ -71,7 +71,7 @@ void UVCurrencyWidget::NativeDestruct()
 
 void UVCurrencyWidget::SetCurrencyVisible(bool bVisible)
 {
-    // No-op if the state hasn't changed — prevents redundant animation triggers.
+    // No-op if the state hasn't changed  -  prevents redundant animation triggers.
     if (bVisible == bIsVisible)
     {
         return;
@@ -80,7 +80,7 @@ void UVCurrencyWidget::SetCurrencyVisible(bool bVisible)
     bIsVisible = bVisible;
 
     // Collapsed = takes no layout space, Hidden = takes space but invisible.
-    // Collapsed is correct here — during combat the HUD doesn't need the gap.
+    // Collapsed is correct here  -  during combat the HUD doesn't need the gap.
     SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 
     // Notify Blueprint so it can play slide-in / slide-out animations.
@@ -117,7 +117,7 @@ FText UVCurrencyWidget::GetUnveiledMarksDisplayText() const
 
 bool UVCurrencyWidget::ShouldShowUnveiledMarks() const
 {
-    // Always show if the player already has marks — they know what it is.
+    // Always show if the player already has marks  -  they know what it is.
     if (CachedCurrencyMgr && CachedCurrencyMgr->GetUnveiledMarks() > 0)
     {
         return true;
@@ -132,7 +132,7 @@ bool UVCurrencyWidget::ShouldShowUnveiledMarks() const
         return true;
     }
 
-    // Player is an Outsider with zero marks — hide the section so they
+    // Player is an Outsider with zero marks  -  hide the section so they
     // aren't confused by an unfamiliar currency they haven't encountered.
     return false;
 }
@@ -144,7 +144,7 @@ bool UVCurrencyWidget::ShouldShowUnveiledMarks() const
 
 void UVCurrencyWidget::HandleGoldChanged(int32 NewAmount, int32 Delta)
 {
-    // Relay to Blueprint — Delta sign tells it whether to pulse gold (positive)
+    // Relay to Blueprint  -  Delta sign tells it whether to pulse gold (positive)
     // or flash red (negative, i.e. a purchase was made).
     OnGoldDisplayUpdated(NewAmount, Delta);
 }

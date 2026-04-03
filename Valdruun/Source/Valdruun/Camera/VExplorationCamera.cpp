@@ -1,9 +1,9 @@
 #include "VExplorationCamera.h"
 
-// UCameraComponent — holds FOV, rotation, and post-process (DOF) settings.
+// UCameraComponent  -  holds FOV, rotation, and post-process (DOF) settings.
 #include "Camera/CameraComponent.h"
 
-// VGameConstants — CameraExplorationPitchDegrees, CameraExplorationFOV,
+// VGameConstants  -  CameraExplorationPitchDegrees, CameraExplorationFOV,
 // CameraFollowLagSpeed, CameraExplorationDOFFstop, CameraBuildingTransitionTime.
 #include "VGameConstants.h"
 
@@ -102,7 +102,7 @@ void AVExplorationCamera::Tick(float DeltaTime)
 
         if (TransitionProgress >= 1.0f)
         {
-            // Transition complete — snap to the final offset and stop updating.
+            // Transition complete  -  snap to the final offset and stop updating.
             ActiveTargetOffset = ToOffset;
             bIsTransitioning   = false;
             TransitionProgress = 0.0f;
@@ -112,8 +112,8 @@ void AVExplorationCamera::Tick(float DeltaTime)
     // ── Soft follow lag ───────────────────────────────────────────────────
     // Each frame we move toward ProtagonistLocation + ActiveTargetOffset
     // using VInterpTo. The lag speed (≈ 6.67) gives the 0.15-second feel
-    // specified in the art direction. The camera always catches up — it never
-    // falls infinitely behind — but the delay reads as natural weight.
+    // specified in the art direction. The camera always catches up  -  it never
+    // falls infinitely behind  -  but the delay reads as natural weight.
     const FVector DesiredPosition = ProtagonistLocation + ActiveTargetOffset;
     CurrentCameraPosition = FMath::VInterpTo(
         CurrentCameraPosition,
@@ -143,7 +143,7 @@ void AVExplorationCamera::Initialize(APawn* ProtagonistPawn)
     if (!ProtagonistPawn)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVExplorationCamera::Initialize — called with a null pawn. "
+            TEXT("AVExplorationCamera::Initialize  -  called with a null pawn. "
                  "The exploration camera will not follow anything. "
                  "Ensure the protagonist pawn exists before calling Initialize()."));
         return;
@@ -159,7 +159,7 @@ void AVExplorationCamera::Initialize(APawn* ProtagonistPawn)
     SetActorLocation(CurrentCameraPosition);
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVExplorationCamera::Initialize — bound to protagonist '%s'. "
+        TEXT("AVExplorationCamera::Initialize  -  bound to protagonist '%s'. "
              "Starting position: %s."),
         *ProtagonistPawn->GetName(),
         *CurrentCameraPosition.ToString());
@@ -178,7 +178,7 @@ void AVExplorationCamera::TransitionToInterior()
         return;
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVExplorationCamera::TransitionToInterior — starting interior transition."));
+    UE_LOG(LogTemp, Log, TEXT("AVExplorationCamera::TransitionToInterior  -  starting interior transition."));
 
     bTransitionToInterior = true;
     bIsTransitioning      = true;
@@ -195,7 +195,7 @@ void AVExplorationCamera::TransitionToExterior()
         return;
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVExplorationCamera::TransitionToExterior — starting exterior transition."));
+    UE_LOG(LogTemp, Log, TEXT("AVExplorationCamera::TransitionToExterior  -  starting exterior transition."));
 
     bTransitionToInterior = false;
     bIsTransitioning      = true;

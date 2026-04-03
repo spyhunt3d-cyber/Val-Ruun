@@ -32,7 +32,7 @@ void UVStatSheetWidget::PopulateForCharacter(AVBaseCharacter* Character, UVClass
 
     RefreshStats();  // Does the actual data build and Blueprint event fire.
 
-    // Racial passive section — only valid for characters with VHalfRaceComponent.
+    // Racial passive section  -  only valid for characters with VHalfRaceComponent.
     UVHalfRaceComponent* RaceComp = Character->FindComponentByClass<UVHalfRaceComponent>();
     if (RaceComp && RaceComp->IsInitialized())
     {
@@ -44,7 +44,7 @@ void UVStatSheetWidget::PopulateForCharacter(AVBaseCharacter* Character, UVClass
     }
     else
     {
-        // No racial component (e.g. a companion) — hide the racial passive section.
+        // No racial component (e.g. a companion)  -  hide the racial passive section.
         OnRacialPassiveDataReady(
             EVRaceType::Rimvael,   // Default values, ignored since bHasHalfRaceComp = false
             EVHalfRaceType::Frostkin,
@@ -73,7 +73,7 @@ void UVStatSheetWidget::RefreshStats()
         StatRows.Add(BuildStatRow(Character, StatDisplayOrder[i], CachedClassBase));
     }
 
-    // Fire Blueprint hook — Blueprint creates one row widget per entry.
+    // Fire Blueprint hook  -  Blueprint creates one row widget per entry.
     OnStatRowsReady(StatRows);
 }
 
@@ -81,13 +81,13 @@ void UVStatSheetWidget::HandleStatRowTapped(EVCharacterStatID StatID)
 {
     if (StatID == ExpandedStatID)
     {
-        // Same stat tapped again — collapse the breakdown panel.
+        // Same stat tapped again  -  collapse the breakdown panel.
         ExpandedStatID = EVCharacterStatID::None;
         OnBreakdownDismissed();
     }
     else
     {
-        // Different stat — expand the breakdown for it.
+        // Different stat  -  expand the breakdown for it.
         ExpandedStatID = StatID;
         OnBreakdownRequested(StatID);
     }
@@ -110,7 +110,7 @@ FVStatRowData UVStatSheetWidget::BuildStatRow(AVBaseCharacter* Character,
     Row.StatID = StatID;
     Row.GrowthGrade = GetGrowthGradeForStat(StatID, ClassBase);
 
-    // Static display names — match VStatBreakdownWidget::GetStatDisplayName.
+    // Static display names  -  match VStatBreakdownWidget::GetStatDisplayName.
     static const EVCharacterStatID IDs[] = {
         EVCharacterStatID::HP,  EVCharacterStatID::MP,
         EVCharacterStatID::ATK, EVCharacterStatID::DEF,
@@ -173,7 +173,7 @@ EVStatGrowthGrade UVStatSheetWidget::GetGrowthGradeForStat(EVCharacterStatID Sta
 {
     if (!ClassBase)
     {
-        // No class data — show B (average) as a safe fallback.
+        // No class data  -  show B (average) as a safe fallback.
         return EVStatGrowthGrade::B;
     }
 

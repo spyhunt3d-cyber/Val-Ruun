@@ -1,6 +1,6 @@
 #include "World/VZoneManager.h"
 
-// Subsystem includes — all subsystems we notify during zone transitions.
+// Subsystem includes  -  all subsystems we notify during zone transitions.
 #include "World/VLeyLineSubsystem.h"    // Nullrift level per zone
 #include "World/VWeatherSystem.h"       // Weather per zone
 #include "World/VTimeSubsystem.h"       // Day/night cycle, dungeon time pause
@@ -31,7 +31,7 @@ void UVZoneManager::Initialize(FSubsystemCollectionBase& Collection)
         {
             // A null entry in the array means an unassigned slot in the editor.
             UE_LOG(LogTemp, Warning,
-                TEXT("VZoneManager: Null entry in AllZoneDataAssets — check BP_VZoneManager class defaults."));
+                TEXT("VZoneManager: Null entry in AllZoneDataAssets  -  check BP_VZoneManager class defaults."));
             continue;
         }
 
@@ -46,7 +46,7 @@ void UVZoneManager::Initialize(FSubsystemCollectionBase& Collection)
 
         if (ZoneRegistry.Contains(ZoneData->ZoneID))
         {
-            // Two assets with the same ZoneID — the second one wins. Warn loudly.
+            // Two assets with the same ZoneID  -  the second one wins. Warn loudly.
             UE_LOG(LogTemp, Warning,
                 TEXT("VZoneManager: Duplicate ZoneID '%s' in AllZoneDataAssets. The first entry will be replaced."),
                 *ZoneData->ZoneID.ToString());
@@ -75,7 +75,7 @@ void UVZoneManager::Deinitialize()
 
 
 // =============================================================================
-// ZONE TRANSITIONS — PRIMARY API
+// ZONE TRANSITIONS  -  PRIMARY API
 // =============================================================================
 
 void UVZoneManager::TransitionToZone(FName ZoneID)
@@ -128,13 +128,13 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VWeatherSystem not found — zone weather not updated for '%s'."),
+            TEXT("VZoneManager: VWeatherSystem not found  -  zone weather not updated for '%s'."),
             *ZoneID.ToString());
     }
 
     // ── Step 5: Switch kingdom music ─────────────────────────────────────
     // VAudioManager::SetCurrentKingdom() is a no-op if the kingdom hasn't changed,
-    // so calling it on every transition is safe — it only crossfades when needed.
+    // so calling it on every transition is safe  -  it only crossfades when needed.
     UVAudioManager* AudioManager =
         GetGameInstance()->GetSubsystem<UVAudioManager>();
     if (AudioManager)
@@ -149,17 +149,17 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
         else
         {
             // EVKingdom::None zones (border territory) have no kingdom music.
-            // Leave the current music playing — it will be set when the player
+            // Leave the current music playing  -  it will be set when the player
             // crosses into a proper kingdom.
             UE_LOG(LogTemp, Verbose,
-                TEXT("VZoneManager: Zone '%s' has no kingdom (EVKingdom::None) — music not changed."),
+                TEXT("VZoneManager: Zone '%s' has no kingdom (EVKingdom::None)  -  music not changed."),
                 *ZoneID.ToString());
         }
     }
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VAudioManager not found — music not updated for zone '%s'."),
+            TEXT("VZoneManager: VAudioManager not found  -  music not updated for zone '%s'."),
             *ZoneID.ToString());
     }
 
@@ -177,14 +177,14 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VSpawnManager not found — enemies not despawned before zone transition."));
+            TEXT("VZoneManager: VSpawnManager not found  -  enemies not despawned before zone transition."));
     }
 
     // ── Step 7: Set initial Nullrift level (first visit only) ─────────────
     // On first visit, seed the ley line subsystem with the zone's designed
     // starting corruption level. On subsequent visits the corruption level
     // has been altered by gameplay (anchors pulsing, purification) and is
-    // managed by VLeyLineSubsystem — we do NOT reset it.
+    // managed by VLeyLineSubsystem  -  we do NOT reset it.
     if (bIsFirstVisit)
     {
         UVLeyLineSubsystem* LeyLineSystem =
@@ -196,7 +196,7 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VZoneManager: VLeyLineSubsystem not found — Nullrift not seeded for first visit to '%s'."),
+                TEXT("VZoneManager: VLeyLineSubsystem not found  -  Nullrift not seeded for first visit to '%s'."),
                 *ZoneID.ToString());
         }
     }
@@ -217,12 +217,12 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VZoneManager: VQuestManager not found — first-visit flag not set for zone '%s'."),
+                TEXT("VZoneManager: VQuestManager not found  -  first-visit flag not set for zone '%s'."),
                 *ZoneID.ToString());
         }
 
         // Mark the save as dirty so the 15-minute auto-save captures this
-        // first visit. VSaveManager::MarkDirty() is NOT a full save — it only
+        // first visit. VSaveManager::MarkDirty() is NOT a full save  -  it only
         // flags that a save is needed on the next auto-save interval.
         UVSaveManager* SaveManager =
             GetGameInstance()->GetSubsystem<UVSaveManager>();
@@ -233,7 +233,7 @@ void UVZoneManager::TransitionToZone(FName ZoneID)
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VZoneManager: VSaveManager not found — save not marked dirty for first visit to '%s'."),
+                TEXT("VZoneManager: VSaveManager not found  -  save not marked dirty for first visit to '%s'."),
                 *ZoneID.ToString());
         }
 
@@ -269,7 +269,7 @@ void UVZoneManager::NotifyZoneLevelLoaded()
     const UVZoneData* CurrentData = GetCurrentZoneData();
 
     // ── Step 10: Spawn enemies in the new zone ────────────────────────────
-    // Only spawn if the zone is NOT a safe zone — cities and rest areas should
+    // Only spawn if the zone is NOT a safe zone  -  cities and rest areas should
     // never have enemy spawn volumes activate on entry.
     // CurrentData being null is an edge case (zone ID no longer in registry after
     // a hot-reload), so fail-open and skip spawning rather than crash.
@@ -288,14 +288,14 @@ void UVZoneManager::NotifyZoneLevelLoaded()
         else
         {
             UE_LOG(LogTemp, Verbose,
-                TEXT("VZoneManager: Zone '%s' is a safe zone — enemy spawn skipped."),
+                TEXT("VZoneManager: Zone '%s' is a safe zone  -  enemy spawn skipped."),
                 *CurrentZoneID.ToString());
         }
     }
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VSpawnManager not found — enemies not spawned for zone '%s'."),
+            TEXT("VZoneManager: VSpawnManager not found  -  enemies not spawned for zone '%s'."),
             *CurrentZoneID.ToString());
     }
 
@@ -329,7 +329,7 @@ UVZoneData* UVZoneManager::GetZoneDataByID(FName ZoneID) const
     const TObjectPtr<UVZoneData>* FoundData = ZoneRegistry.Find(ZoneID);
     if (!FoundData || !(*FoundData))
     {
-        // Not an error — callers often pass zones that may not be registered
+        // Not an error  -  callers often pass zones that may not be registered
         // (e.g. checking if a zone exists before transitioning).
         return nullptr;
     }
@@ -372,7 +372,7 @@ float UVZoneManager::GetCurrentZoneNullriftLevel() const
     if (!LeyLineSystem)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VLeyLineSubsystem not found — returning 0.0 for Nullrift level."));
+            TEXT("VZoneManager: VLeyLineSubsystem not found  -  returning 0.0 for Nullrift level."));
         return 0.0f;
     }
 
@@ -418,7 +418,7 @@ TArray<FName> UVZoneManager::GetVisitedZonesForSave() const
 FName UVZoneManager::KingdomEnumToFName(EVKingdom Kingdom)
 {
     // Map each EVKingdom enum value to the FName constant matching VKingdomIDs namespace.
-    // This is the single location where the enum↔FName mapping lives — update here
+    // This is the single location where the enum↔FName mapping lives  -  update here
     // when kingdoms are added or renamed.
     switch (Kingdom)
     {
@@ -454,7 +454,7 @@ bool UVZoneManager::ValidateTransition(FName ZoneID, UVZoneData*& OutData) const
     if (!FoundData || !(*FoundData))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VZoneManager::TransitionToZone — ZoneID '%s' is not registered. "
+            TEXT("VZoneManager::TransitionToZone  -  ZoneID '%s' is not registered. "
                  "Add a DA_Zone_%s asset to AllZoneDataAssets in BP_VZoneManager."),
             *ZoneID.ToString(), *ZoneID.ToString());
         return false;
@@ -465,7 +465,7 @@ bool UVZoneManager::ValidateTransition(FName ZoneID, UVZoneData*& OutData) const
     if (ZoneID == CurrentZoneID)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager::TransitionToZone — Already in zone '%s'. Transition skipped."),
+            TEXT("VZoneManager::TransitionToZone  -  Already in zone '%s'. Transition skipped."),
             *ZoneID.ToString());
         return false;
     }
@@ -476,7 +476,7 @@ bool UVZoneManager::ValidateTransition(FName ZoneID, UVZoneData*& OutData) const
     if (ZoneData->RequiredChapter > CurrentChapter)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager::TransitionToZone — Zone '%s' requires Chapter %d "
+            TEXT("VZoneManager::TransitionToZone  -  Zone '%s' requires Chapter %d "
                  "(currently Chapter %d). Transition blocked."),
             *ZoneID.ToString(), ZoneData->RequiredChapter, CurrentChapter);
         return false;
@@ -486,13 +486,13 @@ bool UVZoneManager::ValidateTransition(FName ZoneID, UVZoneData*& OutData) const
     if (bTransitionInProgress)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager::TransitionToZone — Transition to '%s' requested while "
+            TEXT("VZoneManager::TransitionToZone  -  Transition to '%s' requested while "
                  "another transition is already in progress. Skipped."),
             *ZoneID.ToString());
         return false;
     }
 
-    // All checks passed — pass the data back to the caller.
+    // All checks passed  -  pass the data back to the caller.
     OutData = FoundData->Get();
     return true;
 }
@@ -504,9 +504,9 @@ void UVZoneManager::HandleDungeonTimePause(const UVZoneData* NewZoneData)
 
     if (!TimeSystem)
     {
-        // Not a hard error — time just won't pause in dungeons. Log so designers know.
+        // Not a hard error  -  time just won't pause in dungeons. Log so designers know.
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VTimeSubsystem not found — dungeon time pause not applied."));
+            TEXT("VZoneManager: VTimeSubsystem not found  -  dungeon time pause not applied."));
         return;
     }
 
@@ -546,7 +546,7 @@ int32 UVZoneManager::GetCurrentChapter() const
     if (!FlowManager)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VZoneManager: VGameFlowManager not found — assuming Chapter 0 for zone gate check."));
+            TEXT("VZoneManager: VGameFlowManager not found  -  assuming Chapter 0 for zone gate check."));
         return 0;
     }
 

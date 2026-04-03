@@ -1,25 +1,24 @@
 #include "VPetCompanionActor.h"
 
-// Pet data asset — species, visuals, unlock flags.
+// Pet data asset  -  species, visuals, unlock flags.
 #include "VPetData.h"
 
-// Protagonist — cached to detect movement and teleport to on too-far.
+// Protagonist  -  cached to detect movement and teleport to on too-far.
 #include "Characters/VProtagonist.h"
 
-// VOverworldFollowSubsystem — provides the shared breadcrumb trail positions.
+// VOverworldFollowSubsystem  -  provides the shared breadcrumb trail positions.
 #include "World/VOverworldFollowSubsystem.h"
 
-// VLeyLineSubsystem — queried for zone Nullrift corruption level (Kenai flicker).
+// VLeyLineSubsystem  -  queried for zone Nullrift corruption level (Kenai flicker).
 #include "World/VLeyLineSubsystem.h"
 
-// VDungeonZone — scanned to find which zone the pet is currently inside.
+// VDungeonZone  -  scanned to find which zone the pet is currently inside.
 #include "World/VDungeonZone.h"
 
-// VGameConstants — PetMoveSpeed, PetIdleTimeoutSeconds, PetTeleportDistanceThreshold, etc.
+// VGameConstants  -  PetMoveSpeed, PetIdleTimeoutSeconds, PetTeleportDistanceThreshold, etc.
 #include "VGameConstants.h"
 
 // UE5 components and helpers.
-#include "PaperFlipbookComponent.h"
 #include "NiagaraComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/SceneComponent.h"
@@ -41,7 +40,7 @@ AVPetCompanionActor::AVPetCompanionActor()
     // Pets tick every frame to drive follow movement, state machine, and Nullrift visual.
     PrimaryActorTick.bCanEverTick = true;
 
-    // ─── Root component — no collision on root itself ───────────────────────
+    // ─── Root component  -  no collision on root itself ───────────────────────
     RootScene = CreateDefaultSubobject<USceneComponent>(TEXT("RootScene"));
     SetRootComponent(RootScene);
 
@@ -51,7 +50,7 @@ AVPetCompanionActor::AVPetCompanionActor()
     SpriteComponent->SetupAttachment(RootScene);
 
     // ─── Particle component ──────────────────────────────────────────────────
-    // NULL at construction — created conditionally in InitializeFromData()
+    // NULL at construction  -  created conditionally in InitializeFromData()
     // only if PetData->TrailParticleSystem is set.
     ParticleComponent = nullptr;
 
@@ -89,7 +88,7 @@ void AVPetCompanionActor::BeginPlay()
 
     if (!CachedProtagonist.IsValid())
     {
-        // Normal during early level loading — InitializeFromData handles the
+        // Normal during early level loading  -  InitializeFromData handles the
         // state transition to Following once it's called post-spawn.
         UE_LOG(LogPetCompanion, Warning,
             TEXT("AVPetCompanionActor '%s': Protagonist pawn not found in BeginPlay. "
@@ -109,7 +108,7 @@ void AVPetCompanionActor::InitializeFromData(UVPetData* InPetData, EVTrailSlot I
         return;
     }
 
-    // Step 1 — Cache pet configuration and trail slot assignment.
+    // Step 1  -  Cache pet configuration and trail slot assignment.
     PetData     = InPetData;
     MyTrailSlot = InTrailSlot;
 
@@ -124,7 +123,7 @@ void AVPetCompanionActor::InitializeFromData(UVPetData* InPetData, EVTrailSlot I
         }
     }
 
-    // Step 2 — Transition to Following if protagonist is present.
+    // Step 2  -  Transition to Following if protagonist is present.
     if (CachedProtagonist.IsValid())
     {
         CurrentState = EVPetState::Following;
@@ -146,7 +145,7 @@ void AVPetCompanionActor::InitializeFromData(UVPetData* InPetData, EVTrailSlot I
         ParticleComponent->RegisterComponent();
     }
 
-    // Step 3 — Fire the Blueprint hook for visual setup (flipbook, DMI, particle color).
+    // Step 3  -  Fire the Blueprint hook for visual setup (flipbook, DMI, particle color).
     OnPetInitialized(InPetData);
 
     UE_LOG(LogPetCompanion, Log,
@@ -172,10 +171,10 @@ void AVPetCompanionActor::Tick(float DeltaTime)
     }
 
     // Drive the three core per-frame systems in order:
-    //   1. Movement first — places the actor at its trail target for this frame.
-    //   2. State machine after — reads whether the protagonist is moving to decide
+    //   1. Movement first  -  places the actor at its trail target for this frame.
+    //   2. State machine after  -  reads whether the protagonist is moving to decide
     //      whether to sit down or stand up. Reads position after movement is applied.
-    //   3. Visual last — reads CurrentState and zone data (no ordering dependency).
+    //   3. Visual last  -  reads CurrentState and zone data (no ordering dependency).
     TickFollowMovement(DeltaTime);
     TickStateMachine(DeltaTime);
     TickNullriftVisual();
@@ -211,7 +210,7 @@ void AVPetCompanionActor::TickFollowMovement(float DeltaTime)
 
     // Don't read the trail until the history is deep enough for this slot.
     // IsSlotReady returns false for the first ~2.75s after level load for PetSlot0
-    // and ~3.7s for PetSlot1 — this is expected and normal.
+    // and ~3.7s for PetSlot1  -  this is expected and normal.
     if (!Trail->IsSlotReady(MyTrailSlot))
     {
         return;
@@ -235,7 +234,7 @@ void AVPetCompanionActor::TickFollowMovement(float DeltaTime)
     }
 
     // Smooth interpolation toward the trail target.
-    // PetMoveSpeed (220 cm/s) divided by 100 gives the VInterpTo speed parameter —
+    // PetMoveSpeed (220 cm/s) divided by 100 gives the VInterpTo speed parameter  - 
     // this controls how fast the pet closes the distance each frame.
     // Result: the pet smoothly trails behind without CharacterMovementComponent overhead.
     const FVector NewPos = FMath::VInterpTo(
@@ -262,7 +261,7 @@ void AVPetCompanionActor::TickStateMachine(float DeltaTime)
 
         if (!CachedProtagonist.IsValid())
         {
-            // Still not available — skip state evaluation this frame.
+            // Still not available  -  skip state evaluation this frame.
             return;
         }
     }
@@ -276,7 +275,7 @@ void AVPetCompanionActor::TickStateMachine(float DeltaTime)
 
     if (bMoving)
     {
-        // Protagonist is moving — reset the idle countdown.
+        // Protagonist is moving  -  reset the idle countdown.
         StationaryTimer = 0.0f;
 
         // If the pet was sitting (Idle), stand it back up.
@@ -294,7 +293,7 @@ void AVPetCompanionActor::TickStateMachine(float DeltaTime)
     }
     else
     {
-        // Protagonist is stationary — accumulate the idle timer.
+        // Protagonist is stationary  -  accumulate the idle timer.
         StationaryTimer += DeltaTime;
 
         // Once the timeout is reached, transition from Following → Idle.
@@ -315,7 +314,7 @@ void AVPetCompanionActor::TickStateMachine(float DeltaTime)
 
 void AVPetCompanionActor::TickNullriftVisual()
 {
-    // Only Kenai reacts visually to Nullrift — bFlickersNearNullrift is false for Diesel,
+    // Only Kenai reacts visually to Nullrift  -  bFlickersNearNullrift is false for Diesel,
     // whose black body absorbs the effect. Skip entirely to avoid wasteful queries.
     if (!PetData || !PetData->bFlickersNearNullrift)
     {
@@ -326,7 +325,7 @@ void AVPetCompanionActor::TickNullriftVisual()
     // VDungeonZone actors and checking their bounding box.
     // Dungeon levels contain at most a handful of zones, so this scan is cheap.
     // Outside dungeon zones (overworld), CurrentZoneID remains NAME_None, which
-    // GetZoneNullriftLevel returns as 0.0 — no flicker in unregistered areas.
+    // GetZoneNullriftLevel returns as 0.0  -  no flicker in unregistered areas.
     FName CurrentZoneID = NAME_None;
     for (TActorIterator<AVDungeonZone> It(GetWorld()); It; ++It)
     {
@@ -358,7 +357,7 @@ void AVPetCompanionActor::TickNullriftVisual()
 
     const float NullriftLevel = LeyLine->GetZoneNullriftLevel(CurrentZoneID);
 
-    // Below Stage 3 (< 0.75), Kenai is undisturbed — ensure full opacity.
+    // Below Stage 3 (< 0.75), Kenai is undisturbed  -  ensure full opacity.
     if (NullriftLevel < 0.75f)
     {
         if (SpriteComponent)
@@ -375,14 +374,14 @@ void AVPetCompanionActor::TickNullriftVisual()
 
     // Determine flicker amplitude by stage:
     //   Stage 3 (0.75–0.99): PetNullriftFlickerAmplitude = 0.35 (sprite fades to 65% opacity).
-    //   Stage 4 (≥ 1.00):    amplitude × 2 = 0.70 (fades to 30% opacity — very uncomfortable).
+    //   Stage 4 (≥ 1.00):    amplitude × 2 = 0.70 (fades to 30% opacity  -  very uncomfortable).
     const float Amplitude = (NullriftLevel >= 1.0f)
         ? ValdruunConstants::PetNullriftFlickerAmplitude * 2.0f
         : ValdruunConstants::PetNullriftFlickerAmplitude;
 
     // Sine-wave flicker: oscillates Opacity between (1 - Amplitude) and 1.0.
     // FlickerSpeed controls how many radians of sine advance per second.
-    // 4.0 rad/s ≈ 0.64 Hz (one full oscillation every ~1.57 seconds) — tuned to
+    // 4.0 rad/s ≈ 0.64 Hz (one full oscillation every ~1.57 seconds)  -  tuned to
     // feel "distorted" without being seizure-inducing.
     const float FlickerSpeed = 4.0f;
     const float Time         = GetWorld()->GetTimeSeconds();
@@ -402,7 +401,7 @@ void AVPetCompanionActor::TickNullriftVisual()
             DMI->SetScalarParameterValue(FName("Opacity"), Opacity);
         }
         // If DMI is null, Blueprint hasn't set up the dynamic material instance yet.
-        // This is expected for a frame or two after BeginPlay — silently skip.
+        // This is expected for a frame or two after BeginPlay  -  silently skip.
     }
 }
 
@@ -421,10 +420,10 @@ void AVPetCompanionActor::TeleportToProtagonist()
     SetActorLocation(ProtagLoc);
 
     // Log a warning so designers can identify geometry that traps the pet.
-    // In practice this should never fire during normal play — it indicates a
+    // In practice this should never fire during normal play  -  it indicates a
     // level section too narrow for the pet to follow through.
     UE_LOG(LogPetCompanion, Warning,
-        TEXT("AVPetCompanionActor '%s': Teleported to protagonist at %s — pet fell more "
+        TEXT("AVPetCompanionActor '%s': Teleported to protagonist at %s  -  pet fell more "
              "than %.0f cm behind. Check for geometry traps near this location."),
         *GetName(),
         *ProtagLoc.ToString(),
@@ -440,7 +439,7 @@ bool AVPetCompanionActor::IsProtagonistMoving() const
 
     // Compare the protagonist's current position against the position stored from
     // the previous frame. "Meaningful" movement is defined as more than
-    // CompanionFollowAcceptanceRadius (60 cm) — small jitter from physics settling
+    // CompanionFollowAcceptanceRadius (60 cm)  -  small jitter from physics settling
     // doesn't count as movement and doesn't reset the idle timer.
     const FVector CurrentLoc = CachedProtagonist->GetActorLocation();
     const float   MoveDelta  = FVector::Dist2D(CurrentLoc, LastProtagonistLocation);

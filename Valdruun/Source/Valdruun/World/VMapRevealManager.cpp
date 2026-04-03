@@ -26,7 +26,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
         if (!RegionAsset)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VMapRevealManager::Initialize — null entry in AllMapRegionDataAssets. "
+                TEXT("VMapRevealManager::Initialize  -  null entry in AllMapRegionDataAssets. "
                      "Check BP_VMapRevealManager class defaults."));
             continue;
         }
@@ -34,7 +34,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
         if (RegionAsset->RegionID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VMapRevealManager::Initialize — region asset '%s' has RegionID = NAME_None. "
+                TEXT("VMapRevealManager::Initialize  -  region asset '%s' has RegionID = NAME_None. "
                      "Set a unique RegionID in the DataAsset or it will be skipped."),
                 *RegionAsset->GetName());
             continue;
@@ -43,7 +43,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
         if (RegionRegistry.Contains(RegionAsset->RegionID))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VMapRevealManager::Initialize — duplicate RegionID '%s' found in "
+                TEXT("VMapRevealManager::Initialize  -  duplicate RegionID '%s' found in "
                      "AllMapRegionDataAssets. Only the first entry will be used."),
                 *RegionAsset->RegionID.ToString());
             continue;
@@ -53,7 +53,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("VMapRevealManager::Initialize — registered %d map regions."),
+        TEXT("VMapRevealManager::Initialize  -  registered %d map regions."),
         RegionRegistry.Num());
 
     // ── Cache subsystem references ────────────────────────────────────────
@@ -63,7 +63,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedWaystoneSubsystem.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::Initialize — VWaystoneSubsystem not found. "
+            TEXT("VMapRevealManager::Initialize  -  VWaystoneSubsystem not found. "
                  "Beacon-triggered reveals will not fire automatically."));
     }
 
@@ -71,7 +71,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedZoneManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::Initialize — VZoneManager not found. "
+            TEXT("VMapRevealManager::Initialize  -  VZoneManager not found. "
                  "Zone-visit partial reveals will not fire automatically."));
     }
 
@@ -79,7 +79,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedQuestManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::Initialize — VQuestManager not found. "
+            TEXT("VMapRevealManager::Initialize  -  VQuestManager not found. "
                  "Explorer's Record and Seraphveil access checks may fail."));
     }
 
@@ -87,7 +87,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedCurrencyManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::Initialize — VCurrencyManager not found. "
+            TEXT("VMapRevealManager::Initialize  -  VCurrencyManager not found. "
                  "Cartographer purchases will be blocked."));
     }
 
@@ -95,7 +95,7 @@ void UVMapRevealManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedSaveManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::Initialize — VSaveManager not found. "
+            TEXT("VMapRevealManager::Initialize  -  VSaveManager not found. "
                  "Map reveal changes will not mark save dirty."));
     }
 
@@ -138,7 +138,7 @@ void UVMapRevealManager::Deinitialize()
 
 
 // =============================================================================
-// REVEAL STATE — PRIMARY API
+// REVEAL STATE  -  PRIMARY API
 // =============================================================================
 
 EVMapRevealState UVMapRevealManager::GetRegionRevealState(FName RegionID) const
@@ -155,7 +155,7 @@ bool UVMapRevealManager::RevealRegion(FName RegionID, EVMapRevealState NewState)
     if (!RegionPtr || !(*RegionPtr))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::RevealRegion — RegionID '%s' not found in registry. "
+            TEXT("VMapRevealManager::RevealRegion  -  RegionID '%s' not found in registry. "
                  "Add the DA_MapRegion_* asset to AllMapRegionDataAssets in BP_VMapRevealManager."),
             *RegionID.ToString());
         return false;
@@ -166,20 +166,20 @@ bool UVMapRevealManager::RevealRegion(FName RegionID, EVMapRevealState NewState)
     // ── Check Seraphveil lock before any state change ─────────────────────
     if (RegionData->bIsSeraphveilControlled && !IsSeraphveilAccessGranted(RegionData))
     {
-        // Region is locked. Log at Verbose level — this is a normal condition
+        // Region is locked. Log at Verbose level  -  this is a normal condition
         // when beacons fire before the story unlocks Seraphveil access.
         UE_LOG(LogTemp, Verbose,
-            TEXT("VMapRevealManager::RevealRegion — region '%s' is Seraphveil-controlled "
+            TEXT("VMapRevealManager::RevealRegion  -  region '%s' is Seraphveil-controlled "
                  "and access has not been granted yet. Reveal blocked."),
             *RegionID.ToString());
         return false;
     }
 
-    // ── Only upgrade — never downgrade a region's state ───────────────────
+    // ── Only upgrade  -  never downgrade a region's state ───────────────────
     const EVMapRevealState CurrentState = GetRegionRevealState(RegionID);
     if (NewState <= CurrentState)
     {
-        // Already at this state or better — nothing to do.
+        // Already at this state or better  -  nothing to do.
         return false;
     }
 
@@ -196,7 +196,7 @@ bool UVMapRevealManager::RevealRegion(FName RegionID, EVMapRevealState NewState)
     OnRegionRevealChanged.Broadcast(RegionID, NewState);
 
     UE_LOG(LogTemp, Log,
-        TEXT("VMapRevealManager::RevealRegion — '%s' upgraded to %s."),
+        TEXT("VMapRevealManager::RevealRegion  -  '%s' upgraded to %s."),
         *RegionID.ToString(),
         NewState == EVMapRevealState::FullyRevealed ? TEXT("FullyRevealed") : TEXT("PartiallyRevealed"));
 
@@ -216,7 +216,7 @@ void UVMapRevealManager::CheckSeraphveilAccess(FName RegionID)
     const UVMapRegionData* RegionData = RegionPtr->Get();
     if (!RegionData->bIsSeraphveilControlled)
     {
-        // Not Seraphveil-controlled — nothing to check here.
+        // Not Seraphveil-controlled  -  nothing to check here.
         return;
     }
 
@@ -240,18 +240,18 @@ bool UVMapRevealManager::PurchaseMapSection(FName RegionID)
     if (!RegionPtr || !(*RegionPtr))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::PurchaseMapSection — RegionID '%s' not found."),
+            TEXT("VMapRevealManager::PurchaseMapSection  -  RegionID '%s' not found."),
             *RegionID.ToString());
         return false;
     }
 
     const UVMapRegionData* RegionData = RegionPtr->Get();
 
-    // ── Already fully revealed — no reason to pay ─────────────────────────
+    // ── Already fully revealed  -  no reason to pay ─────────────────────────
     if (GetRegionRevealState(RegionID) == EVMapRevealState::FullyRevealed)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::PurchaseMapSection — region '%s' is already FullyRevealed. "
+            TEXT("VMapRevealManager::PurchaseMapSection  -  region '%s' is already FullyRevealed. "
                  "Cartographer UI should hide already-revealed sections."),
             *RegionID.ToString());
         return false;
@@ -261,7 +261,7 @@ bool UVMapRevealManager::PurchaseMapSection(FName RegionID)
     if (RegionData->bIsSeraphveilControlled && !IsSeraphveilAccessGranted(RegionData))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::PurchaseMapSection — region '%s' is Seraphveil-locked. "
+            TEXT("VMapRevealManager::PurchaseMapSection  -  region '%s' is Seraphveil-locked. "
                  "Cannot purchase until story grants access."),
             *RegionID.ToString());
         return false;
@@ -271,7 +271,7 @@ bool UVMapRevealManager::PurchaseMapSection(FName RegionID)
     if (!CachedCurrencyManager.IsValid())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VMapRevealManager::PurchaseMapSection — VCurrencyManager is not available. "
+            TEXT("VMapRevealManager::PurchaseMapSection  -  VCurrencyManager is not available. "
                  "Cannot process Cartographer purchase for region '%s'."),
             *RegionID.ToString());
         return false;
@@ -282,7 +282,7 @@ bool UVMapRevealManager::PurchaseMapSection(FName RegionID)
     if (Cost > 0 && !CachedCurrencyManager->CanAfford(Cost))
     {
         UE_LOG(LogTemp, Log,
-            TEXT("VMapRevealManager::PurchaseMapSection — player cannot afford %d gold "
+            TEXT("VMapRevealManager::PurchaseMapSection  -  player cannot afford %d gold "
                  "for region '%s'."),
             Cost, *RegionID.ToString());
         return false;
@@ -305,7 +305,7 @@ bool UVMapRevealManager::PurchaseMapSection(FName RegionID)
     OnMapSectionPurchased.Broadcast(RegionID, Cost);
 
     UE_LOG(LogTemp, Log,
-        TEXT("VMapRevealManager::PurchaseMapSection — purchased map section '%s' for %d gold."),
+        TEXT("VMapRevealManager::PurchaseMapSection  -  purchased map section '%s' for %d gold."),
         *RegionID.ToString(), Cost);
 
     return true;
@@ -333,7 +333,7 @@ void UVMapRevealManager::CheckAllExplorerRecords()
     if (!CachedQuestManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VMapRevealManager::CheckAllExplorerRecords — VQuestManager not available. "
+            TEXT("VMapRevealManager::CheckAllExplorerRecords  -  VQuestManager not available. "
                  "Explorer's Record flag checks skipped."));
         return;
     }
@@ -428,7 +428,7 @@ int32 UVMapRevealManager::GetFullyRevealedCount() const
 void UVMapRevealManager::GetRevealDataForSave(TMap<FName, uint8>& OutStates,
                                                TArray<FName>& OutPurchased) const
 {
-    // Serialize EVMapRevealState as uint8 — Blueprint-serializable and forward-compatible.
+    // Serialize EVMapRevealState as uint8  -  Blueprint-serializable and forward-compatible.
     OutStates.Empty();
     for (const TPair<FName, EVMapRevealState>& Pair : RegionRevealStates)
     {
@@ -446,7 +446,7 @@ void UVMapRevealManager::RestoreFromSaveData(const TMap<FName, uint8>& SavedStat
     RegionRevealStates.Empty();
     PurchasedRegions.Empty();
 
-    // Restore reveal states — cast uint8 back to EVMapRevealState.
+    // Restore reveal states  -  cast uint8 back to EVMapRevealState.
     // Clamp to valid enum range to guard against corrupted save data.
     for (const TPair<FName, uint8>& Pair : SavedStates)
     {
@@ -466,7 +466,7 @@ void UVMapRevealManager::RestoreFromSaveData(const TMap<FName, uint8>& SavedStat
     CheckAllExplorerRecords();
 
     UE_LOG(LogTemp, Log,
-        TEXT("VMapRevealManager::RestoreFromSaveData — restored %d region states, "
+        TEXT("VMapRevealManager::RestoreFromSaveData  -  restored %d region states, "
              "%d purchased sections."),
         RegionRevealStates.Num(), PurchasedRegions.Num());
 }
@@ -478,7 +478,7 @@ void UVMapRevealManager::RestoreFromSaveData(const TMap<FName, uint8>& SavedStat
 
 void UVMapRevealManager::HandleBeaconUnlocked(FName BeaconID)
 {
-    // A Ley Beacon was activated — find the region whose RevealedByBeaconID matches
+    // A Ley Beacon was activated  -  find the region whose RevealedByBeaconID matches
     // and upgrade it to FullyRevealed.
     for (const TPair<FName, TObjectPtr<UVMapRegionData>>& Pair : RegionRegistry)
     {
@@ -486,14 +486,14 @@ void UVMapRevealManager::HandleBeaconUnlocked(FName BeaconID)
         if (RegionData && RegionData->RevealedByBeaconID == BeaconID)
         {
             RevealRegion(Pair.Key, EVMapRevealState::FullyRevealed);
-            // Each beacon maps to exactly one region — stop after the first match.
+            // Each beacon maps to exactly one region  -  stop after the first match.
             return;
         }
     }
 
     // Verbose log: some beacons (dungeon checkpoints) may not map to a region.
     UE_LOG(LogTemp, Verbose,
-        TEXT("VMapRevealManager::HandleBeaconUnlocked — no region maps to BeaconID '%s'. "
+        TEXT("VMapRevealManager::HandleBeaconUnlocked  -  no region maps to BeaconID '%s'. "
              "This is normal for dungeon beacons that only unlock fast travel, not map sections."),
         *BeaconID.ToString());
 }
@@ -502,7 +502,7 @@ void UVMapRevealManager::HandleZoneTransitioned(FName PreviousZoneID,
                                                  FName NewZoneID,
                                                  UVZoneData* NewZoneData)
 {
-    // A zone transition occurred — find all regions that list NewZoneID in their
+    // A zone transition occurred  -  find all regions that list NewZoneID in their
     // RevealedByZoneVisit array and partially reveal them.
     for (const TPair<FName, TObjectPtr<UVMapRegionData>>& Pair : RegionRegistry)
     {
@@ -510,7 +510,7 @@ void UVMapRevealManager::HandleZoneTransitioned(FName PreviousZoneID,
         if (RegionData && RegionData->RevealedByZoneVisit.Contains(NewZoneID))
         {
             RevealRegion(Pair.Key, EVMapRevealState::PartiallyRevealed);
-            // Do NOT return — multiple regions can map to the same zone.
+            // Do NOT return  -  multiple regions can map to the same zone.
         }
     }
 }
@@ -526,7 +526,7 @@ bool UVMapRevealManager::IsSeraphveilAccessGranted(const UVMapRegionData* Region
     // "SeraphveilAccess_<RegionID>" is set to any non-zero value in VQuestManager.
     if (!CachedQuestManager.IsValid())
     {
-        // Fail-closed — if we can't read flags, keep the region locked.
+        // Fail-closed  -  if we can't read flags, keep the region locked.
         return false;
     }
 

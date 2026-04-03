@@ -25,7 +25,7 @@ void UVCascadeWidget::NativeConstruct()
 
     if (!CachedCascadeManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VCascadeWidget: VCascadeManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VCascadeWidget: VCascadeManager not found  -  "
             "planning screen will be non-functional."));
         return;
     }
@@ -100,7 +100,7 @@ void UVCascadeWidget::OnCompanionDropped(FName CompanionID, int32 TeamID)
 {
     if (!CachedCascadeManager.IsValid()) return;
 
-    // Route to VCascadeManager — it handles swap logic and delegate broadcasting.
+    // Route to VCascadeManager  -  it handles swap logic and delegate broadcasting.
     CachedCascadeManager->AssignCompanionToTeam(TeamID, CompanionID);
 
     // HandleTeamAssignmentChanged fires via delegate and refreshes UI.
@@ -146,13 +146,13 @@ FText UVCascadeWidget::GetTeamSuccessChanceText(int32 TeamID) const
 {
     if (!CachedCascadeManager.IsValid())
     {
-        return FText::FromString(TEXT("—"));
+        return FText::FromString(TEXT(" - "));
     }
 
     FVCascadeTeamAssignment Assignment = CachedCascadeManager->GetTeamAssignment(TeamID);
     if (!Assignment.TeamData)
     {
-        return FText::FromString(TEXT("—"));
+        return FText::FromString(TEXT(" - "));
     }
 
     // Player team always shows "100%" rather than a success bar.
@@ -241,9 +241,9 @@ TArray<FVCascadeCompanionBenchEntry> UVCascadeWidget::BuildBenchEntries() const
         }
 
         // Get the companion's class element for element-match hint.
-        // We don't access VCascadeManager's private helper directly — we read
+        // We don't access VCascadeManager's private helper directly  -  we read
         // the class from VCompanionManager and map it using the same static helper.
-        // (The widget doesn't own the mapping — it just shows what the manager provides.)
+        // (The widget doesn't own the mapping  -  it just shows what the manager provides.)
         // Phase 59 TODO: VCascadeManager could expose GetCompanionClassElement as BlueprintPure.
 
         Entry.bIsAssigned      = CachedCascadeManager->IsCompanionAssigned(CompID);
@@ -268,7 +268,7 @@ void UVCascadeWidget::HandleTeamAssignmentChanged(int32 TeamID)
     TArray<FVCascadeCompanionBenchEntry> BenchEntries = BuildBenchEntries();
     OnBenchUpdated(BenchEntries);
 
-    // Check if True Ending eligibility changed — fire event only on state change.
+    // Check if True Ending eligibility changed  -  fire event only on state change.
     bool bNowEligible = CachedCascadeManager->IsTrueEndingEligible();
     if (bNowEligible != bCachedTrueEndingEligible)
     {

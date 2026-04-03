@@ -1,18 +1,18 @@
 #include "VCinematicManager.h"
 
-// TypeB widget — created by this manager for illustrated-panel cinematics.
+// TypeB widget  -  created by this manager for illustrated-panel cinematics.
 #include "VCutsceneWidget.h"
 
 // DataAsset panels carry EVMotifScene and bTriggerSevenfoldMotif.
 // VCinematicData.h is already included via VCinematicManager.h.
 
-// Quest flag persistence — used for per-beat flags and the completion flag.
+// Quest flag persistence  -  used for per-beat flags and the completion flag.
 #include "Quests/VQuestManager.h"
 
-// Sevenfold Motif tracker — triggered when a panel's bTriggerSevenfoldMotif is true.
+// Sevenfold Motif tracker  -  triggered when a panel's bTriggerSevenfoldMotif is true.
 #include "Audio/VSevenfoldTracker.h"
 
-// Player controller — for input context switching and skip delegate binding.
+// Player controller  -  for input context switching and skip delegate binding.
 #include "Input/VPlayerController.h"
 
 // CreateWidget requires a world context. Blueprint.h gives us CreateWidget<>.
@@ -52,7 +52,7 @@ void UVCinematicManager::Deinitialize()
             TEXT("VCinematicManager::Deinitialize: Cinematic '%s' was still playing during shutdown. Force-ending."),
             *CurrentCinematicData->CinematicID.ToString());
 
-        // Pass false — this is not a player skip; it's a forced teardown.
+        // Pass false  -  this is not a player skip; it's a forced teardown.
         EndCinematic(false);
     }
 
@@ -251,7 +251,7 @@ void UVCinematicManager::NotifyTypeASequenceComplete()
         TEXT("VCinematicManager: TypeA cinematic '%s' complete (Blueprint notification received)."),
         *CurrentCinematicData->CinematicID.ToString());
 
-    // Natural completion — player did not skip.
+    // Natural completion  -  player did not skip.
     EndCinematic(false);
 }
 
@@ -277,7 +277,7 @@ void UVCinematicManager::NotifyBeatCompleted(int32 BeatIndex)
     }
 
     // For TypeB cinematics, get beat data from the Panels array.
-    // TypeA cinematics may or may not have matching Panels entries — we only
+    // TypeA cinematics may or may not have matching Panels entries  -  we only
     // read panel data if the index is in range.
     const bool bHasPanelData =
         CurrentCinematicData->CinematicType == EVCinematicType::TypeB
@@ -348,7 +348,7 @@ void UVCinematicManager::BeginCinematic(UVCinematicData* CinematicData)
     bIsPlayingCinematic  = true;
     bCurrentWasSkipped   = false;
 
-    // Switch to Cutscene input context — blocks all input except Skip hold.
+    // Switch to Cutscene input context  -  blocks all input except Skip hold.
     AVValdruunPlayerController* PC = GetVPlayerController();
     if (PC)
     {
@@ -403,7 +403,7 @@ void UVCinematicManager::EndCinematic(bool bWasSkipped)
     // ── Step 2: Restore Exploration input context ─────────────────────────────
     if (PC)
     {
-        // Exploration is the correct default after any cinematic —
+        // Exploration is the correct default after any cinematic  - 
         // cinematic → Exploring is the only post-cutscene state (GDD § 6).
         // VGameFlowManager will also receive OnCinematicEnded and can confirm the state.
         PC->SetInputContextExploration();
@@ -483,7 +483,7 @@ void UVCinematicManager::HandleSkipConfirmed()
 
 void UVCinematicManager::HandlePanelAdvanced(int32 PanelIndex)
 {
-    // Panel at PanelIndex just finished displaying — record the beat.
+    // Panel at PanelIndex just finished displaying  -  record the beat.
     NotifyBeatCompleted(PanelIndex);
 }
 

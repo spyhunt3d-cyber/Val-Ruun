@@ -30,7 +30,7 @@ void UVSaveLoadWidget::OnSlotSelectedForSave(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex > 2)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveLoadWidget::OnSlotSelectedForSave — slot %d is invalid for manual save. "
+            TEXT("UVSaveLoadWidget::OnSlotSelectedForSave  -  slot %d is invalid for manual save. "
                  "Only slots 0–2 are writable."),
             SlotIndex);
         return;
@@ -43,7 +43,7 @@ void UVSaveLoadWidget::OnSlotSelectedForSave(int32 SlotIndex)
     }
     else
     {
-        // Empty slot — write immediately, no confirmation needed.
+        // Empty slot  -  write immediately, no confirmation needed.
         ExecuteSave(SlotIndex);
     }
 }
@@ -54,7 +54,7 @@ void UVSaveLoadWidget::OnSlotSelectedForLoad(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex >= VSaveSlots::TotalSlots)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveLoadWidget::OnSlotSelectedForLoad — invalid SlotIndex %d."),
+            TEXT("UVSaveLoadWidget::OnSlotSelectedForLoad  -  invalid SlotIndex %d."),
             SlotIndex);
         return;
     }
@@ -63,7 +63,7 @@ void UVSaveLoadWidget::OnSlotSelectedForLoad(int32 SlotIndex)
     if (SlotIndex < SlotDisplayData.Num() && !SlotDisplayData[SlotIndex].bIsOccupied)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveLoadWidget::OnSlotSelectedForLoad — slot %d is empty."),
+            TEXT("UVSaveLoadWidget::OnSlotSelectedForLoad  -  slot %d is empty."),
             SlotIndex);
         return;
     }
@@ -83,7 +83,7 @@ void UVSaveLoadWidget::OnDeleteSlotPressed(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex > 2)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveLoadWidget::OnDeleteSlotPressed — cannot delete slot %d. "
+            TEXT("UVSaveLoadWidget::OnDeleteSlotPressed  -  cannot delete slot %d. "
                  "Only manual slots 0–2 can be deleted."),
             SlotIndex);
         return;
@@ -115,7 +115,7 @@ void UVSaveLoadWidget::ConfirmDeleteSlot(int32 SlotIndex)
     SaveMgr->DeleteSlot(SlotIndex);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSaveLoadWidget::ConfirmDeleteSlot — slot %d deleted."), SlotIndex);
+        TEXT("UVSaveLoadWidget::ConfirmDeleteSlot  -  slot %d deleted."), SlotIndex);
 
     // Rebuild and redisplay the slot list to reflect the deletion.
     RefreshSlotDisplayData();
@@ -160,14 +160,14 @@ void UVSaveLoadWidget::ExecuteSave(int32 SlotIndex)
         PopulateSlots(SlotDisplayData);
 
         UE_LOG(LogTemp, Log,
-            TEXT("UVSaveLoadWidget::ExecuteSave — saved to slot %d."), SlotIndex);
+            TEXT("UVSaveLoadWidget::ExecuteSave  -  saved to slot %d."), SlotIndex);
 
         OnSaveSuccess(SlotIndex);
     }
     else
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveLoadWidget::ExecuteSave — failed to save to slot %d."), SlotIndex);
+            TEXT("UVSaveLoadWidget::ExecuteSave  -  failed to save to slot %d."), SlotIndex);
 
         OnSaveFailed(SlotIndex);
     }
@@ -212,19 +212,19 @@ void UVSaveLoadWidget::RefreshSlotDisplayData()
 
         if (Data.bIsOccupied)
         {
-            // GetSlotSaveData is a read-only load — it does NOT restore game state.
+            // GetSlotSaveData is a read-only load  -  it does NOT restore game state.
             // It only reads the metadata fields (ChapterName, playtime, TrueEnding).
             UVValdruunSaveGame* SaveObj = SaveMgr->GetSlotSaveData(i);
             if (SaveObj)
             {
-                // Fields are directly on UVValdruunSaveGame — no nested Meta struct.
+                // Fields are directly on UVValdruunSaveGame  -  no nested Meta struct.
                 Data.ChapterName       = SaveObj->ChapterDisplayName;
                 Data.PlaytimeFormatted = FormatPlaytime(SaveObj->PlaytimeSeconds);
                 Data.bIsTrueEnding     = SaveObj->bTrueEndingEligible;
             }
             else
             {
-                // Slot exists on disk but failed to load metadata — show placeholder.
+                // Slot exists on disk but failed to load metadata  -  show placeholder.
                 Data.ChapterName       = TEXT("Unknown Chapter");
                 Data.PlaytimeFormatted = TEXT("??:??");
             }
@@ -252,7 +252,7 @@ UVValdruunGameInstance* UVSaveLoadWidget::GetGameInst() const
     if (!GameInst)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveLoadWidget::GetGameInst — failed to cast to UVValdruunGameInstance. "
+            TEXT("UVSaveLoadWidget::GetGameInst  -  failed to cast to UVValdruunGameInstance. "
                  "Check Project Settings → Maps & Modes → Game Instance Class."));
     }
     return GameInst;

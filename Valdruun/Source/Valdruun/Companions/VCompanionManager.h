@@ -196,6 +196,16 @@ public:
     UFUNCTION(BlueprintPure, Category = "Companions")
     bool IsCompanionActive(FName CompanionID) const;
 
+    /**
+     * Returns the fixed class type for the given companion.
+     * Looks up CompanionClassMap (set in BP_VCompanionManager class defaults).
+     * Returns EVClassType::Ruinedge as fallback if the companion is not mapped.
+     *
+     * @param CompanionID  The companion to query.
+     */
+    UFUNCTION(BlueprintPure, Category = "Companions")
+    EVClassType GetCompanionClass(FName CompanionID) const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // XP DISTRIBUTION
@@ -274,6 +284,14 @@ public:
     // ─────────────────────────────────────────────────────────────────────
     // EDITOR SETUP — Display Data Assets (Phase 19)
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Maps each companion ID to their fixed class type (companions never change class — GDD § 12).
+     * Key = CompanionID FName (must match VCompanionIDs namespace).
+     * Value = EVClassType for that companion.
+     * Populated in Initialize() - no editor setup required.
+     */
+    TMap<FName, EVClassType> CompanionClassMap;
 
     /**
      * One UVCompanionDisplayData DataAsset per companion (8 total).

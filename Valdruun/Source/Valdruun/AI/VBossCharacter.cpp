@@ -14,7 +14,7 @@
 AVBossCharacter::AVBossCharacter()
 {
     // Inherits PrimaryActorTick.bCanEverTick = false from AVEnemyCharacter.
-    // No additional constructor setup needed — phase data loads in InitializeFromData().
+    // No additional constructor setup needed  -  phase data loads in InitializeFromData().
 }
 
 void AVBossCharacter::BeginPlay()
@@ -29,7 +29,7 @@ void AVBossCharacter::BeginPlay()
     if (EnemyDataAsset && EnemyDataAsset->Tier < EVEnemyTier::S)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVBossCharacter::BeginPlay — '%s' is using data asset '%s' with Tier '%d', "
+            TEXT("AVBossCharacter::BeginPlay  -  '%s' is using data asset '%s' with Tier '%d', "
                  "which is below S-tier. AVBossCharacter is designed for Archon-tier (S, SS, EX) bosses. "
                  "The phase system will still function, but check if the correct actor class is assigned."),
             *GetNameSafe(this),
@@ -50,7 +50,7 @@ void AVBossCharacter::InitializeFromData(UVEnemyData* Data)
     Super::InitializeFromData(Data);
 
     // Now validate and cache the phase configuration.
-    // We only add boss-specific validation here — the base class handles the rest.
+    // We only add boss-specific validation here  -  the base class handles the rest.
     if (!Data)
     {
         // Base class already logged an error for this case.
@@ -64,7 +64,7 @@ void AVBossCharacter::InitializeFromData(UVEnemyData* Data)
     {
         // VEnemyData supports max 2 entries (3-phase boss). Warn and clamp.
         UE_LOG(LogTemp, Warning,
-            TEXT("AVBossCharacter::InitializeFromData — '%s' has %d phase transition entries, "
+            TEXT("AVBossCharacter::InitializeFromData  -  '%s' has %d phase transition entries, "
                  "but the maximum supported is 2 (3-phase boss). "
                  "Entries beyond index 1 will be ignored."),
             *GetNameSafe(this),
@@ -79,7 +79,7 @@ void AVBossCharacter::InitializeFromData(UVEnemyData* Data)
     CurrentPhaseIndex = 0;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVBossCharacter::InitializeFromData — '%s' initialized as a %d-phase boss "
+        TEXT("AVBossCharacter::InitializeFromData  -  '%s' initialized as a %d-phase boss "
              "(Phase 0 opening + %d transition%s)."),
         *GetNameSafe(this),
         TotalPhaseTransitions + 1,
@@ -89,18 +89,18 @@ void AVBossCharacter::InitializeFromData(UVEnemyData* Data)
 
 
 // =============================================================================
-// DAMAGE — PHASE CHECK
+// DAMAGE  -  PHASE CHECK
 // =============================================================================
 
-void AVBossCharacter::TakeDamage(float Amount, EVElementType Element, AActor* Instigator)
+void AVBossCharacter::TakeDamage(float Amount, EVElementType Element, AActor* DamageInstigator)
 {
     // Apply damage first (HP reduction, death check) via the chain:
     // AVBossCharacter → AVEnemyCharacter → AVBaseCharacter::TakeDamage
     // AVEnemyCharacter doesn't override TakeDamage, so this goes to the base class.
-    Super::TakeDamage(Amount, Element, Instigator);
+    Super::TakeDamage(Amount, Element, DamageInstigator);
 
     // After HP is updated, check if we crossed a phase threshold.
-    // Skip if the boss is already dead — Die() was called above and the
+    // Skip if the boss is already dead  -  Die() was called above and the
     // encounter is resolving. No point triggering phase transitions on a corpse.
     if (IsAlive())
     {
@@ -146,11 +146,11 @@ void AVBossCharacter::CheckPhaseTransition()
 
 void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
 {
-    // Bounds check — should not happen given CheckPhaseTransition's guard, but be safe.
+    // Bounds check  -  should not happen given CheckPhaseTransition's guard, but be safe.
     if (!EnemyDataAsset || TransitionIndex >= EnemyDataAsset->PhaseTransitions.Num())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVBossCharacter::ExecutePhaseTransition — '%s': "
+            TEXT("AVBossCharacter::ExecutePhaseTransition  -  '%s': "
                  "TransitionIndex %d is out of bounds (PhaseTransitions.Num() = %d). "
                  "Skipping phase transition."),
             *GetNameSafe(this),
@@ -163,12 +163,12 @@ void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
 
     // ── Step 1: Advance phase index ───────────────────────────────────────
     // Increment first so that CurrentPhaseIndex is already correct when
-    // OnPhaseTransition fires — Blueprint can call GetCurrentPhase() to
+    // OnPhaseTransition fires  -  Blueprint can call GetCurrentPhase() to
     // read the NEW phase value.
     CurrentPhaseIndex++;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVBossCharacter::ExecutePhaseTransition — '%s' entering Phase %d "
+        TEXT("AVBossCharacter::ExecutePhaseTransition  -  '%s' entering Phase %d "
              "(HP was at %.1f%%)."),
         *GetNameSafe(this),
         CurrentPhaseIndex,
@@ -192,7 +192,7 @@ void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
         BreakSystem->InitializeShields(PhaseData.NewShieldElements, Difficulty);
 
         UE_LOG(LogTemp, Log,
-            TEXT("AVBossCharacter::ExecutePhaseTransition — '%s' Phase %d shields reset "
+            TEXT("AVBossCharacter::ExecutePhaseTransition  -  '%s' Phase %d shields reset "
                  "to %d layers."),
             *GetNameSafe(this),
             CurrentPhaseIndex,
@@ -224,7 +224,7 @@ void AVBossCharacter::ApplyStatusToParty(EVStatusEffect Effect)
     if (!CombatComponent)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVBossCharacter::ApplyStatusToParty — '%s' has no CombatComponent. "
+            TEXT("AVBossCharacter::ApplyStatusToParty  -  '%s' has no CombatComponent. "
                  "Cannot apply phase transition status effect to the party."),
             *GetNameSafe(this));
         return;
@@ -242,7 +242,7 @@ void AVBossCharacter::ApplyStatusToParty(EVStatusEffect Effect)
             continue;
         }
 
-        // Enemy characters are AVEnemyCharacter subclasses — skip them.
+        // Enemy characters are AVEnemyCharacter subclasses  -  skip them.
         // We're applying to PARTY members only.
         if (Cast<AVEnemyCharacter>(Character) != nullptr)
         {
@@ -259,7 +259,7 @@ void AVBossCharacter::ApplyStatusToParty(EVStatusEffect Effect)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVBossCharacter::ApplyStatusToParty — '%s' Phase %d transition applied "
+        TEXT("AVBossCharacter::ApplyStatusToParty  -  '%s' Phase %d transition applied "
              "status effect %d to %d party member(s)."),
         *GetNameSafe(this),
         CurrentPhaseIndex,

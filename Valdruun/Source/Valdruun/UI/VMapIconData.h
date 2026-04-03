@@ -79,6 +79,23 @@ enum class EVMapIconType : uint8
     CityGate    UMETA(DisplayName = "City Gate"),
 
     /**
+     * Null Anchor location. Shown when VNullAnchorManager reports Located or better.
+     * Hidden (Unknown) anchors do not appear on the map.
+     */
+    NullAnchor      UMETA(DisplayName = "Null Anchor"),
+
+    /**
+     * Dungeon entrance. Only shown when a region is FullyRevealed.
+     */
+    Dungeon         UMETA(DisplayName = "Dungeon"),
+
+    /**
+     * Generic fast-travel point (non-Beacon). Includes story-granted warp points
+     * and guild teleport nodes that bypass the beacon activation requirement.
+     */
+    FastTravelPoint UMETA(DisplayName = "Fast Travel Point"),
+
+    /**
      * The protagonist's own position marker.
      * Always rendered at the center of the minimap.
      * Uses a distinct arrow-shaped icon showing facing direction.

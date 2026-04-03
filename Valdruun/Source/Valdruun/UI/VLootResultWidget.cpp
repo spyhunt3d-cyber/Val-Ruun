@@ -1,6 +1,6 @@
 #include "VLootResultWidget.h"
 
-// Loot manager — source of battle loot summary and OnLootGranted delegate.
+// Loot manager  -  source of battle loot summary and OnLootGranted delegate.
 #include "Items/VLootManager.h"
 
 // UE5 helpers.
@@ -22,7 +22,7 @@ void UVLootResultWidget::NativeConstruct()
     if (!CachedLootManager)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootResultWidget::NativeConstruct — VLootManager not found. "
+            TEXT("UVLootResultWidget::NativeConstruct  -  VLootManager not found. "
                  "Loot result widget will not function correctly."));
         return;
     }
@@ -59,7 +59,7 @@ void UVLootResultWidget::PopulateFromBattleSummary()
     if (!CachedLootManager)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootResultWidget::PopulateFromBattleSummary — CachedLootManager is null. "
+            TEXT("UVLootResultWidget::PopulateFromBattleSummary  -  CachedLootManager is null. "
                  "Cannot populate reward list."));
         return;
     }
@@ -77,24 +77,24 @@ void UVLootResultWidget::PopulateFromBattleSummary()
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVLootResultWidget::PopulateFromBattleSummary — populated %d entries. "
+        TEXT("UVLootResultWidget::PopulateFromBattleSummary  -  populated %d entries. "
              "Total gold: %d, Total Marks: %d."),
         DisplayedResults.Num(), DisplayTotalGold, DisplayTotalUnveiledMarks);
 
-    // Notify Blueprint — it should show the fully-populated widget now.
+    // Notify Blueprint  -  it should show the fully-populated widget now.
     OnAllEntriesPopulated();
 }
 
 void UVLootResultWidget::AppendLootEntry(const FVLootResult& Result)
 {
-    // Add to internal list — GetDisplayedResults() and rebuild queries use this.
+    // Add to internal list  -  GetDisplayedResults() and rebuild queries use this.
     DisplayedResults.Add(Result);
 
     // Update running totals for the totals row.
     DisplayTotalGold += Result.GoldDropped;
     DisplayTotalUnveiledMarks += Result.UnveiledMarksDropped;
 
-    // Notify Blueprint — it adds the visual row to the scroll box.
+    // Notify Blueprint  -  it adds the visual row to the scroll box.
     OnEntryAppended(Result, DisplayTotalGold);
 }
 
@@ -105,7 +105,7 @@ void UVLootResultWidget::AppendLootEntry(const FVLootResult& Result)
 
 void UVLootResultWidget::OnContinuePressed()
 {
-    // Tell VLootManager the reward screen is done — clears accumulated loot.
+    // Tell VLootManager the reward screen is done  -  clears accumulated loot.
     // Important: do this BEFORE removing the widget in case blueprint
     // needs to read totals one more time in OnLootResultDismissed.
     if (CachedLootManager)
@@ -114,10 +114,10 @@ void UVLootResultWidget::OnContinuePressed()
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVLootResultWidget::OnContinuePressed — loot reward screen dismissed. "
+        TEXT("UVLootResultWidget::OnContinuePressed  -  loot reward screen dismissed. "
              "Battle loot cleared."));
 
-    // Fire the Blueprint close event — Blueprint plays the dismiss animation
+    // Fire the Blueprint close event  -  Blueprint plays the dismiss animation
     // and calls RemoveFromParent() when it's done.
     OnLootResultDismissed();
 }

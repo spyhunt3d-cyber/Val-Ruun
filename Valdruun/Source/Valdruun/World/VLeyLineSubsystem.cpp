@@ -22,7 +22,7 @@ void UVLeyLineSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 
 // =============================================================================
-// CORRUPTION — ADVANCING AND CLEANSING
+// CORRUPTION  -  ADVANCING AND CLEANSING
 // =============================================================================
 
 void UVLeyLineSubsystem::AdvanceNullrift(FName ZoneID, float Amount)
@@ -30,14 +30,14 @@ void UVLeyLineSubsystem::AdvanceNullrift(FName ZoneID, float Amount)
     if (ZoneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVLeyLineSubsystem::AdvanceNullrift — ZoneID is None. Ignoring."));
+            TEXT("UVLeyLineSubsystem::AdvanceNullrift  -  ZoneID is None. Ignoring."));
         return;
     }
 
     if (Amount <= 0.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLeyLineSubsystem::AdvanceNullrift — Amount is <= 0 for zone '%s'. "
+            TEXT("UVLeyLineSubsystem::AdvanceNullrift  -  Amount is <= 0 for zone '%s'. "
                  "Use CleanseZone() to reduce corruption."),
             *ZoneID.ToString());
         return;
@@ -54,14 +54,14 @@ void UVLeyLineSubsystem::CleanseZone(FName ZoneID, float Amount)
     if (ZoneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVLeyLineSubsystem::CleanseZone — ZoneID is None. Ignoring."));
+            TEXT("UVLeyLineSubsystem::CleanseZone  -  ZoneID is None. Ignoring."));
         return;
     }
 
     if (Amount <= 0.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLeyLineSubsystem::CleanseZone — Amount is <= 0 for zone '%s'. "
+            TEXT("UVLeyLineSubsystem::CleanseZone  -  Amount is <= 0 for zone '%s'. "
                  "Use AdvanceNullrift() to increase corruption."),
             *ZoneID.ToString());
         return;
@@ -88,7 +88,7 @@ void UVLeyLineSubsystem::SetZoneNullriftLevel(FName ZoneID, float Level)
     if (ZoneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVLeyLineSubsystem::SetZoneNullriftLevel — ZoneID is None. Ignoring."));
+            TEXT("UVLeyLineSubsystem::SetZoneNullriftLevel  -  ZoneID is None. Ignoring."));
         return;
     }
 
@@ -188,7 +188,7 @@ void UVLeyLineSubsystem::RestoreFromSaveData(const TMap<FName, float>& SavedLeve
 EVNullriftStage UVLeyLineSubsystem::LevelToStage(float Level) const
 {
     // Map the normalized float to the appropriate stage enum.
-    // Thresholds are defined in VGameConstants.h — no magic numbers here.
+    // Thresholds are defined in VGameConstants.h  -  no magic numbers here.
     if (FMath::IsNearlyEqual(Level, ValdruunConstants::NullriftStage4Threshold))
     {
         return EVNullriftStage::Stage4;
@@ -221,7 +221,7 @@ void UVLeyLineSubsystem::ApplyLevelChange(FName ZoneID, float NewLevel)
     // Update the stored previous stage.
     ZonePreviousStages.FindOrAdd(ZoneID) = NewStage;
 
-    // Only broadcast if the stage actually changed — this avoids spamming
+    // Only broadcast if the stage actually changed  -  this avoids spamming
     // the delegate on every fractional level update within a stage.
     if (NewStage != PrevStage)
     {

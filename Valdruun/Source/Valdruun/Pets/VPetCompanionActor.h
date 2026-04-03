@@ -233,6 +233,7 @@ private:
     FVector LastProtagonistLocation = FVector::ZeroVector;
 
 
+protected:
     // ─────────────────────────────────────────────────────────────────────
     // BLUEPRINT HOOKS — implement these in BP_Pet_Kenai / BP_Pet_Diesel
     // ─────────────────────────────────────────────────────────────────────

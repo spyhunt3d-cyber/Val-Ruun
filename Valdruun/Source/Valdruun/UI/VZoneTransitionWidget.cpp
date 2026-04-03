@@ -25,7 +25,7 @@ void UVZoneTransitionWidget::NativeTick(const FGeometry& MyGeometry, float InDel
     Super::NativeTick(MyGeometry, InDeltaTime);
 
     // Dispatch to the appropriate per-phase tick function.
-    // Idle and Complete phases do nothing — the widget is either waiting for
+    // Idle and Complete phases do nothing  -  the widget is either waiting for
     // BeginFadeOut() or waiting for Blueprint to call RemoveFromParent().
     switch (CurrentPhase)
     {
@@ -44,7 +44,7 @@ void UVZoneTransitionWidget::NativeTick(const FGeometry& MyGeometry, float InDel
         case EVZoneTransitionPhase::Idle:
         case EVZoneTransitionPhase::Complete:
         default:
-            // Nothing to do — NativeTick is still called because the widget is
+            // Nothing to do  -  NativeTick is still called because the widget is
             // in the viewport, but we have no animation to advance.
             break;
     }
@@ -69,14 +69,14 @@ void UVZoneTransitionWidget::PopulateDisplayData(FText InZoneName,
     if (InKingdomData)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("VZoneTransitionWidget: Display data set — Zone: '%s', Kingdom: '%s'."),
+            TEXT("VZoneTransitionWidget: Display data set  -  Zone: '%s', Kingdom: '%s'."),
             *InZoneName.ToString(),
             *InKingdomData->GetName());
     }
     else
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("VZoneTransitionWidget: Display data set — Zone: '%s', no kingdom data (generic art)."),
+            TEXT("VZoneTransitionWidget: Display data set  -  Zone: '%s', no kingdom data (generic art)."),
             *InZoneName.ToString());
     }
 }
@@ -106,7 +106,7 @@ void UVZoneTransitionWidget::BeginFadeOut()
         return;
     }
 
-    // Start with the screen fully transparent — FadeAlpha will increase to 1.0
+    // Start with the screen fully transparent  -  FadeAlpha will increase to 1.0
     // over ZoneTransitionFadeOutSeconds.
     FadeAlpha = 0.0f;
     SetPhase(EVZoneTransitionPhase::FadeOut);
@@ -121,11 +121,11 @@ void UVZoneTransitionWidget::BeginFadeIn()
     // This can be called from Blueprint during TextDisplay (common case) or
     // even before TextDisplay has started if the level loaded very fast.
     // The bFadeInRequested flag handles the case where the minimum hold time
-    // hasn't elapsed yet — TickTextDisplay will pick it up.
+    // hasn't elapsed yet  -  TickTextDisplay will pick it up.
 
     if (CurrentPhase == EVZoneTransitionPhase::TextDisplay)
     {
-        // Still in the hold phase. Record the request — TickTextDisplay will
+        // Still in the hold phase. Record the request  -  TickTextDisplay will
         // start the fade-in once the minimum hold time has elapsed.
         bFadeInRequested = true;
         UE_LOG(LogTemp, Verbose,
@@ -136,15 +136,15 @@ void UVZoneTransitionWidget::BeginFadeIn()
     }
     else if (CurrentPhase == EVZoneTransitionPhase::FadeOut)
     {
-        // Level loaded extremely fast — before FadeOut even finished.
+        // Level loaded extremely fast  -  before FadeOut even finished.
         // Queue the request so TickTextDisplay handles it when we enter TextDisplay.
         bFadeInRequested = true;
         UE_LOG(LogTemp, Verbose,
-            TEXT("VZoneTransitionWidget: Fade-in requested during FadeOut phase — will apply after TextDisplay hold."));
+            TEXT("VZoneTransitionWidget: Fade-in requested during FadeOut phase  -  will apply after TextDisplay hold."));
     }
     else if (CurrentPhase == EVZoneTransitionPhase::Idle)
     {
-        // Called before BeginFadeOut() — probably a Blueprint sequencing error.
+        // Called before BeginFadeOut()  -  probably a Blueprint sequencing error.
         UE_LOG(LogTemp, Warning,
             TEXT("VZoneTransitionWidget: BeginFadeIn() called before BeginFadeOut(). "
                  "Call BeginFadeOut() first."));
@@ -152,7 +152,7 @@ void UVZoneTransitionWidget::BeginFadeIn()
     else if (CurrentPhase == EVZoneTransitionPhase::FadeIn ||
              CurrentPhase == EVZoneTransitionPhase::Complete)
     {
-        // Already fading in or done — nothing to do.
+        // Already fading in or done  -  nothing to do.
         UE_LOG(LogTemp, Warning,
             TEXT("VZoneTransitionWidget: BeginFadeIn() called while already fading in or complete. Ignored."));
     }
@@ -176,7 +176,7 @@ float UVZoneTransitionWidget::GetTextDisplayProgress() const
     const float HoldTime = ValdruunConstants::ZoneTransitionTextHoldSeconds;
     if (HoldTime <= 0.0f)
     {
-        return 1.0f;  // Zero hold time — immediately complete.
+        return 1.0f;  // Zero hold time  -  immediately complete.
     }
 
     // Normalize elapsed time within the hold phase: 0.0 = just started, 1.0 = done.
@@ -205,7 +205,7 @@ void UVZoneTransitionWidget::SetPhase(EVZoneTransitionPhase NewPhase)
         TextDisplayElapsed = 0.0f;
     }
 
-    // Notify Blueprint — it can play per-phase animations (e.g. kingdom crest
+    // Notify Blueprint  -  it can play per-phase animations (e.g. kingdom crest
     // entrance animation at TextDisplay start, fade text out at FadeIn start).
     OnPhaseChanged(NewPhase);
 }
@@ -270,7 +270,7 @@ void UVZoneTransitionWidget::TickFadeIn(float DeltaTime)
         FadeAlpha = 0.0f;   // Ensure we end fully transparent.
         SetPhase(EVZoneTransitionPhase::Complete);
 
-        // Notify Blueprint — it must call RemoveFromParent() to destroy this widget.
+        // Notify Blueprint  -  it must call RemoveFromParent() to destroy this widget.
         OnTransitionComplete();
     }
 }

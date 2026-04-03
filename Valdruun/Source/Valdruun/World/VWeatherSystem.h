@@ -5,58 +5,8 @@
 #include "VTypes.h"
 #include "VWeatherSystem.generated.h"
 
-/**
- * Weather types that can be active in a zone.
- *
- * Weather affects elemental spell effectiveness and accuracy.
- * Driven by the zone's kingdom element and random daily variation.
- * See VGameConstants.h for numeric modifiers (WeatherElementBonus, etc.).
- */
-UENUM(BlueprintType)
-enum class EVWeatherType : uint8
-{
-    /** No weather effects — baseline combat state */
-    Clear       UMETA(DisplayName = "Clear"),
-
-    /** Overcast — no elemental modifiers, slight ambient dimming */
-    Cloudy      UMETA(DisplayName = "Cloudy"),
-
-    /**
-     * Rain — Water spells +10% damage, Fire spells -10% damage.
-     * Clears Burn status on all combatants at turn start.
-     */
-    Rain        UMETA(DisplayName = "Rain"),
-
-    /**
-     * Storm — Air spells +10% damage. Lightning-element skills (Stormcaller)
-     * gain +10% as well. Heavy rain also applies Rain's Fire penalty.
-     */
-    Storm       UMETA(DisplayName = "Storm"),
-
-    /**
-     * Snow — Ice spells +10% damage. Ground-based movement slowed.
-     * Applies Slow status to non-flying enemies at battle start.
-     */
-    Snow        UMETA(DisplayName = "Snow"),
-
-    /**
-     * Fog — All combatants suffer -15% accuracy.
-     * Night encounters during Fog have +1 enemy spawn.
-     */
-    Fog         UMETA(DisplayName = "Fog"),
-
-    /**
-     * Sandstorm — Earth spells +10% damage. All combatants -15% accuracy.
-     * Appears only in Keldrath (desert kingdom).
-     */
-    Sandstorm   UMETA(DisplayName = "Sandstorm"),
-
-    /**
-     * Blizzard — Ice spells +10% damage. All combatants -25% accuracy.
-     * Appears only in Rimfrost (ice kingdom) in winter months.
-     */
-    Blizzard    UMETA(DisplayName = "Blizzard")
-};
+// EVWeatherType is defined in VTypes.h (included above) so it can be referenced
+// by data assets like VZoneData without pulling in the full subsystem header.
 
 // Broadcast when the active weather in a zone changes.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChanged,

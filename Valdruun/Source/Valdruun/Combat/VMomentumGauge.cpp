@@ -8,7 +8,7 @@
 
 UVMomentumGauge::UVMomentumGauge()
 {
-	// Momentum changes are event-driven (kills, breaks, skill use) — no per-frame tick needed.
+	// Momentum changes are event-driven (kills, breaks, skill use)  -  no per-frame tick needed.
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -62,9 +62,9 @@ bool UVMomentumGauge::SpendMomentum(float Amount)
 
 	if (CurrentMomentum < Amount)
 	{
-		// Not enough momentum — return false so the skill system knows not to fire.
+		// Not enough momentum  -  return false so the skill system knows not to fire.
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVMomentumGauge: Insufficient momentum — skill costs %.1f, gauge has %.1f."),
+			TEXT("UVMomentumGauge: Insufficient momentum  -  skill costs %.1f, gauge has %.1f."),
 			Amount, CurrentMomentum);
 		return false;
 	}
@@ -96,7 +96,7 @@ float UVMomentumGauge::GetMomentumPercent() const
 	if (ValdruunConstants::MomentumGaugeMax <= 0.0f)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVMomentumGauge: GetMomentumPercent — MomentumGaugeMax is 0 or negative. "
+			TEXT("UVMomentumGauge: GetMomentumPercent  -  MomentumGaugeMax is 0 or negative. "
 			     "Check VGameConstants.h."));
 		return 0.0f;
 	}
@@ -114,7 +114,7 @@ void UVMomentumGauge::ResetForNewBattle()
 	CurrentMomentum = 0.0f;
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVMomentumGauge: Reset for new battle — momentum cleared to 0."));
+		TEXT("UVMomentumGauge: Reset for new battle  -  momentum cleared to 0."));
 
 	// Broadcast so the HUD gauge clears immediately when the battle starts.
 	OnMomentumChanged.Broadcast(CurrentMomentum, ValdruunConstants::MomentumGaugeMax);

@@ -8,7 +8,7 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — UUserWidget Lifecycle
+// UVCompassWidget  -  UUserWidget Lifecycle
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVCompassWidget::NativeConstruct()
@@ -23,7 +23,7 @@ void UVCompassWidget::NativeConstruct()
         CachedProtagonist = PC->GetPawn();
     }
 
-    // Start hidden — VGameFlowManager (via Blueprint binding to OnFlowStateChanged)
+    // Start hidden  -  VGameFlowManager (via Blueprint binding to OnFlowStateChanged)
     // calls SetCompassVisible(true) when Exploring begins.
     bIsVisible = false;
 }
@@ -43,7 +43,7 @@ void UVCompassWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
-    // Skip all work when the compass is hidden — avoids wasted bearing calculations
+    // Skip all work when the compass is hidden  -  avoids wasted bearing calculations
     // during Combat, Cutscenes, and loading screens.
     if (!bIsVisible)
     {
@@ -70,12 +70,12 @@ void UVCompassWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — Visibility
+// UVCompassWidget  -  Visibility
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVCompassWidget::SetCompassVisible(bool bVisible)
 {
-    // Only fire the event if the state actually changes — avoids redundant
+    // Only fire the event if the state actually changes  -  avoids redundant
     // Blueprint animations on repeated calls with the same value.
     if (bIsVisible == bVisible)
     {
@@ -90,7 +90,7 @@ void UVCompassWidget::SetCompassVisible(bool bVisible)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — Heading Data
+// UVCompassWidget  -  Heading Data
 // ─────────────────────────────────────────────────────────────────────────────
 
 float UVCompassWidget::GetFacingYaw() const
@@ -138,12 +138,12 @@ float UVCompassWidget::GetCompassScrollFraction() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — Quest Objective
+// UVCompassWidget  -  Quest Objective
 // ─────────────────────────────────────────────────────────────────────────────
 
 bool UVCompassWidget::HasActiveQuestObjective() const
 {
-    // Delegate to the minimap reference — both widgets share the same objective data.
+    // Delegate to the minimap reference  -  both widgets share the same objective data.
     // If the minimap is null, report no objective so the icon is hidden gracefully.
     if (!MinimapReference)
     {
@@ -201,7 +201,7 @@ FText UVCompassWidget::GetQuestObjectiveDistanceText() const
 {
     if (!MinimapReference || !MinimapReference->HasActiveQuestObjective())
     {
-        // No active objective — Blueprint should hide the distance label entirely.
+        // No active objective  -  Blueprint should hide the distance label entirely.
         return FText::GetEmpty();
     }
 
@@ -241,7 +241,7 @@ float UVCompassWidget::GetQuestObjectiveCompassPosition(bool& bOutIsOffScreen) c
 
     if (RawPosition < 0.0f || RawPosition > 1.0f)
     {
-        // Objective is behind the player — pin to the nearest compass edge.
+        // Objective is behind the player  -  pin to the nearest compass edge.
         // Blueprint shows a small off-screen chevron arrow at the edge.
         bOutIsOffScreen = true;
         return FMath::Clamp(RawPosition, 0.0f, 1.0f);
@@ -252,7 +252,7 @@ float UVCompassWidget::GetQuestObjectiveCompassPosition(bool& bOutIsOffScreen) c
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — Nearby POI List
+// UVCompassWidget  -  Nearby POI List
 // ─────────────────────────────────────────────────────────────────────────────
 
 TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
@@ -268,7 +268,7 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
     const FVector ProtagonistPos = GetProtagonistWorldPosition();
     const float FacingYaw        = GetFacingYaw();
 
-    // Half the reveal angle — a POI is visible when its angular offset from the
+    // Half the reveal angle  -  a POI is visible when its angular offset from the
     // player's facing direction is within this range on either side.
     const float HalfRevealAngle = ValdruunConstants::CompassPOIRevealAngle * 0.5f;
 
@@ -277,13 +277,13 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
 
     for (const FVMinimapMarker& Marker : AllMarkers)
     {
-        // Skip hidden markers — these are things like opened chests or despawned NPCs.
+        // Skip hidden markers  -  these are things like opened chests or despawned NPCs.
         if (!Marker.bVisible)
         {
             continue;
         }
 
-        // Quest objective has its own dedicated display track on the compass —
+        // Quest objective has its own dedicated display track on the compass  - 
         // it is always visible regardless of angle. Exclude it from the POI list.
         if (Marker.IconType == EVMapIconType::QuestObjective)
         {
@@ -301,7 +301,7 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
         const FVector2D MarkerFlat(Marker.WorldPosition.X, Marker.WorldPosition.Y);
         const float DistanceCm = FVector2D::Distance(ProtagFlat, MarkerFlat);
 
-        // Distance gate — only show POIs within CompassPOIMaxDistance centimeters.
+        // Distance gate  -  only show POIs within CompassPOIMaxDistance centimeters.
         if (DistanceCm > ValdruunConstants::CompassPOIMaxDistance)
         {
             continue;
@@ -312,7 +312,7 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
         const float Atan2Degrees = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X));
         const float BearingDegrees = FMath::Fmod(90.0f - Atan2Degrees + 360.0f, 360.0f);
 
-        // Angular gate — only show POIs within ±HalfRevealAngle of the facing direction.
+        // Angular gate  -  only show POIs within ±HalfRevealAngle of the facing direction.
         // ShortestAngleDelta gives the signed angular difference (positive = clockwise).
         const float AngularOffset = FMath::Abs(ShortestAngleDelta(FacingYaw, BearingDegrees));
         if (AngularOffset > HalfRevealAngle)
@@ -320,7 +320,7 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
             continue;
         }
 
-        // This marker passes all filters — build the compass POI entry.
+        // This marker passes all filters  -  build the compass POI entry.
         FVCompassPOI POI;
         POI.MarkerID       = Marker.MarkerID;
         POI.IconType       = Marker.IconType;
@@ -331,7 +331,7 @@ TArray<FVCompassPOI> UVCompassWidget::GetVisiblePOIs() const
         VisiblePOIs.Add(POI);
     }
 
-    // Sort by distance ascending — closest POIs are shown first and preferentially
+    // Sort by distance ascending  -  closest POIs are shown first and preferentially
     // kept when the list is truncated to CompassMaxVisiblePOIs.
     VisiblePOIs.Sort([](const FVCompassPOI& A, const FVCompassPOI& B)
     {
@@ -363,7 +363,7 @@ float UVCompassWidget::BearingToCompassPosition(float BearingDegrees) const
     //
     // Values outside [0, 1] mean the target is off-screen (behind the player or
     // beyond the compass bar edges). BearingToCompassPosition intentionally returns
-    // these raw values — callers clamp if needed.
+    // these raw values  -  callers clamp if needed.
 
     const float FacingYaw = GetFacingYaw();
     const float Delta = ShortestAngleDelta(FacingYaw, BearingDegrees);
@@ -373,7 +373,7 @@ float UVCompassWidget::BearingToCompassPosition(float BearingDegrees) const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompassWidget — Private Helpers
+// UVCompassWidget  -  Private Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 FVector UVCompassWidget::GetProtagonistWorldPosition() const
@@ -387,7 +387,7 @@ FVector UVCompassWidget::GetProtagonistWorldPosition() const
     // first guard with HasActiveQuestObjective() or a MinimapReference null check,
     // so a ZeroVector return will not cause incorrect bearing calculations.
     UE_LOG(LogTemp, VeryVerbose,
-        TEXT("UVCompassWidget::GetProtagonistWorldPosition — CachedProtagonist is invalid. "
+        TEXT("UVCompassWidget::GetProtagonistWorldPosition  -  CachedProtagonist is invalid. "
              "Returning ZeroVector. This is expected briefly on widget construction."));
 
     return FVector::ZeroVector;

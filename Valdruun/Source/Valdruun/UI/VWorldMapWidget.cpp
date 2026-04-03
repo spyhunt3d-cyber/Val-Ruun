@@ -17,7 +17,7 @@ void UVWorldMapWidget::NativeConstruct()
     if (!GameInstance)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVWorldMapWidget::NativeConstruct — Could not get GameInstance. "
+            TEXT("UVWorldMapWidget::NativeConstruct  -  Could not get GameInstance. "
                  "World map will not function."));
         return;
     }
@@ -26,7 +26,7 @@ void UVWorldMapWidget::NativeConstruct()
     if (!Subsystem)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVWorldMapWidget::NativeConstruct — Could not get UVWaystoneSubsystem. "
+            TEXT("UVWorldMapWidget::NativeConstruct  -  Could not get UVWaystoneSubsystem. "
                  "World map will not function."));
         return;
     }
@@ -83,14 +83,14 @@ bool UVWorldMapWidget::RequestFastTravel(FName BeaconID)
     if (!WaystoneSubsystem.IsValid())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVWorldMapWidget::RequestFastTravel — WaystoneSubsystem is null."));
+            TEXT("UVWorldMapWidget::RequestFastTravel  -  WaystoneSubsystem is null."));
         return false;
     }
 
     if (BeaconID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVWorldMapWidget::RequestFastTravel — BeaconID is None."));
+            TEXT("UVWorldMapWidget::RequestFastTravel  -  BeaconID is None."));
         return false;
     }
 
@@ -121,7 +121,7 @@ bool UVWorldMapWidget::RequestFastTravel(FName BeaconID)
 void UVWorldMapWidget::HandleBeaconUnlocked(FName BeaconID)
 {
     // A new Waystone was activated in the world. Add just this one pin rather than
-    // rebuilding all pins — avoids visual disruption while the map is open.
+    // rebuilding all pins  -  avoids visual disruption while the map is open.
     UE_LOG(LogTemp, Log,
         TEXT("UVWorldMapWidget: New beacon unlocked: '%s'."), *BeaconID.ToString());
 

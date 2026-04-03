@@ -1,16 +1,16 @@
 #include "VNPCCharacter.h"
 
-// NPC data assets — identity, dialogue, schedule.
+// NPC data assets  -  identity, dialogue, schedule.
 #include "NPC/VNPCData.h"
 #include "NPC/VNPCSchedule.h"
 
-// Subsystems — dialogue start, standing check, chapter query.
+// Subsystems  -  dialogue start, standing check, chapter query.
 #include "Dialogue/VDialogueManager.h"
 #include "Quests/VCityStanding.h"
 #include "VGameFlowManager.h"
 #include "NPC/VNPCManager.h"
 
-// Time subsystem — schedule binding.
+// Time subsystem  -  schedule binding.
 #include "World/VTimeSubsystem.h"
 
 // UE5 helpers.
@@ -24,7 +24,7 @@
 
 AVNPCCharacter::AVNPCCharacter()
 {
-    // NPCs do not need Tick — all event-driven (schedule changes, interactions).
+    // NPCs do not need Tick  -  all event-driven (schedule changes, interactions).
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -42,7 +42,7 @@ void AVNPCCharacter::BeginPlay()
     InitializeFromData(NPCDataAsset);
 
     // Bind to the time subsystem so schedule changes fire automatically.
-    // Only bind if this NPC has a schedule — unscheduled NPCs don't need it.
+    // Only bind if this NPC has a schedule  -  unscheduled NPCs don't need it.
     if (NPCDataAsset && NPCDataAsset->Schedule)
     {
         UGameInstance* GI = GetGameInstance();
@@ -54,7 +54,7 @@ void AVNPCCharacter::BeginPlay()
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVNPCCharacter::BeginPlay — '%s' has a schedule but VTimeSubsystem "
+                TEXT("AVNPCCharacter::BeginPlay  -  '%s' has a schedule but VTimeSubsystem "
                      "is not available. Schedule-based movement will not fire."),
                 *GetName());
         }
@@ -98,7 +98,7 @@ void AVNPCCharacter::InitializeFromData(UVNPCData* InData)
     if (!InData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVNPCCharacter::InitializeFromData — '%s' has no NPCDataAsset assigned. "
+            TEXT("AVNPCCharacter::InitializeFromData  -  '%s' has no NPCDataAsset assigned. "
                  "This NPC will not function. Assign a DA_NPC_* asset in the editor."),
             *GetName());
         return;
@@ -107,7 +107,7 @@ void AVNPCCharacter::InitializeFromData(UVNPCData* InData)
     if (InData->NPCID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVNPCCharacter::InitializeFromData — NPC data asset on '%s' has no NPCID. "
+            TEXT("AVNPCCharacter::InitializeFromData  -  NPC data asset on '%s' has no NPCID. "
                  "Every NPC data asset must have a unique NPCID assigned."),
             *GetName());
         return;
@@ -118,7 +118,7 @@ void AVNPCCharacter::InitializeFromData(UVNPCData* InData)
     bInitialized = true;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVNPCCharacter::InitializeFromData — initialized '%s' (NPC: %s, Type: %d, City: %s)."),
+        TEXT("AVNPCCharacter::InitializeFromData  -  initialized '%s' (NPC: %s, Type: %d, City: %s)."),
         *GetName(),
         *InData->NPCID.ToString(),
         static_cast<int32>(InData->NPCType),
@@ -134,12 +134,12 @@ void AVNPCCharacter::InitializeFromData(UVNPCData* InData)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVNPCCharacter::InitializeFromData — VNPCManager not found. "
+            TEXT("AVNPCCharacter::InitializeFromData  -  VNPCManager not found. "
                  "NPC '%s' will not be registered. Chapter gating will not apply."),
             *InData->NPCID.ToString());
     }
 
-    // Notify Blueprint — the Blueprint subclass sets the correct mesh, materials, etc.
+    // Notify Blueprint  -  the Blueprint subclass sets the correct mesh, materials, etc.
     OnNPCInitialized(InData);
 }
 
@@ -154,7 +154,7 @@ void AVNPCCharacter::Interact(AActor* Interactor)
     if (!NPCDataAsset)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVNPCCharacter::Interact — '%s' has no NPCDataAsset. Cannot interact."),
+            TEXT("AVNPCCharacter::Interact  -  '%s' has no NPCDataAsset. Cannot interact."),
             *GetName());
         return;
     }
@@ -164,7 +164,7 @@ void AVNPCCharacter::Interact(AActor* Interactor)
     if (!DlgMgr)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVNPCCharacter::Interact — VDialogueManager not found. "
+            TEXT("AVNPCCharacter::Interact  -  VDialogueManager not found. "
                  "NPC '%s' cannot start dialogue."),
             *NPCDataAsset->NPCID.ToString());
         return;
@@ -177,7 +177,7 @@ void AVNPCCharacter::Interact(AActor* Interactor)
     }
 
     // Select the dialogue asset based on standing.
-    // KeyNPC types bypass the standing check — they always use the main dialogue.
+    // KeyNPC types bypass the standing check  -  they always use the main dialogue.
     UVDialogueData* DialogueToPlay = nullptr;
 
     if (NPCDataAsset->NPCType == EVNPCType::KeyNPC || HasRequiredStanding())
@@ -187,13 +187,13 @@ void AVNPCCharacter::Interact(AActor* Interactor)
     }
     else
     {
-        // Below minimum standing — cold refusal dialogue.
+        // Below minimum standing  -  cold refusal dialogue.
         DialogueToPlay = NPCDataAsset->LowStandingDialogue
                        ? NPCDataAsset->LowStandingDialogue.Get()
                        : NPCDataAsset->DialogueData;    // Fallback to main if no refusal asset
 
         UE_LOG(LogTemp, Log,
-            TEXT("AVNPCCharacter::Interact — player standing too low for '%s'. "
+            TEXT("AVNPCCharacter::Interact  -  player standing too low for '%s'. "
                  "Playing low-standing dialogue."),
             *NPCDataAsset->NPCID.ToString());
     }
@@ -201,7 +201,7 @@ void AVNPCCharacter::Interact(AActor* Interactor)
     if (!DialogueToPlay)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVNPCCharacter::Interact — NPC '%s' has no dialogue asset assigned. "
+            TEXT("AVNPCCharacter::Interact  -  NPC '%s' has no dialogue asset assigned. "
                  "Assign a DA_Dialogue_* asset to DA_NPC_%s->DialogueData."),
             *NPCDataAsset->NPCID.ToString(), *NPCDataAsset->NPCID.ToString());
         return;
@@ -269,7 +269,7 @@ void AVNPCCharacter::UpdateScheduledLocation_Implementation(EVTimeZone NewZone)
     const FVScheduleSlot* Slot = NPCDataAsset->Schedule->GetSlotForZone(NewZone);
 
     // Generic NPCs are hidden at Night and shown at Dawn/Day/Dusk.
-    // KeyNPCs and named NPCs are never hidden — they go to their indoor Night slot.
+    // KeyNPCs and named NPCs are never hidden  -  they go to their indoor Night slot.
     if (NewZone == EVTimeZone::Night
         && NPCDataAsset->NPCType == EVNPCType::Generic)
     {
@@ -285,7 +285,7 @@ void AVNPCCharacter::UpdateScheduledLocation_Implementation(EVTimeZone NewZone)
 
     if (!Slot || Slot->LocationTag.IsNone())
     {
-        // No slot for this zone — NPC stays put.
+        // No slot for this zone  -  NPC stays put.
         return;
     }
 

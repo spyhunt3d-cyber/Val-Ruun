@@ -7,6 +7,6 @@
 
 bool UVClassDisplayData::IsWeaponRecommended(EVWeaponType Weapon) const
 {
-    // Linear search — RecommendedWeapons is small (2–4 entries per class).
+    // Linear search  -  RecommendedWeapons is small (2–4 entries per class).
     return RecommendedWeapons.Contains(Weapon);
 }

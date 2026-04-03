@@ -1,6 +1,6 @@
 #include "VSpineEventSoundMap.h"
 
-// For FMath::RandRange — used to pick random sounds and compute pitch variance.
+// For FMath::RandRange  -  used to pick random sounds and compute pitch variance.
 #include "Math/UnrealMathUtility.h"
 
 // Logging
@@ -17,7 +17,7 @@ const FVSpineEventSoundEntry* UVSpineEventSoundMap::FindEntry(const FString& Spi
 {
     // Walk the entries array and return a pointer to the first matching entry.
     // The array is intentionally kept small (8–12 entries per character) so
-    // linear search is fast enough — no TMap overhead needed.
+    // linear search is fast enough  -  no TMap overhead needed.
     for (const FVSpineEventSoundEntry& Entry : EventSoundEntries)
     {
         if (Entry.SpineEventName == SpineEventName)
@@ -26,7 +26,7 @@ const FVSpineEventSoundEntry* UVSpineEventSoundMap::FindEntry(const FString& Spi
         }
     }
 
-    // No matching entry — caller should fall back to default behavior or silence.
+    // No matching entry  -  caller should fall back to default behavior or silence.
     return nullptr;
 }
 
@@ -65,19 +65,19 @@ USoundBase* UVSpineEventSoundMap::PickSoundForSurface(const FVSpineEventSoundEnt
                                                        FName SurfaceName)
 {
     // First, check if a surface-specific override exists for this surface name.
-    // This is only meaningful for footstep-type events (e.g. "footstep") — for other
+    // This is only meaningful for footstep-type events (e.g. "footstep")  -  for other
     // events, SurfaceVariants will be empty and we fall straight through to PickRandomSound.
     if (SurfaceName != NAME_None)
     {
         const TObjectPtr<USoundBase>* FoundSound = Entry.SurfaceVariants.Find(SurfaceName);
         if (FoundSound != nullptr && *FoundSound != nullptr)
         {
-            // Surface-specific override found — use it.
+            // Surface-specific override found  -  use it.
             return FoundSound->Get();
         }
     }
 
-    // No surface override — fall back to the random pool.
+    // No surface override  -  fall back to the random pool.
     return PickRandomSound(Entry);
 }
 

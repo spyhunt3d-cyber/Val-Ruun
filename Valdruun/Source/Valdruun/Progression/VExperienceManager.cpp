@@ -42,7 +42,7 @@ void UVExperienceManager::Initialize(FSubsystemCollectionBase& Collection)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::Initialize — VCompanionManager not found. "
+            TEXT("UVExperienceManager::Initialize  -  VCompanionManager not found. "
                  "Companion XP will not trigger AddXP() on companion actors."));
     }
 
@@ -89,14 +89,14 @@ void UVExperienceManager::RegisterCharacter(FName CharacterID,
     if (CharacterID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVExperienceManager::RegisterCharacter — CharacterID is None. Ignoring."));
+            TEXT("UVExperienceManager::RegisterCharacter  -  CharacterID is None. Ignoring."));
         return;
     }
 
     if (!Character)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVExperienceManager::RegisterCharacter — null character pointer for '%s'. Ignoring."),
+            TEXT("UVExperienceManager::RegisterCharacter  -  null character pointer for '%s'. Ignoring."),
             *CharacterID.ToString());
         return;
     }
@@ -131,7 +131,7 @@ void UVExperienceManager::GrantXP(float BaseXP, EVXPSourceType SourceType)
     if (BaseXP <= 0.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::GrantXP — BaseXP must be > 0. Got %.1f. Ignoring."),
+            TEXT("UVExperienceManager::GrantXP  -  BaseXP must be > 0. Got %.1f. Ignoring."),
             BaseXP);
         return;
     }
@@ -158,7 +158,7 @@ void UVExperienceManager::GrantXP(float BaseXP, EVXPSourceType SourceType)
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVExperienceManager::GrantXP — Protagonist actor reference is stale. "
+                TEXT("UVExperienceManager::GrantXP  -  Protagonist actor reference is stale. "
                      "XP of %.1f not applied. Call RegisterCharacter() from AVProtagonist::BeginPlay()."),
                 BaseXP);
         }
@@ -166,7 +166,7 @@ void UVExperienceManager::GrantXP(float BaseXP, EVXPSourceType SourceType)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::GrantXP — Protagonist is not registered. "
+            TEXT("UVExperienceManager::GrantXP  -  Protagonist is not registered. "
                  "XP of %.1f not applied. AVProtagonist::BeginPlay() must call RegisterCharacter()."),
             BaseXP);
     }
@@ -188,7 +188,7 @@ void UVExperienceManager::GrantXP(float BaseXP, EVXPSourceType SourceType)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::GrantXP — VCompanionManager not found. "
+            TEXT("UVExperienceManager::GrantXP  -  VCompanionManager not found. "
                  "Companion XP not distributed."));
     }
 }
@@ -223,7 +223,7 @@ bool UVExperienceManager::IsDisplayingLevelUp() const
 
 UVLevelUpData* UVExperienceManager::GetLevelUpDataForClass(EVClassType ClassType) const
 {
-    // Linear search — at most 11 entries, so cost is negligible.
+    // Linear search  -  at most 11 entries, so cost is negligible.
     for (const TObjectPtr<UVLevelUpData>& Asset : LevelUpDataAssets)
     {
         if (Asset && Asset->ClassType == ClassType)
@@ -236,7 +236,7 @@ UVLevelUpData* UVExperienceManager::GetLevelUpDataForClass(EVClassType ClassType
 
 
 // =============================================================================
-// INTERNAL — COMPANION XP DELEGATE HANDLER
+// INTERNAL  -  COMPANION XP DELEGATE HANDLER
 // =============================================================================
 
 void UVExperienceManager::HandleCompanionXPGranted(FName CompanionID, float XPAmount)
@@ -247,10 +247,10 @@ void UVExperienceManager::HandleCompanionXPGranted(FName CompanionID, float XPAm
 
     if (!CharRef || !CharRef->IsValid())
     {
-        // Companion hasn't registered yet — log at Verbose to avoid noise during
+        // Companion hasn't registered yet  -  log at Verbose to avoid noise during
         // early development when companion actors may not exist in the level.
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVExperienceManager::HandleCompanionXPGranted — '%s' not registered. "
+            TEXT("UVExperienceManager::HandleCompanionXPGranted  -  '%s' not registered. "
                  "XP of %.1f not applied. Call RegisterCharacter() from AVCompanion::BeginPlay()."),
             *CompanionID.ToString(), XPAmount);
         return;
@@ -261,7 +261,7 @@ void UVExperienceManager::HandleCompanionXPGranted(FName CompanionID, float XPAm
 
 
 // =============================================================================
-// INTERNAL — XP APPLICATION AND LEVEL-UP DETECTION
+// INTERNAL  -  XP APPLICATION AND LEVEL-UP DETECTION
 // =============================================================================
 
 void UVExperienceManager::GiveXPToCharacter(FName CharacterID, AVBaseCharacter* Character,
@@ -273,7 +273,7 @@ void UVExperienceManager::GiveXPToCharacter(FName CharacterID, AVBaseCharacter* 
     }
 
     // Snapshot stats BEFORE AddXP so we can compute the delta if a level-up occurs.
-    // BaseStats is a public UPROPERTY on AVBaseCharacter — reading it here is safe.
+    // BaseStats is a public UPROPERTY on AVBaseCharacter  -  reading it here is safe.
     const int32            OldLevel = Character->BaseStats.Level;
     const FVCharacterStats OldStats = Character->BaseStats;
 
@@ -297,7 +297,7 @@ void UVExperienceManager::GiveXPToCharacter(FName CharacterID, AVBaseCharacter* 
 
 
 // =============================================================================
-// INTERNAL — BUILDING THE LEVEL-UP RESULT
+// INTERNAL  -  BUILDING THE LEVEL-UP RESULT
 // =============================================================================
 
 void UVExperienceManager::BuildAndEnqueueResult(FName CharacterID,
@@ -321,7 +321,7 @@ void UVExperienceManager::BuildAndEnqueueResult(FName CharacterID,
         Result.CharacterDisplayName = *NamePtr;
     }
 
-    // Compute stat deltas — how much each stat increased across all levels gained.
+    // Compute stat deltas  -  how much each stat increased across all levels gained.
     // These are the raw numbers the widget displays as "+X" per stat row.
     // Only the stat fields are meaningful; XP and SP fields in StatDelta are left at 0.
     Result.StatDelta.MaxHP = NewStats.MaxHP - OldStats.MaxHP;
@@ -368,7 +368,7 @@ void UVExperienceManager::BuildAndEnqueueResult(FName CharacterID,
 
 
 // =============================================================================
-// INTERNAL — WIDGET DISPLAY
+// INTERNAL  -  WIDGET DISPLAY
 // =============================================================================
 
 void UVExperienceManager::ProcessNextPendingLevelUp()
@@ -381,10 +381,10 @@ void UVExperienceManager::ProcessNextPendingLevelUp()
 
     if (!LevelUpWidgetClass)
     {
-        // No widget class assigned — level-ups are tracked but never displayed.
+        // No widget class assigned  -  level-ups are tracked but never displayed.
         // This is expected during early development before the widget is created.
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::ProcessNextPendingLevelUp — LevelUpWidgetClass is not set. "
+            TEXT("UVExperienceManager::ProcessNextPendingLevelUp  -  LevelUpWidgetClass is not set. "
                  "Level-ups are tracked but will NOT be shown. "
                  "Assign LevelUpWidgetClass in a Blueprint subclass of UVExperienceManager."));
         return;
@@ -398,7 +398,7 @@ void UVExperienceManager::ProcessNextPendingLevelUp()
     if (!PC)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVExperienceManager::ProcessNextPendingLevelUp — No PlayerController found. "
+            TEXT("UVExperienceManager::ProcessNextPendingLevelUp  -  No PlayerController found. "
                  "Level-up result discarded. This may happen during map transitions."));
         PendingLevelUps.RemoveAt(0);
         return;
@@ -414,7 +414,7 @@ void UVExperienceManager::ProcessNextPendingLevelUp()
     if (!Widget)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVExperienceManager::ProcessNextPendingLevelUp — CreateWidget returned null. "
+            TEXT("UVExperienceManager::ProcessNextPendingLevelUp  -  CreateWidget returned null. "
                  "Level-up result for '%s' discarded."),
             *NextResult.CharacterID.ToString());
         return;
@@ -436,7 +436,7 @@ void UVExperienceManager::ProcessNextPendingLevelUp()
 
 
 // =============================================================================
-// CHARACTER REGISTRY — QUERY
+// CHARACTER REGISTRY  -  QUERY
 // =============================================================================
 
 AVBaseCharacter* UVExperienceManager::GetRegisteredCharacter(FName CharacterID) const
@@ -445,7 +445,7 @@ AVBaseCharacter* UVExperienceManager::GetRegisteredCharacter(FName CharacterID) 
     const TWeakObjectPtr<AVBaseCharacter>* WeakPtr = CharacterRegistry.Find(CharacterID);
     if (!WeakPtr)
     {
-        // Character is not registered — either never called RegisterCharacter() or
+        // Character is not registered  -  either never called RegisterCharacter() or
         // already called UnregisterCharacter(). This is normal for benched companions.
         return nullptr;
     }

@@ -1,18 +1,18 @@
 #include "VChestInteractable.h"
 
-// Player controller — passed as the Interactor argument; used to reach all subsystems.
+// Player controller  -  passed as the Interactor argument; used to reach all subsystems.
 #include "Input/VPlayerController.h"
 
-// VInventoryComponent — AddItem for each loot entry.
+// VInventoryComponent  -  AddItem for each loot entry.
 #include "Items/VInventoryComponent.h"
 
-// VItemData — needed so we can look up items by FName ID.
+// VItemData  -  needed so we can look up items by FName ID.
 #include "Items/VItemData.h"
 
-// VQuestManager — SetFlag / GetFlag for persisting the opened state.
+// VQuestManager  -  SetFlag / GetFlag for persisting the opened state.
 #include "Quests/VQuestManager.h"
 
-// VBaseCharacter — the protagonist, which owns VInventoryComponent.
+// VBaseCharacter  -  the protagonist, which owns VInventoryComponent.
 #include "Characters/VBaseCharacter.h"
 
 // GameInstance helpers for subsystem access.
@@ -25,7 +25,7 @@
 
 AVChestInteractable::AVChestInteractable()
 {
-    // Chests don't need to tick — all logic is event-driven.
+    // Chests don't need to tick  -  all logic is event-driven.
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -82,9 +82,9 @@ void AVChestInteractable::Interact_Implementation(AVValdruunPlayerController* In
     {
         UE_LOG(LogTemp, Warning,
             TEXT("AVChestInteractable [%s]: Could not find VQuestManager. "
-                 "Chest opened flag will not be persisted — chest will re-grant on next visit."),
+                 "Chest opened flag will not be persisted  -  chest will re-grant on next visit."),
             *GetName());
-        // Fall through — still grant the items so the player isn't blocked.
+        // Fall through  -  still grant the items so the player isn't blocked.
     }
 
     // ── Step 1: Grant all items in the loot table ─────────────────────────
@@ -108,7 +108,7 @@ void AVChestInteractable::Interact_Implementation(AVValdruunPlayerController* In
             continue;
         }
 
-        // AddItem by ItemID — VInventoryComponent handles the DataTable lookup internally.
+        // AddItem by ItemID  -  VInventoryComponent handles the DataTable lookup internally.
         // Valdruun inventories have no hard cap, so this always succeeds.
         Inventory->AddItem(Entry.ItemID, Entry.Count);
         GrantedItems.Add(Entry);
@@ -135,7 +135,7 @@ FText AVChestInteractable::GetInteractPromptText_Implementation() const
 {
     // Show "Empty" if already opened so the player knows at a glance.
     // CanInteract_Implementation returns false when opened, so this text
-    // is normally never shown — but it's here for edge cases.
+    // is normally never shown  -  but it's here for edge cases.
     return IsOpened()
         ? FText::FromString(TEXT("Empty"))
         : FText::FromString(TEXT("Open"));
@@ -172,6 +172,6 @@ bool AVChestInteractable::IsOpened() const
         }
     }
 
-    // VQuestManager not found — assume not opened (fail open rather than locking the chest).
+    // VQuestManager not found  -  assume not opened (fail open rather than locking the chest).
     return false;
 }

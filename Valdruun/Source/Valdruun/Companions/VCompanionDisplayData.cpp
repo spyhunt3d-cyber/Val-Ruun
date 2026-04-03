@@ -3,7 +3,7 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionDisplayData — Portrait Access
+// UVCompanionDisplayData  -  Portrait Access
 // ─────────────────────────────────────────────────────────────────────────────
 
 UTexture2D* UVCompanionDisplayData::GetPortraitTexture(FName ExpressionKey, EVApprovalTier CurrentTier) const
@@ -25,7 +25,7 @@ UTexture2D* UVCompanionDisplayData::GetPortraitTexture(FName ExpressionKey, EVAp
         }
     }
 
-    // Requested key was absent or null — fall back to "neutral".
+    // Requested key was absent or null  -  fall back to "neutral".
     if (ExpressionKey != FName("neutral"))
     {
         if (const TObjectPtr<UTexture2D>* NeutralTexture = PortraitTextures.Find(FName("neutral")))
@@ -37,7 +37,7 @@ UTexture2D* UVCompanionDisplayData::GetPortraitTexture(FName ExpressionKey, EVAp
         }
     }
 
-    // Neither the requested key nor "neutral" are present — asset is not set up.
+    // Neither the requested key nor "neutral" are present  -  asset is not set up.
     UE_LOG(LogTemp, Warning,
         TEXT("UVCompanionDisplayData [%s]: No portrait texture found for key '%s' "
              "and no 'neutral' fallback assigned. Assign portrait textures in the DataAsset."),
@@ -48,7 +48,7 @@ UTexture2D* UVCompanionDisplayData::GetPortraitTexture(FName ExpressionKey, EVAp
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionDisplayData — Approval Tier Icon Access
+// UVCompanionDisplayData  -  Approval Tier Icon Access
 // ─────────────────────────────────────────────────────────────────────────────
 
 UTexture2D* UVCompanionDisplayData::GetApprovalTierIcon(EVApprovalTier Tier) const
@@ -64,7 +64,7 @@ UTexture2D* UVCompanionDisplayData::GetApprovalTierIcon(EVApprovalTier Tier) con
         }
     }
 
-    // Missing icon — this breaks the UI's approval indicator. Log so the artist can fix it.
+    // Missing icon  -  this breaks the UI's approval indicator. Log so the artist can fix it.
     UE_LOG(LogTemp, Warning,
         TEXT("UVCompanionDisplayData [%s]: ApprovalTierIcons is missing an entry for tier %d. "
              "Assign all 4 tier icons (0–3) in the DataAsset."),

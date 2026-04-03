@@ -27,7 +27,7 @@ void UVSkillTreePreviewWidget::PopulateClassTree(AVBaseCharacter* Character,
 
     if (!ClassBase)
     {
-        // No class data — fire an empty array. Blueprint shows "No class selected".
+        // No class data  -  fire an empty array. Blueprint shows "No class selected".
         OnClassTreeReady(TArray<FVSkillNodePreviewData>(), FText::GetEmpty(),
                          CachedCharLevel, CachedAvailableSP);
         return;
@@ -100,7 +100,7 @@ void UVSkillTreePreviewWidget::SetActiveTab(EVSkillPreviewTab NewTab)
 {
     if (ActiveTab == NewTab)
     {
-        return;  // Already on this tab — no-op.
+        return;  // Already on this tab  -  no-op.
     }
 
     ActiveTab = NewTab;

@@ -8,7 +8,7 @@
 UVChainReactionSystem::UVChainReactionSystem()
 {
     // Chain detection is event-driven, not frame-driven.
-    // Disabling tick saves CPU — we only act when RecordSkillEvent() is called.
+    // Disabling tick saves CPU  -  we only act when RecordSkillEvent() is called.
     PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -23,19 +23,19 @@ void UVChainReactionSystem::RegisterPattern(const FVChainPattern& Pattern)
     if (Pattern.ChainID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVChainReactionSystem::RegisterPattern — Attempted to register a pattern "
+            TEXT("UVChainReactionSystem::RegisterPattern  -  Attempted to register a pattern "
                  "with an empty ChainID. Skipping."));
         return;
     }
 
-    // Check for duplicate registration — log a warning but allow it.
+    // Check for duplicate registration  -  log a warning but allow it.
     // Duplicate patterns cause double-fires, which would double the momentum gain.
     for (const FVChainPattern& Existing : RegisteredPatterns)
     {
         if (Existing.ChainID == Pattern.ChainID)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVChainReactionSystem::RegisterPattern — Pattern '%s' is already registered. "
+                TEXT("UVChainReactionSystem::RegisterPattern  -  Pattern '%s' is already registered. "
                      "Duplicate registration skipped. Check battle manager setup."),
                 *Pattern.ChainID.ToString());
             return;
@@ -45,7 +45,7 @@ void UVChainReactionSystem::RegisterPattern(const FVChainPattern& Pattern)
     RegisteredPatterns.Add(Pattern);
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVChainReactionSystem::RegisterPattern — Registered chain '%s' "
+        TEXT("UVChainReactionSystem::RegisterPattern  -  Registered chain '%s' "
              "(RequiredStatus: %d, TriggerElement: %d, DifferentAttacker: %s)."),
         *Pattern.ChainID.ToString(),
         static_cast<int32>(Pattern.RequiredStatus),
@@ -60,7 +60,7 @@ void UVChainReactionSystem::ClearAllPatterns()
     RecentEvents.Empty();
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVChainReactionSystem::ClearAllPatterns — All patterns and event history cleared."));
+        TEXT("UVChainReactionSystem::ClearAllPatterns  -  All patterns and event history cleared."));
 }
 
 
@@ -73,11 +73,11 @@ void UVChainReactionSystem::RecordSkillEvent(EVElementType    ElementUsed,
                                               AVBaseCharacter* Attacker,
                                               AVBaseCharacter* Target)
 {
-    // Validate inputs — null characters would crash the pattern scan.
+    // Validate inputs  -  null characters would crash the pattern scan.
     if (!Attacker || !Target)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVChainReactionSystem::RecordSkillEvent — Called with null Attacker or Target. "
+            TEXT("UVChainReactionSystem::RecordSkillEvent  -  Called with null Attacker or Target. "
                  "Skipping this event."));
         return;
     }
@@ -107,7 +107,7 @@ void UVChainReactionSystem::RecordSkillEvent(EVElementType    ElementUsed,
     if (!MatchedChainID.IsNone())
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVChainReactionSystem::RecordSkillEvent — Chain '%s' detected! "
+            TEXT("UVChainReactionSystem::RecordSkillEvent  -  Chain '%s' detected! "
                  "Attacker: '%s', Target: '%s'."),
             *MatchedChainID.ToString(),
             *GetNameSafe(Attacker),
@@ -187,11 +187,11 @@ FName UVChainReactionSystem::FindMatchingPattern(const FVChainEvent& NewEvent) c
         // ── Condition 3: Scan history for the setup hit ───────────────────
         // If bRequireDifferentAttacker, find a prior event where a DIFFERENT
         // character applied Pattern.RequiredStatus to this same Target.
-        // If NOT required, any prior status on the target is sufficient —
+        // If NOT required, any prior status on the target is sufficient  - 
         // the status check in Condition 2 already confirmed it exists.
         if (!Pattern.bRequireDifferentAttacker)
         {
-            // Status is present and element matched — chain fires regardless of who applied it.
+            // Status is present and element matched  -  chain fires regardless of who applied it.
             return Pattern.ChainID;
         }
 
@@ -214,7 +214,7 @@ FName UVChainReactionSystem::FindMatchingPattern(const FVChainEvent& NewEvent) c
             }
 
             // The setup attacker must be different from the current attacker.
-            // Cast<> to compare pointers — no name comparison needed.
+            // Cast<> to compare pointers  -  no name comparison needed.
             if (PriorEvent.Attacker.Get() != NewEvent.Attacker.Get())
             {
                 bFoundDifferentAttacker = true;
@@ -224,7 +224,7 @@ FName UVChainReactionSystem::FindMatchingPattern(const FVChainEvent& NewEvent) c
 
         if (bFoundDifferentAttacker)
         {
-            // All conditions met — this pattern matches.
+            // All conditions met  -  this pattern matches.
             return Pattern.ChainID;
         }
     }

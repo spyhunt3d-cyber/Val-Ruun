@@ -16,7 +16,7 @@ void UVInventoryWidget::NativeConstruct()
     if (!CachedInventory)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryWidget::NativeConstruct — CachedInventory is null. "
+            TEXT("UVInventoryWidget::NativeConstruct  -  CachedInventory is null. "
                  "Call SetInventoryComponent() before opening the inventory screen."));
     }
 }
@@ -31,7 +31,7 @@ void UVInventoryWidget::SetInventoryComponent(UVInventoryComponent* InInventory)
     if (!InInventory)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryWidget::SetInventoryComponent — InInventory is null. "
+            TEXT("UVInventoryWidget::SetInventoryComponent  -  InInventory is null. "
                  "Widget will not display inventory contents."));
         return;
     }
@@ -48,7 +48,7 @@ void UVInventoryWidget::RefreshDisplay()
     if (!CachedInventory)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryWidget::RefreshDisplay — CachedInventory is null. "
+            TEXT("UVInventoryWidget::RefreshDisplay  -  CachedInventory is null. "
                  "Call SetInventoryComponent() first."));
         return;
     }
@@ -60,7 +60,7 @@ void UVInventoryWidget::RefreshDisplay()
     if (Owner)
     {
         // Read level via the inventory's owner cast to VBaseCharacter.
-        // The cast is done in the header forward — we use a local include here.
+        // The cast is done in the header forward  -  we use a local include here.
         // If the owner is not a VBaseCharacter, level defaults to 0 (Slot 2 locked).
         if (AVBaseCharacter* Character = Cast<AVBaseCharacter>(Owner))
         {
@@ -69,7 +69,7 @@ void UVInventoryWidget::RefreshDisplay()
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVInventoryWidget::RefreshDisplay — Inventory owner is not an "
+                TEXT("UVInventoryWidget::RefreshDisplay  -  Inventory owner is not an "
                      "AVBaseCharacter. CachedCharacterLevel stays 0; Slot 2 will appear locked."));
         }
     }
@@ -98,14 +98,14 @@ bool UVInventoryWidget::TryEquipWeapon(UVWeaponData* WeaponData,
     if (!CachedInventory)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryWidget::TryEquipWeapon — CachedInventory is null."));
+            TEXT("UVInventoryWidget::TryEquipWeapon  -  CachedInventory is null."));
         return false;
     }
 
     if (!WeaponData)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryWidget::TryEquipWeapon — WeaponData is null."));
+            TEXT("UVInventoryWidget::TryEquipWeapon  -  WeaponData is null."));
         return false;
     }
 
@@ -126,7 +126,7 @@ void UVInventoryWidget::TryUnequipWeapon(int32 SlotIndex)
     if (!CachedInventory)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryWidget::TryUnequipWeapon — CachedInventory is null."));
+            TEXT("UVInventoryWidget::TryUnequipWeapon  -  CachedInventory is null."));
         return;
     }
 

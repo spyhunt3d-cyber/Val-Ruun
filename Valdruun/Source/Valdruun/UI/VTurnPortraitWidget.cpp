@@ -17,12 +17,12 @@ void UVTurnPortraitWidget::InitializeForCharacter(AVBaseCharacter* Character)
     if (!Character)
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VTurnPortraitWidget::InitializeForCharacter — null character passed. "
+               TEXT("VTurnPortraitWidget::InitializeForCharacter  -  null character passed. "
                     "Portrait will be empty."));
         return;
     }
 
-    // Cache the weak pointer — the character can die and become invalid mid-combat.
+    // Cache the weak pointer  -  the character can die and become invalid mid-combat.
     CachedCharacter = Character;
 
     // Determine if this is an enemy so Blueprint can show tier labels and gold borders.
@@ -46,7 +46,7 @@ void UVTurnPortraitWidget::InitializeForCharacter(AVBaseCharacter* Character)
     }
     else
     {
-        // Party member — portrait is set by Blueprint (reads VCompanionDisplayData or
+        // Party member  -  portrait is set by Blueprint (reads VCompanionDisplayData or
         // protagonist shadow art based on AVProtagonist::bIsShadow).
         CachedPortrait = nullptr;
         bIsArchonTier  = false;
@@ -70,7 +70,7 @@ void UVTurnPortraitWidget::RefreshLiveData()
 {
     if (!CachedCharacter.IsValid())
     {
-        // Character was removed from the queue (died) — the widget should be
+        // Character was removed from the queue (died)  -  the widget should be
         // hidden or removed by VTurnOrderWidget; nothing to refresh.
         return;
     }
@@ -104,7 +104,7 @@ void UVTurnPortraitWidget::SetIntentIcon(EVActionIntentType IntentType)
     // this function. If the difficulty doesn't allow an intent, Unknown is passed.
     const bool bWillShow = (IntentType != EVActionIntentType::Unknown);
 
-    // No-op if nothing changed — avoids redundant Blueprint animation triggers.
+    // No-op if nothing changed  -  avoids redundant Blueprint animation triggers.
     if (CurrentIntentType == IntentType && bShowIntent == bWillShow)
     {
         return;
@@ -138,7 +138,7 @@ float UVTurnPortraitWidget::GetHPPercent() const
         return 0.0f;
     }
 
-    // ReadBaseStats().CurrentHP / MaxHP — VBaseCharacter getter.
+    // ReadBaseStats().CurrentHP / MaxHP  -  VBaseCharacter getter.
     return CachedCharacter->GetHPPercent();
 }
 
@@ -221,13 +221,13 @@ bool UVTurnPortraitWidget::IsBurstReady() const
     UVBurstSystem* BurstSys =
         CachedCharacter->FindComponentByClass<UVBurstSystem>();
 
-    // Burst bar at 100% (BurstBarMax = 100.0) — badge appears to warn/celebrate.
+    // Burst bar at 100% (BurstBarMax = 100.0)  -  badge appears to warn/celebrate.
     return BurstSys && FMath::IsNearlyEqual(BurstSys->GetBurstBarPercent(), 1.0f);
 }
 
 
 // =============================================================================
-// PRIVATE — TIER LABEL + INTENT DESCRIPTION
+// PRIVATE  -  TIER LABEL + INTENT DESCRIPTION
 // =============================================================================
 
 FText UVTurnPortraitWidget::GetTierDisplayLabel(EVEnemyTier Tier)
@@ -251,24 +251,24 @@ FText UVTurnPortraitWidget::GetTierDisplayLabel(EVEnemyTier Tier)
 
 FText UVTurnPortraitWidget::GetIntentDescription(EVActionIntentType IntentType)
 {
-    // Plain-text hover tooltips. Intentionally vague — the icon conveys the type,
+    // Plain-text hover tooltips. Intentionally vague  -  the icon conveys the type,
     // the tooltip adds flavor context without being a tactical cheat sheet.
     switch (IntentType)
     {
         case EVActionIntentType::PhysicalAttack:
             return NSLOCTEXT("Intent", "Physical",  "Preparing a physical strike next turn.");
         case EVActionIntentType::MagicAttack:
-            return NSLOCTEXT("Intent", "Magic",     "Charging a spell — consider interrupting.");
+            return NSLOCTEXT("Intent", "Magic",     "Charging a spell  -  consider interrupting.");
         case EVActionIntentType::AoEAttack:
             return NSLOCTEXT("Intent", "AoE",       "Winding up an area attack. Reposition or guard.");
         case EVActionIntentType::Buff:
             return NSLOCTEXT("Intent", "Buff",      "Bolstering itself or allies next turn.");
         case EVActionIntentType::Guard:
-            return NSLOCTEXT("Intent", "Guard",     "Taking a defensive stance — reduced incoming damage.");
+            return NSLOCTEXT("Intent", "Guard",     "Taking a defensive stance  -  reduced incoming damage.");
         case EVActionIntentType::HighDamage:
             return NSLOCTEXT("Intent", "Heavy",     "Preparing a heavy strike next turn. Brace or guard.");
         case EVActionIntentType::NullAttack:
-            return NSLOCTEXT("Intent", "Null",      "Channeling a Null pulse — bypasses elemental resistance.");
+            return NSLOCTEXT("Intent", "Null",      "Channeling a Null pulse  -  bypasses elemental resistance.");
         case EVActionIntentType::Summon:
             return NSLOCTEXT("Intent", "Summon",    "Calling in reinforcements next turn.");
         case EVActionIntentType::PhaseTransition:

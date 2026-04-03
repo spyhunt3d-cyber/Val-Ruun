@@ -194,7 +194,7 @@ public:
      * @param SpineEventName  The event name string from the Spine runtime.
      * @return                Pointer to the entry, or nullptr if not in the map.
      */
-    UFUNCTION(BlueprintPure, Category = "Spine Sound Map")
+    // Find sound entry by Spine event name (C++ only — struct pointer cannot be BlueprintPure).
     const FVSpineEventSoundEntry* FindEntry(const FString& SpineEventName) const;
 
     /**

@@ -3,7 +3,7 @@
 
 
 // =============================================================================
-// STAT GROWTH — APPLYING GROWTH ON LEVEL UP
+// STAT GROWTH  -  APPLYING GROWTH ON LEVEL UP
 // =============================================================================
 
 void UVClassBase::ApplyStatGrowth(FVCharacterStats& InOutStats) const
@@ -11,10 +11,10 @@ void UVClassBase::ApplyStatGrowth(FVCharacterStats& InOutStats) const
 	// Compute the flat per-level increase for every stat using the class's
 	// growth profile. Each grade maps to a constant in VGameConstants.h.
 
-	// HP — uses the HP growth table (larger increments, base ~100)
+	// HP  -  uses the HP growth table (larger increments, base ~100)
 	const float HPGain = GetStatGrowthForGrade(StatGrowthProfile.HP, /*bIsHP=*/true, /*bIsMP=*/false);
 
-	// MP — uses the MP growth table
+	// MP  -  uses the MP growth table
 	const float MPGain = GetStatGrowthForGrade(StatGrowthProfile.MP, /*bIsHP=*/false, /*bIsMP=*/true);
 
 	// The five combat stats all use the standard "combat" growth table.
@@ -24,7 +24,7 @@ void UVClassBase::ApplyStatGrowth(FVCharacterStats& InOutStats) const
 	const float MAGGain = GetStatGrowthForGrade(StatGrowthProfile.MAG, false, false);
 	const float RESGain = GetStatGrowthForGrade(StatGrowthProfile.RES, false, false);
 
-	// Apply MaxHP growth and also increase CurrentHP by the same amount —
+	// Apply MaxHP growth and also increase CurrentHP by the same amount  - 
 	// gaining a level fully refills the HP increase, which feels satisfying.
 	InOutStats.MaxHP    += HPGain;
 	InOutStats.CurrentHP = FMath::Min(InOutStats.CurrentHP + HPGain, InOutStats.MaxHP);
@@ -33,7 +33,7 @@ void UVClassBase::ApplyStatGrowth(FVCharacterStats& InOutStats) const
 	InOutStats.MaxMP    += MPGain;
 	InOutStats.CurrentMP = FMath::Min(InOutStats.CurrentMP + MPGain, InOutStats.MaxMP);
 
-	// Combat stats — added directly to the base values.
+	// Combat stats  -  added directly to the base values.
 	// GetStatWithModifiers() multiplies on top of these later.
 	InOutStats.ATK += ATKGain;
 	InOutStats.DEF += DEFGain;
@@ -50,14 +50,14 @@ void UVClassBase::ApplyStatGrowth(FVCharacterStats& InOutStats) const
 
 
 // =============================================================================
-// STAT GROWTH — GRADE TO VALUE LOOKUP
+// STAT GROWTH  -  GRADE TO VALUE LOOKUP
 // =============================================================================
 
 float UVClassBase::GetStatGrowthForGrade(EVStatGrowthGrade Grade, bool bIsHP, bool bIsMP)
 {
 	// HP and MP use separate lookup tables because their base values are much
 	// larger than the combat stats (MaxHP ~100–1000 vs ATK ~10–100).
-	// All constants are in VGameConstants.h — no magic numbers here.
+	// All constants are in VGameConstants.h  -  no magic numbers here.
 
 	if (bIsHP)
 	{
@@ -70,7 +70,7 @@ float UVClassBase::GetStatGrowthForGrade(EVStatGrowthGrade Grade, bool bIsHP, bo
 		case EVStatGrowthGrade::D: return ValdruunConstants::StatGrowth_HP_D;   // +8
 		default:
 			UE_LOG(LogTemp, Error,
-				TEXT("UVClassBase::GetStatGrowthForGrade — unrecognized HP grade. Returning 0."));
+				TEXT("UVClassBase::GetStatGrowthForGrade  -  unrecognized HP grade. Returning 0."));
 			return 0.0f;
 		}
 	}
@@ -86,7 +86,7 @@ float UVClassBase::GetStatGrowthForGrade(EVStatGrowthGrade Grade, bool bIsHP, bo
 		case EVStatGrowthGrade::D: return ValdruunConstants::StatGrowth_MP_D;   // +3
 		default:
 			UE_LOG(LogTemp, Error,
-				TEXT("UVClassBase::GetStatGrowthForGrade — unrecognized MP grade. Returning 0."));
+				TEXT("UVClassBase::GetStatGrowthForGrade  -  unrecognized MP grade. Returning 0."));
 			return 0.0f;
 		}
 	}
@@ -101,7 +101,7 @@ float UVClassBase::GetStatGrowthForGrade(EVStatGrowthGrade Grade, bool bIsHP, bo
 	case EVStatGrowthGrade::D: return ValdruunConstants::StatGrowth_Combat_D;   // +1
 	default:
 		UE_LOG(LogTemp, Error,
-			TEXT("UVClassBase::GetStatGrowthForGrade — unrecognized combat stat grade. Returning 0."));
+			TEXT("UVClassBase::GetStatGrowthForGrade  -  unrecognized combat stat grade. Returning 0."));
 		return 0.0f;
 	}
 }
@@ -113,7 +113,7 @@ float UVClassBase::GetStatGrowthForGrade(EVStatGrowthGrade Grade, bool bIsHP, bo
 
 UVSkillNode* UVClassBase::GetNodeByID(FName NodeID) const
 {
-	// Linear search through the 8 nodes — small enough that a TMap would be overkill.
+	// Linear search through the 8 nodes  -  small enough that a TMap would be overkill.
 	for (const TObjectPtr<UVSkillNode>& Node : Nodes)
 	{
 		if (Node && Node->NodeID == NodeID)
@@ -122,7 +122,7 @@ UVSkillNode* UVClassBase::GetNodeByID(FName NodeID) const
 		}
 	}
 
-	// Not found — caller should handle nullptr gracefully.
+	// Not found  -  caller should handle nullptr gracefully.
 	return nullptr;
 }
 
@@ -152,7 +152,7 @@ bool UVClassBase::ValidateNodeSetup() const
 	if (Nodes.Num() != ExpectedNodeCount)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVClassBase [%s]: ValidateNodeSetup — Nodes array has %d entries, expected %d. "
+			TEXT("UVClassBase [%s]: ValidateNodeSetup  -  Nodes array has %d entries, expected %d. "
 			     "Assign exactly 8 UVSkillNode DataAssets in the editor."),
 			*ClassDisplayName.ToString(), Nodes.Num(), ExpectedNodeCount);
 		bValid = false;
@@ -170,18 +170,18 @@ bool UVClassBase::ValidateNodeSetup() const
 		if (!Node)
 		{
 			UE_LOG(LogTemp, Error,
-				TEXT("UVClassBase [%s]: ValidateNodeSetup — Nodes[%d] is null. "
+				TEXT("UVClassBase [%s]: ValidateNodeSetup  -  Nodes[%d] is null. "
 				     "Assign a UVSkillNode DataAsset."),
 				*ClassDisplayName.ToString(), i);
 			bValid = false;
 			continue;
 		}
 
-		// Duplicate NodeID check — IDs must be globally unique.
+		// Duplicate NodeID check  -  IDs must be globally unique.
 		if (SeenIDs.Contains(Node->NodeID))
 		{
 			UE_LOG(LogTemp, Error,
-				TEXT("UVClassBase [%s]: ValidateNodeSetup — Duplicate NodeID '%s' at Nodes[%d]. "
+				TEXT("UVClassBase [%s]: ValidateNodeSetup  -  Duplicate NodeID '%s' at Nodes[%d]. "
 				     "Every NodeID must be unique across all skill nodes."),
 				*ClassDisplayName.ToString(), *Node->NodeID.ToString(), i);
 			bValid = false;
@@ -197,7 +197,7 @@ bool UVClassBase::ValidateNodeSetup() const
 		    && Node->MinLevel < ValdruunConstants::SignatureSkillMinLevel)
 		{
 			UE_LOG(LogTemp, Warning,
-				TEXT("UVClassBase [%s]: ValidateNodeSetup — Signature node '%s' has MinLevel %d, "
+				TEXT("UVClassBase [%s]: ValidateNodeSetup  -  Signature node '%s' has MinLevel %d, "
 				     "but Signature skills require MinLevel >= %d. "
 				     "GetEffectiveMinLevel() will enforce the correct minimum at runtime."),
 				*ClassDisplayName.ToString(),
@@ -211,7 +211,7 @@ bool UVClassBase::ValidateNodeSetup() const
 		    && Node->MinLevel < ValdruunConstants::ForbiddenTechniqueMinLevel)
 		{
 			UE_LOG(LogTemp, Warning,
-				TEXT("UVClassBase [%s]: ValidateNodeSetup — Forbidden node '%s' has MinLevel %d, "
+				TEXT("UVClassBase [%s]: ValidateNodeSetup  -  Forbidden node '%s' has MinLevel %d, "
 				     "but Forbidden Techniques require MinLevel >= %d. "
 				     "GetEffectiveMinLevel() will enforce the correct minimum at runtime."),
 				*ClassDisplayName.ToString(),
@@ -224,7 +224,7 @@ bool UVClassBase::ValidateNodeSetup() const
 	if (!bHasSignature)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVClassBase [%s]: ValidateNodeSetup — No Signature node found. "
+			TEXT("UVClassBase [%s]: ValidateNodeSetup  -  No Signature node found. "
 			     "Each class must have exactly one Tier 4 Signature skill."),
 			*ClassDisplayName.ToString());
 		bValid = false;
@@ -233,7 +233,7 @@ bool UVClassBase::ValidateNodeSetup() const
 	if (!bHasForbidden)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVClassBase [%s]: ValidateNodeSetup — No Forbidden node found. "
+			TEXT("UVClassBase [%s]: ValidateNodeSetup  -  No Forbidden node found. "
 			     "Each class must have exactly one Tier 5 Forbidden Technique."),
 			*ClassDisplayName.ToString());
 		bValid = false;

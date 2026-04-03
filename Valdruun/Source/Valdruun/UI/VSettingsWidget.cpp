@@ -16,7 +16,7 @@ void UVSettingsWidget::NativeConstruct()
     if (!GameInst)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSettingsWidget::NativeConstruct — could not find UVValdruunGameInstance. "
+            TEXT("UVSettingsWidget::NativeConstruct  -  could not find UVValdruunGameInstance. "
                  "Settings controls will not be populated."));
         return;
     }
@@ -38,7 +38,7 @@ void UVSettingsWidget::NativeConstruct()
 
 void UVSettingsWidget::SetPendingDifficulty(EVDifficulty NewDifficulty)
 {
-    // Update the in-progress snapshot — not yet applied to the game.
+    // Update the in-progress snapshot  -  not yet applied to the game.
     PendingSettings.Difficulty = NewDifficulty;
 }
 
@@ -75,7 +75,7 @@ void UVSettingsWidget::SetPendingDayLength(int32 Minutes)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSettingsWidget::SetPendingDayLength — invalid value %d. "
+            TEXT("UVSettingsWidget::SetPendingDayLength  -  invalid value %d. "
                  "Expected 24, 48, or 72. Defaulting to Normal (48)."),
             Minutes);
         PendingSettings.DayLengthMinutes = ValdruunConstants::DayLengthNormalMinutes;
@@ -91,11 +91,11 @@ void UVSettingsWidget::SetPendingCombatSpeed(float Multiplier)
 {
     // Store the requested multiplier in the pending snapshot.
     // VGameSpeedManager::ValidateSpeedValue() will snap it to the nearest valid
-    // step {1.0, 1.5, 2.0, 3.0} when ApplySettings() is called — no validation here.
+    // step {1.0, 1.5, 2.0, 3.0} when ApplySettings() is called  -  no validation here.
     if (Multiplier < 0.0f || Multiplier > 10.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSettingsWidget::SetPendingCombatSpeed — value %.2f is outside the "
+            TEXT("UVSettingsWidget::SetPendingCombatSpeed  -  value %.2f is outside the "
                  "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
             Multiplier);
     }
@@ -105,11 +105,11 @@ void UVSettingsWidget::SetPendingCombatSpeed(float Multiplier)
 void UVSettingsWidget::SetPendingDialogueSpeed(float Multiplier)
 {
     // Valid steps: 0.0 (Instant), 1.0, 1.5, 2.0.
-    // 0.0 is allowed here — Instant mode is a legitimate player preference.
+    // 0.0 is allowed here  -  Instant mode is a legitimate player preference.
     if (Multiplier < 0.0f || Multiplier > 10.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSettingsWidget::SetPendingDialogueSpeed — value %.2f is outside the "
+            TEXT("UVSettingsWidget::SetPendingDialogueSpeed  -  value %.2f is outside the "
                  "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
             Multiplier);
     }
@@ -122,7 +122,7 @@ void UVSettingsWidget::SetPendingOverworldSpeed(float Multiplier)
     if (Multiplier < 0.0f || Multiplier > 10.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSettingsWidget::SetPendingOverworldSpeed — value %.2f is outside the "
+            TEXT("UVSettingsWidget::SetPendingOverworldSpeed  -  value %.2f is outside the "
                  "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
             Multiplier);
     }
@@ -135,7 +135,7 @@ void UVSettingsWidget::SetPendingCutsceneSpeed(float Multiplier)
     if (Multiplier < 0.0f || Multiplier > 10.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSettingsWidget::SetPendingCutsceneSpeed — value %.2f is outside the "
+            TEXT("UVSettingsWidget::SetPendingCutsceneSpeed  -  value %.2f is outside the "
                  "sane range [0, 10]. VGameSpeedManager will clamp it on apply."),
             Multiplier);
     }
@@ -145,14 +145,14 @@ void UVSettingsWidget::SetPendingCutsceneSpeed(float Multiplier)
 void UVSettingsWidget::ResetSpeedToDefault()
 {
     // Reset all four speed settings to 1.0 (Normal) in the pending snapshot.
-    // This does NOT apply to the game yet — the player still needs to hit Confirm.
+    // This does NOT apply to the game yet  -  the player still needs to hit Confirm.
     PendingSettings.SavedCombatSpeed    = ValdruunConstants::GameSpeedNormal;
     PendingSettings.SavedDialogueSpeed  = ValdruunConstants::GameSpeedNormal;
     PendingSettings.SavedOverworldSpeed = ValdruunConstants::GameSpeedNormal;
     PendingSettings.SavedCutsceneSpeed  = ValdruunConstants::GameSpeedNormal;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSettingsWidget::ResetSpeedToDefault — all four speed settings reset to 1.0 (Normal)."));
+        TEXT("UVSettingsWidget::ResetSpeedToDefault  -  all four speed settings reset to 1.0 (Normal)."));
 
     // Notify Blueprint so it can reset the four toggle buttons to their 1× display state.
     OnSpeedSettingsReset();
@@ -179,7 +179,7 @@ void UVSettingsWidget::ApplyAndSave()
     // Step 2: Persist to disk so settings survive the next session.
     GameInst->SaveCurrentSettings();
 
-    UE_LOG(LogTemp, Log, TEXT("UVSettingsWidget::ApplyAndSave — settings applied and saved."));
+    UE_LOG(LogTemp, Log, TEXT("UVSettingsWidget::ApplyAndSave  -  settings applied and saved."));
 
     // Step 3: Tell Blueprint this overlay can close.
     OnSettingsApplied();
@@ -187,11 +187,11 @@ void UVSettingsWidget::ApplyAndSave()
 
 void UVSettingsWidget::RevertChanges()
 {
-    // Discard the pending edits — the live settings remain unchanged.
+    // Discard the pending edits  -  the live settings remain unchanged.
     PendingSettings = OriginalSettings;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSettingsWidget::RevertChanges — pending changes discarded, reverting to original."));
+        TEXT("UVSettingsWidget::RevertChanges  -  pending changes discarded, reverting to original."));
 
     // Tell Blueprint to reset all controls back to OriginalSettings.
     OnSettingsReverted(OriginalSettings);
@@ -208,7 +208,7 @@ UVValdruunGameInstance* UVSettingsWidget::GetGameInst() const
     if (!GameInst)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSettingsWidget::GetGameInst — failed to cast to UVValdruunGameInstance. "
+            TEXT("UVSettingsWidget::GetGameInst  -  failed to cast to UVValdruunGameInstance. "
                  "Check Project Settings → Maps & Modes → Game Instance Class."));
     }
     return GameInst;

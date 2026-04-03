@@ -30,7 +30,7 @@ bool UVQuestManager::StartQuest(UVQuestData* InQuestData)
     if (!InQuestData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::StartQuest — InQuestData is null. Cannot start quest."));
+            TEXT("UVQuestManager::StartQuest  -  InQuestData is null. Cannot start quest."));
         return false;
     }
 
@@ -61,7 +61,7 @@ bool UVQuestManager::CanStartQuest(const UVQuestData* InQuestData) const
     if (!InQuestData)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVQuestManager::CanStartQuest — InQuestData is null."));
+            TEXT("UVQuestManager::CanStartQuest  -  InQuestData is null."));
         return false;
     }
 
@@ -69,7 +69,7 @@ bool UVQuestManager::CanStartQuest(const UVQuestData* InQuestData) const
     if (IsQuestActive(InQuestData->QuestID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVQuestManager::CanStartQuest — Quest '%s' is already active."),
+            TEXT("UVQuestManager::CanStartQuest  -  Quest '%s' is already active."),
             *InQuestData->QuestID.ToString());
         return false;
     }
@@ -78,7 +78,7 @@ bool UVQuestManager::CanStartQuest(const UVQuestData* InQuestData) const
     if (IsQuestComplete(InQuestData->QuestID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVQuestManager::CanStartQuest — Quest '%s' is already completed."),
+            TEXT("UVQuestManager::CanStartQuest  -  Quest '%s' is already completed."),
             *InQuestData->QuestID.ToString());
         return false;
     }
@@ -90,7 +90,7 @@ bool UVQuestManager::CanStartQuest(const UVQuestData* InQuestData) const
         if (CurrentValue != Prereq.Value)
         {
             UE_LOG(LogTemp, Verbose,
-                TEXT("UVQuestManager::CanStartQuest — Quest '%s' requires flag '%s' = %d "
+                TEXT("UVQuestManager::CanStartQuest  -  Quest '%s' requires flag '%s' = %d "
                      "(current value: %d). Prerequisite not met."),
                 *InQuestData->QuestID.ToString(),
                 *Prereq.Key.ToString(),
@@ -109,7 +109,7 @@ bool UVQuestManager::CompleteObjective(FName QuestID, FName ObjectiveID)
     if (Index == INDEX_NONE)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVQuestManager::CompleteObjective — Quest '%s' is not active. "
+            TEXT("UVQuestManager::CompleteObjective  -  Quest '%s' is not active. "
                  "Start the quest before completing objectives."),
             *QuestID.ToString());
         return false;
@@ -121,7 +121,7 @@ bool UVQuestManager::CompleteObjective(FName QuestID, FName ObjectiveID)
     if (!Instance.QuestData->ObjectiveIDs.Contains(ObjectiveID))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::CompleteObjective — ObjectiveID '%s' does not exist "
+            TEXT("UVQuestManager::CompleteObjective  -  ObjectiveID '%s' does not exist "
                  "in quest '%s'. Check the DataAsset's ObjectiveIDs array."),
             *ObjectiveID.ToString(), *QuestID.ToString());
         return false;
@@ -131,7 +131,7 @@ bool UVQuestManager::CompleteObjective(FName QuestID, FName ObjectiveID)
     if (Instance.CompletedObjectiveIDs.Contains(ObjectiveID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVQuestManager::CompleteObjective — Objective '%s' in quest '%s' is already done."),
+            TEXT("UVQuestManager::CompleteObjective  -  Objective '%s' in quest '%s' is already done."),
             *ObjectiveID.ToString(), *QuestID.ToString());
         return false;
     }
@@ -165,7 +165,7 @@ bool UVQuestManager::ForceCompleteQuest(FName QuestID)
     if (Index == INDEX_NONE)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVQuestManager::ForceCompleteQuest — Quest '%s' is not active."),
+            TEXT("UVQuestManager::ForceCompleteQuest  -  Quest '%s' is not active."),
             *QuestID.ToString());
         return false;
     }
@@ -214,7 +214,7 @@ bool UVQuestManager::IsObjectiveComplete(FName QuestID, FName ObjectiveID) const
     const int32 Index = FindActiveQuestIndex(QuestID);
     if (Index == INDEX_NONE)
     {
-        return false;   // Quest not active — treat objective as not done.
+        return false;   // Quest not active  -  treat objective as not done.
     }
     return ActiveQuests[Index].CompletedObjectiveIDs.Contains(ObjectiveID);
 }
@@ -229,7 +229,7 @@ void UVQuestManager::SetFlag(FName FlagName, int32 Value)
     if (FlagName.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::SetFlag — FlagName is None. Ignoring."));
+            TEXT("UVQuestManager::SetFlag  -  FlagName is None. Ignoring."));
         return;
     }
 
@@ -285,7 +285,7 @@ bool UVQuestManager::IsTrueEndingEligible() const
     //   3. TrueEnding_Eligible == 1 →  Manually set by the story at the correct scene
     //
     // Companion Bond checks and Noxvael dossier delivery must be verified
-    // separately by VApprovalSystem and VInventoryComponent respectively —
+    // separately by VApprovalSystem and VInventoryComponent respectively  - 
     // those systems are not available here without circular includes.
 
     const bool bPathC        = (GetFlag(FName("KaelBossFight_Path"))  == 2);
@@ -295,7 +295,7 @@ bool UVQuestManager::IsTrueEndingEligible() const
     if (!bPathC || !bEmberObtained || !bEligible)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVQuestManager::IsTrueEndingEligible — Not eligible. "
+            TEXT("UVQuestManager::IsTrueEndingEligible  -  Not eligible. "
                  "KaelBossFight_Path=%d (need 2), KaelsEmber_Obtained=%d (need 1), "
                  "TrueEnding_Eligible=%d (need 1)."),
             GetFlag(FName("KaelBossFight_Path")),
@@ -316,13 +316,13 @@ bool UVQuestManager::RecordCityVisit(FName CityID)
     if (CityID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::RecordCityVisit — CityID is None."));
+            TEXT("UVQuestManager::RecordCityVisit  -  CityID is None."));
         return false;
     }
 
     if (FirstCityVisits.Contains(CityID))
     {
-        return false;   // Already visited — no auto-save needed.
+        return false;   // Already visited  -  no auto-save needed.
     }
 
     FirstCityVisits.Add(CityID);
@@ -331,7 +331,7 @@ bool UVQuestManager::RecordCityVisit(FName CityID)
         TEXT("UVQuestManager: First visit to city '%s' recorded. Auto-save should trigger."),
         *CityID.ToString());
 
-    return true;   // New visit — caller (VSaveManager) should fire auto-save.
+    return true;   // New visit  -  caller (VSaveManager) should fire auto-save.
 }
 
 bool UVQuestManager::HasVisitedCity(FName CityID) const
@@ -341,7 +341,7 @@ bool UVQuestManager::HasVisitedCity(FName CityID) const
 
 TArray<FName> UVQuestManager::GetAllFirstCityVisitIDs() const
 {
-    // Convert TSet to TArray for serialization — TSet is not directly
+    // Convert TSet to TArray for serialization  -  TSet is not directly
     // serializable as a UPROPERTY in save game objects.
     return FirstCityVisits.Array();
 }
@@ -367,7 +367,7 @@ void UVQuestManager::RestoreFromSaveData(const TArray<FName>& SavedCompletedQues
         CompletedQuests.Add(QuestID);
     }
 
-    // Restore ALL decision flags exactly as saved — no filtering.
+    // Restore ALL decision flags exactly as saved  -  no filtering.
     // These flags are authoritative history and must not be modified on load.
     DecisionFlags = SavedDecisionFlags;
 
@@ -408,7 +408,7 @@ void UVQuestManager::FinalizeQuestCompletion(int32 QuestIndex)
     if (!ActiveQuests.IsValidIndex(QuestIndex))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::FinalizeQuestCompletion — QuestIndex %d out of range."),
+            TEXT("UVQuestManager::FinalizeQuestCompletion  -  QuestIndex %d out of range."),
             QuestIndex);
         return;
     }
@@ -417,7 +417,7 @@ void UVQuestManager::FinalizeQuestCompletion(int32 QuestIndex)
     if (!Instance.IsValid())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVQuestManager::FinalizeQuestCompletion — Quest at index %d has null QuestData."),
+            TEXT("UVQuestManager::FinalizeQuestCompletion  -  Quest at index %d has null QuestData."),
             QuestIndex);
         return;
     }

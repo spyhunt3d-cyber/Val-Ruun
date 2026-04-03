@@ -1,18 +1,18 @@
 #include "VLootManager.h"
 
-// Enemy data — source of GoldReward and the LootTable asset reference.
+// Enemy data  -  source of GoldReward and the LootTable asset reference.
 #include "AI/VEnemyData.h"
 
-// Player inventory — where gold, items, and Unveiled Marks are stored.
+// Player inventory  -  where gold, items, and Unveiled Marks are stored.
 #include "Items/VInventoryComponent.h"
 
-// Difficulty — controls drop chance bonus and chapter access.
+// Difficulty  -  controls drop chance bonus and chapter access.
 #include "World/VDifficultySubsystem.h"
 
-// Game flow — provides current chapter for loot entry gating.
+// Game flow  -  provides current chapter for loot entry gating.
 #include "VGameFlowManager.h"
 
-// Pickup actor — spawned at the enemy's death position for visual feedback.
+// Pickup actor  -  spawned at the enemy's death position for visual feedback.
 #include "Items/VLootPickupActor.h"
 
 // UE5 helpers.
@@ -37,14 +37,14 @@ void UVLootManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedDifficulty)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::Initialize — VDifficultySubsystem not found. "
+            TEXT("UVLootManager::Initialize  -  VDifficultySubsystem not found. "
                  "Drop chance bonus for Woven Path difficulty will not apply."));
     }
 
     if (!CachedFlowMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::Initialize — VGameFlowManager not found. "
+            TEXT("UVLootManager::Initialize  -  VGameFlowManager not found. "
                  "Chapter gating on loot entries will not apply (all entries eligible)."));
     }
 }
@@ -67,11 +67,11 @@ void UVLootManager::Deinitialize()
 void UVLootManager::NotifyEnemyDefeated(UVEnemyData* EnemyData, FVector DeathLocation,
                                          UVInventoryComponent* PlayerInv)
 {
-    // Validate inputs — both are required for any loot to be granted.
+    // Validate inputs  -  both are required for any loot to be granted.
     if (!EnemyData)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::NotifyEnemyDefeated — EnemyData is null. "
+            TEXT("UVLootManager::NotifyEnemyDefeated  -  EnemyData is null. "
                  "No loot granted."));
         return;
     }
@@ -79,7 +79,7 @@ void UVLootManager::NotifyEnemyDefeated(UVEnemyData* EnemyData, FVector DeathLoc
     if (!PlayerInv)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::NotifyEnemyDefeated — PlayerInv is null for enemy '%s'. "
+            TEXT("UVLootManager::NotifyEnemyDefeated  -  PlayerInv is null for enemy '%s'. "
                  "No loot granted."), *EnemyData->EnemyID.ToString());
         return;
     }
@@ -120,7 +120,7 @@ void UVLootManager::NotifyEnemyDefeated(UVEnemyData* EnemyData, FVector DeathLoc
 
     // Log the summary for debugging.
     UE_LOG(LogTemp, Log,
-        TEXT("UVLootManager::NotifyEnemyDefeated — '%s' dropped: %d item type(s), "
+        TEXT("UVLootManager::NotifyEnemyDefeated  -  '%s' dropped: %d item type(s), "
              "%d gold, %d Unveiled Marks."),
         *EnemyData->EnemyID.ToString(),
         Result.DroppedItems.Num(),
@@ -133,7 +133,7 @@ void UVLootManager::NotifyEnemyDefeated(UVEnemyData* EnemyData, FVector DeathLoc
     // Spawn a pickup actor at the death position for visual feedback.
     SpawnPickupActor(DeathLocation, Result);
 
-    // Notify listeners — VLootResultWidget uses this to append the drop line.
+    // Notify listeners  -  VLootResultWidget uses this to append the drop line.
     OnLootGranted.Broadcast(Result);
 }
 
@@ -172,7 +172,7 @@ void UVLootManager::ClearBattleLoot()
     PendingBattleLoot.Empty();
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVLootManager::ClearBattleLoot — battle loot summary cleared."));
+        TEXT("UVLootManager::ClearBattleLoot  -  battle loot summary cleared."));
 }
 
 
@@ -185,7 +185,7 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
     // Get current chapter so we can skip loot entries that aren't available yet.
     const int32 CurrentChapter = GetCurrentChapter();
 
-    // Difficulty drop bonus — Easy gets +0.10 to all chance drop probabilities.
+    // Difficulty drop bonus  -  Easy gets +0.10 to all chance drop probabilities.
     const float DropBonus = GetDifficultyDropBonus();
 
     // ── Guaranteed drops ───────────────────────────────────────────────────
@@ -198,11 +198,11 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
             continue;
         }
 
-        // Invalid item ID — skip and warn.
+        // Invalid item ID  -  skip and warn.
         if (Entry.ItemID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVLootManager::RollLootTable — guaranteed drop entry has empty ItemID. "
+                TEXT("UVLootManager::RollLootTable  -  guaranteed drop entry has empty ItemID. "
                      "Skipping."));
             continue;
         }
@@ -210,7 +210,7 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
         // Roll a random quantity within the configured range.
         const int32 Quantity = FMath::RandRange(Entry.MinQuantity, Entry.MaxQuantity);
 
-        // Merge into the result map — guaranteed drops can be multi-entry.
+        // Merge into the result map  -  guaranteed drops can be multi-entry.
         int32& CurrentQty = OutResult.DroppedItems.FindOrAdd(Entry.ItemID, 0);
         CurrentQty += Quantity;
     }
@@ -225,11 +225,11 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
             continue;
         }
 
-        // Invalid item ID — skip and warn.
+        // Invalid item ID  -  skip and warn.
         if (Entry.ItemID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVLootManager::RollLootTable — chance drop entry has empty ItemID. "
+                TEXT("UVLootManager::RollLootTable  -  chance drop entry has empty ItemID. "
                      "Skipping."));
             continue;
         }
@@ -237,7 +237,7 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
         // Apply difficulty bonus to the raw drop chance, clamped to 1.0.
         const float EffectiveChance = FMath::Min(Entry.DropChance + DropBonus, 1.0f);
 
-        // Roll [0.0, 1.0) — success if roll is below the effective chance.
+        // Roll [0.0, 1.0)  -  success if roll is below the effective chance.
         if (FMath::FRand() < EffectiveChance)
         {
             const int32 Quantity = FMath::RandRange(Entry.MinQuantity, Entry.MaxQuantity);
@@ -250,7 +250,7 @@ void UVLootManager::RollLootTable(const UVLootTable* LootTable, FVLootResult& Ou
 int32 UVLootManager::RollGold(const UVEnemyData* EnemyData, const UVLootTable* LootTable) const
 {
     // Start with the base gold reward from the enemy data asset.
-    // This is always granted — no table required.
+    // This is always granted  -  no table required.
     int32 TotalGold = EnemyData->GoldReward;
 
     // Add bonus gold from the loot table (elite/boss encounters only).
@@ -297,8 +297,8 @@ float UVLootManager::GetDifficultyDropBonus() const
         return 0.0f;
     }
 
-    // Only Woven Path (Easy) gets a drop bonus — Normal and Hard are unchanged.
-    // GDD § 8.1 — Easy mode increases item drop frequency to reduce frustration.
+    // Only Woven Path (Easy) gets a drop bonus  -  Normal and Hard are unchanged.
+    // GDD § 8.1  -  Easy mode increases item drop frequency to reduce frustration.
     return (CachedDifficulty->GetCurrentDifficulty() == EVDifficulty::WovenPath)
         ? 0.10f
         : 0.0f;
@@ -308,7 +308,7 @@ int32 UVLootManager::GetCurrentChapter() const
 {
     if (!CachedFlowMgr)
     {
-        // Fail open — if we can't get the chapter, allow all entries.
+        // Fail open  -  if we can't get the chapter, allow all entries.
         return 10;
     }
 
@@ -328,7 +328,7 @@ void UVLootManager::SpawnPickupActor(const FVector& Location, const FVLootResult
     if (!World)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::SpawnPickupActor — no valid World. Cannot spawn pickup."));
+            TEXT("UVLootManager::SpawnPickupActor  -  no valid World. Cannot spawn pickup."));
         return;
     }
 
@@ -352,7 +352,7 @@ void UVLootManager::SpawnPickupActor(const FVector& Location, const FVLootResult
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVLootManager::SpawnPickupActor — SpawnActor failed at location "
+            TEXT("UVLootManager::SpawnPickupActor  -  SpawnActor failed at location "
                  "(%.0f, %.0f, %.0f)."),
             Location.X, Location.Y, Location.Z);
     }

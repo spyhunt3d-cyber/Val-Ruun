@@ -1,7 +1,7 @@
 #include "VCampfireSystem.h"
 #include "VApprovalSystem.h"
 #include "VGameConstants.h"
-#include "VQuestManager.h"
+#include "Quests/VQuestManager.h"
 
 
 // =============================================================================
@@ -32,14 +32,14 @@ void UVCampfireSystem::RegisterScene(const FVCampfireScene& Scene)
     if (Scene.SceneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCampfireSystem::RegisterScene — SceneID is None. Ignoring."));
+            TEXT("UVCampfireSystem::RegisterScene  -  SceneID is None. Ignoring."));
         return;
     }
 
     if (Scene.CompanionID_A.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCampfireSystem::RegisterScene — Scene '%s' has no primary companion "
+            TEXT("UVCampfireSystem::RegisterScene  -  Scene '%s' has no primary companion "
                  "(CompanionID_A is None). Ignoring."),
             *Scene.SceneID.ToString());
         return;
@@ -51,7 +51,7 @@ void UVCampfireSystem::RegisterScene(const FVCampfireScene& Scene)
         if (Existing.SceneID == Scene.SceneID)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCampfireSystem::RegisterScene — Scene '%s' is already registered. "
+                TEXT("UVCampfireSystem::RegisterScene  -  Scene '%s' is already registered. "
                      "Ignoring duplicate."),
                 *Scene.SceneID.ToString());
             return;
@@ -91,9 +91,9 @@ bool UVCampfireSystem::TriggerInnRest(const TArray<FName>& RecruitedCompanions,
         }
     }
 
-    // No eligible scenes — either all have played, or no conditions are met yet.
+    // No eligible scenes  -  either all have played, or no conditions are met yet.
     UE_LOG(LogTemp, Log,
-        TEXT("UVCampfireSystem: Inn rest — no eligible campfire scene found. "
+        TEXT("UVCampfireSystem: Inn rest  -  no eligible campfire scene found. "
              "(%d / %d total scenes played.)"),
         PlayedScenes.Num(),
         ValdruunConstants::TotalCampfireScenes);
@@ -159,7 +159,7 @@ void UVCampfireSystem::RestoreFromSaveData(const TArray<FName>& SavedPlayedScene
 
     // NOTE: RegisteredScenes is NOT restored from save. It is rebuilt at game start
     // by the initialization Blueprint registering all 28 scenes in order.
-    // This is correct — scene definitions are static content, not player state.
+    // This is correct  -  scene definitions are static content, not player state.
 
     UE_LOG(LogTemp, Log,
         TEXT("UVCampfireSystem: Restored %d played scene(s) from save."),
@@ -173,7 +173,7 @@ void UVCampfireSystem::RestoreFromSaveData(const TArray<FName>& SavedPlayedScene
 
 bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
                                        const TArray<FName>& RecruitedCompanions,
-                                       const TArray<FName>& ActiveParty) const
+                                       const TArray<FName>& ActiveParty)
 {
     // Condition 1: Scene must not have been played already.
     if (PlayedScenes.Contains(Scene.SceneID))
@@ -182,7 +182,7 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
     }
 
     // Condition 2: The primary companion (CompanionID_A) must be recruited.
-    // Even if not in the active party — bench companions can still have scenes.
+    // Even if not in the active party  -  bench companions can still have scenes.
     if (!RecruitedCompanions.Contains(Scene.CompanionID_A))
     {
         return false;
@@ -196,7 +196,7 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
     }
 
     // Condition 4: Approval tier check.
-    // VApprovalSystem is a sibling GameInstanceSubsystem — retrieve it via GameInstance.
+    // VApprovalSystem is a sibling GameInstanceSubsystem  -  retrieve it via GameInstance.
     // This is safe at this call site because inn rest happens in world context.
     UVApprovalSystem* ApprovalSystem = GetGameInstance()
         ? GetGameInstance()->GetSubsystem<UVApprovalSystem>()
@@ -205,7 +205,7 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
     if (!ApprovalSystem)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCampfireSystem::IsSceneEligible — Could not get UVApprovalSystem. "
+            TEXT("UVCampfireSystem::IsSceneEligible  -  Could not get UVApprovalSystem. "
                  "Skipping scene '%s'."),
             *Scene.SceneID.ToString());
         return false;
@@ -213,7 +213,7 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
 
     if (!ApprovalSystem->IsAtLeastTier(Scene.CompanionID_A, Scene.MinApprovalTier))
     {
-        // Approval not high enough — scene isn't unlocked yet.
+        // Approval not high enough  -  scene isn't unlocked yet.
         return false;
     }
 
@@ -226,13 +226,13 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
 
         if (!QuestMgr || !QuestMgr->IsQuestComplete(Scene.PrerequisiteQuestID))
         {
-            // Prerequisite not met — too early for this scene.
+            // Prerequisite not met  -  too early for this scene.
             return false;
         }
     }
 
     // Condition 6: Expiry quest must NOT be completed (if specified).
-    // Once this quest is done, the scene can never trigger — its story moment has passed.
+    // Once this quest is done, the scene can never trigger  -  its story moment has passed.
     if (!Scene.ExpiryQuestID.IsNone())
     {
         UVQuestManager* QuestMgr = GetGameInstance()
@@ -241,7 +241,7 @@ bool UVCampfireSystem::IsSceneEligible(const FVCampfireScene& Scene,
 
         if (QuestMgr && QuestMgr->IsQuestComplete(Scene.ExpiryQuestID))
         {
-            // Expired — mark it played so we never check it again.
+            // Expired  -  mark it played so we never check it again.
             // This keeps the eligibility loop fast for late-game saves.
             PlayedScenes.Add(Scene.SceneID);
 

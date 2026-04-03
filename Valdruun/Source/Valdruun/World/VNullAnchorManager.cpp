@@ -31,12 +31,12 @@ void UVNullAnchorManager::Initialize(FSubsystemCollectionBase& Collection)
 
     if (!CachedQuestManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: VQuestManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: VQuestManager not found  -  "
             "anchor discovery flags will be skipped."));
     }
     if (!CachedSaveManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: VSaveManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: VSaveManager not found  -  "
             "anchor state will not trigger dirty-mark."));
     }
 
@@ -47,19 +47,19 @@ void UVNullAnchorManager::Initialize(FSubsystemCollectionBase& Collection)
         if (!Data)
         {
             UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: Null entry in "
-                "AllAnchorDataAssets — skipping."));
+                "AllAnchorDataAssets  -  skipping."));
             continue;
         }
         if (Data->AnchorID.IsNone())
         {
             UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: DataAsset '%s' has "
-                "empty AnchorID — skipping."), *Data->GetName());
+                "empty AnchorID  -  skipping."), *Data->GetName());
             continue;
         }
         if (AnchorRegistry.Contains(Data->AnchorID))
         {
             UE_LOG(LogTemp, Error, TEXT("VNullAnchorManager: Duplicate AnchorID '%s' "
-                "in AllAnchorDataAssets — second entry ignored."),
+                "in AllAnchorDataAssets  -  second entry ignored."),
                 *Data->AnchorID.ToString());
             continue;
         }
@@ -69,7 +69,7 @@ void UVNullAnchorManager::Initialize(FSubsystemCollectionBase& Collection)
         AnchorStates.Add(Data->AnchorID, EVAnchorState::Unknown);
     }
 
-    // Warn if the registry doesn't have exactly 9 anchors — designer config check.
+    // Warn if the registry doesn't have exactly 9 anchors  -  designer config check.
     if (AnchorRegistry.Num() != ValdruunConstants::DungeonTotalCount)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: Expected %d anchors in "
@@ -78,7 +78,7 @@ void UVNullAnchorManager::Initialize(FSubsystemCollectionBase& Collection)
             ValdruunConstants::DungeonTotalCount, AnchorRegistry.Num());
     }
 
-    // Validate ZoneIDs against VZoneManager (designer sanity check — not blocking).
+    // Validate ZoneIDs against VZoneManager (designer sanity check  -  not blocking).
     ValidateAnchorZoneIDs();
 
     UE_LOG(LogTemp, Log, TEXT("VNullAnchorManager: Initialized with %d anchors."),
@@ -87,7 +87,7 @@ void UVNullAnchorManager::Initialize(FSubsystemCollectionBase& Collection)
 
 void UVNullAnchorManager::Deinitialize()
 {
-    // Clear registry and cached refs — no delegates to unbind since we don't
+    // Clear registry and cached refs  -  no delegates to unbind since we don't
     // bind TO other subsystems' delegates (others bind to ours).
     AnchorRegistry.Empty();
     AnchorStates.Empty();
@@ -105,7 +105,7 @@ void UVNullAnchorManager::Deinitialize()
 void UVNullAnchorManager::SetAnchorState(FName AnchorID, EVAnchorState NewState)
 {
     // Validate: must be a known anchor.
-    UVNullAnchorData* const* DataPtr = AnchorRegistry.Find(AnchorID);
+    TObjectPtr<UVNullAnchorData>* DataPtr = AnchorRegistry.Find(AnchorID);
     if (!DataPtr || !(*DataPtr))
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager::SetAnchorState: "
@@ -118,7 +118,7 @@ void UVNullAnchorManager::SetAnchorState(FName AnchorID, EVAnchorState NewState)
     // Get the current state for upgrade-only check.
     EVAnchorState CurrentState = AnchorStates.FindOrAdd(AnchorID, EVAnchorState::Unknown);
 
-    // States only advance — silently ignore any attempt to downgrade.
+    // States only advance  -  silently ignore any attempt to downgrade.
     if (NewState <= CurrentState)
     {
         UE_LOG(LogTemp, Verbose, TEXT("VNullAnchorManager::SetAnchorState: "
@@ -190,7 +190,7 @@ EVAnchorState UVNullAnchorManager::GetAnchorState(FName AnchorID) const
     if (!StatePtr)
     {
         UE_LOG(LogTemp, Verbose, TEXT("VNullAnchorManager::GetAnchorState: "
-            "AnchorID '%s' not found — returning Unknown."), *AnchorID.ToString());
+            "AnchorID '%s' not found  -  returning Unknown."), *AnchorID.ToString());
         return EVAnchorState::Unknown;
     }
     return *StatePtr;
@@ -277,7 +277,7 @@ FText UVNullAnchorManager::GetAnchorDisplayName(FName AnchorID) const
     EVAnchorState State = GetAnchorState(AnchorID);
 
     // Unknown anchors are hidden; Located anchors have been hinted at via rumor or
-    // document but the player hasn't confirmed the site — both show "???" to
+    // document but the player hasn't confirmed the site  -  both show "???" to
     // preserve mystery until actual discovery.
     if (State == EVAnchorState::Unknown || State == EVAnchorState::Located)
     {
@@ -302,7 +302,7 @@ void UVNullAnchorManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager::SaveToSaveGame: "
-            "SaveGame is null — skipping anchor state save."));
+            "SaveGame is null  -  skipping anchor state save."));
         return;
     }
 
@@ -326,18 +326,18 @@ void UVNullAnchorManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager::LoadFromSaveGame: "
-            "SaveGame is null — anchor states remain at defaults."));
+            "SaveGame is null  -  anchor states remain at defaults."));
         return;
     }
 
-    // The maximum valid uint8 value for EVAnchorState — anything higher defaults
+    // The maximum valid uint8 value for EVAnchorState  -  anything higher defaults
     // to Unknown to avoid crashes from corrupted save data.
     const uint8 MaxStateValue = static_cast<uint8>(EVAnchorState::Destroyed);
 
     for (auto& Pair : SaveGame->NullAnchorData.AnchorStates)
     {
         // Only restore states for anchors that are registered in this session's
-        // data assets — ignore stale entries from old saves.
+        // data assets  -  ignore stale entries from old saves.
         if (!AnchorRegistry.Contains(Pair.Key))
         {
             UE_LOG(LogTemp, Verbose, TEXT("VNullAnchorManager::LoadFromSaveGame: "
@@ -377,9 +377,8 @@ void UVNullAnchorManager::HandleDiscoveredTransition(UVNullAnchorData* Data)
     UVLeyLineSubsystem* LeyLine = GetLeyLineSubsystem();
     if (LeyLine && !Data->ZoneID.IsNone())
     {
-        // VLeyLineSubsystem::ReduceZoneNullriftLevel(ZoneID, Delta) is expected API.
-        // The subsystem clamps to [0,1] internally.
-        LeyLine->ReduceZoneNullriftLevel(Data->ZoneID,
+        // CleanseZone reduces Nullrift level; clamps to [0,1] internally.
+        LeyLine->CleanseZone(Data->ZoneID,
             ValdruunConstants::AnchorDiscoveryNullriftReduction);
     }
 
@@ -401,14 +400,16 @@ void UVNullAnchorManager::HandleWeakenedTransition(UVNullAnchorData* Data)
         CachedQuestManager->SetFlag(FlagName, 1);
     }
 
-    // Tell VLeyLineSubsystem to halve this anchor's NullriftOutputRate.
-    // The API call applies AnchorWeakenedOutputMultiplier (0.50) to the anchor's
-    // zone, meaning the contamination spreads at half speed going forward.
+    // Partially cleanse the zone to represent weakened corruption output.
+    // VLeyLineSubsystem does not have a spread-rate API; we represent the
+    // weakening by immediately reducing the zone's Nullrift level by the
+    // weakening multiplier amount (0.50 = half of current corruption removed).
     UVLeyLineSubsystem* LeyLine = GetLeyLineSubsystem();
     if (LeyLine && !Data->ZoneID.IsNone())
     {
-        LeyLine->SetAnchorOutputMultiplier(Data->ZoneID,
-            ValdruunConstants::AnchorWeakenedOutputMultiplier);
+        const float CurrentLevel = LeyLine->GetZoneNullriftLevel(Data->ZoneID);
+        LeyLine->CleanseZone(Data->ZoneID,
+            CurrentLevel * ValdruunConstants::AnchorWeakenedOutputMultiplier);
     }
 
     UE_LOG(LogTemp, Log, TEXT("VNullAnchorManager: Anchor '%s' partially weakened. "
@@ -421,7 +422,7 @@ void UVNullAnchorManager::HandleDestroyedTransition(UVNullAnchorData* Data)
 {
     if (!Data) return;
 
-    // Set the destruction quest flag — used by VCascadeManager and story sequences.
+    // Set the destruction quest flag  -  used by VCascadeManager and story sequences.
     if (CachedQuestManager.IsValid())
     {
         FName FlagName = FName(*FString::Printf(TEXT("AnchorDestroyed_%s"),
@@ -429,16 +430,16 @@ void UVNullAnchorManager::HandleDestroyedTransition(UVNullAnchorData* Data)
         CachedQuestManager->SetFlag(FlagName, 1);
     }
 
-    // Fully cleanse the anchor's zone — Nullrift drops to 0.
+    // Fully cleanse the anchor's zone  -  Nullrift drops to 0.
     UVLeyLineSubsystem* LeyLine = GetLeyLineSubsystem();
     if (LeyLine && !Data->ZoneID.IsNone())
     {
-        LeyLine->CleanseZone(Data->ZoneID);
+        LeyLine->CleanseZone(Data->ZoneID, 1.0f);  // Fully cleanse  -  Nullrift to 0
     }
     else if (Data->ZoneID.IsNone())
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: Anchor '%s' Destroyed but "
-            "ZoneID is empty — CleanseZone skipped. Set ZoneID in the DataAsset."),
+            "ZoneID is empty  -  CleanseZone skipped. Set ZoneID in the DataAsset."),
             *Data->AnchorID.ToString());
     }
 
@@ -447,7 +448,7 @@ void UVNullAnchorManager::HandleDestroyedTransition(UVNullAnchorData* Data)
         *Data->AnchorID.ToString(),
         *Data->ZoneID.ToString());
 
-    // Check if this was the last anchor — fire the finale delegate if so.
+    // Check if this was the last anchor  -  fire the finale delegate if so.
     if (AreAllAnchorsDestroyed())
     {
         UE_LOG(LogTemp, Log, TEXT("VNullAnchorManager: All 9 anchors destroyed! "
@@ -458,11 +459,11 @@ void UVNullAnchorManager::HandleDestroyedTransition(UVNullAnchorData* Data)
 
 UVLeyLineSubsystem* UVNullAnchorManager::GetLeyLineSubsystem() const
 {
-    // VLeyLineSubsystem is a GameInstanceSubsystem — access through the GameInstance.
+    // VLeyLineSubsystem is a GameInstanceSubsystem  -  access through the GameInstance.
     UGameInstance* GI = GetGameInstance();
     if (!GI)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: No GameInstance — "
+        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: No GameInstance  -  "
             "cannot get VLeyLineSubsystem."));
         return nullptr;
     }
@@ -471,14 +472,14 @@ UVLeyLineSubsystem* UVNullAnchorManager::GetLeyLineSubsystem() const
     if (!LeyLine)
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorManager: VLeyLineSubsystem not "
-            "found — Nullrift operations will be skipped."));
+            "found  -  Nullrift operations will be skipped."));
     }
     return LeyLine;
 }
 
 void UVNullAnchorManager::ValidateAnchorZoneIDs() const
 {
-    // This is a designer sanity check only — runs once at Initialize().
+    // This is a designer sanity check only  -  runs once at Initialize().
     UGameInstance* GI = GetGameInstance();
     if (!GI) return;
 
@@ -486,7 +487,7 @@ void UVNullAnchorManager::ValidateAnchorZoneIDs() const
     if (!ZoneManager)
     {
         UE_LOG(LogTemp, Verbose, TEXT("VNullAnchorManager::ValidateAnchorZoneIDs: "
-            "VZoneManager not yet available — skipping ZoneID validation."));
+            "VZoneManager not yet available  -  skipping ZoneID validation."));
         return;
     }
 

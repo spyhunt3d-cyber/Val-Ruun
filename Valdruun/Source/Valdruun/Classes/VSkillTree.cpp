@@ -13,7 +13,7 @@ void UVSkillTree::Initialize(UVClassBase* InClassData)
 	if (!InClassData)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVSkillTree::Initialize — InClassData is null. "
+			TEXT("UVSkillTree::Initialize  -  InClassData is null. "
 			     "Cannot initialize a skill tree without a class definition."));
 		return;
 	}
@@ -38,7 +38,7 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 	if (!ClassData)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVSkillTree::CanUnlockNode — ClassData is null. Call Initialize() first."));
+			TEXT("UVSkillTree::CanUnlockNode  -  ClassData is null. Call Initialize() first."));
 		return false;
 	}
 
@@ -47,7 +47,7 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 	if (!Node)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVSkillTree::CanUnlockNode — NodeID '%s' does not exist in class '%s'."),
+			TEXT("UVSkillTree::CanUnlockNode  -  NodeID '%s' does not exist in class '%s'."),
 			*NodeID.ToString(), *ClassData->ClassDisplayName.ToString());
 		return false;
 	}
@@ -55,10 +55,10 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 	// ── 3. Node must not already be unlocked ───────────────────────────────
 	if (UnlockedNodeIDs.Contains(NodeID))
 	{
-		// This is not an error — the UI should grey out already-unlocked nodes.
+		// This is not an error  -  the UI should grey out already-unlocked nodes.
 		// Log as Verbose only.
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVSkillTree::CanUnlockNode — '%s' is already unlocked."),
+			TEXT("UVSkillTree::CanUnlockNode  -  '%s' is already unlocked."),
 			*NodeID.ToString());
 		return false;
 	}
@@ -69,7 +69,7 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 		if (!UnlockedNodeIDs.Contains(PrereqID))
 		{
 			UE_LOG(LogTemp, Verbose,
-				TEXT("UVSkillTree::CanUnlockNode — '%s' requires '%s' to be unlocked first."),
+				TEXT("UVSkillTree::CanUnlockNode  -  '%s' requires '%s' to be unlocked first."),
 				*NodeID.ToString(), *PrereqID.ToString());
 			return false;
 		}
@@ -82,7 +82,7 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 	if (CharacterLevel < EffectiveMinLevel)
 	{
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVSkillTree::CanUnlockNode — '%s' requires Level %d (character is Level %d)."),
+			TEXT("UVSkillTree::CanUnlockNode  -  '%s' requires Level %d (character is Level %d)."),
 			*NodeID.ToString(), EffectiveMinLevel, CharacterLevel);
 		return false;
 	}
@@ -91,7 +91,7 @@ bool UVSkillTree::CanUnlockNode(FName NodeID, int32 CharacterLevel, int32 Availa
 	if (AvailableSP < Node->SPCost)
 	{
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVSkillTree::CanUnlockNode — '%s' costs %d SP (character has %d SP)."),
+			TEXT("UVSkillTree::CanUnlockNode  -  '%s' costs %d SP (character has %d SP)."),
 			*NodeID.ToString(), Node->SPCost, AvailableSP);
 		return false;
 	}
@@ -116,8 +116,8 @@ bool UVSkillTree::TryUnlockNode(FName NodeID, int32 CharacterLevel, int32& InOut
 	if (!Node)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVSkillTree::TryUnlockNode — NodeID '%s' passed CanUnlockNode but FindNode returned null. "
-			     "This should not happen — check for DataAsset reload issues."),
+			TEXT("UVSkillTree::TryUnlockNode  -  NodeID '%s' passed CanUnlockNode but FindNode returned null. "
+			     "This should not happen  -  check for DataAsset reload issues."),
 			*NodeID.ToString());
 		return false;
 	}
@@ -158,7 +158,7 @@ TArray<UVSkillNode*> UVSkillTree::GetAllNodes() const
 
 	if (!ClassData)
 	{
-		return Result;   // Not initialized yet — return empty array.
+		return Result;   // Not initialized yet  -  return empty array.
 	}
 
 	// Copy all node pointers from the class definition into the result array.
@@ -238,13 +238,13 @@ void UVSkillTree::RestoreUnlockedNodes(const TArray<FName>& SavedNodeIDs)
 	if (!ClassData)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVSkillTree::RestoreUnlockedNodes — ClassData is null. "
+			TEXT("UVSkillTree::RestoreUnlockedNodes  -  ClassData is null. "
 			     "Call Initialize() before restoring save data."));
 		return;
 	}
 
 	// Clear current state and restore from the save.
-	// No prerequisite validation — trust the save data.
+	// No prerequisite validation  -  trust the save data.
 	UnlockedNodeIDs.Empty();
 
 	for (const FName& NodeID : SavedNodeIDs)
@@ -258,7 +258,7 @@ void UVSkillTree::RestoreUnlockedNodes(const TArray<FName>& SavedNodeIDs)
 		else
 		{
 			UE_LOG(LogTemp, Warning,
-				TEXT("UVSkillTree::RestoreUnlockedNodes — Saved NodeID '%s' no longer exists in "
+				TEXT("UVSkillTree::RestoreUnlockedNodes  -  Saved NodeID '%s' no longer exists in "
 				     "class '%s'. It may have been removed in a content update. Skipping."),
 				*NodeID.ToString(),
 				*ClassData->ClassDisplayName.ToString());

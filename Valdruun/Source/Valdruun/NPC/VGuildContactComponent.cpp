@@ -1,13 +1,13 @@
 #include "VGuildContactComponent.h"
 
-// Guild systems — commission board and rank.
+// Guild systems  -  commission board and rank.
 #include "Quests/VGuildPost.h"
 #include "Quests/VQuestData.h"
 
-// City standing — check if player is Exiled before opening the board.
+// City standing  -  check if player is Exiled before opening the board.
 #include "Quests/VCityStanding.h"
 
-// NPC owner — to read the home city for standing check.
+// NPC owner  -  to read the home city for standing check.
 #include "NPC/VNPCCharacter.h"
 #include "NPC/VNPCData.h"
 
@@ -40,7 +40,7 @@ void UVGuildContactComponent::BeginPlay()
     if (!CachedGuildPost)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildContactComponent::BeginPlay — owner '%s' cannot find VGuildPost. "
+            TEXT("UVGuildContactComponent::BeginPlay  -  owner '%s' cannot find VGuildPost. "
                  "Commission board will not function."),
             *GetOwner()->GetName());
     }
@@ -58,7 +58,7 @@ void UVGuildContactComponent::BeginPlay()
     if (ContactCity.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildContactComponent::BeginPlay — guild contact on '%s' has no ContactCity. "
+            TEXT("UVGuildContactComponent::BeginPlay  -  guild contact on '%s' has no ContactCity. "
                  "Standing checks for board access will not apply. "
                  "Assign HomeCity on the NPC data asset or override ContactCity."),
             *GetOwner()->GetName());
@@ -75,12 +75,12 @@ void UVGuildContactComponent::OpenGuildBoard(AActor* Interactor)
     if (!CachedGuildPost)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGuildContactComponent::OpenGuildBoard — VGuildPost not available. "
+            TEXT("UVGuildContactComponent::OpenGuildBoard  -  VGuildPost not available. "
                  "Cannot open the commission board."));
         return;
     }
 
-    // Check if player is Exiled from this city — guild contacts refuse Exiled players.
+    // Check if player is Exiled from this city  -  guild contacts refuse Exiled players.
     if (!ContactCity.IsNone())
     {
         UGameInstance* GI = GetOwner() ? GetOwner()->GetGameInstance() : nullptr;
@@ -88,7 +88,7 @@ void UVGuildContactComponent::OpenGuildBoard(AActor* Interactor)
         if (CitySub && CitySub->IsExiled(ContactCity))
         {
             UE_LOG(LogTemp, Log,
-                TEXT("UVGuildContactComponent::OpenGuildBoard — player is Exiled from '%s'. "
+                TEXT("UVGuildContactComponent::OpenGuildBoard  -  player is Exiled from '%s'. "
                      "Firing OnGuildBoardRefused."),
                 *ContactCity.ToString());
             OnGuildBoardRefused();
@@ -110,12 +110,12 @@ void UVGuildContactComponent::OpenGuildBoard(AActor* Interactor)
     CachedGuildPost->SetAvailableCommissions(RawCommissions);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGuildContactComponent::OpenGuildBoard — loaded %d commissions from '%s' "
+        TEXT("UVGuildContactComponent::OpenGuildBoard  -  loaded %d commissions from '%s' "
              "contact into VGuildPost. Opening board."),
         RawCommissions.Num(),
         *ContactCity.ToString());
 
-    // Notify Blueprint — the Blueprint opens the VGuildPostWidget.
+    // Notify Blueprint  -  the Blueprint opens the VGuildPostWidget.
     OnGuildBoardOpened();
 }
 
@@ -131,7 +131,7 @@ void UVGuildContactComponent::RefreshCommissions(const TArray<UVQuestData*>& New
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGuildContactComponent::RefreshCommissions — refreshed to %d commissions "
+        TEXT("UVGuildContactComponent::RefreshCommissions  -  refreshed to %d commissions "
              "for contact in '%s'."),
         AvailableCommissions.Num(), *ContactCity.ToString());
 }
@@ -149,7 +149,7 @@ FText UVGuildContactComponent::GetPlayerRankDisplayName() const
     }
 
     // Map the integer rank to a display name.
-    // GDD § 8.1 — five rank tiers above Outsider: Iron, Bronze, Silver, Gold, Black Mark.
+    // GDD § 8.1  -  five rank tiers above Outsider: Iron, Bronze, Silver, Gold, Black Mark.
     const int32 Rank = CachedGuildPost->GetUnveiledRank();
 
     switch (Rank)

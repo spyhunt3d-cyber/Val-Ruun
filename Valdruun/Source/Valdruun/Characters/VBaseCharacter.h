@@ -143,10 +143,15 @@ public:
 	 *
 	 * @param Amount      Damage after resistances have already been applied by the caller.
 	 * @param Element     The elemental type of this hit. EVElementType::None = physical.
-	 * @param Instigator  The AActor responsible (used for kill attribution and log).
+	 * @param DamageInstigator  The AActor responsible (used for kill attribution and log).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Combat")
-	virtual void TakeDamage(float Amount, EVElementType Element, AActor* Instigator);
+	virtual void TakeDamage(float Amount, EVElementType Element, AActor* DamageInstigator);
+
+	// Bring the engine's TakeDamage overload into scope alongside our custom one.
+	// Without this, -Woverloaded-virtual fires because our signature (float, EVElementType, AActor*)
+	// differs from APawn's (float, FDamageEvent const&, AController*, AActor*).
+	using APawn::TakeDamage;
 
 	/**
 	 * Restore HP. Caps at MaxHP. Logs a warning if called on a dead character

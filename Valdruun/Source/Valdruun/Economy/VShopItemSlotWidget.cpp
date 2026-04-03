@@ -14,14 +14,14 @@ void UVShopItemSlotWidget::InitializeSlot(FName InItemID, int32 InPrice,
     bCanAfford    = bInCanAfford;
     bIsAtMaxStack = bInIsAtMaxStack;
 
-    // Notify Blueprint — it binds the item icon texture, display name, quantity
+    // Notify Blueprint  -  it binds the item icon texture, display name, quantity
     // string, and price text using the stored state via the accessor functions above.
     OnSlotDataReady(InItemID, InPrice, bInCanAfford, bInIsAtMaxStack);
 }
 
 void UVShopItemSlotWidget::SetSelected(bool bInSelected)
 {
-    // No-op if state is already correct — prevents redundant highlight animations.
+    // No-op if state is already correct  -  prevents redundant highlight animations.
     if (bInSelected == bIsSelected)
     {
         return;
@@ -49,7 +49,7 @@ void UVShopItemSlotWidget::SetNewThisVisit(bool bInNewThisVisit)
 
 void UVShopItemSlotWidget::SetCanAfford(bool bInCanAfford)
 {
-    // No-op if affordability state is unchanged — avoids color-flip artifacts.
+    // No-op if affordability state is unchanged  -  avoids color-flip artifacts.
     if (bInCanAfford == bCanAfford)
     {
         return;
@@ -74,7 +74,7 @@ void UVShopItemSlotWidget::NativeOnSlotClicked()
     if (bIsAtMaxStack)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVShopItemSlotWidget::NativeOnSlotClicked — slot '%s' is at max stack, ignoring click."),
+            TEXT("UVShopItemSlotWidget::NativeOnSlotClicked  -  slot '%s' is at max stack, ignoring click."),
             *ItemID.ToString());
         return;
     }
@@ -83,7 +83,7 @@ void UVShopItemSlotWidget::NativeOnSlotClicked()
     if (ItemID == NAME_None)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopItemSlotWidget::NativeOnSlotClicked — slot has no ItemID assigned. "
+            TEXT("UVShopItemSlotWidget::NativeOnSlotClicked  -  slot has no ItemID assigned. "
                  "Call InitializeSlot() before adding to viewport."));
         return;
     }

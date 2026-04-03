@@ -103,7 +103,7 @@ public:
 	 * Populated by the battle manager via SetTurnQueue().
 	 * Dead characters are removed by RemoveFromTurnQueue() when they die.
 	 */
-	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	UPROPERTY()
 	TArray<TWeakObjectPtr<AVBaseCharacter>> TurnQueue;
 
 	/**
@@ -390,7 +390,6 @@ public:
 	 *
 	 * @param NewQueue  All combatants in the battle (order does not matter — will be sorted).
 	 */
-	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void SetTurnQueue(const TArray<TWeakObjectPtr<AVBaseCharacter>>& NewQueue);
 
 	/**

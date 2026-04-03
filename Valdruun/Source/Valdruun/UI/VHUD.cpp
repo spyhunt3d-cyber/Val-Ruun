@@ -12,7 +12,7 @@
 
 AVHUD::AVHUD()
 {
-    // No initialization needed — all combat state is set via SetCombatContext().
+    // No initialization needed  -  all combat state is set via SetCombatContext().
 }
 
 
@@ -25,7 +25,7 @@ void AVHUD::DrawHUD()
     Super::DrawHUD();
 
     // Only route draw calls when a combat context is active.
-    // CachedParty is empty outside of combat — this is the fastest guard.
+    // CachedParty is empty outside of combat  -  this is the fastest guard.
     if (CachedParty.Num() == 0)
     {
         return;
@@ -64,7 +64,7 @@ void AVHUD::SetCombatContext(const TArray<AVBaseCharacter*>& PartyMembers,
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVHUD::SetCombatContext — A null party member was passed. Skipping."));
+                TEXT("AVHUD::SetCombatContext  -  A null party member was passed. Skipping."));
         }
     }
 
@@ -78,7 +78,7 @@ void AVHUD::SetCombatContext(const TArray<AVBaseCharacter*>& PartyMembers,
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVHUD::SetCombatContext — A null enemy was passed. Skipping."));
+                TEXT("AVHUD::SetCombatContext  -  A null enemy was passed. Skipping."));
         }
     }
 
@@ -108,7 +108,7 @@ void AVHUD::SetCombatContext(const TArray<AVBaseCharacter*>& PartyMembers,
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVHUD::SetCombatContext — '%s' has no VCombatComponent. "
+                TEXT("AVHUD::SetCombatContext  -  '%s' has no VCombatComponent. "
                      "Turn queue highlight will not update for this character."),
                 *Combatant->DisplayName.ToString());
         }
@@ -128,12 +128,12 @@ void AVHUD::SetCombatContext(const TArray<AVBaseCharacter*>& PartyMembers,
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVHUD::SetCombatContext — SharedMomentumGauge is null. "
+            TEXT("AVHUD::SetCombatContext  -  SharedMomentumGauge is null. "
                  "Momentum gauge will not update during this battle."));
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVHUD: Combat context set — %d party member(s), %d enemy(ies), "
+        TEXT("AVHUD: Combat context set  -  %d party member(s), %d enemy(ies), "
              "%d in turn queue."),
         CachedParty.Num(), CachedEnemies.Num(), CachedTurnQueue.Num());
 }
@@ -232,7 +232,7 @@ void AVHUD::HandleTurnBegun(AVBaseCharacter* Character)
     if (!Character)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVHUD::HandleTurnBegun — Received null character."));
+            TEXT("AVHUD::HandleTurnBegun  -  Received null character."));
         return;
     }
 
@@ -244,29 +244,29 @@ void AVHUD::HandleTurnBegun(AVBaseCharacter* Character)
             ActiveTurnIndex = i;
 
             UE_LOG(LogTemp, Verbose,
-                TEXT("AVHUD: Turn begun for '%s' — ActiveTurnIndex = %d."),
+                TEXT("AVHUD: Turn begun for '%s'  -  ActiveTurnIndex = %d."),
                 *Character->DisplayName.ToString(), ActiveTurnIndex);
 
             return;
         }
     }
 
-    // The character was not found in the queue — log for debugging.
+    // The character was not found in the queue  -  log for debugging.
     // This can happen if a combatant joined mid-battle without calling SetCombatContext.
     UE_LOG(LogTemp, Warning,
-        TEXT("AVHUD::HandleTurnBegun — Character '%s' not found in CachedTurnQueue. "
+        TEXT("AVHUD::HandleTurnBegun  -  Character '%s' not found in CachedTurnQueue. "
              "ActiveTurnIndex not updated. Re-call SetCombatContext if combatants changed."),
         *Character->DisplayName.ToString());
 }
 
 void AVHUD::HandleMomentumChanged(float NewValue, float MaxValue)
 {
-    // Guard against division by zero — MaxValue should always be MomentumGaugeMax (100),
+    // Guard against division by zero  -  MaxValue should always be MomentumGaugeMax (100),
     // but we check to be safe.
     if (MaxValue <= 0.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVHUD::HandleMomentumChanged — MaxValue is <= 0. "
+            TEXT("AVHUD::HandleMomentumChanged  -  MaxValue is <= 0. "
                  "CachedMomentumPercent set to 0."));
         CachedMomentumPercent = 0.0f;
         return;
@@ -293,7 +293,7 @@ void AVHUD::ToggleCombatSpeed()
     if (!SpeedMgr)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("AVHUD::ToggleCombatSpeed — VGameSpeedManager not found."));
+               TEXT("AVHUD::ToggleCombatSpeed  -  VGameSpeedManager not found."));
         return;
     }
 
@@ -349,7 +349,7 @@ FText AVHUD::GetCombatSpeedLabelText() const
     else if (FMath::IsNearlyEqual(Speed, 3.0f, 0.01f))  return NSLOCTEXT("VHUD", "Speed3x",   "3\u00D7");
     else
     {
-        // Unexpected value — show it numerically as a fallback.
+        // Unexpected value  -  show it numerically as a fallback.
         return FText::Format(NSLOCTEXT("VHUD", "SpeedFmt", "{0}\u00D7"),
                              FText::AsNumber(Speed));
     }

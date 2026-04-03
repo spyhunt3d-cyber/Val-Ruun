@@ -8,7 +8,7 @@
 
 UVBreakSystem::UVBreakSystem()
 {
-	// The break system reacts to combat events (attacks hitting) — no per-frame update needed.
+	// The break system reacts to combat events (attacks hitting)  -  no per-frame update needed.
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -38,7 +38,7 @@ void UVBreakSystem::InitializeShields(const TArray<EVElementType>& BaseElements,
 		break;
 	default:
 		UE_LOG(LogTemp, Error,
-			TEXT("UVBreakSystem [%s]: InitializeShields — unrecognized EVDifficulty value. "
+			TEXT("UVBreakSystem [%s]: InitializeShields  -  unrecognized EVDifficulty value. "
 			     "Using Normal difficulty modifier (0)."),
 			*GetOwner()->GetName());
 		LayerModifier = 0;
@@ -73,7 +73,7 @@ void UVBreakSystem::InitializeShields(const TArray<EVElementType>& BaseElements,
 	if (AdjustedElements.Num() == 0)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVBreakSystem [%s]: InitializeShields — shield list is empty after difficulty adjustment. "
+			TEXT("UVBreakSystem [%s]: InitializeShields  -  shield list is empty after difficulty adjustment. "
 			     "Adding one None-element fallback layer to prevent immediate Stagger."),
 			*GetOwner()->GetName());
 		AdjustedElements.Add(EVElementType::None);
@@ -88,7 +88,7 @@ void UVBreakSystem::InitializeShields(const TArray<EVElementType>& BaseElements,
 	StaggerTurnsRemaining  = 0;
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVBreakSystem [%s]: Shields initialized — %d layer(s), difficulty modifier %+d."),
+		TEXT("UVBreakSystem [%s]: Shields initialized  -  %d layer(s), difficulty modifier %+d."),
 		*GetOwner()->GetName(), ShieldLayers.Num(), LayerModifier);
 }
 
@@ -99,7 +99,7 @@ void UVBreakSystem::InitializeShields(const TArray<EVElementType>& BaseElements,
 
 bool UVBreakSystem::TryBreakLayer(EVElementType AttackElement)
 {
-	// No shields to break — not an error, just return false so the caller
+	// No shields to break  -  not an error, just return false so the caller
 	// knows to treat this as a normal hit with no break interaction.
 	if (ShieldLayers.Num() == 0)
 	{
@@ -108,18 +108,18 @@ bool UVBreakSystem::TryBreakLayer(EVElementType AttackElement)
 
 	// Check break condition:
 	//   (a) Attack element matches the outermost shield layer's element, OR
-	//   (b) Attack element is Null — the Seraphveil anti-element bypasses all shields.
+	//   (b) Attack element is Null  -  the Seraphveil anti-element bypasses all shields.
 	const EVElementType OutermostLayer = ShieldLayers[0];
 	const bool bElementMatch     = (AttackElement == OutermostLayer);
 	const bool bNullBypass       = (AttackElement == EVElementType::Null);
 
 	if (!bElementMatch && !bNullBypass)
 	{
-		// Hit did not match — no shield broken.
+		// Hit did not match  -  no shield broken.
 		return false;
 	}
 
-	// A match (or Null bypass) — break the outermost layer.
+	// A match (or Null bypass)  -  break the outermost layer.
 	BreakOutermostLayer();
 	return true;
 }
@@ -130,12 +130,12 @@ void UVBreakSystem::ForceBreakLayer()
 	{
 		UE_LOG(LogTemp, Warning,
 			TEXT("UVBreakSystem [%s]: ForceBreakLayer called but no shield layers remain. "
-			     "Check the caller — ForceBreakLayer should only fire when shields exist."),
+			     "Check the caller  -  ForceBreakLayer should only fire when shields exist."),
 			*GetOwner()->GetName());
 		return;
 	}
 
-	// Shield-break skills bypass element requirements — just remove the layer.
+	// Shield-break skills bypass element requirements  -  just remove the layer.
 	BreakOutermostLayer();
 }
 
@@ -165,7 +165,7 @@ void UVBreakSystem::ApplyStagger()
 		ValdruunConstants::StaggerDamageMultiplier,
 		ValdruunConstants::StaggerDurationTurns);
 
-	// Notify HUD and VFX — the stagger visual (flash + UI indicator) fires from here.
+	// Notify HUD and VFX  -  the stagger visual (flash + UI indicator) fires from here.
 	OnStaggerApplied.Broadcast();
 }
 
@@ -181,12 +181,12 @@ void UVBreakSystem::TickStagger()
 	StaggerTurnsRemaining = FMath::Max(0, StaggerTurnsRemaining - 1);
 
 	UE_LOG(LogTemp, Verbose,
-		TEXT("UVBreakSystem [%s]: Stagger ticked — %d turn(s) remaining."),
+		TEXT("UVBreakSystem [%s]: Stagger ticked  -  %d turn(s) remaining."),
 		*GetOwner()->GetName(), StaggerTurnsRemaining);
 
 	if (StaggerTurnsRemaining <= 0)
 	{
-		// Stagger has expired — clear the flag and restore the shield stack.
+		// Stagger has expired  -  clear the flag and restore the shield stack.
 		// After Stagger ends, the enemy's shields do NOT come back (they must be
 		// re-initialized at the next encounter start via InitializeShields).
 		bIsStaggered = false;
@@ -209,7 +209,7 @@ void UVBreakSystem::ResetForNewBattle()
 	StaggerTurnsRemaining = 0;
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVBreakSystem [%s]: Reset for new battle — %d shield layer(s) restored."),
+		TEXT("UVBreakSystem [%s]: Reset for new battle  -  %d shield layer(s) restored."),
 		*GetOwner()->GetName(), ShieldLayers.Num());
 }
 
@@ -252,7 +252,7 @@ void UVBreakSystem::BreakOutermostLayer()
 	ShieldLayers.RemoveAt(0);
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVBreakSystem [%s]: Shield layer broken! (%s element) — %d layer(s) remaining."),
+		TEXT("UVBreakSystem [%s]: Shield layer broken! (%s element)  -  %d layer(s) remaining."),
 		*GetOwner()->GetName(),
 		*UEnum::GetValueAsString(BrokenLayer),
 		ShieldLayers.Num());

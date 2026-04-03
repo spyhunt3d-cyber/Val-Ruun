@@ -26,14 +26,14 @@ void UVInventoryComponent::AddItem(FName ItemID, int32 Count)
     if (ItemID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::AddItem — ItemID is None. Ignoring."));
+            TEXT("UVInventoryComponent::AddItem  -  ItemID is None. Ignoring."));
         return;
     }
 
     if (Count < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::AddItem — Count must be >= 1. Got %d. Ignoring."),
+            TEXT("UVInventoryComponent::AddItem  -  Count must be >= 1. Got %d. Ignoring."),
             Count);
         return;
     }
@@ -66,25 +66,25 @@ bool UVInventoryComponent::RemoveItem(FName ItemID, int32 Count)
     if (ItemID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::RemoveItem — ItemID is None. Ignoring."));
+            TEXT("UVInventoryComponent::RemoveItem  -  ItemID is None. Ignoring."));
         return false;
     }
 
     if (Count < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::RemoveItem — Count must be >= 1. Got %d. Ignoring."),
+            TEXT("UVInventoryComponent::RemoveItem  -  Count must be >= 1. Got %d. Ignoring."),
             Count);
         return false;
     }
 
     const int32 CurrentCount = GetItemCount(ItemID);
 
-    // Cannot remove more than we have — fail loudly so callers notice logic errors.
+    // Cannot remove more than we have  -  fail loudly so callers notice logic errors.
     if (CurrentCount < Count)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::RemoveItem — Not enough '%s'. Has %d, needs %d."),
+            TEXT("UVInventoryComponent::RemoveItem  -  Not enough '%s'. Has %d, needs %d."),
             *ItemID.ToString(), CurrentCount, Count);
         return false;
     }
@@ -135,7 +135,7 @@ bool UVInventoryComponent::EquipWeapon(UVWeaponData* WeaponData, int32 Slot, int
     if (!WeaponData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::EquipWeapon — WeaponData is null. Cannot equip."));
+            TEXT("UVInventoryComponent::EquipWeapon  -  WeaponData is null. Cannot equip."));
         return false;
     }
 
@@ -143,7 +143,7 @@ bool UVInventoryComponent::EquipWeapon(UVWeaponData* WeaponData, int32 Slot, int
     if (Slot < 0 || Slot >= ValdruunConstants::MaxWeaponSlots)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::EquipWeapon — Slot %d is out of range [0, %d). Ignoring."),
+            TEXT("UVInventoryComponent::EquipWeapon  -  Slot %d is out of range [0, %d). Ignoring."),
             Slot, ValdruunConstants::MaxWeaponSlots);
         return false;
     }
@@ -153,18 +153,18 @@ bool UVInventoryComponent::EquipWeapon(UVWeaponData* WeaponData, int32 Slot, int
     if (Slot == 1 && CharacterLevel < ValdruunConstants::SecondWeaponSlotLevel)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVInventoryComponent::EquipWeapon — Slot 1 requires Level %d. "
+            TEXT("UVInventoryComponent::EquipWeapon  -  Slot 1 requires Level %d. "
                  "Character is Level %d. Cannot equip secondary weapon."),
             ValdruunConstants::SecondWeaponSlotLevel, CharacterLevel);
         return false;
     }
 
-    // Replace whatever is in the slot (may be null — that's fine).
+    // Replace whatever is in the slot (may be null  -  that's fine).
     EquippedWeapons[Slot] = WeaponData;
 
     UE_LOG(LogTemp, Log,
         TEXT("UVInventoryComponent: Equipped '%s' into slot %d."),
-        *WeaponData->WeaponID.ToString(), Slot);
+        *WeaponData->DisplayName.ToString(), Slot);
 
     OnWeaponEquipped.Broadcast(Slot, WeaponData);
     return true;
@@ -175,14 +175,14 @@ void UVInventoryComponent::UnequipWeapon(int32 Slot)
     if (Slot < 0 || Slot >= ValdruunConstants::MaxWeaponSlots)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::UnequipWeapon — Slot %d out of range. Ignoring."),
+            TEXT("UVInventoryComponent::UnequipWeapon  -  Slot %d out of range. Ignoring."),
             Slot);
         return;
     }
 
     if (!EquippedWeapons[Slot])
     {
-        // Already empty — nothing to do.
+        // Already empty  -  nothing to do.
         return;
     }
 
@@ -201,7 +201,7 @@ UVWeaponData* UVInventoryComponent::GetEquippedWeapon(int32 Slot) const
     if (Slot < 0 || Slot >= ValdruunConstants::MaxWeaponSlots)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::GetEquippedWeapon — Slot %d out of range. Returning null."),
+            TEXT("UVInventoryComponent::GetEquippedWeapon  -  Slot %d out of range. Returning null."),
             Slot);
         return nullptr;
     }
@@ -227,7 +227,7 @@ void UVInventoryComponent::AddGold(int32 Amount)
     if (Amount < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::AddGold — Amount must be >= 1. Got %d. Ignoring."),
+            TEXT("UVInventoryComponent::AddGold  -  Amount must be >= 1. Got %d. Ignoring."),
             Amount);
         return;
     }
@@ -245,7 +245,7 @@ bool UVInventoryComponent::SpendGold(int32 Amount)
     if (Amount < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::SpendGold — Amount must be >= 1. Got %d. Ignoring."),
+            TEXT("UVInventoryComponent::SpendGold  -  Amount must be >= 1. Got %d. Ignoring."),
             Amount);
         return false;
     }
@@ -253,7 +253,7 @@ bool UVInventoryComponent::SpendGold(int32 Amount)
     if (Gold < Amount)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVInventoryComponent::SpendGold — Cannot afford %dg (has %dg)."),
+            TEXT("UVInventoryComponent::SpendGold  -  Cannot afford %dg (has %dg)."),
             Amount, Gold);
         return false;
     }
@@ -287,7 +287,7 @@ void UVInventoryComponent::AddUnveiledMarks(int32 Amount)
     if (Amount < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::AddUnveiledMarks — Amount must be >= 1. Got %d. Ignoring."),
+            TEXT("UVInventoryComponent::AddUnveiledMarks  -  Amount must be >= 1. Got %d. Ignoring."),
             Amount);
         return;
     }
@@ -304,7 +304,7 @@ bool UVInventoryComponent::SpendUnveiledMarks(int32 Amount)
     if (Amount < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInventoryComponent::SpendUnveiledMarks — Amount must be >= 1. "
+            TEXT("UVInventoryComponent::SpendUnveiledMarks  -  Amount must be >= 1. "
                  "Got %d. Ignoring."),
             Amount);
         return false;
@@ -313,7 +313,7 @@ bool UVInventoryComponent::SpendUnveiledMarks(int32 Amount)
     if (UnveiledMarks < Amount)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVInventoryComponent::SpendUnveiledMarks — Cannot afford %d Marks (has %d)."),
+            TEXT("UVInventoryComponent::SpendUnveiledMarks  -  Cannot afford %d Marks (has %d)."),
             Amount, UnveiledMarks);
         return false;
     }
@@ -342,12 +342,12 @@ void UVInventoryComponent::ModifyFavor(FName NPCID, int32 Delta)
     if (NPCID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVInventoryComponent::ModifyFavor — NPCID is None. Ignoring."));
+            TEXT("UVInventoryComponent::ModifyFavor  -  NPCID is None. Ignoring."));
         return;
     }
 
     const int32 CurrentFavor = GetFavor(NPCID);
-    // Favor is clamped to [0, 100]. It represents a soft relationship score —
+    // Favor is clamped to [0, 100]. It represents a soft relationship score  - 
     // it is never surfaced as a number to the player, only as behavior thresholds.
     const int32 NewFavor = FMath::Clamp(CurrentFavor + Delta, 0, 100);
 
@@ -361,7 +361,7 @@ void UVInventoryComponent::ModifyFavor(FName NPCID, int32 Delta)
 int32 UVInventoryComponent::GetFavor(FName NPCID) const
 {
     const int32* ValuePtr = FavorValues.Find(NPCID);
-    // 0 = no recorded relationship — treated as neutral by all NPC behavior checks.
+    // 0 = no recorded relationship  -  treated as neutral by all NPC behavior checks.
     return ValuePtr ? *ValuePtr : 0;
 }
 
@@ -376,7 +376,7 @@ void UVInventoryComponent::RestoreFromSaveData(const TMap<FName, int32>& SavedIt
                                                const TMap<FName, int32>& SavedFavor)
 {
     // Clear all current state before restoring. Equipped weapons are NOT restored
-    // here because they reference DataAssets — VSaveManager restores those separately
+    // here because they reference DataAssets  -  VSaveManager restores those separately
     // by calling EquipWeapon() with the resolved DataAsset after loading.
     ItemStacks.Empty();
     Gold            = 0;

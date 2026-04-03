@@ -228,7 +228,7 @@ private:
     TObjectPtr<UVCharacterCreationManager> CachedCreationManager;
 
     /** The class card currently being hovered (not committed). NAME_None when cleared. */
-    EVClassType HoveredClass = EVClassType::Ruinedge;
+    EVClassType LastHoveredClass = EVClassType::Ruinedge;
 
     /** True while a card is being hovered (distinct from bClassChosen on the draft). */
     bool bHoveringACard = false;

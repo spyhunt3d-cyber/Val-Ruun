@@ -7,7 +7,7 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVPartySwapWidget — Open / Close
+// UVPartySwapWidget  -  Open / Close
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVPartySwapWidget::OpenSwapScreen()
@@ -16,7 +16,7 @@ void UVPartySwapWidget::OpenSwapScreen()
     if (!IsValid(CompanionCardWidgetClass))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::OpenSwapScreen — CompanionCardWidgetClass is not set. "
+            TEXT("UVPartySwapWidget::OpenSwapScreen  -  CompanionCardWidgetClass is not set. "
                  "Assign it in the BP_VPartySwapWidget class defaults."));
         return;
     }
@@ -25,7 +25,7 @@ void UVPartySwapWidget::OpenSwapScreen()
     if (!IsValid(GI))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::OpenSwapScreen — GameInstance is null."));
+            TEXT("UVPartySwapWidget::OpenSwapScreen  -  GameInstance is null."));
         return;
     }
 
@@ -33,11 +33,11 @@ void UVPartySwapWidget::OpenSwapScreen()
     if (!IsValid(CompMgr))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::OpenSwapScreen — VCompanionManager subsystem not found."));
+            TEXT("UVPartySwapWidget::OpenSwapScreen  -  VCompanionManager subsystem not found."));
         return;
     }
 
-    // Snapshot the current active party — used to diff on Confirm and revert on Cancel.
+    // Snapshot the current active party  -  used to diff on Confirm and revert on Cancel.
     OriginalActiveParty = CompMgr->GetActiveParty();
     PendingActiveParty  = OriginalActiveParty;
 
@@ -118,7 +118,7 @@ void UVPartySwapWidget::ConfirmSwap()
     if (!IsValid(GI))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::ConfirmSwap — GameInstance is null. Swap not applied."));
+            TEXT("UVPartySwapWidget::ConfirmSwap  -  GameInstance is null. Swap not applied."));
         return;
     }
 
@@ -126,7 +126,7 @@ void UVPartySwapWidget::ConfirmSwap()
     if (!IsValid(CompMgr))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::ConfirmSwap — VCompanionManager not found. Swap not applied."));
+            TEXT("UVPartySwapWidget::ConfirmSwap  -  VCompanionManager not found. Swap not applied."));
         return;
     }
 
@@ -161,7 +161,7 @@ void UVPartySwapWidget::ConfirmSwap()
 
 void UVPartySwapWidget::CancelSwap()
 {
-    // No changes to apply — just close and notify Blueprint.
+    // No changes to apply  -  just close and notify Blueprint.
     OnSwapCancelled();
 
     CloseSwapScreen();
@@ -169,7 +169,7 @@ void UVPartySwapWidget::CancelSwap()
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVPartySwapWidget — Swap Interaction
+// UVPartySwapWidget  -  Swap Interaction
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVPartySwapWidget::HandleCardClicked(FName ClickedCompanionID)
@@ -179,14 +179,14 @@ void UVPartySwapWidget::HandleCardClicked(FName ClickedCompanionID)
     if (!ClickedCardPtr || !IsValid(*ClickedCardPtr))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVPartySwapWidget::HandleCardClicked — No card found for companion '%s'."),
+            TEXT("UVPartySwapWidget::HandleCardClicked  -  No card found for companion '%s'."),
             *ClickedCompanionID.ToString());
         return;
     }
 
     const UVCompanionCardWidget* ClickedCard = *ClickedCardPtr;
 
-    // Unrecruited cards cannot participate in swaps — ignore clicks on them.
+    // Unrecruited cards cannot participate in swaps  -  ignore clicks on them.
     if (!ClickedCard->CanBeSwapped())
     {
         return;
@@ -194,7 +194,7 @@ void UVPartySwapWidget::HandleCardClicked(FName ClickedCompanionID)
 
     if (!bHasPendingSelection)
     {
-        // FIRST CLICK — select this card.
+        // FIRST CLICK  -  select this card.
         bHasPendingSelection = true;
         SelectedCompanionID  = ClickedCompanionID;
 
@@ -209,7 +209,7 @@ void UVPartySwapWidget::HandleCardClicked(FName ClickedCompanionID)
     }
     else
     {
-        // SECOND CLICK — attempt the swap between the selected card and this one.
+        // SECOND CLICK  -  attempt the swap between the selected card and this one.
         if (ClickedCompanionID == SelectedCompanionID)
         {
             // Clicking the already-selected card deselects it.
@@ -229,7 +229,7 @@ void UVPartySwapWidget::HandleDragDrop(FName DraggedCompanionID,
                                         FName TargetCompanionID,
                                         bool bDroppedOnEmptySlot)
 {
-    // Empty active slot drop — move the dragged companion to that slot if possible.
+    // Empty active slot drop  -  move the dragged companion to that slot if possible.
     if (bDroppedOnEmptySlot)
     {
         // Pass NAME_None as the target, TrySwapCompanions handles empty-slot logic.
@@ -237,7 +237,7 @@ void UVPartySwapWidget::HandleDragDrop(FName DraggedCompanionID,
         return;
     }
 
-    // Normal companion-on-companion drop — swap them.
+    // Normal companion-on-companion drop  -  swap them.
     if (!TargetCompanionID.IsNone())
     {
         TrySwapCompanions(DraggedCompanionID, TargetCompanionID);
@@ -246,13 +246,13 @@ void UVPartySwapWidget::HandleDragDrop(FName DraggedCompanionID,
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVPartySwapWidget — State Queries
+// UVPartySwapWidget  -  State Queries
 // ─────────────────────────────────────────────────────────────────────────────
 
 bool UVPartySwapWidget::HasPendingChanges() const
 {
     // Compare PendingActiveParty with OriginalActiveParty.
-    // Order doesn't matter — we check containment both ways.
+    // Order doesn't matter  -  we check containment both ways.
     if (PendingActiveParty.Num() != OriginalActiveParty.Num())
     {
         return true;
@@ -271,7 +271,7 @@ bool UVPartySwapWidget::HasPendingChanges() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVPartySwapWidget — Internal Helpers
+// UVPartySwapWidget  -  Internal Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 UVCompanionCardWidget* UVPartySwapWidget::CreateCompanionCard(FName InCompanionID,
@@ -280,7 +280,7 @@ UVCompanionCardWidget* UVPartySwapWidget::CreateCompanionCard(FName InCompanionI
     if (!IsValid(CompanionCardWidgetClass))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::CreateCompanionCard — CompanionCardWidgetClass not set."));
+            TEXT("UVPartySwapWidget::CreateCompanionCard  -  CompanionCardWidgetClass not set."));
         return nullptr;
     }
 
@@ -291,10 +291,10 @@ UVCompanionCardWidget* UVPartySwapWidget::CreateCompanionCard(FName InCompanionI
     if (!IsValid(DisplayData))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::CreateCompanionCard — No DisplayData asset found for '%s'. "
+            TEXT("UVPartySwapWidget::CreateCompanionCard  -  No DisplayData asset found for '%s'. "
                  "Assign it in DisplayDataAssets on BP_VPartySwapWidget."),
             *InCompanionID.ToString());
-        // Still create the card — it will show an empty state rather than crashing.
+        // Still create the card  -  it will show an empty state rather than crashing.
     }
 
     // CreateWidget<> allocates the widget. It will be placed in the UMG hierarchy by Blueprint.
@@ -302,7 +302,7 @@ UVCompanionCardWidget* UVPartySwapWidget::CreateCompanionCard(FName InCompanionI
     if (!IsValid(Card))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPartySwapWidget::CreateCompanionCard — CreateWidget failed for companion '%s'."),
+            TEXT("UVPartySwapWidget::CreateCompanionCard  -  CreateWidget failed for companion '%s'."),
             *InCompanionID.ToString());
         return nullptr;
     }
@@ -344,7 +344,7 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
         return;
     }
 
-    // ── Scenario: A is Active, B is an empty slot — should not happen (no empty slot) ─
+    // ── Scenario: A is Active, B is an empty slot  -  should not happen (no empty slot) ─
     // (If A is active and B is empty, it means someone dragged to a region with no companion,
     //  which is not a valid operation in the current layout. Ignore it.)
     if (bAIsActive && bBIsEmpty)
@@ -392,11 +392,11 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
 
     // ── Scenario: Both are Active → swap their visual slots (both stay active) ───────────
     // PendingActiveParty is order-independent for party membership; the slot positions
-    // are a Blueprint/visual concern. We just fire the event — card positions are
+    // are a Blueprint/visual concern. We just fire the event  -  card positions are
     // handled by Blueprint's OnPendingSwapOccurred() animation.
     if (bAIsActive && bBIsActive)
     {
-        // No change to PendingActiveParty membership — both stay in it.
+        // No change to PendingActiveParty membership  -  both stay in it.
         // Only visual slot positions change; Blueprint handles the animation.
         OnPendingSwapOccurred(CompanionA, CompanionB);
         return;
@@ -461,7 +461,7 @@ void UVPartySwapWidget::CloseSwapScreen()
     AllCards.Empty();
 
     // Remove this widget from the viewport. Blueprint's OnSwapConfirmed or
-    // OnSwapCancelled event handlers may also call RemoveFromParent — that's safe,
+    // OnSwapCancelled event handlers may also call RemoveFromParent  -  that's safe,
     // as RemoveFromParent is idempotent.
     RemoveFromParent();
 }

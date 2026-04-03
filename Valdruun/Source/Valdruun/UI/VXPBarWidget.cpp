@@ -1,6 +1,6 @@
 #include "VXPBarWidget.h"
 
-// VGameConstants — CombatRewardsXPBarFillSeconds (1.2f): time to fill one full bar width.
+// VGameConstants  -  CombatRewardsXPBarFillSeconds (1.2f): time to fill one full bar width.
 #include "VGameConstants.h"
 
 
@@ -16,7 +16,7 @@ void UVXPBarWidget::InitializeForCharacter(const FVCharacterXPData& InData)
     bAnimationComplete = false;
     LevelUpsSignaled   = 0;
 
-    // Snap the bar to the pre-battle fill — the bar does NOT animate in from 0.
+    // Snap the bar to the pre-battle fill  -  the bar does NOT animate in from 0.
     // The animation begins from exactly where the character was before the fight.
     CurrentBarFill = FMath::Clamp(InData.StartNormalizedXP, 0.0f, 1.0f);
 
@@ -90,7 +90,7 @@ void UVXPBarWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
         }
         else
         {
-            // We have reached the final fill target — the animation is complete.
+            // We have reached the final fill target  -  the animation is complete.
             // Blueprint's OnXPBarAnimationComplete implementation should call
             // VCombatRewardsWidget::NotifyXPBarComplete(CachedData.CharacterID).
             bAnimationComplete = true;
@@ -126,7 +126,7 @@ void UVXPBarWidget::SkipToEnd()
     CurrentBarFill = FMath::Clamp(CachedData.EndNormalizedXP, 0.0f, 1.0f);
     bAnimationComplete = true;
 
-    // Fire the completion event — Blueprint still needs to call NotifyXPBarComplete
+    // Fire the completion event  -  Blueprint still needs to call NotifyXPBarComplete
     // so VCombatRewardsWidget can track that this bar is done.
     OnXPBarAnimationComplete();
 }

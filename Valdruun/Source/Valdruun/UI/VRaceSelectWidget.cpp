@@ -12,7 +12,7 @@ void UVRaceSelectWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the creation manager — all choice routing goes through it.
+    // Cache the creation manager  -  all choice routing goes through it.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -54,7 +54,7 @@ void UVRaceSelectWidget::NotifyRaceClicked(EVRaceType Race)
     if (!CachedCreationManager)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VRaceSelectWidget::NotifyRaceClicked — manager not cached. Ignoring."));
+               TEXT("VRaceSelectWidget::NotifyRaceClicked  -  manager not cached. Ignoring."));
         return;
     }
 
@@ -69,7 +69,7 @@ void UVRaceSelectWidget::NotifyRaceClicked(EVRaceType Race)
 
 EVHalfRaceType UVRaceSelectWidget::GetHalfRaceForRace(EVRaceType Race) const
 {
-    // Delegate to the static manager helper — same mapping, accessible without
+    // Delegate to the static manager helper  -  same mapping, accessible without
     // a live manager reference (so Blueprint can call this on hover).
     return UVCharacterCreationManager::GetHalfRaceForRace(Race);
 }

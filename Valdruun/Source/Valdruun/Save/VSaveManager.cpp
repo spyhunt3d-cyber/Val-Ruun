@@ -4,7 +4,7 @@
 #include "VDecisionFlag.h"
 #include "Kismet/GameplayStatics.h"
 
-// All subsystem headers — VSaveManager is the integration point for every system.
+// All subsystem headers  -  VSaveManager is the integration point for every system.
 #include "VQuestManager.h"
 #include "VCityStanding.h"
 #include "VApprovalSystem.h"
@@ -31,11 +31,11 @@ void UVSaveManager::Initialize(FSubsystemCollectionBase& Collection)
     bTrackingPlaytime = false;
     PlaytimeSeconds   = 0.0f;
     CurrentChapter    = 0;
-    CurrentChapterName = TEXT("Prologue — The Hearthpost");
+    CurrentChapterName = TEXT("Prologue  -  The Hearthpost");
 
     // Start the 15-minute auto-save timer.
     // The timer calls OnAutoSaveTimerFired() repeatedly while the game runs.
-    // It only writes if bIsDirty is true — so it won't spam saves during
+    // It only writes if bIsDirty is true  -  so it won't spam saves during
     // title screen or between chapter transitions.
     UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
     if (World)
@@ -45,7 +45,7 @@ void UVSaveManager::Initialize(FSubsystemCollectionBase& Collection)
             this,
             &UVSaveManager::OnAutoSaveTimerFired,
             ValdruunConstants::AutoSaveIntervalSeconds,
-            true);   // bLoop = true — fires every 15 minutes indefinitely.
+            true);   // bLoop = true  -  fires every 15 minutes indefinitely.
 
         UE_LOG(LogTemp, Log,
             TEXT("UVSaveManager: Initialized. Auto-save timer set for every %.0f seconds "
@@ -86,7 +86,7 @@ bool UVSaveManager::SaveToSlot(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex > 2)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::SaveToSlot — SlotIndex %d is out of range [0, 2]. "
+            TEXT("UVSaveManager::SaveToSlot  -  SlotIndex %d is out of range [0, 2]. "
                  "Use AutoSave() for the auto slot."),
             SlotIndex);
         return false;
@@ -96,7 +96,7 @@ bool UVSaveManager::SaveToSlot(int32 SlotIndex)
     if (!SaveData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::SaveToSlot — CollectSaveData() returned null. "
+            TEXT("UVSaveManager::SaveToSlot  -  CollectSaveData() returned null. "
                  "Cannot save to slot %d."),
             SlotIndex);
         return false;
@@ -108,7 +108,7 @@ bool UVSaveManager::SaveToSlot(int32 SlotIndex)
 
     if (bSuccess)
     {
-        // Clear dirty flag — the game state is now persisted.
+        // Clear dirty flag  -  the game state is now persisted.
         bIsDirty = false;
 
         UE_LOG(LogTemp, Log,
@@ -134,7 +134,7 @@ void UVSaveManager::DeleteSlot(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex > 2)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::DeleteSlot — SlotIndex %d is out of range [0, 2]. "
+            TEXT("UVSaveManager::DeleteSlot  -  SlotIndex %d is out of range [0, 2]. "
                  "Cannot delete auto-save slot this way."),
             SlotIndex);
         return;
@@ -145,7 +145,7 @@ void UVSaveManager::DeleteSlot(int32 SlotIndex)
     if (!UGameplayStatics::DoesSaveGameExist(SlotName, VSaveSlots::UserIndex))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVSaveManager::DeleteSlot — Slot %d ('%s') is already empty."),
+            TEXT("UVSaveManager::DeleteSlot  -  Slot %d ('%s') is already empty."),
             SlotIndex, *SlotName);
         return;
     }
@@ -173,7 +173,7 @@ UVValdruunSaveGame* UVSaveManager::GetSlotSaveData(int32 SlotIndex) const
     }
 
     // Load the raw save object. The slot-select UI only reads the meta fields
-    // (chapter, playtime, difficulty) — it does not call RestoreFromSaveData().
+    // (chapter, playtime, difficulty)  -  it does not call RestoreFromSaveData().
     return Cast<UVValdruunSaveGame>(
         UGameplayStatics::LoadGameFromSlot(SlotName, VSaveSlots::UserIndex));
 }
@@ -190,7 +190,7 @@ bool UVSaveManager::LoadFromSlot(int32 SlotIndex)
     if (!UGameplayStatics::DoesSaveGameExist(SlotName, VSaveSlots::UserIndex))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveManager::LoadFromSlot — Slot %d ('%s') does not exist. "
+            TEXT("UVSaveManager::LoadFromSlot  -  Slot %d ('%s') does not exist. "
                  "Nothing loaded."),
             SlotIndex, *SlotName);
         return false;
@@ -202,7 +202,7 @@ bool UVSaveManager::LoadFromSlot(int32 SlotIndex)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::LoadFromSlot — LoadGameFromSlot returned null or wrong type "
+            TEXT("UVSaveManager::LoadFromSlot  -  LoadGameFromSlot returned null or wrong type "
                  "for slot %d ('%s'). Save may be corrupt."),
             SlotIndex, *SlotName);
         return false;
@@ -241,7 +241,7 @@ void UVSaveManager::NotifyChapterTransition(int32 NewChapter, const FString& New
         TEXT("UVSaveManager: Chapter transition to %d ('%s'). Triggering auto-save."),
         NewChapter, *NewChapterName);
 
-    // Chapter transitions always trigger an auto-save — no dirty check.
+    // Chapter transitions always trigger an auto-save  -  no dirty check.
     AutoSave();
 }
 
@@ -281,7 +281,7 @@ void UVSaveManager::StartPlaytimeTracking()
 {
     if (bTrackingPlaytime)
     {
-        // Already tracking — no-op.
+        // Already tracking  -  no-op.
         return;
     }
 
@@ -289,7 +289,7 @@ void UVSaveManager::StartPlaytimeTracking()
     if (!World)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveManager::StartPlaytimeTracking — No World. Cannot start timer."));
+            TEXT("UVSaveManager::StartPlaytimeTracking  -  No World. Cannot start timer."));
         return;
     }
 
@@ -338,7 +338,7 @@ void UVSaveManager::AutoSave()
     if (!SaveData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::AutoSave — CollectSaveData() returned null. "
+            TEXT("UVSaveManager::AutoSave  -  CollectSaveData() returned null. "
                  "Auto-save aborted."));
         return;
     }
@@ -373,7 +373,7 @@ FString UVSaveManager::GetSlotName(int32 SlotIndex) const
     case 3:  return VSaveSlots::AutoSave;
     default:
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::GetSlotName — Invalid SlotIndex %d. "
+            TEXT("UVSaveManager::GetSlotName  -  Invalid SlotIndex %d. "
                  "Returning Manual0 as fallback."),
             SlotIndex);
         return VSaveSlots::Manual0;
@@ -382,14 +382,14 @@ FString UVSaveManager::GetSlotName(int32 SlotIndex) const
 
 UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
 {
-    // Create a fresh save object — UE5 owns the memory via its GC system.
+    // Create a fresh save object  -  UE5 owns the memory via its GC system.
     UVValdruunSaveGame* SaveGame = Cast<UVValdruunSaveGame>(
         UGameplayStatics::CreateSaveGameObject(UVValdruunSaveGame::StaticClass()));
 
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::CollectSaveData — CreateSaveGameObject failed."));
+            TEXT("UVSaveManager::CollectSaveData  -  CreateSaveGameObject failed."));
         return nullptr;
     }
 
@@ -397,7 +397,7 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::CollectSaveData — GameInstance is null."));
+            TEXT("UVSaveManager::CollectSaveData  -  GameInstance is null."));
         return nullptr;
     }
 
@@ -415,7 +415,7 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSaveManager::CollectSaveData — VDifficultySubsystem not found. "
+            TEXT("UVSaveManager::CollectSaveData  -  VDifficultySubsystem not found. "
                  "Saving default difficulty."));
     }
 
@@ -426,7 +426,7 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         // Completed quests.
         SaveGame->CompletedQuestIDs = QuestMgr->GetAllCompletedQuestIDs();
 
-        // Active quests — save QuestID + completed objectives.
+        // Active quests  -  save QuestID + completed objectives.
         for (const FVQuestInstance& Instance : QuestMgr->GetAllActiveQuests())
         {
             if (Instance.IsValid())
@@ -438,13 +438,13 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
             }
         }
 
-        // Decision flags — the most critical data.
+        // Decision flags  -  the most critical data.
         SaveGame->DecisionFlags = QuestMgr->GetAllDecisionFlags();
 
         // First city visits.
         SaveGame->FirstCityVisitIDs = QuestMgr->GetAllFirstCityVisitIDs();
 
-        // True Ending eligibility — also stored as a quick-read meta bool.
+        // True Ending eligibility  -  also stored as a quick-read meta bool.
         SaveGame->bTrueEndingEligible = QuestMgr->IsTrueEndingEligible();
         SaveGame->bKaelsEmberObtained =
             (QuestMgr->GetFlag(VDecisionFlags::KaelsEmber_Obtained) == 1);
@@ -452,7 +452,7 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
     else
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::CollectSaveData — VQuestManager not found. "
+            TEXT("UVSaveManager::CollectSaveData  -  VQuestManager not found. "
                  "Quest data NOT saved."));
     }
 
@@ -504,7 +504,7 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
     UVCraftingSystem* CraftingSystem = GI->GetSubsystem<UVCraftingSystem>();
     if (CraftingSystem)
     {
-        // Recipe IDs only — DataAssets are resolved on load.
+        // Recipe IDs only  -  DataAssets are resolved on load.
         TArray<UVRecipeData*> BlacksmithingRecipes =
             CraftingSystem->GetKnownRecipes(EVCraftingDiscipline::Blacksmithing);
         TArray<UVRecipeData*> AlchemyRecipes =
@@ -561,14 +561,14 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
     // ── Protagonist & Companions ──────────────────────────────────────────────
     // These require the protagonist AVBaseCharacter and companion actors, which
     // are found via the world context. In this phase we log warnings if they
-    // are not available — full wiring happens when character actors are set up.
+    // are not available  -  full wiring happens when character actors are set up.
     // The inventory is read from VInventoryComponent if it can be found.
     //
-    // This is intentionally a stub — it prevents crashes when saving before
+    // This is intentionally a stub  -  it prevents crashes when saving before
     // characters are fully wired up. Replace these warnings with real lookups
     // once VProtagonist and companion actors are spawned by the game mode.
     UE_LOG(LogTemp, Warning,
-        TEXT("UVSaveManager::CollectSaveData — Protagonist and companion actor data "
+        TEXT("UVSaveManager::CollectSaveData  -  Protagonist and companion actor data "
              "not yet collected (requires VCharacterRegistry or GameMode reference). "
              "These will be empty in this save. Wire up in Phase 9."));
 
@@ -580,7 +580,7 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::DistributeLoadedData — SaveGame is null."));
+            TEXT("UVSaveManager::DistributeLoadedData  -  SaveGame is null."));
         return;
     }
 
@@ -588,12 +588,12 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSaveManager::DistributeLoadedData — GameInstance is null."));
+            TEXT("UVSaveManager::DistributeLoadedData  -  GameInstance is null."));
         return;
     }
 
     // Restore each subsystem from its slice of the save data.
-    // Order matters — VQuestManager should be first since other systems
+    // Order matters  -  VQuestManager should be first since other systems
     // may query flags on load.
 
     // ── Quest Manager ─────────────────────────────────────────────────────────
@@ -640,7 +640,7 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     UVPetFollowerSubsystem* PetSub = GI->GetSubsystem<UVPetFollowerSubsystem>();
     if (PetSub)
     {
-        // ApplySaveData restores unlock and active state silently —
+        // ApplySaveData restores unlock and active state silently  - 
         // no OnPetUnlocked event fires and no dialogue timer starts.
         PetSub->ApplySaveData(SaveGame->UnlockedPetIDs, SaveGame->ActivePetIDs);
     }
@@ -702,7 +702,7 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     // inventory) requires finding the actor instances in the world.
     // This is left as a stub until Phase 9 (UI/GameMode wiring).
     UE_LOG(LogTemp, Warning,
-        TEXT("UVSaveManager::DistributeLoadedData — Protagonist and companion actor "
+        TEXT("UVSaveManager::DistributeLoadedData  -  Protagonist and companion actor "
              "restore is stubbed. Wire up VCharacterRegistry in Phase 9."));
 
     UE_LOG(LogTemp, Log,

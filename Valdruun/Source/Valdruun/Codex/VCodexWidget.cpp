@@ -1,6 +1,6 @@
 #include "VCodexWidget.h"
 
-// VCodexManager — the subsystem we query and bind delegates from.
+// VCodexManager  -  the subsystem we query and bind delegates from.
 #include "VCodexManager.h"
 
 // Text formatting.
@@ -20,7 +20,7 @@ void UVCodexWidget::NativeConstruct()
     Super::NativeConstruct();
 
     // ── Cache the subsystem ──
-    // VCodexManager is a GameInstanceSubsystem — it lives for the entire session.
+    // VCodexManager is a GameInstanceSubsystem  -  it lives for the entire session.
     // We cache it here once to avoid repeated subsystem lookups in every query call.
     UGameInstance* GI = GetGameInstance();
     CachedCodexMgr = GI ? GI->GetSubsystem<UVCodexManager>() : nullptr;
@@ -28,7 +28,7 @@ void UVCodexWidget::NativeConstruct()
     if (!CachedCodexMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexWidget::NativeConstruct — VCodexManager not found. "
+            TEXT("UVCodexWidget::NativeConstruct  -  VCodexManager not found. "
                  "The Codex widget will not function correctly."));
         return;
     }
@@ -59,7 +59,7 @@ void UVCodexWidget::NativeDestruct()
 
 void UVCodexWidget::OpenCodex()
 {
-    // Reset to default state — Kingdoms tab, no selection, no search.
+    // Reset to default state  -  Kingdoms tab, no selection, no search.
     ActiveCategory   = EVCodexCategory::Kingdoms;
     SelectedEntryID  = NAME_None;
     bInSearchMode    = false;
@@ -87,7 +87,7 @@ void UVCodexWidget::CloseCodex()
     OnCodexClosed();
 
     // Remove the widget. Blueprint animations should call RemoveFromParent
-    // at the end of their closing animation if a delay is needed — in that
+    // at the end of their closing animation if a delay is needed  -  in that
     // case, Blueprint overrides this by NOT binding a close button directly
     // to CloseCodex() and instead playing the animation first.
     // For the non-animated path, RemoveFromParent here is correct.
@@ -107,19 +107,19 @@ void UVCodexWidget::SelectCategory(EVCodexCategory NewCategory)
         return;
     }
 
-    // Exit search mode if we were in it — clicking a tab clears the search.
+    // Exit search mode if we were in it  -  clicking a tab clears the search.
     if (bInSearchMode)
     {
         bInSearchMode = false;
         CurrentSearchKeyword.Empty();
-        // OnSearchModeExited is NOT fired here — OnCategoryChanged replaces it
+        // OnSearchModeExited is NOT fired here  -  OnCategoryChanged replaces it
         // because the category change already tells Blueprint to rebuild the list.
     }
 
     ActiveCategory  = NewCategory;
     SelectedEntryID = NAME_None;
 
-    // Clear the detail view — the old selection no longer applies.
+    // Clear the detail view  -  the old selection no longer applies.
     OnDetailViewCleared();
 
     if (!CachedCodexMgr)
@@ -145,7 +145,7 @@ void UVCodexWidget::SelectEntry(FName EntryID)
     if (EntryID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexWidget::SelectEntry — called with NAME_None. Ignored."));
+            TEXT("UVCodexWidget::SelectEntry  -  called with NAME_None. Ignored."));
         return;
     }
 
@@ -155,21 +155,21 @@ void UVCodexWidget::SelectEntry(FName EntryID)
     UVCodexData* Entry = CachedCodexMgr->GetEntryByID(EntryID);
     if (!Entry)
     {
-        // GetEntryByID already logs a warning — no need to repeat it here.
+        // GetEntryByID already logs a warning  -  no need to repeat it here.
         return;
     }
 
     if (CachedCodexMgr->IsEntryUnlocked(EntryID))
     {
         // Unlocked entry: show full data in the detail view.
-        // Resolve the header art — per-entry override takes priority.
+        // Resolve the header art  -  per-entry override takes priority.
         UTexture2D* HeaderArt = GetDetailHeaderArt(Entry);
         OnEntrySelected(Entry, HeaderArt);
     }
     else
     {
         // Locked (non-secret) entry: show silhouette and "???" title.
-        // Secret locked entries should never reach this point — they are
+        // Secret locked entries should never reach this point  -  they are
         // excluded from the list by VCodexManager::GetEntriesByCategory().
         OnLockedEntrySelected(Entry);
     }
@@ -211,7 +211,7 @@ void UVCodexWidget::HandleSearchTextChanged(const FString& Keyword)
     bInSearchMode        = true;
     CurrentSearchKeyword = Keyword;
 
-    // Clear any selected entry — search results don't preserve selection.
+    // Clear any selected entry  -  search results don't preserve selection.
     SelectedEntryID = NAME_None;
     OnDetailViewCleared();
 
@@ -278,7 +278,7 @@ FText UVCodexWidget::GetCategoryProgressText(EVCodexCategory Category) const
     const int32 Unlocked = CachedCodexMgr->GetCategoryUnlockedCount(Category);
     const int32 Total    = CachedCodexMgr->GetCategoryTotalCount(Category);
 
-    // Format as "X / Y" — matches the bestiary and achievement tab pattern.
+    // Format as "X / Y"  -  matches the bestiary and achievement tab pattern.
     return FText::Format(
         NSLOCTEXT("Codex", "CategoryProgress", "{0} / {1}"),
         FText::AsNumber(Unlocked),
@@ -333,7 +333,7 @@ UTexture2D* UVCodexWidget::GetDetailHeaderArt(const UVCodexData* Entry) const
         }
     }
 
-    // Neither override nor category default is set — Blueprint shows solid color.
+    // Neither override nor category default is set  -  Blueprint shows solid color.
     return nullptr;
 }
 
@@ -357,7 +357,7 @@ void UVCodexWidget::HandleEntryUnlocked(FName UnlockedEntryID)
         return;
     }
 
-    // Fire the Blueprint event — Blueprint decides how to visually refresh
+    // Fire the Blueprint event  -  Blueprint decides how to visually refresh
     // based on whether the unlocked entry is in the currently visible category.
     OnNewEntryUnlockedWhileOpen(Entry);
 }

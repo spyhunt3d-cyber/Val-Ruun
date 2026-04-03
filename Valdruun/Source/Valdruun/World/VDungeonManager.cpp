@@ -1,11 +1,11 @@
 #include "World/VDungeonManager.h"
-#include "World/VDungeonData.h"          // UVDungeonData — boss data, puzzle flag, etc.
-#include "World/VZoneManager.h"           // UVZoneManager — find dungeon data via zone registry
-#include "World/VZoneData.h"              // UVZoneData — read DungeonData field (Patch K)
-#include "World/VWaystoneSubsystem.h"     // UVWaystoneSubsystem — UnlockBeacon on checkpoint
-#include "Quests/VQuestManager.h"         // UVQuestManager — SetFlag for boss defeated + checkpoints
-#include "Save/VSaveManager.h"            // UVSaveManager — MarkDirty + NotifyBossDefeated
-#include "Save/VValdruunSaveGame.h"        // UVValdruunSaveGame — save struct read/write
+#include "World/VDungeonData.h"          // UVDungeonData  -  boss data, puzzle flag, etc.
+#include "World/VZoneManager.h"           // UVZoneManager  -  find dungeon data via zone registry
+#include "World/VZoneData.h"              // UVZoneData  -  read DungeonData field (Patch K)
+#include "World/VWaystoneSubsystem.h"     // UVWaystoneSubsystem  -  UnlockBeacon on checkpoint
+#include "Quests/VQuestManager.h"         // UVQuestManager  -  SetFlag for boss defeated + checkpoints
+#include "Save/VSaveManager.h"            // UVSaveManager  -  MarkDirty + NotifyBossDefeated
+#include "Save/VValdruunSaveGame.h"        // UVValdruunSaveGame  -  save struct read/write
 
 
 // =============================================================================
@@ -18,7 +18,7 @@ void UVDungeonManager::Initialize(FSubsystemCollectionBase& Collection)
 
     // Cache subsystem references for use on the hot notification path.
     // TWeakObjectPtr is used because GameInstanceSubsystems can technically be
-    // unregistered in unexpected orders — using a weak reference prevents crashes.
+    // unregistered in unexpected orders  -  using a weak reference prevents crashes.
     UGameInstance* GI = GetGameInstance();
     if (GI)
     {
@@ -52,7 +52,7 @@ void UVDungeonManager::Initialize(FSubsystemCollectionBase& Collection)
 
 void UVDungeonManager::Deinitialize()
 {
-    // Null the cached weak pointers. DungeonRunStates is left intact — the save
+    // Null the cached weak pointers. DungeonRunStates is left intact  -  the save
     // system should have already called SaveToSaveGame() before we reach this point.
     CachedWaystoneSubsystem.Reset();
     CachedQuestManager.Reset();
@@ -81,7 +81,7 @@ void UVDungeonManager::NotifyCheckpointActivated(FName DungeonID, FName BeaconID
     // Get (or create) the run state for this dungeon.
     FVDungeonRunState& State = GetOrCreateRunState(DungeonID);
 
-    // Guard against double-activation — the player may bump the checkpoint actor
+    // Guard against double-activation  -  the player may bump the checkpoint actor
     // multiple times or return to a checkpoint they already activated this session.
     if (State.ActivatedCheckpoints.Contains(BeaconID))
     {
@@ -91,7 +91,7 @@ void UVDungeonManager::NotifyCheckpointActivated(FName DungeonID, FName BeaconID
         return;
     }
 
-    // Add to the ordered list — the last entry is always the most recent checkpoint.
+    // Add to the ordered list  -  the last entry is always the most recent checkpoint.
     State.ActivatedCheckpoints.Add(BeaconID);
 
     // Register the beacon with VWaystoneSubsystem for fast travel.
@@ -139,7 +139,7 @@ void UVDungeonManager::NotifyEnemyGroupCleared(FName DungeonID, FName EncounterI
 
     FVDungeonRunState& State = GetOrCreateRunState(DungeonID);
 
-    // Avoid duplicate entries — multiple defeat notifications for the same encounter
+    // Avoid duplicate entries  -  multiple defeat notifications for the same encounter
     // can arrive if the battle manager fires more than once.
     if (State.ClearedEnemyGroups.Contains(EncounterID))
     {
@@ -177,7 +177,7 @@ void UVDungeonManager::NotifyChestOpened(FName DungeonID, FName ChestID)
     if (State.OpenedChests.Contains(ChestID))
     {
         // This is expected if Blueprint calls NotifyChestOpened on a chest that
-        // was opened in a previous session — the check below prevents duplicate entries.
+        // was opened in a previous session  -  the check below prevents duplicate entries.
         UE_LOG(LogTemp, Verbose,
             TEXT("VDungeonManager: Chest '%s' in dungeon '%s' already marked open. No-op."),
             *ChestID.ToString(), *DungeonID.ToString());
@@ -240,7 +240,7 @@ void UVDungeonManager::NotifyBossDefeated(FName DungeonID)
 
     FVDungeonRunState& State = GetOrCreateRunState(DungeonID);
 
-    // Guard — boss defeat should only fire once per dungeon per playthrough.
+    // Guard  -  boss defeat should only fire once per dungeon per playthrough.
     if (State.bBossDefeated)
     {
         UE_LOG(LogTemp, Verbose,
@@ -260,7 +260,7 @@ void UVDungeonManager::NotifyBossDefeated(FName DungeonID)
 
         // If this dungeon requires a Nullrift puzzle and the boss is now down,
         // set the Null Anchor exposed flag so future story systems know the
-        // anchor is accessible. GDD § 14 — boss defeat = Null Anchor exposed.
+        // anchor is accessible. GDD § 14  -  boss defeat = Null Anchor exposed.
         const UVDungeonData* DungeonData = FindDungeonData(DungeonID);
         if (DungeonData && DungeonData->bNullriftPuzzleRequired)
         {
@@ -297,7 +297,7 @@ void UVDungeonManager::NotifyBossDefeated(FName DungeonID)
 
 bool UVDungeonManager::IsCheckpointActivated(FName DungeonID, FName BeaconID) const
 {
-    // FindRunState returns nullptr if this dungeon has never been entered —
+    // FindRunState returns nullptr if this dungeon has never been entered  - 
     // in that case, no checkpoint could have been activated.
     const FVDungeonRunState* State = FindRunState(DungeonID);
     return State ? State->ActivatedCheckpoints.Contains(BeaconID) : false;
@@ -409,7 +409,7 @@ void UVDungeonManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
         return;
     }
 
-    // Clear all current runtime state — the save file is the authority.
+    // Clear all current runtime state  -  the save file is the authority.
     DungeonRunStates.Reset();
 
     for (const FVDungeonProgressEntry& Entry : SaveGame->DungeonData.DungeonProgress)
@@ -417,7 +417,7 @@ void UVDungeonManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
         if (Entry.DungeonID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("VDungeonManager: LoadFromSaveGame — skipping entry with empty DungeonID."));
+                TEXT("VDungeonManager: LoadFromSaveGame  -  skipping entry with empty DungeonID."));
             continue;
         }
 
@@ -462,7 +462,7 @@ UVDungeonData* UVDungeonManager::FindDungeonData(FName DungeonID) const
     // To find the VDungeonData asset, we go through VZoneManager's registry.
     // Each dungeon zone has a UVZoneData asset; Patch K added a DungeonData
     // reference field to UVZoneData that the level designer populates in the editor.
-    // This avoids VDungeonManager needing its own AllDungeonDataAssets array —
+    // This avoids VDungeonManager needing its own AllDungeonDataAssets array  - 
     // VZoneManager is already the registry for all zone data.
     const UGameInstance* GI = GetGameInstance();
     if (!GI)
@@ -476,23 +476,23 @@ UVDungeonData* UVDungeonManager::FindDungeonData(FName DungeonID) const
         return nullptr;
     }
 
-    // Look up the zone data by DungeonID — dungeons use their DungeonID as their ZoneID.
+    // Look up the zone data by DungeonID  -  dungeons use their DungeonID as their ZoneID.
     const UVZoneData* ZoneData = ZoneMgr->GetZoneDataByID(DungeonID);
     if (!ZoneData)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("VDungeonManager: FindDungeonData — no zone data found for DungeonID '%s'. "
+            TEXT("VDungeonManager: FindDungeonData  -  no zone data found for DungeonID '%s'. "
                  "NullAnchorExposed flag will not be set."),
             *DungeonID.ToString());
         return nullptr;
     }
 
     // UVZoneData::DungeonData is the UVDungeonData asset reference (Patch K / Phase 37).
-    // Returns null if the designer left it unassigned, which is fine — we log Verbose only.
+    // Returns null if the designer left it unassigned, which is fine  -  we log Verbose only.
     if (!ZoneData->DungeonData)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("VDungeonManager: FindDungeonData — VZoneData for '%s' has no DungeonData assigned. "
+            TEXT("VDungeonManager: FindDungeonData  -  VZoneData for '%s' has no DungeonData assigned. "
                  "Set DA_Dungeon_* on the zone asset in the editor."),
             *DungeonID.ToString());
     }

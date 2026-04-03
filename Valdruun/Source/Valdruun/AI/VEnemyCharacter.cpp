@@ -21,7 +21,7 @@
 
 AVEnemyCharacter::AVEnemyCharacter()
 {
-    // Enemies don't use the UE5 tick — all per-frame logic is turn-based.
+    // Enemies don't use the UE5 tick  -  all per-frame logic is turn-based.
     // Disabling tick saves CPU cycles across potentially many simultaneous enemies.
     PrimaryActorTick.bCanEverTick = false;
 }
@@ -41,7 +41,7 @@ void AVEnemyCharacter::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVEnemyCharacter::BeginPlay — '%s' has no EnemyDataAsset assigned. "
+            TEXT("AVEnemyCharacter::BeginPlay  -  '%s' has no EnemyDataAsset assigned. "
                  "This enemy will have no stats, shields, or rewards. "
                  "Fix: assign a DA_Enemy_ asset to the EnemyDataAsset property in the editor."),
             *GetNameSafe(this));
@@ -55,12 +55,12 @@ void AVEnemyCharacter::BeginPlay()
 
 void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
 {
-    // Null guard — caller already logs an error if Data is null in BeginPlay.
+    // Null guard  -  caller already logs an error if Data is null in BeginPlay.
     // This guard also protects manual calls from the battle manager.
     if (!Data)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVEnemyCharacter::InitializeFromData — '%s' called with a null Data asset. "
+            TEXT("AVEnemyCharacter::InitializeFromData  -  '%s' called with a null Data asset. "
                  "Skipping initialization."),
             *GetNameSafe(this));
         return;
@@ -72,7 +72,7 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
 
     // ── Step 2: Copy base stats ───────────────────────────────────────────
     // BaseStats.MaxHP and BaseStats.ATK will be overwritten by scaling below.
-    // We copy the rest (DEF, SPD, MAG, RES) as-is — they are not difficulty-scaled.
+    // We copy the rest (DEF, SPD, MAG, RES) as-is  -  they are not difficulty-scaled.
     BaseStats.MaxHP = Data->BaseHP;
     BaseStats.ATK   = Data->BaseATK;
     BaseStats.DEF   = Data->BaseDEF;
@@ -81,7 +81,7 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
     BaseStats.RES   = Data->BaseRES;
 
     // ── Step 3: Read live difficulty and chapter ──────────────────────────
-    // NEVER cache these — difficulty can change at runtime (GDD § 4.1).
+    // NEVER cache these  -  difficulty can change at runtime (GDD § 4.1).
     UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
     UVDifficultySubsystem* DiffSys = GI ? GI->GetSubsystem<UVDifficultySubsystem>() : nullptr;
 
@@ -98,14 +98,14 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
         HPMultiplier  = DiffSys->GetEnemyHPMultiplier();
         ATKMultiplier = DiffSys->GetEnemyATKMultiplier();
 
-        // Chapter scaling stacks on top of difficulty (GDD § 3 — Chapter Scaling).
+        // Chapter scaling stacks on top of difficulty (GDD § 3  -  Chapter Scaling).
         // GetCurrentChapter() on VDifficultySubsystem is 1-based (1 = Prologue chapter 1).
         ChapterMultiplier = DiffSys->GetChapterScalingMultiplier(DiffSys->GetCurrentChapter());
     }
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVEnemyCharacter::InitializeFromData — '%s': VDifficultySubsystem not found. "
+            TEXT("AVEnemyCharacter::InitializeFromData  -  '%s': VDifficultySubsystem not found. "
                  "Using unscaled base stats. "
                  "Fix: set Game Instance Class to UVValdruunGameInstance in Project Settings."),
             *GetNameSafe(this));
@@ -116,7 +116,7 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
     BaseStats.MaxHP = Data->BaseHP  * HPMultiplier  * ChapterMultiplier;
     BaseStats.ATK   = Data->BaseATK * ATKMultiplier * ChapterMultiplier;
 
-    // Clamp to at least 1 — a zero-HP enemy would cause division-by-zero in GetHPPercent.
+    // Clamp to at least 1  -  a zero-HP enemy would cause division-by-zero in GetHPPercent.
     BaseStats.MaxHP = FMath::Max(1.0f, BaseStats.MaxHP);
     BaseStats.ATK   = FMath::Max(1.0f, BaseStats.ATK);
 
@@ -130,7 +130,7 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
     {
         BreakSystem->InitializeShields(Data->BaseShieldElements, Difficulty);
     }
-    // If BaseShieldElements is empty (F/E-tier), shields stay empty — correct behavior.
+    // If BaseShieldElements is empty (F/E-tier), shields stay empty  -  correct behavior.
 
     // ── Step 8: Notify Blueprint ──────────────────────────────────────────
     // Blueprint can use this to play entrance animations, spawn VFX, etc.
@@ -138,7 +138,7 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
 
     // ── Step 9: Notify bestiary manager ───────────────────────────────────
     // Must come AFTER step 8 so the data asset is guaranteed valid.
-    // The manager de-duplicates — only the first spawn of each EnemyID
+    // The manager de-duplicates  -  only the first spawn of each EnemyID
     // triggers the unlock event.
     NotifyBestiaryEncountered();
 }
@@ -171,7 +171,7 @@ void AVEnemyCharacter::Die()
         {
             // Log the XP value so it doesn't silently vanish during development.
             UE_LOG(LogTemp, Warning,
-                TEXT("AVEnemyCharacter::Die — '%s': VExperienceManager not found. "
+                TEXT("AVEnemyCharacter::Die  -  '%s': VExperienceManager not found. "
                      "XP reward of %d was NOT granted. "
                      "This is expected during early development before Phase 16 subsystems are live."),
                 *GetNameSafe(this),
@@ -180,14 +180,14 @@ void AVEnemyCharacter::Die()
 
         // ── Grant Gold ────────────────────────────────────────────────────
         // Gold is added to the protagonist's inventory via VInventoryComponent (Phase 6).
-        // The inventory component doesn't have a direct "AddGold" function — gold is
+        // The inventory component doesn't have a direct "AddGold" function  -  gold is
         // tracked as an item stack. Log the amount for now until the battle reward
         // screen (Phase 12B) wires the gold display properly.
         //
-        // TODO (Phase 12B — Battle Manager): route gold through VInventoryComponent
+        // TODO (Phase 12B  -  Battle Manager): route gold through VInventoryComponent
         //   by adding it as a stack of GoldCoin item (DA_Item_GoldCoin).
         UE_LOG(LogTemp, Log,
-            TEXT("AVEnemyCharacter::Die — '%s' dropped %d gold (Vethri). "
+            TEXT("AVEnemyCharacter::Die  -  '%s' dropped %d gold (Vethri). "
                  "Gold reward pending VInventoryComponent integration in Phase 12B."),
             *GetNameSafe(this),
             EnemyDataAsset->GoldReward);
@@ -235,7 +235,7 @@ float AVEnemyCharacter::GetHPPercent() const
 void AVEnemyCharacter::NotifyBestiaryEncountered()
 {
     // Guard: we need a valid EnemyID to report. If the data asset is missing,
-    // BeginPlay has already logged the error — don't double-log here.
+    // BeginPlay has already logged the error  -  don't double-log here.
     if (!EnemyDataAsset || EnemyDataAsset->EnemyID.IsNone())
     {
         return;
@@ -247,7 +247,7 @@ void AVEnemyCharacter::NotifyBestiaryEncountered()
 
     if (Bestiary)
     {
-        // The manager de-duplicates — safe to call every spawn.
+        // The manager de-duplicates  -  safe to call every spawn.
         Bestiary->NotifyEnemyEncountered(EnemyDataAsset->EnemyID);
     }
     else
@@ -255,7 +255,7 @@ void AVEnemyCharacter::NotifyBestiaryEncountered()
         // Non-fatal: bestiary manager is optional. Log at Verbose so it doesn't
         // spam the output log during early development before Phase 22 is integrated.
         UE_LOG(LogTemp, Verbose,
-            TEXT("AVEnemyCharacter::NotifyBestiaryEncountered — '%s': VBestiaryManager "
+            TEXT("AVEnemyCharacter::NotifyBestiaryEncountered  -  '%s': VBestiaryManager "
                  "not found. Bestiary will not record this encounter. "
                  "Expected during development before BP_VBestiaryManager is configured."),
             *GetNameSafe(this));
@@ -264,7 +264,7 @@ void AVEnemyCharacter::NotifyBestiaryEncountered()
 
 void AVEnemyCharacter::NotifyBestiaryDefeated()
 {
-    // Guard: same as NotifyBestiaryEncountered — need a valid EnemyID.
+    // Guard: same as NotifyBestiaryEncountered  -  need a valid EnemyID.
     if (!EnemyDataAsset || EnemyDataAsset->EnemyID.IsNone())
     {
         return;
@@ -280,7 +280,7 @@ void AVEnemyCharacter::NotifyBestiaryDefeated()
     else
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("AVEnemyCharacter::NotifyBestiaryDefeated — '%s': VBestiaryManager "
+            TEXT("AVEnemyCharacter::NotifyBestiaryDefeated  -  '%s': VBestiaryManager "
                  "not found. Defeat count not recorded."),
             *GetNameSafe(this));
     }

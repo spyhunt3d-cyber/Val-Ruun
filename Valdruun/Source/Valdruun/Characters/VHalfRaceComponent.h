@@ -214,7 +214,7 @@ public:
      * @param SecondaryRace  The half-race whose passive just activated.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Racial Passives")
-    void OnSecondaryPassiveActivated(EVHalfRaceType SecondaryRace);
+    void OnSecondaryPassiveActivated(EVHalfRaceType InSecondaryRace);
 
 
 private:

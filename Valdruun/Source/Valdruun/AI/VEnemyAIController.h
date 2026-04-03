@@ -179,7 +179,7 @@ private:
      * @param Character  The character whose turn just began.
      */
     UFUNCTION()
-    void HandleTurnBegun(AVBaseCharacter* Character);
+    void HandleTurnBegun(AVBaseCharacter* InCharacter);
 
     /**
      * Select a target party member from the TurnQueue.

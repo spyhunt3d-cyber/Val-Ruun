@@ -19,7 +19,7 @@ UTexture2D* UVSpeakerDisplayData::GetPortraitTexture(FName Expression) const
         }
     }
 
-    // Expression key missing — fall back to "neutral" before giving up.
+    // Expression key missing  -  fall back to "neutral" before giving up.
     if (Expression != NeutralExpressionKey)
     {
         if (const TObjectPtr<UTexture2D>* Neutral = PortraitTextures.Find(NeutralExpressionKey))
@@ -36,7 +36,7 @@ UTexture2D* UVSpeakerDisplayData::GetPortraitTexture(FName Expression) const
     }
     else
     {
-        // The caller explicitly asked for "neutral" and it's missing — bigger problem.
+        // The caller explicitly asked for "neutral" and it's missing  -  bigger problem.
         UE_LOG(LogSpeakerData, Error,
             TEXT("UVSpeakerDisplayData '%s': 'neutral' portrait texture is not set. Every speaker must have a neutral portrait."),
             *SpeakerID.ToString());

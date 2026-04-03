@@ -12,8 +12,9 @@ class UVCompanionManager;
 class UVQuestManager;
 class UVSaveManager;
 class UVAudioManager;
-class VSevenfoldTracker;
+class UVSevenfoldTracker;
 class UVValdruunSaveGame;
+class UVTrueEndingTracker;
 
 
 // =============================================================================
@@ -510,4 +511,11 @@ private:
     TWeakObjectPtr<UVQuestManager>       CachedQuestManager;
     TWeakObjectPtr<UVSaveManager>        CachedSaveManager;
     TWeakObjectPtr<UVAudioManager>       CachedAudioManager;
+
+    /**
+     * Cached reference to VTrueEndingTracker — the single source of truth for
+     * pre-Cascade True Ending conditions. IsTrueEndingEligible() delegates
+     * conditions 1-4 to this tracker rather than re-implementing them.
+     */
+    TWeakObjectPtr<UVTrueEndingTracker>  CachedTrueEndingTracker;
 };

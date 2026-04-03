@@ -1,12 +1,12 @@
 #include "VNPCInteractable.h"
 
-// VDialogueManager — StartDialogue, IsDialogueActive, OnDialogueEnded delegate.
+// VDialogueManager  -  StartDialogue, IsDialogueActive, OnDialogueEnded delegate.
 #include "Dialogue/VDialogueManager.h"
 
-// UVDialogueData — the asset we pass to StartDialogue.
+// UVDialogueData  -  the asset we pass to StartDialogue.
 #include "Dialogue/VDialogueData.h"
 
-// AVValdruunPlayerController — the Interactor argument type.
+// AVValdruunPlayerController  -  the Interactor argument type.
 #include "Input/VPlayerController.h"
 
 // GameInstance helpers for subsystem access.
@@ -19,7 +19,7 @@
 
 AVNPCInteractable::AVNPCInteractable()
 {
-    // NPCs don't need to tick — interaction is event-driven.
+    // NPCs don't need to tick  -  interaction is event-driven.
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -68,7 +68,7 @@ void AVNPCInteractable::Interact_Implementation(AVValdruunPlayerController* Inte
     if (!DialogueAsset)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVNPCInteractable [%s]: Interact — DialogueAsset is not assigned. "
+            TEXT("AVNPCInteractable [%s]: Interact  -  DialogueAsset is not assigned. "
                  "Assign a UVDialogueData asset in the editor."),
             *GetName());
         return;
@@ -80,12 +80,12 @@ void AVNPCInteractable::Interact_Implementation(AVValdruunPlayerController* Inte
     if (!DlgMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVNPCInteractable [%s]: Interact — VDialogueManager not found. Cannot start dialogue."),
+            TEXT("AVNPCInteractable [%s]: Interact  -  VDialogueManager not found. Cannot start dialogue."),
             *GetName());
         return;
     }
 
-    // StartDialogue returns false if a dialogue is already active — no double-starts.
+    // StartDialogue returns false if a dialogue is already active  -  no double-starts.
     const bool bStarted = DlgMgr->StartDialogue(DialogueAsset);
 
     if (bStarted)
@@ -112,7 +112,7 @@ bool AVNPCInteractable::CanInteract_Implementation(AVValdruunPlayerController* I
 {
     // Hide the prompt while a dialogue is already in progress.
     // This prevents double-starting (VDialogueManager also guards against it,
-    // but hiding the prompt is cleaner UX — the player shouldn't see "Talk" mid-conversation).
+    // but hiding the prompt is cleaner UX  -  the player shouldn't see "Talk" mid-conversation).
     if (UGameInstance* GI = GetGameInstance())
     {
         if (const UVDialogueManager* DlgMgr = GI->GetSubsystem<UVDialogueManager>())
@@ -129,10 +129,10 @@ bool AVNPCInteractable::CanInteract_Implementation(AVValdruunPlayerController* I
 // PRIVATE
 // =============================================================================
 
-void AVNPCInteractable::HandleDialogueEnded()
+void AVNPCInteractable::HandleDialogueEnded(FName DialogueID)
 {
     // Any NPC in the level receives this broadcast when any dialogue ends.
-    // We don't check which dialogue ended — for Phase 18 this is fine since
+    // We don't check which dialogue ended  -  for Phase 18 this is fine since
     // only one NPC can be talking at a time. Phase 26 can refine this if needed.
     OnDialogueEnded();
 }

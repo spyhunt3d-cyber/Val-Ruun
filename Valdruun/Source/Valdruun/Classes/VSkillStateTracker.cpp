@@ -6,7 +6,7 @@
 
 UVSkillStateTracker::UVSkillStateTracker()
 {
-    // This component is event-driven — no per-frame tick needed.
+    // This component is event-driven  -  no per-frame tick needed.
     // TickCooldowns() and RefreshAvailability() are called explicitly
     // by the battle manager at the start of each character's turn.
     PrimaryComponentTick.bCanEverTick = false;
@@ -41,7 +41,7 @@ void UVSkillStateTracker::InitializeForBattle(
     const TArray<FName>& UnlockedWeaponIDs,
     int32 CharacterLevel)
 {
-    // Start completely clean — wipe any state from the previous battle.
+    // Start completely clean  -  wipe any state from the previous battle.
     ResetForNewBattle();
 
     // Store the character's level so RefreshAvailability() can check
@@ -52,7 +52,7 @@ void UVSkillStateTracker::InitializeForBattle(
     // TSet gives O(1) Contains() checks, which matters when iterating many nodes.
     TSet<FName> UnlockedClassSet(UnlockedClassIDs);
 
-    // Register every class skill node — locked or unlocked.
+    // Register every class skill node  -  locked or unlocked.
     // The widget needs to show all nodes (greyed-out for locked ones).
     for (UVSkillNode* Node : ClassNodes)
     {
@@ -76,7 +76,7 @@ void UVSkillStateTracker::InitializeForBattle(
             continue;
         }
 
-        // Skip duplicate NodeIDs — a weapon node could theoretically share an ID with
+        // Skip duplicate NodeIDs  -  a weapon node could theoretically share an ID with
         // a class node in a misconfigured DataAsset. Log a warning and skip.
         if (TrackedSkills.Contains(Node->NodeID))
         {
@@ -100,7 +100,7 @@ void UVSkillStateTracker::InitializeForBattle(
 
 void UVSkillStateTracker::ResetForNewBattle()
 {
-    // Clear all tracked entries — InitializeForBattle() will refill them.
+    // Clear all tracked entries  -  InitializeForBattle() will refill them.
     TrackedSkills.Empty();
 
     // The Forbidden Technique is once-per-battle. A new battle resets the gate.
@@ -116,7 +116,7 @@ void UVSkillStateTracker::ResetForNewBattle()
 void UVSkillStateTracker::TickCooldowns()
 {
     // Walk every tracked skill and decrement its cooldown counter if it's > 0.
-    // Skills at 0 are already ready — no-op for them.
+    // Skills at 0 are already ready  -  no-op for them.
     for (auto& Pair : TrackedSkills)
     {
         FVSkillTrackerEntry& Entry = Pair.Value;
@@ -134,7 +134,7 @@ void UVSkillStateTracker::TickCooldowns()
 
 void UVSkillStateTracker::RefreshAvailability()
 {
-    // Read current MP once — every EvaluateEntry call needs it and this avoids
+    // Read current MP once  -  every EvaluateEntry call needs it and this avoids
     // hitting GetOwner() on every iteration of potentially 13+ skills.
     float CurrentMP = 0.0f;
     UVCombatComponent* CombatComp = nullptr;
@@ -191,7 +191,7 @@ void UVSkillStateTracker::NotifySkillUsed(FName NodeID)
     Entry->CurrentCooldown = ClampedCooldown;
 
     // Forbidden Techniques are once-per-battle. The MP drain is handled by
-    // AVBaseCharacter::UseMP() — we only set the flag here.
+    // AVBaseCharacter::UseMP()  -  we only set the flag here.
     if (Entry->NodeData->IsAllMPSkill())
     {
         bForbiddenTechniqueUsedThisBattle = true;
@@ -203,7 +203,7 @@ void UVSkillStateTracker::NotifySkillUsed(FName NodeID)
     }
 
     // Immediately refresh availability so the slot goes grey in the same frame
-    // the skill resolves — no one-turn lag in the UI.
+    // the skill resolves  -  no one-turn lag in the UI.
     RefreshAvailability();
 }
 
@@ -241,7 +241,7 @@ FVSkillTrackerEntry UVSkillStateTracker::GetSkillEntry(FName NodeID, bool& bFoun
         return *Entry;
     }
 
-    // Return a default-constructed (invalid) entry — caller must check bFound.
+    // Return a default-constructed (invalid) entry  -  caller must check bFound.
     bFound = false;
     return FVSkillTrackerEntry();
 }
@@ -257,7 +257,7 @@ EVSkillUnavailableReason UVSkillStateTracker::GetUnavailableReason(FName NodeID)
     const FVSkillTrackerEntry* Entry = TrackedSkills.Find(NodeID);
     if (!Entry)
     {
-        // NodeID not tracked at all — treat as not unlocked.
+        // NodeID not tracked at all  -  treat as not unlocked.
         return EVSkillUnavailableReason::NotUnlocked;
     }
     return Entry->UnavailableReason;
@@ -302,7 +302,7 @@ void UVSkillStateTracker::EvaluateEntry(FVSkillTrackerEntry& Entry,
                                         float CurrentMP,
                                         UVCombatComponent* CombatComp) const
 {
-    // Passives are never selectable — they apply automatically.
+    // Passives are never selectable  -  they apply automatically.
     if (Entry.NodeData->ActionSlotType == EVSkillActionSlot::Passive)
     {
         Entry.bAvailableThisTurn = false;
@@ -318,7 +318,7 @@ void UVSkillStateTracker::EvaluateEntry(FVSkillTrackerEntry& Entry,
         return;
     }
 
-    // Level gate — Signature skills need Lv16, Forbidden need Lv25.
+    // Level gate  -  Signature skills need Lv16, Forbidden need Lv25.
     // GetEffectiveMinLevel() already accounts for node type.
     if (CachedCharacterLevel < Entry.NodeData->GetEffectiveMinLevel())
     {
@@ -355,7 +355,7 @@ void UVSkillStateTracker::EvaluateEntry(FVSkillTrackerEntry& Entry,
     }
     else if (Entry.NodeData->MPCost > 0.0f)
     {
-        // Standard MP cost — character must have enough MP.
+        // Standard MP cost  -  character must have enough MP.
         if (CurrentMP < Entry.NodeData->MPCost)
         {
             Entry.bAvailableThisTurn = false;
@@ -364,7 +364,7 @@ void UVSkillStateTracker::EvaluateEntry(FVSkillTrackerEntry& Entry,
         }
     }
 
-    // Action slot gate — check whether the required slot is still free this turn.
+    // Action slot gate  -  check whether the required slot is still free this turn.
     if (CombatComp)
     {
         if (Entry.NodeData->ActionSlotType == EVSkillActionSlot::Primary
@@ -383,7 +383,7 @@ void UVSkillStateTracker::EvaluateEntry(FVSkillTrackerEntry& Entry,
         }
     }
 
-    // All checks passed — skill is available this turn.
+    // All checks passed  -  skill is available this turn.
     Entry.bAvailableThisTurn = true;
     Entry.UnavailableReason  = EVSkillUnavailableReason::Available;
 }

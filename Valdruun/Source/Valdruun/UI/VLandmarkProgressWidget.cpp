@@ -91,7 +91,7 @@ void UVLandmarkProgressWidget::CommitFullMasteryStat(EVCharacterStatID ChosenSta
     {
         UE_LOG(LogTemp, Warning,
             TEXT("VLandmarkProgressWidget::CommitFullMasteryStat: "
-                 "ChosenStat is None — cannot commit. No-op."));
+                 "ChosenStat is None  -  cannot commit. No-op."));
         return;
     }
 
@@ -155,7 +155,7 @@ FVLandmarkNodeData UVLandmarkProgressWidget::BuildLv5Node(int32 CharLevel) const
         "Carry two weapons simultaneously. Swap between them freely outside of combat.");
     Node.Status          = ComputeStatus(CharLevel, 5, false);
     Node.LevelsRemaining = FMath::Max(0, 5 - CharLevel);
-    // No supplementary text for Lv5 — the bonus speaks for itself.
+    // No supplementary text for Lv5  -  the bonus speaks for itself.
     return Node;
 }
 
@@ -226,7 +226,7 @@ FVLandmarkNodeData UVLandmarkProgressWidget::BuildLv15Node(int32 CharLevel,
     else
     {
         // No race component (companion, or pre-creation protagonist).
-        // Show a generic label — Blueprint can hide this section if appropriate.
+        // Show a generic label  -  Blueprint can hide this section if appropriate.
         Node.SupplementaryText = NSLOCTEXT("VLandmark", "Lv15SuppGeneric", "Racial Passive");
     }
 
@@ -249,7 +249,7 @@ FVLandmarkNodeData UVLandmarkProgressWidget::BuildLv20Node(int32 CharLevel) cons
     FText StatName = NSLOCTEXT("VLandmark", "Lv20StatUnknown", "primary stat");
     if (CachedClassBase)
     {
-        // Scan the growth profile for the S-grade stat — that's the mastery stat.
+        // Scan the growth profile for the S-grade stat  -  that's the mastery stat.
         // (GDD § 5.4: Class Mastery always applies to the class's S-grade stat.)
         const FVStatGrowthProfile& Profile = CachedClassBase->StatGrowthProfile;
         if      (Profile.ATK == EVStatGrowthGrade::S) StatName = NSLOCTEXT("VLandmark", "Lv20_ATK", "ATK");
@@ -380,7 +380,7 @@ EVLandmarkStatus UVLandmarkProgressWidget::ComputeStatus(int32 CharLevel,
 {
     if (CharLevel >= LandmarkLevel)
     {
-        // Character has reached or passed this landmark — it's fully unlocked.
+        // Character has reached or passed this landmark  -  it's fully unlocked.
         return EVLandmarkStatus::Unlocked;
     }
 
@@ -390,6 +390,6 @@ EVLandmarkStatus UVLandmarkProgressWidget::ComputeStatus(int32 CharLevel,
         return EVLandmarkStatus::Next;
     }
 
-    // Still locked — character hasn't reached this level yet.
+    // Still locked  -  character hasn't reached this level yet.
     return EVLandmarkStatus::Locked;
 }

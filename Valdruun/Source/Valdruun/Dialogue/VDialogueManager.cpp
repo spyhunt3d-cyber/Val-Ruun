@@ -47,13 +47,13 @@ void UVDialogueManager::Initialize(FSubsystemCollectionBase& Collection)
 
 void UVDialogueManager::RegisterSpeakerData(UVSpeakerDisplayData* SpeakerData)
 {
-    // Silently skip null or unnamed entries — the editor may have empty slots.
+    // Silently skip null or unnamed entries  -  the editor may have empty slots.
     if (!SpeakerData || SpeakerData->SpeakerID == NAME_None)
     {
         return;
     }
 
-    // Warn if two assets share the same SpeakerID — the later one wins.
+    // Warn if two assets share the same SpeakerID  -  the later one wins.
     if (SpeakerDataRegistry.Contains(SpeakerData->SpeakerID))
     {
         UE_LOG(LogDialogue, Warning,
@@ -85,7 +85,7 @@ UVSpeakerDisplayData* UVDialogueManager::GetSpeakerData(FName SpeakerID) const
 
 bool UVDialogueManager::StartDialogue(UVDialogueData* InDialogueData)
 {
-    // Reject null assets — caller must pass a valid DataAsset.
+    // Reject null assets  -  caller must pass a valid DataAsset.
     if (!InDialogueData)
     {
         UE_LOG(LogDialogue, Error,
@@ -93,7 +93,7 @@ bool UVDialogueManager::StartDialogue(UVDialogueData* InDialogueData)
         return false;
     }
 
-    // Block if another dialogue is already running — only one conversation at a time.
+    // Block if another dialogue is already running  -  only one conversation at a time.
     if (IsDialogueActive())
     {
         UE_LOG(LogDialogue, Warning,
@@ -111,7 +111,7 @@ bool UVDialogueManager::StartDialogue(UVDialogueData* InDialogueData)
         UE_LOG(LogDialogue, Error,
             TEXT("VDialogueManager: Dialogue '%s' failed node validation. Check for broken NextNodeID references."),
             *InDialogueData->DialogueID.ToString());
-        // Do NOT block the dialogue even on validation failure — we warn but continue,
+        // Do NOT block the dialogue even on validation failure  -  we warn but continue,
         // so playtesting can proceed without a full fix.
     }
 #endif
@@ -152,7 +152,7 @@ bool UVDialogueManager::AdvanceLinear()
         return false;
     }
 
-    // Block advancement if this node has choices — player must select one.
+    // Block advancement if this node has choices  -  player must select one.
     if (Node->Choices.Num() > 0)
     {
         UE_LOG(LogDialogue, Warning,
@@ -257,7 +257,7 @@ bool UVDialogueManager::IsProtagonistShadow() const
     AVProtagonist* Protagonist = Cast<AVProtagonist>(PC->GetPawn());
     if (!Protagonist)
     {
-        // Player might be in a menu or cinematic — safe default is "not shadow."
+        // Player might be in a menu or cinematic  -  safe default is "not shadow."
         return false;
     }
 
@@ -337,7 +337,7 @@ void UVDialogueManager::ApplyNodeDisplayEffects(const FVDialogueNode& Node)
         return;
     }
 
-    // — Decision flag —
+    //  -  Decision flag  - 
     if (Node.DisplaySetsFlagName != NAME_None)
     {
         UVQuestManager* QM = GI->GetSubsystem<UVQuestManager>();
@@ -353,7 +353,7 @@ void UVDialogueManager::ApplyNodeDisplayEffects(const FVDialogueNode& Node)
         }
     }
 
-    // — Companion approval —
+    //  -  Companion approval  - 
     if (Node.DisplayApprovalChanges.Num() > 0)
     {
         UVApprovalSystem* AS = GI->GetSubsystem<UVApprovalSystem>();
@@ -371,7 +371,7 @@ void UVDialogueManager::ApplyNodeDisplayEffects(const FVDialogueNode& Node)
         }
     }
 
-    // — City standing —
+    //  -  City standing  - 
     if (Node.DisplayStandingChanges.Num() > 0)
     {
         UVCityStanding* CS = GI->GetSubsystem<UVCityStanding>();
@@ -400,7 +400,7 @@ void UVDialogueManager::ApplyChoiceEffects(const FVDialogueChoice& Choice)
         return;
     }
 
-    // — Decision flag —
+    //  -  Decision flag  - 
     if (Choice.SetsFlagName != NAME_None)
     {
         UVQuestManager* QM = GI->GetSubsystem<UVQuestManager>();
@@ -416,7 +416,7 @@ void UVDialogueManager::ApplyChoiceEffects(const FVDialogueChoice& Choice)
         }
     }
 
-    // — Companion approval —
+    //  -  Companion approval  - 
     if (Choice.ApprovalChanges.Num() > 0)
     {
         UVApprovalSystem* AS = GI->GetSubsystem<UVApprovalSystem>();
@@ -434,7 +434,7 @@ void UVDialogueManager::ApplyChoiceEffects(const FVDialogueChoice& Choice)
         }
     }
 
-    // — City standing —
+    //  -  City standing  - 
     if (Choice.StandingChanges.Num() > 0)
     {
         UVCityStanding* CS = GI->GetSubsystem<UVCityStanding>();
@@ -460,7 +460,7 @@ void UVDialogueManager::RebuildFilteredChoices(const FVDialogueNode& Node)
 
     if (Node.Choices.Num() == 0)
     {
-        // Linear node — no choices to filter.
+        // Linear node  -  no choices to filter.
         return;
     }
 
