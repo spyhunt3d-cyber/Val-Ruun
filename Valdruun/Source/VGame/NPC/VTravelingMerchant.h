@@ -186,5 +186,5 @@ private:
      * Updates CurrentCityThisChapter, fires arrival/departure events.
      */
     UFUNCTION()
-    void HandleChapterTransition(int32 NewChapter, FName DestLevelName);
+    void HandleChapterTransition(int32 OldChapter, int32 NewChapter);
 };

@@ -245,12 +245,12 @@ void UVNPCManager::UpdateNPCChapterAvailability(int32 NewChapter)
 // DELEGATE HANDLERS
 // =============================================================================
 
-void UVNPCManager::HandleChapterTransition(int32 NewChapter, FName DestLevelName)
+void UVNPCManager::HandleChapterTransition(int32 OldChapter, int32 NewChapter)
 {
     UE_LOG(LogTemp, Log,
-        TEXT("UVNPCManager::HandleChapterTransition  -  chapter %d → '%s'. "
+        TEXT("UVNPCManager::HandleChapterTransition  -  chapter %d → %d. "
              "Updating NPC availability."),
-        NewChapter, *DestLevelName.ToString());
+        OldChapter, NewChapter);
 
     UpdateNPCChapterAvailability(NewChapter);
 }

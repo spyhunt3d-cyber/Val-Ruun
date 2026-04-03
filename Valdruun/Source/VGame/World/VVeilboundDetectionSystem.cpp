@@ -343,3 +343,34 @@ void UVVeilboundDetectionSystem::RestoreFromSaveData(
     // this is a load, not a new story event.
     bDossierRevealed = bSavedDossier;
 }
+
+
+// =============================================================================
+// DETECTION METHOD 4 — GLIMMERBORN PASSIVE DETECTION (Phase 52)
+// =============================================================================
+
+void UVVeilboundDetectionSystem::EnablePassiveDetection()
+{
+    // Glimmerborn Phase 1: the protagonist can see all hidden/invisible entities.
+    // Once enabled, passive detection persists for the session (never cleared).
+    // Re-enabled on each session start by HalfRacePassiveManager::InitializePassives()
+    // if the protagonist is a Glimmerborn half-race.
+    if (bPassiveDetectionActive)
+    {
+        // Already enabled — no-op.
+        return;
+    }
+
+    bPassiveDetectionActive = true;
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVVeilboundDetectionSystem: Glimmerborn passive detection enabled. "
+             "All registered Veilbound entities are now detectable."));
+}
+
+bool UVVeilboundDetectionSystem::IsPassiveDetectionActive() const
+{
+    // Returns true if the Glimmerborn passive detection has been enabled.
+    // When true, IsVeilboundDetectable() returns true for all registered Veilbound NPCs.
+    return bPassiveDetectionActive;
+}

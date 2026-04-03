@@ -279,7 +279,7 @@ TArray<UVEnemyData*> UVDataRegistry::GetEnemiesByTier(EVEnemyTier Tier) const
     TArray<UVEnemyData*> Result;
     for (const auto& Pair : EnemyMap)
     {
-        if (IsValid(Pair.Value) && Pair.Value->EnemyTier == Tier)
+        if (IsValid(Pair.Value) && Pair.Value->Tier == Tier)
         {
             Result.Add(Pair.Value);
         }

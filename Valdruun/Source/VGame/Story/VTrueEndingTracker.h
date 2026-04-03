@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "VCompanionData.h"    // EVApprovalTier
+#include "Companions/VCompanionData.h"    // EVApprovalTier
 #include "VTrueEndingTracker.generated.h"
 
 // Forward declarations — full headers in .cpp

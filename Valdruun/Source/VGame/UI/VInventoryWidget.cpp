@@ -1,5 +1,6 @@
 #include "VInventoryWidget.h"
 #include "Items/VInventoryComponent.h"
+#include "Characters/VBaseCharacter.h"
 #include "VGameConstants.h"
 
 

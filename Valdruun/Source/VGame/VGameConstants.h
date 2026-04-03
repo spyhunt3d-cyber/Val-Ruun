@@ -158,6 +158,12 @@ namespace ValdruunConstants
     /** Frenzy: DEF penalty */
     constexpr float FrenzyDEFPenalty = 0.30f;
 
+    /** VBuffStackManager: max buff stacks of the same type from different sources */
+    constexpr int32 MaxBuffStacks = 5;
+
+    /** VBuffStackManager: max debuff stacks from enemies on the same type */
+    constexpr int32 MaxDebuffStacks = 3;
+
 
     // =========================================================
     // CHARACTER PROGRESSION
@@ -252,8 +258,20 @@ namespace ValdruunConstants
     /** Glimmerborn: action slot bonus at full HP */
     constexpr int32 GlimbornFullHPBonusActions = 1;
 
-    /** Tidesoul: physical attack phase-dodge chance */
+    /** Tidesoul: physical attack phase-dodge chance (Phase 1) */
     constexpr float TidesoulPhaseDodgeChance = 0.15f;
+
+    /** Tidesoul: phase-dodge chance after Phase 2 unlocks at Level 15 */
+    constexpr float TidesoulPhaseDodgeChancePhase2 = 0.25f;
+
+    /** Frostkin (Phase 2): spell MP cost multiplier in ice zones */
+    constexpr float FrostkinIceZoneSpellCostMultiplier = 0.80f;
+
+    /** Ashblood (Phase 2): MaxMP percentage restored on fire kill */
+    constexpr float AshbloodFireKillMPRestorePercent = 0.10f;
+
+    /** Stonemarked (Phase 2): HP percentage threshold to trigger DEF doubling */
+    constexpr float StonemarkedLowHPThreshold = 0.25f;
 
     /** Stagger damage multiplier for NullHunter vs Archon cores */
     constexpr float NullhunterArchonCoreMultiplier = 3.0f;
@@ -1101,6 +1119,15 @@ namespace ValdruunConstants
      * This matches the intended smooth-but-quick kingdom transition feel.
      */
     constexpr float MinimapTintLerpSpeed = 2.0f;
+
+    /**
+     * Default RGB components for the minimap background tint before a kingdom has
+     * been set. Neutral white (1, 1, 1) leaves the background texture unmodified.
+     * VMinimapWidget uses these in NativeConstruct to initialise CurrentKingdomTint.
+     */
+    constexpr float MinimapDefaultTintR = 1.0f;
+    constexpr float MinimapDefaultTintG = 1.0f;
+    constexpr float MinimapDefaultTintB = 1.0f;
 
     /**
      * Full angular width (degrees) of the compass bar — how many degrees of compass

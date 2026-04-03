@@ -1,5 +1,6 @@
 #include "VStatBreakdownWidget.h"
 #include "../Characters/VBaseCharacter.h"
+#include "../Combat/VStatusEffectManager.h"
 #include "../Characters/VHalfRaceComponent.h"
 #include "../Items/VInventoryComponent.h"
 #include "../Items/VWeaponData.h"

@@ -261,7 +261,7 @@ TArray<UVPetData*> UVPetFollowerSubsystem::GetUnlockedPetData() const
     TArray<UVPetData*> Result;
     for (const FName& ID : UnlockedPetIDs)
     {
-        UVPetData* const* DataPtr = PetDataRegistry.Find(ID);
+        auto* DataPtr = PetDataRegistry.Find(ID);
         if (DataPtr && *DataPtr)
         {
             Result.Add(*DataPtr);
@@ -495,7 +495,7 @@ void UVPetFollowerSubsystem::FireUnlockDialogue()
 
 UVPetData* UVPetFollowerSubsystem::FindPetData(FName PetID) const
 {
-    UVPetData* const* Found = PetDataRegistry.Find(PetID);
+    auto* Found = PetDataRegistry.Find(PetID);
     if (!Found || !*Found)
     {
         UE_LOG(LogPetFollower, Error,
@@ -520,7 +520,7 @@ AVPetCompanionActor* UVPetFollowerSubsystem::SpawnOnePetActor(UVPetData* PetData
     // to base class for editor testing if no Blueprint is assigned.
     TSubclassOf<AVPetCompanionActor> SpawnClass = PetData->PetActorClass
         ? PetData->PetActorClass
-        : AVPetCompanionActor::StaticClass();
+        : TSubclassOf<AVPetCompanionActor>(AVPetCompanionActor::StaticClass());
 
     // Spawn near the protagonist. If the protagonist is not available
     // (loading edge case), spawn at the world origin.
