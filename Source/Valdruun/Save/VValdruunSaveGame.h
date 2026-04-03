@@ -679,6 +679,61 @@ struct FVCodexSaveData
 };
 
 
+/**
+ * FVNewGamePlusSaveData
+ *
+ * Tracks whether the current save is a New Game+ run and which NG+-exclusive
+ * content has been unlocked (Phase 41).
+ *
+ * WHY uint8 FOR EXCLUSIVE CONTENT
+ * ─────────────────────────────────
+ * Storing EVNGPlusExclusiveUnlock values directly in a TArray would require
+ * VValdruunSaveGame.h to include VNewGamePlusManager.h, which itself includes
+ * VValdruunSaveGame.h — a circular dependency. Using TArray<uint8> breaks the
+ * cycle. VNewGamePlusManager casts uint8 back to EVNGPlusExclusiveUnlock on load.
+ *
+ * PERSISTENCE NOTE
+ * ─────────────────
+ * VNewGamePlusManager::SaveToSaveGame() writes this struct.
+ * VNewGamePlusManager::LoadFromSaveGame() reads it.
+ * VSaveManager must call both as part of its save/load flow.
+ */
+USTRUCT(BlueprintType)
+struct FVNewGamePlusSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * True if this is a New Game+ save.
+     * Set to true by VNewGamePlusManager::StartNewGamePlus().
+     * Never cleared once set — NG+ saves stay NG+ forever.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "NewGamePlus")
+    bool bIsNewGamePlus = false;
+
+    /**
+     * Which NG+ run this is.
+     * 0 = standard playthrough (should never appear here with bIsNewGamePlus=true).
+     * 1 = first NG+, 2 = second NG+, etc.
+     * Incremented each time StartNewGamePlus() is called.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "NewGamePlus")
+    int32 NGPlusRunNumber = 0;
+
+    /**
+     * Which NG+-exclusive content is unlocked for this run.
+     * Each entry is the uint8 value of an EVNGPlusExclusiveUnlock enum:
+     *   0 = ArchonRematches
+     *   1 = HeraldGauntlet
+     *   2 = UnveiledArchive
+     *   3 = TrueEndingRoute
+     * VNewGamePlusManager casts these back to EVNGPlusExclusiveUnlock on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "NewGamePlus")
+    TArray<uint8> UnlockedExclusiveContentIDs;
+};
+
+
 // =============================================================================
 // MAIN SAVE GAME OBJECT
 // =============================================================================
@@ -1049,5 +1104,21 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Codex")
     FVCodexSaveData CodexData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // NEW GAME PLUS (Phase 41)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Whether this is a New Game+ save, which run number it is, and which
+     * NG+-exclusive content has been unlocked.
+     *
+     * Populated by VNewGamePlusManager::SaveToSaveGame() before writing.
+     * Restored into VNewGamePlusManager via LoadFromSaveGame() on load.
+     * VSaveManager must call both as part of its save/load flow.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "NewGamePlus")
+    FVNewGamePlusSaveData NGPlusData;
 
 }; // UVValdruunSaveGame

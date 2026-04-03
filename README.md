@@ -145,7 +145,7 @@ cd valdruun
 | 38 | Map Reveal System + Patch L (Map Visual Data) | ✅ Complete |
 | 39 | Null Anchor Tracker | ✅ Complete |
 | 40 | Cascade Finale System | ✅ Complete |
-| 41 | New Game Plus Manager | ⏳ Pending |
+| 41 | New Game Plus Manager | ✅ Complete |
 | 42 | Chapter State Machine | ⏳ Pending |
 | 43 | True Ending Tracker | ⏳ Pending |
 | 44 | Veilbound Detection System | ⏳ Pending |
@@ -184,8 +184,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~306 |
-| Total lines of C++ | ~97,500 |
+| C++ source files | ~308 |
+| Total lines of C++ | ~98,200 |
 | Game subsystems (UGameInstanceSubsystem) | 30 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 37 |
@@ -196,7 +196,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 41 — New Game Plus Manager
+1. Phase 42 — Chapter State Machine
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
