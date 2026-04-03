@@ -174,7 +174,7 @@ cd valdruun
 | 46 | Fast Travel Screen | ✅ Complete |
 | 47 | Overworld Encounter Zone | ✅ Complete |
 | 48 | Data Asset Population | ✅ Complete |
-| 49 | Damage Calculation & Elemental Table | ⏳ Pending |
+| 49 | Damage Calculation & Elemental Table | ✅ Complete |
 | 50 | Skill Effect Executor | ⏳ Pending |
 | 51 | Party Buff Stack Manager | ⏳ Pending |
 | 52 | Half-Race Passive Manager | ⏳ Pending |
@@ -218,7 +218,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 49 — Damage Calculation & Elemental Table (next planned phase)
+1. Phase 50 — Skill Effect Executor (next planned phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes

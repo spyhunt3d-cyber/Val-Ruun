@@ -1897,4 +1897,59 @@ namespace ValdruunConstants
      */
     constexpr int32 NGPlusRequiredDestroyedAnchors = 9;
 
+
+    // =========================================================
+    // COMBAT — Critical Hit System (Phase 49)
+    // =========================================================
+
+    /**
+     * Base critical hit chance for all characters (5%).
+     * Skills that modify crit add to this value additively at the call site.
+     * Source: GDD § 3.1 — "5% base crit for all characters"
+     */
+    constexpr float BaseCritChance = 0.05f;
+
+    /**
+     * Damage multiplier applied when a critical hit lands (×1.5).
+     * Applied to FinalDamage after all other multipliers.
+     * Source: GDD § 3.1 — "Crit damage ×1.5"
+     */
+    constexpr float CritDamageMultiplier = 1.5f;
+
+
+    // =========================================================
+    // COMBAT — Guard / Parry / Dodge (Phase 49)
+    // =========================================================
+
+    /**
+     * Fraction of incoming damage blocked by a Guard action (30%).
+     * Guard costs a Reaction Action.  Remainder still hits the character.
+     * Source: GDD § 3.1 — "Guard: -30% incoming damage"
+     */
+    constexpr float GuardDamageReduction = 0.30f;
+
+    /**
+     * Perfect-parry timing window in seconds (0.3s).
+     * Input earlier than this after the attack animation starts = Guard.
+     * Input within this window at impact = Parry.
+     * Source: GDD § 3.1 — "Parry: perfect timing window (0.3s)"
+     */
+    constexpr float ParryTimingWindowSeconds = 0.3f;
+
+    /**
+     * Fraction of the attacker's raw damage returned to them on a perfect parry (50%).
+     * The return hit bypasses the attacker's DEF and does not trigger their guard.
+     * Source: GDD § 3.1 — "Perfect parry: return 50% damage"
+     */
+    constexpr float ParryReturnDamagePercent = 0.50f;
+
+    /**
+     * Flat Burst Bar fill on a perfect parry.
+     * Intentionally high to reward skilled play.
+     * Source: GDD § 3.1 — matches BurstFillOnPerfectParry (also 20.0)
+     * NOTE: BurstFillOnPerfectParry (= 20.0) already exists above for VBurstSystem.
+     * This alias is for VGuardParrySystem to self-document its burst grant.
+     */
+    constexpr float ParryBurstGrantAmount = 20.0f;
+
 } // namespace ValdruunConstants
