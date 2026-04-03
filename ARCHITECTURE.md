@@ -536,6 +536,87 @@ Blueprint event:
 
 ---
 
+## Phase 47 — Overworld Encounter Zone
+
+### VOverworldPathData
+**File:** `Source/VGame/World/VOverworldPathData.h`
+**Inherits from:** UDataAsset
+**Purpose:** Defines one walkable path between two zones — encounter pool, optional
+event table, walk time estimate, and chapter gate.
+
+```
+EVPathEventType: RareMaterial | CompanionDialogue | AmbientLore |
+                 StreetMerchant | HiddenChest | NullriftWarning
+
+FVPathEvent struct:
+  EventID: FName              (unique event key)
+  EventType: EVPathEventType
+  TriggerChance: float        (0.0–1.0; rolled after each encounter)
+  RequiredCompanionID: FName  (NAME_None = any party; set for Keth/Voss/Cassin events)
+
+UVOverworldPathData fields:
+  PathID: FName
+  FromZone / ToZone: FName
+  EncounterCount: int32       (3–5 per GDD; clamped at runtime)
+  EncounterTable: TArray<UVEncounterData*>   (pool drawn without replacement)
+  OptionalEventTable: TArray<FVPathEvent>
+  WalkTimeMinutes: float      (display-only time estimate)
+  RequiredChapter: int32
+
+Asset naming: DA_Path_<FromZone>_To_<ToZone>
+```
+
+### VOverworldEncounterZone
+**File:** `Source/VGame/World/VOverworldEncounterZone.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** State machine for a path crossing — sequences encounters, rolls events,
+handles night warnings, Nullrift injections, and companion dialogue filtering.
+
+```
+Key flow:
+  BeginPathWalk(PathData) → BuildEncounterSequence() → AdvanceToNextEncounter()
+  VEncounterManager::OnEncounterComplete → HandleEncounterComplete()
+  After each battle: RollOptionalEvents() → AdvanceToNextEncounter() or CompleteWalk()
+
+Night handling:  fires OnNightAmbushWarning before encounter 1 when IsNight()
+Nullrift:        injects a NullriftWarning event when departure zone is Stage 2+
+Companion events: RequiredCompanionID checked against VCompanionManager::IsCompanionActive()
+Dedup:           FiredEventTypes (TSet<EVPathEventType>) prevents repeat types per crossing
+
+Delegates:
+  OnPathEncounterReady(EncounterData, EncounterIndex, TotalEncounters)
+  OnPathEventFired(PathEvent)
+  OnPathWalkComplete(DestinationZoneID)
+  OnNightAmbushWarning()
+
+Queries: IsWalkInProgress(), GetCurrentEncounterIndex(), GetDestinationZoneID(), IsNightWalk()
+```
+
+### VOverworldPathWidget
+**File:** `Source/VGame/World/VOverworldPathWidget.h/.cpp`
+**Inherits from:** UUserWidget (Abstract)
+**Purpose:** "Walk or fast travel?" prompt shown on zone transitions.
+
+```
+Open(PathData)        — standard open; Waystone charges apply
+OpenFromInn(PathData) — inn free travel; charge panel hidden; always available
+OnChooseWalk()        — broadcasts OnWalkChoiceConfirmed(PathData)
+OnChooseFastTravel()  — deducts charge (or skips for inn), broadcasts OnFastTravelChoiceConfirmed(ZoneID)
+
+Blueprint queries:
+  GetEncounterCountHint() → clamped 3–5 for display
+  HasOptionalEventHint()  → true if any event in table has TriggerChance > 0
+  GetCurrentCharges() / GetMaxCharges() → for charge icon row
+  IsFastTravelAvailable() → false if charges == 0 OR quest-locked
+  IsInnFreeTravel()       → Blueprint hides charge cost panel
+
+Blueprint events (implement in WBP subclass):
+  OnPathDataReady()                          — populate all display fields
+  OnChargeDisplayReady(Current, Max)         — refresh charge icon row
+```
+
+---
+
 ## 7. Companion System
 
 ### VCompanionManager
