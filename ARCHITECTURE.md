@@ -409,6 +409,78 @@ Decision flag examples for Veilbound:
   "Veilbound_Dovvan_Exposed"      → 1 when Dovvan confronted (vs. kept as informant)
 ```
 
+### VUnveiledRankDisplayData
+**File:** `Source/Valdruun/Quests/VUnveiledRankDisplayData.h`
+**Inherits from:** UDataAsset
+**Purpose:** DataAsset mapping one EVUnveiledRank to its badge texture, tint color, and
+UI copy strings. One asset per rank (DA_Rank_Outsider through DA_Rank_BlackMark).
+
+```
+EVUnveiledRank: Outsider(0) | Iron(1) | Bronze(2) | Silver(3) | Gold(4) | BlackMark(5)
+
+UVUnveiledRankDisplayData fields:
+  Rank: EVUnveiledRank           (which rank this asset represents)
+  RankName: FText                (short title — "Iron Brand", "Bronze Cipher", etc.)
+  RankBadgeTexture: UTexture2D*  (64×64 badge icon)
+  RankColor: FLinearColor        (badge tint — Gray/Silver/Bronze/Blue/Gold/Red-Black)
+  RankDescription: FText         (in-world rank-up pop-up body text)
+  UnlockSummary: FText           (tooltip copy — what THIS rank newly unlocks)
+
+Note: EVUnveiledRank mirrors the int32 rank in VGuildPost (cast directly).
+```
+
+### VUnveiledRankManager
+**File:** `Source/Valdruun/Quests/VUnveiledRankManager.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Manages rank advancement logic for The Unveiled guild.
+Tracks cumulative marks earned and tier quest counts; decides when to advance rank.
+Syncs VGuildPost::SetRank() on every change. VGuildPost remains the commission gate.
+
+```
+State:
+  CurrentRank: EVUnveiledRank           (Outsider → BlackMark)
+  CumulativeMarksEarned: int32          (all-time; never decremented; separate from balance)
+  QuestCountsByTier: TMap<int32, int32> (EVQuestTier key → completion count)
+
+Advancement thresholds (VUnveiledRankConstants namespace):
+  Iron → Bronze:   150 marks + 3 Iron quests
+  Bronze → Silver: 400 marks + 3 Bronze quests
+  Silver → Gold:   900 marks + 3 Silver quests
+  Gold → BlackMark: 1800 marks + 3 Gold quests
+  Outsider → Iron: story-forced only (Quest 3 — ForceAdvanceToRank(Iron))
+
+Key methods:
+  NotifyQuestCompleted(QuestID, Tier)  → increments tier count, calls TryAdvanceRank()
+  NotifyMarksAwarded(Amount)           → adds to cumulative total, calls TryAdvanceRank()
+  ForceAdvanceToRank(TargetRank)       → story events; bypasses thresholds
+  CheckBlackBoardAccess(CityID)        → rank >= Bronze
+  GetProgressData()                    → FVRankProgressData snapshot for widgets
+
+Delegates:
+  OnRankAdvanced(OldRank, NewRank)     → rank-up widget animation
+  OnProgressUpdated(CurrentRank)       → progress bar update without rank-up
+```
+
+### VUnveiledRankWidget
+**File:** `Source/Valdruun/Quests/VUnveiledRankWidget.h/.cpp`
+**Inherits from:** UUserWidget (Abstract)
+**Purpose:** Rank badge, progress bar, and cumulative marks display for Guild Post
+screen and pause menu guild tab.
+
+```
+UPROPERTY: DisplayDataAssets — TArray<UVUnveiledRankDisplayData*> (6 slots, set in BP)
+
+Blueprint events (implement in WBP_UnveiledRankWidget):
+  OnRankDataReady(ProgressData, DisplayData)  — initial populate on NativeConstruct/Refresh()
+  OnProgressUpdated(ProgressData)             — bar + marks label update (no rank-up)
+  OnRankUp(NewProgressData, NewDisplayData)   — rank-up animation; call Refresh() after
+
+C++ methods callable from Blueprint:
+  GetCurrentProgressData() → FVRankProgressData
+  GetDisplayDataForRank(Rank) → UVUnveiledRankDisplayData*
+  Refresh()                   → fires OnRankDataReady with current state
+```
+
 ---
 
 ## 7. Companion System
