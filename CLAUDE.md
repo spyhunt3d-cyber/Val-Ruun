@@ -122,10 +122,13 @@ Valdruun/Source/Valdruun/
 │   └── VVeilboundDetectionSystem   3-method detection, exposure pipeline
 │
 ├── Quests/
-│   ├── VQuestManager           Flag system, decision tracking
-│   ├── VQuestData              Quest definition data assets
-│   ├── VGuildPost              Commission tiers, Unveiled Marks
-│   └── VCityStanding           Per-city reputation, 6-tier system
+│   ├── VQuestManager               Flag system, decision tracking
+│   ├── VQuestData                  Quest definition data assets
+│   ├── VGuildPost                  Commission tiers, Unveiled Marks
+│   ├── VCityStanding               Per-city reputation, 6-tier system
+│   ├── VUnveiledRankDisplayData    EVUnveiledRank enum + badge/color DataAsset (6 ranks)
+│   ├── VUnveiledRankManager        Rank progression, cumulative marks, Black Board gate
+│   └── VUnveiledRankWidget         Rank badge + progress bar widget (Abstract)
 │
 ├── Items/
 │   ├── VInventoryComponent     Item stacks, equipment slots
@@ -249,12 +252,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3x3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 36 (zone & level manager + Patch K kingdom & zone display data), 37 (dungeon manager — dungeon data assets, per-dungeon progress tracking, checkpoint actor), 38 (map reveal system — fog of war, beacon/cartographer/zone reveals, Patch L map visual data), 39 (Null Anchor tracker — 9 anchors, EVAnchorState, weakening/destruction, codex widget), 40 (Cascade Finale System — 9 teams, success formula, True Ending conditions, Sevenfold Motif, planning widget), 41 (New Game Plus Manager — carry-over/reset, exclusive content unlocks, enemy scaling, HUD badge), 42 (Chapter State Machine — VChapterStateMachine subsystem, 5-chapter progression, milestone/unlock/lock-out tracking), 43 (True Ending Tracker — VTrueEndingTracker subsystem, 4-condition real-time monitoring, VTrueEndingWidget vague checklist), 44 (Veilbound Detection System — VVeilboundData DataAsset, VVeilboundDetectionSystem subsystem, 3 detection methods: ID Kit/Null Scent/Cassin dossier, exposure pipeline with quest flags and city standing), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3x3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 36 (zone & level manager + Patch K kingdom & zone display data), 37 (dungeon manager — dungeon data assets, per-dungeon progress tracking, checkpoint actor), 38 (map reveal system — fog of war, beacon/cartographer/zone reveals, Patch L map visual data), 39 (Null Anchor tracker — 9 anchors, EVAnchorState, weakening/destruction, codex widget), 40 (Cascade Finale System — 9 teams, success formula, True Ending conditions, Sevenfold Motif, planning widget), 41 (New Game Plus Manager — carry-over/reset, exclusive content unlocks, enemy scaling, HUD badge), 42 (Chapter State Machine — VChapterStateMachine subsystem, 5-chapter progression, milestone/unlock/lock-out tracking), 43 (True Ending Tracker — VTrueEndingTracker subsystem, 4-condition real-time monitoring, VTrueEndingWidget vague checklist), 44 (Veilbound Detection System — VVeilboundData DataAsset, VVeilboundDetectionSystem subsystem, 3 detection methods: ID Kit/Null Scent/Cassin dossier, exposure pipeline with quest flags and city standing), 45 (Unveiled Rank System — VUnveiledRankManager subsystem: automatic advancement via cumulative marks + quest counts, story-forced advance for Quest 3, Black Board access gate; VUnveiledRankWidget: rank badge + progress bar + live delegate bindings), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 45
+**Next task:** Phase 46
 
 UE5 project is created and all foundation C++ is written.
-Total: **~326 source files**, **~103,600 lines** of C++ (estimate after Phase 44).
+Total: **~330 source files**, **~105,000 lines** of C++ (estimate after Phase 45).
 
 ---
 
@@ -299,6 +302,9 @@ Valdruun/Source/Valdruun/Quests/VQuestData.h
 Valdruun/Source/Valdruun/Quests/VQuestManager.h/.cpp
 Valdruun/Source/Valdruun/Quests/VGuildPost.h/.cpp
 Valdruun/Source/Valdruun/Quests/VCityStanding.h/.cpp
+Valdruun/Source/Valdruun/Quests/VUnveiledRankDisplayData.h
+Valdruun/Source/Valdruun/Quests/VUnveiledRankManager.h/.cpp
+Valdruun/Source/Valdruun/Quests/VUnveiledRankWidget.h/.cpp
 
 Valdruun/Source/Valdruun/Companions/VCompanionData.h
 Valdruun/Source/Valdruun/Companions/VCompanionManager.h/.cpp

@@ -164,7 +164,7 @@ cd valdruun
 | 42 | Chapter State Machine | ✅ Complete |
 | 43 | True Ending Tracker | ✅ Complete |
 | 44 | Veilbound Detection System | ✅ Complete |
-| 45 | Unveiled Rank System | ⏳ Pending |
+| 45 | Unveiled Rank System | ✅ Complete |
 | 46 | Fast Travel Screen | ⏳ Pending |
 | 47 | Overworld Encounter Zone | ⏳ Pending |
 | 48 | Data Asset Population | ⏳ Pending |
@@ -199,9 +199,9 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~329 |
-| Total lines of C++ | ~104,500 |
-| Game subsystems (UGameInstanceSubsystem) | 34 |
+| C++ source files | ~333 |
+| Total lines of C++ | ~106,000 |
+| Game subsystems (UGameInstanceSubsystem) | 35 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 39 |
 | UUserWidget screens | 42 |
@@ -211,7 +211,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 45 — Unveiled Rank System (next planned phase)
+1. Phase 46 — Fast Travel Screen (next planned phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
