@@ -1847,5 +1847,13 @@ namespace ValdruunConstants
      */
     constexpr float CascadeAnchorElementMatchBonus = 0.20f;
 
+    /**
+     * Minimum number of companions that must be at Bond approval level
+     * for the True Ending to be achievable.
+     * Bond approval is the highest companion approval tier.
+     * Value: 2 — the player must have genuinely connected with at least two allies.
+     */
+    constexpr int32 TrueEndingBondCompanionCount = 2;
+
 
 } // namespace ValdruunConstants
