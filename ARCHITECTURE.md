@@ -617,6 +617,88 @@ Blueprint events (implement in WBP subclass):
 
 ---
 
+## Phase 48 — Data Asset Population
+
+### Overview
+All game content is now defined as **static const POD structs** in 6 header files under
+`Source/VGame/Data/`. These serve as the designer reference — they do not allocate UObjects.
+The **VDataRegistry** subsystem is the single runtime lookup point for all DataAssets.
+
+**Files created:**
+| File | Contents |
+|---|---|
+| `VAllItemsData.h` | 35 items (14 consumables, 11 key items, 10 materials) |
+| `VAllWeaponsData.h` | 15 weapon types × 5 tiers + tier base stats |
+| `VAllSkillsData.h` | 153 skill nodes (11 class trees + 13 weapon trees) |
+| `VAllQuestsData.h` | 36 quests (6 story, 20 side, 10 Black Board) |
+| `VAllEnemiesData.h` | 38+ enemies (Riftborn, Veilbound, Seraphveil, Wardens, Lords, Archons) |
+| `VAllNPCsData.h` | 30+ NPCs (Story, Companions, Leaders, Guild Contacts, Special) |
+| `VAllZonesData.h` | 36 zones (9 kingdoms × 4 zones each) + VCityIDs namespace |
+| `VDataRegistry.h/.cpp` | UGameInstanceSubsystem — runtime lookup for all DataAssets |
+
+### Namespace Pattern
+Each file exposes three parallel namespaces:
+```
+VItemIDs       — FName constants (prevent typos at call sites)
+VItemDefs      — constexpr FVItemDef structs (designer reference, zero UObject overhead)
+```
+All FName constants are `inline const FName` at file scope.
+All struct definitions are `inline constexpr`.
+
+### VDataRegistry
+**File:** `Source/VGame/Data/VDataRegistry.h/.cpp`
+**Inherits from:** UGameInstanceSubsystem
+**Purpose:** Indexes all DataAssets by FName ID for O(1) runtime lookup.
+
+```
+Typed getters (all BlueprintCallable):
+  GetItem(FName)    → UVItemData*
+  GetWeapon(FName)  → UVWeaponData*
+  GetSkill(FName)   → UVSkillNode*
+  GetQuest(FName)   → UVQuestData*
+  GetEnemy(FName)   → UVEnemyData*
+  GetNPC(FName)     → UVNPCData*
+  GetZone(FName)    → UVZoneData*
+
+Filtered getters:
+  GetWeaponsByType(WeaponTypeID)           → TArray sorted by tier
+  GetClassSkillNodes(ClassID)              → TArray sorted by tier
+  GetGuildCommissions(MinUnveiledRank)     → filtered TArray
+
+Validation (CallInEditor):
+  ValidateRegistry() — logs errors for count mismatches or null entries
+
+Expected counts checked at Initialize():
+  Items: 35 | Weapons: 75 (15×5) | Skills: 153
+  Quests: 36 | Enemies: 38 | NPCs: 30 | Zones: 36
+
+Designer workflow:
+  1. Create Blueprint subclass BP_DataRegistry
+  2. Assign all DataAssets to the EditDefaultsOnly TArray properties
+  3. Set as GameInstanceSubsystem default in Project Settings
+  4. Call ValidateRegistry() from editor to catch missing assets
+```
+
+### Skill Tree Layout
+```
+Class trees  (11 classes, 5 tiers each):
+  T1: 2 nodes (SP cost 1, any level)
+  T2: 2 nodes (SP cost 1–2, Lv6+)
+  T3: 2 nodes (SP cost 2, Lv11+)
+  T4: 1 Signature node (SP cost 3, Lv16+)
+  T5: 1 Forbidden node (SP cost 5, Lv25+)     ← Total: 8 per class × 11 = 88 nodes
+
+Weapon trees (13 types, 5 nodes each):
+  T1: 1 node (SP 1, Lv1+)
+  T2: 2 nodes (SP 1–2, Lv7+)
+  T3: 1 node (SP 2, Lv14+)
+  Mastery: 1 passive node (SP 0, Lv20+)       ← Total: 5 per type × 13 = 65 nodes
+
+Grand total: 88 + 65 = 153 skill nodes
+```
+
+---
+
 ## 7. Companion System
 
 ### VCompanionManager
