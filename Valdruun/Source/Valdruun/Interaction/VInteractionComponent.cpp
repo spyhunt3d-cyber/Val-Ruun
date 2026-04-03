@@ -1,16 +1,16 @@
 #include "VInteractionComponent.h"
 
-// IVInteractable — the interface contract we check actors against.
+// IVInteractable  -  the interface contract we check actors against.
 #include "Interaction/IVInteractable.h"
 
-// AVValdruunPlayerController — we bind to its OnInteract delegate
+// AVValdruunPlayerController  -  we bind to its OnInteract delegate
 // and pass it as the Interactor argument to Execute_Interact.
 #include "Input/VPlayerController.h"
 
-// VGameConstants — InteractionSearchRadius.
+// VGameConstants  -  InteractionSearchRadius.
 #include "VGameConstants.h"
 
-// UGameplayStatics::GetAllActorsWithInterface — finds all IVInteractable actors in the level.
+// UGameplayStatics::GetAllActorsWithInterface  -  finds all IVInteractable actors in the level.
 #include "Kismet/GameplayStatics.h"
 
 // APlayerController and GetWorld() helpers.
@@ -51,7 +51,7 @@ void UVInteractionComponent::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInteractionComponent [%s]: BeginPlay — could not find AVValdruunPlayerController. "
+            TEXT("UVInteractionComponent [%s]: BeginPlay  -  could not find AVValdruunPlayerController. "
                  "Interaction input will not be bound. "
                  "Ensure PlayerControllerClass is set to BP_VPlayerController in Project Settings."),
             *GetOwner()->GetName());
@@ -77,14 +77,14 @@ void UVInteractionComponent::TickComponent(
 
         if (NearestActor)
         {
-            // A new interactable entered range — show the prompt.
+            // A new interactable entered range  -  show the prompt.
             // GetInteractPromptText() calls the interface method via Execute_ (UE5 pattern).
             const FText PromptText = IVInteractable::Execute_GetInteractPromptText(NearestActor);
             OnInteractableFound(NearestActor, PromptText);
         }
         else
         {
-            // No interactable in range — hide the prompt.
+            // No interactable in range  -  hide the prompt.
             OnInteractableLost();
         }
     }
@@ -127,7 +127,7 @@ AActor* UVInteractionComponent::FindNearestInteractable() const
     // This is a simple O(n) search across all interactable actors.
     // In a typical level this list is small (< ~30 actors), so performance is fine.
     // If the level has a very large number of interactables a spatial query would
-    // be more efficient — flag this for optimization if needed (Phase 56 or later).
+    // be more efficient  -  flag this for optimization if needed (Phase 56 or later).
     TArray<AActor*> InteractableActors;
     UGameplayStatics::GetAllActorsWithInterface(
         GetWorld(),
@@ -148,14 +148,14 @@ AActor* UVInteractionComponent::FindNearestInteractable() const
             continue;
         }
 
-        // Distance check — must be within the search radius.
+        // Distance check  -  must be within the search radius.
         const float DistSq = FVector::DistSquared(OwnerLocation, Actor->GetActorLocation());
         if (DistSq > RadiusSq)
         {
             continue;
         }
 
-        // Availability check — respects the actor's own CanInteract logic
+        // Availability check  -  respects the actor's own CanInteract logic
         // (e.g. already-opened chests, actors mid-dialogue, locked doors).
         if (!CachedController.IsValid())
         {
@@ -190,7 +190,7 @@ void UVInteractionComponent::HandleInteractInput()
     if (!CachedController.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVInteractionComponent [%s]: HandleInteractInput — CachedController is invalid. "
+            TEXT("UVInteractionComponent [%s]: HandleInteractInput  -  CachedController is invalid. "
                  "Cannot call Interact."),
             *GetOwner()->GetName());
         return;

@@ -177,7 +177,7 @@ public:
      * Returns nullptr if no dialogue is active.
      * VDialogueWidget calls this to read DialogueText, SpeakerID, VoiceAsset, etc.
      */
-    UFUNCTION(BlueprintPure, Category = "Dialogue")
+    // Returns the current dialogue node (C++ only — struct pointer cannot be BlueprintPure).
     const FVDialogueNode* GetCurrentNode() const;
 
     /**

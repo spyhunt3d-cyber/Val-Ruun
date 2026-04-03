@@ -127,14 +127,14 @@ TArray<FVStatusEffectDisplayEntry> UVActiveBuffPanelWidget::BuildDebuffEntries(
         {
             // NullriftStack is displayed as a fill bar, not a timer.
             const int32 MaxStacks    = GetMaxNullriftStacks();
-            Entry.StackCount         = Instance.StackCount;
+            Entry.StackCount         = Instance.Stacks;
             Entry.bIsNullriftStack   = true;
-            Entry.bIsWarning         = (Instance.StackCount >= 3);
-            Entry.bIsFullyCorrupted  = (Instance.StackCount >= MaxStacks);
+            Entry.bIsWarning         = (Instance.Stacks >= 3);
+            Entry.bIsFullyCorrupted  = (Instance.Stacks >= MaxStacks);
             Entry.TurnsRemaining     = 0;  // No timer for stacking corruption.
         }
 
-        Entry.RowColor = GetEffectRowColor(Instance.Type, Instance.StackCount);
+        Entry.RowColor = GetEffectRowColor(Instance.Type, Instance.Stacks);
         Entries.Add(Entry);
     }
 
@@ -182,7 +182,7 @@ FText UVActiveBuffPanelWidget::GetEffectDisplayName(EVStatusEffect Effect)
 FText UVActiveBuffPanelWidget::GetClearingItemName(EVStatusEffect Effect)
 {
     // Only effects that can be cleared by a consumable item show a clearing item
-    // (GDD § 3.6 — Clearing Items). Effects without a manual clear return empty.
+    // (GDD § 3.6  -  Clearing Items). Effects without a manual clear return empty.
     switch (Effect)
     {
     case EVStatusEffect::NullriftStack:
@@ -196,7 +196,7 @@ FText UVActiveBuffPanelWidget::GetClearingItemName(EVStatusEffect Effect)
     case EVStatusEffect::Frozen:
         return NSLOCTEXT("VActiveBuffPanel", "Clear_Frozen",   "Ember Salve");
     default:
-        // This effect expires naturally — no item clears it.
+        // This effect expires naturally  -  no item clears it.
         return FText::GetEmpty();
     }
 }
@@ -221,27 +221,27 @@ FLinearColor UVActiveBuffPanelWidget::GetEffectRowColor(EVStatusEffect Effect, i
     // Color by damage category (GDD § 3.6 visual spec).
     switch (Effect)
     {
-    // Physical damage / bleed effects — deep red.
+    // Physical damage / bleed effects  -  deep red.
     case EVStatusEffect::Bleed:
     case EVStatusEffect::Brunt:
     case EVStatusEffect::Stagger:
         return FLinearColor(0.8f, 0.1f, 0.1f, 1.0f);
 
-    // Poison / nature — sickly green.
+    // Poison / nature  -  sickly green.
     case EVStatusEffect::Poison:
         return FLinearColor(0.2f, 0.7f, 0.1f, 1.0f);
 
-    // Fire / burn — orange.
+    // Fire / burn  -  orange.
     case EVStatusEffect::Burn:
     case EVStatusEffect::Frenzy:
         return FLinearColor(1.0f, 0.5f, 0.0f, 1.0f);
 
-    // Ice / slow effects — pale blue.
+    // Ice / slow effects  -  pale blue.
     case EVStatusEffect::Frozen:
     case EVStatusEffect::Slow:
         return FLinearColor(0.4f, 0.7f, 1.0f, 1.0f);
 
-    // Mental / shadow effects — muted purple.
+    // Mental / shadow effects  -  muted purple.
     case EVStatusEffect::Stun:
     case EVStatusEffect::Dizzy:
     case EVStatusEffect::Blind:

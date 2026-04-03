@@ -1,8 +1,9 @@
 #include "VValdruunInputComponent.h"
 
-// Enhanced Input subsystem lives on the Local Player — we need the ULocalPlayer
+// Enhanced Input subsystem lives on the Local Player  -  we need the ULocalPlayer
 // and the UEnhancedInputLocalPlayerSubsystem to add/remove mapping contexts.
 #include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
 #include "GameFramework/PlayerController.h"
 
 
@@ -19,15 +20,15 @@ void UVValdruunInputComponent::AddMappingContext(
     if (!PlayerController)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVValdruunInputComponent::AddMappingContext — PlayerController is null."));
+            TEXT("UVValdruunInputComponent::AddMappingContext  -  PlayerController is null."));
         return;
     }
 
     if (!Context)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVValdruunInputComponent::AddMappingContext — Context is null. "
-                 "Check the VInputConfig DataAsset — ensure the relevant IMC_ slot is filled in."));
+            TEXT("UVValdruunInputComponent::AddMappingContext  -  Context is null. "
+                 "Check the VInputConfig DataAsset  -  ensure the relevant IMC_ slot is filled in."));
         return;
     }
 
@@ -37,7 +38,7 @@ void UVValdruunInputComponent::AddMappingContext(
     if (!LocalPlayer)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVValdruunInputComponent::AddMappingContext — "
+            TEXT("UVValdruunInputComponent::AddMappingContext  -  "
                  "PlayerController has no LocalPlayer. Cannot add context."));
         return;
     }
@@ -48,7 +49,7 @@ void UVValdruunInputComponent::AddMappingContext(
     if (!InputSubsystem)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVValdruunInputComponent::AddMappingContext — "
+            TEXT("UVValdruunInputComponent::AddMappingContext  -  "
                  "UEnhancedInputLocalPlayerSubsystem not found on LocalPlayer."));
         return;
     }
@@ -62,7 +63,7 @@ void UVValdruunInputComponent::AddMappingContext(
     InputSubsystem->AddMappingContext(Context, Priority, Options);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVValdruunInputComponent::AddMappingContext — added '%s' at priority %d."),
+        TEXT("UVValdruunInputComponent::AddMappingContext  -  added '%s' at priority %d."),
         *Context->GetName(), Priority);
 }
 
@@ -72,7 +73,7 @@ void UVValdruunInputComponent::RemoveMappingContext(
 {
     if (!PlayerController || !Context)
     {
-        return; // Silent no-op for null inputs — callers don't need to guard.
+        return; // Silent no-op for null inputs  -  callers don't need to guard.
     }
 
     ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer();
@@ -95,7 +96,7 @@ void UVValdruunInputComponent::RemoveMappingContext(
     InputSubsystem->RemoveMappingContext(Context, Options);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVValdruunInputComponent::RemoveMappingContext — removed '%s'."),
+        TEXT("UVValdruunInputComponent::RemoveMappingContext  -  removed '%s'."),
         *Context->GetName());
 }
 
@@ -126,5 +127,5 @@ void UVValdruunInputComponent::ClearAllMappingContexts(APlayerController* Player
     InputSubsystem->ClearAllMappings();
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVValdruunInputComponent::ClearAllMappingContexts — all contexts cleared."));
+        TEXT("UVValdruunInputComponent::ClearAllMappingContexts  -  all contexts cleared."));
 }

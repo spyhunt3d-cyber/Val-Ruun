@@ -16,7 +16,7 @@
 void UVInCombatSkillMenuWidget::NativeConstruct()
 {
     Super::NativeConstruct();
-    // Game instance is cached implicitly via GetGameInstance() calls — no
+    // Game instance is cached implicitly via GetGameInstance() calls  -  no
     // explicit caching needed here since it never changes during a session.
 }
 
@@ -31,13 +31,13 @@ void UVInCombatSkillMenuWidget::OpenSkillMenu(
     if (!ActiveCharacter)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VInCombatSkillMenuWidget::OpenSkillMenu — null ActiveCharacter. "
+               TEXT("VInCombatSkillMenuWidget::OpenSkillMenu  -  null ActiveCharacter. "
                     "Skill menu will not function."));
         return;
     }
 
     CachedActiveCharacter = ActiveCharacter;
-    CachedTarget          = CurrentTarget;   // Null is fine — estimates skip damage section.
+    CachedTarget          = CurrentTarget;   // Null is fine  -  estimates skip damage section.
     bMenuOpen             = true;
 
     // Clear any stale hover state from a previous menu session.
@@ -57,7 +57,7 @@ void UVInCombatSkillMenuWidget::CloseSkillMenu()
     bMenuOpen           = false;
     CurrentHoveredSkill = nullptr;
 
-    // Hide preview panel (no animation — instant per design rules).
+    // Hide preview panel (no animation  -  instant per design rules).
     OnSkillPreviewReady(/*bVisible*/ false, FVSkillPreviewData{});
     OnSkillMenuClosed();
 }
@@ -89,7 +89,7 @@ void UVInCombatSkillMenuWidget::NotifySkillHovered(UVSkillNode* HoveredSkillNode
 
     if (!HoveredSkillNode)
     {
-        // Null = no skill highlighted — hide the preview.
+        // Null = no skill highlighted  -  hide the preview.
         NotifySkillHoverCleared();
         return;
     }
@@ -98,7 +98,7 @@ void UVInCombatSkillMenuWidget::NotifySkillHovered(UVSkillNode* HoveredSkillNode
 
     if (!IsPreviewEnabled())
     {
-        // Preview disabled in settings — never show it.
+        // Preview disabled in settings  -  never show it.
         return;
     }
 
@@ -116,7 +116,7 @@ void UVInCombatSkillMenuWidget::NotifySkillConfirmed(UVSkillNode* ConfirmedSkill
 
     CurrentHoveredSkill = nullptr;
 
-    // Hide preview instantly on confirm — no animation, no delay.
+    // Hide preview instantly on confirm  -  no animation, no delay.
     OnSkillPreviewReady(/*bVisible*/ false, FVSkillPreviewData{});
     OnSkillConfirmed(ConfirmedSkillNode);
 }
@@ -198,7 +198,7 @@ void UVInCombatSkillMenuWidget::BuildPreviewForSkill(UVSkillNode* SkillNode)
         FillRepositionPreview(SkillNode, LastPreviewData);
     }
     // If none of the above flags are set, the preview shows only common fields
-    // (cost, target scope) — adequate for support/utility skills.
+    // (cost, target scope)  -  adequate for support/utility skills.
 }
 
 void UVInCombatSkillMenuWidget::FillDamagePreview(
@@ -387,7 +387,7 @@ FText UVInCombatSkillMenuWidget::BuildShieldInteractionText(
     }
 
     // Check if the skill's element matches any remaining shield layer.
-    // ShieldLayers is a TArray<EVElementType> — use Contains() for direct lookup.
+    // ShieldLayers is a TArray<EVElementType>  -  use Contains() for direct lookup.
     if (BreakSys->ShieldLayers.Contains(SkillElement))
     {
         OutColor = AVHUD::GetElementColor(SkillElement);
@@ -402,12 +402,12 @@ FText UVInCombatSkillMenuWidget::BuildShieldInteractionText(
 
 
 // =============================================================================
-// STATIC HELPERS — ROW MULTIPLIERS
+// STATIC HELPERS  -  ROW MULTIPLIERS
 // =============================================================================
 
 float UVInCombatSkillMenuWidget::GetMeleeMultiplierForRow(EVBattleRow Row)
 {
-    // All multipliers from VGameConstants — no magic numbers.
+    // All multipliers from VGameConstants  -  no magic numbers.
     switch (Row)
     {
         case EVBattleRow::Vanguard:  return ValdruunConstants::MeleeDamageVanguard;

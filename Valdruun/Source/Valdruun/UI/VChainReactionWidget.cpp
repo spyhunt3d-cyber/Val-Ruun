@@ -15,7 +15,7 @@ void UVChainReactionWidget::NativeConstruct()
     // countdown bar knows the total time without a magic number.
     NotificationDuration = ValdruunConstants::ChainReactionNotificationSeconds;
 
-    // Start in an idle state — no chain is showing yet.
+    // Start in an idle state  -  no chain is showing yet.
     bChainActive      = false;
     DismissCountdown  = 0.0f;
     CurrentChainData  = nullptr;
@@ -37,7 +37,7 @@ void UVChainReactionWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 
     if (DismissCountdown <= 0.0f)
     {
-        // Timer expired — tell Blueprint to play its exit animation.
+        // Timer expired  -  tell Blueprint to play its exit animation.
         // Blueprint MUST call DismissAndShowNext() when the animation ends.
         // We set bChainActive = false here so NativeTick stops counting,
         // but CurrentChainData remains valid until DismissAndShowNext clears it.
@@ -56,24 +56,24 @@ void UVChainReactionWidget::ShowChain(UVChainReactionData* ChainData)
     if (!ChainData)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVChainReactionWidget::ShowChain — Called with null ChainData. Ignoring."));
+            TEXT("UVChainReactionWidget::ShowChain  -  Called with null ChainData. Ignoring."));
         return;
     }
 
     if (bChainActive)
     {
-        // A chain is already on screen — queue this one.
+        // A chain is already on screen  -  queue this one.
         // DismissAndShowNext() will dequeue and display it automatically.
         PendingChains.Add(ChainData);
 
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVChainReactionWidget::ShowChain — Chain '%s' queued (%d pending)."),
+            TEXT("UVChainReactionWidget::ShowChain  -  Chain '%s' queued (%d pending)."),
             *ChainData->ChainID.ToString(),
             PendingChains.Num());
     }
     else
     {
-        // Nothing is showing — display immediately.
+        // Nothing is showing  -  display immediately.
         DisplayChain(ChainData);
     }
 }
@@ -97,19 +97,19 @@ void UVChainReactionWidget::DismissAndShowNext()
         }
         else
         {
-            // Null entry in the queue — skip it and try the next one.
+            // Null entry in the queue  -  skip it and try the next one.
             UE_LOG(LogTemp, Warning,
-                TEXT("UVChainReactionWidget::DismissAndShowNext — Null entry in PendingChains. Skipping."));
+                TEXT("UVChainReactionWidget::DismissAndShowNext  -  Null entry in PendingChains. Skipping."));
             DismissAndShowNext();
         }
     }
     else
     {
-        // Queue is empty — notify Blueprint to hide or remove the widget.
+        // Queue is empty  -  notify Blueprint to hide or remove the widget.
         OnAllChainsDismissed();
 
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVChainReactionWidget::DismissAndShowNext — Queue empty. Widget idle."));
+            TEXT("UVChainReactionWidget::DismissAndShowNext  -  Queue empty. Widget idle."));
     }
 }
 
@@ -160,7 +160,7 @@ void UVChainReactionWidget::DisplayChain(UVChainReactionData* ChainData)
     OnChainDataReady(ChainData);
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVChainReactionWidget::DisplayChain — Displaying chain '%s' for %.1fs."),
+        TEXT("UVChainReactionWidget::DisplayChain  -  Displaying chain '%s' for %.1fs."),
         *ChainData->ChainID.ToString(),
         NotificationDuration);
 }

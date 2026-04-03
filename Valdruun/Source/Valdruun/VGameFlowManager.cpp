@@ -1,6 +1,6 @@
 #include "VGameFlowManager.h"
 
-// Our own subsystems and classes — we need these full definitions in the .cpp
+// Our own subsystems and classes  -  we need these full definitions in the .cpp
 // because the .h only forward-declared them (keeps compile times down).
 #include "VValdruunGameState.h"
 #include "UI/VValdruunGameInstance.h"
@@ -23,7 +23,7 @@
 // =============================================================================
 
 /**
- * Chapter display names — indexed 0 (Prologue) through 8 (Finale).
+ * Chapter display names  -  indexed 0 (Prologue) through 8 (Finale).
  *
  * NOTE TO BRENDEN: These are placeholder names inferred from the companion
  * recruitment chapters and story beats in the game bible (docs/game-bible/).
@@ -32,15 +32,15 @@
  */
 const FString UVGameFlowManager::ChapterDisplayNames[9] =
 {
-    TEXT("Prologue — The Hearthpost"),               // 0: Firstaria, Shadow Protagonist
-    TEXT("Chapter 1 — The Unveiled"),                // 1: First Null Anchor discovered
-    TEXT("Chapter 2 — Tide and Iron"),               // 2: Tidegate + Irongate — Seriva, Voss
-    TEXT("Chapter 3 — The Silenced Reaches"),        // 3: Dawnmere + Duskfall — Sylara, Cassin
-    TEXT("Chapter 4 — Fire and Falling"),            // 4: Scorchwall + Cloudfall — Talvara, Essa
-    TEXT("Chapter 5 — The Fraterna Accords"),        // 5: Fraterna — Davan, Selmyra arc
-    TEXT("Chapter 6 — What the Silver Hid"),         // 6: Selmyran Royal Court reveal
-    TEXT("Chapter 7 — The Cascade"),                 // 7: Cascade Mechanism choice
-    TEXT("Finale — The Waking Continent"),           // 8: Final Archon, True Ending check
+    TEXT("Prologue  -  The Hearthpost"),               // 0: Firstaria, Shadow Protagonist
+    TEXT("Chapter 1  -  The Unveiled"),                // 1: First Null Anchor discovered
+    TEXT("Chapter 2  -  Tide and Iron"),               // 2: Tidegate + Irongate  -  Seriva, Voss
+    TEXT("Chapter 3  -  The Silenced Reaches"),        // 3: Dawnmere + Duskfall  -  Sylara, Cassin
+    TEXT("Chapter 4  -  Fire and Falling"),            // 4: Scorchwall + Cloudfall  -  Talvara, Essa
+    TEXT("Chapter 5  -  The Fraterna Accords"),        // 5: Fraterna  -  Davan, Selmyra arc
+    TEXT("Chapter 6  -  What the Silver Hid"),         // 6: Selmyran Royal Court reveal
+    TEXT("Chapter 7  -  The Cascade"),                 // 7: Cascade Mechanism choice
+    TEXT("Finale  -  The Waking Continent"),           // 8: Final Archon, True Ending check
 };
 
 
@@ -52,7 +52,7 @@ void UVGameFlowManager::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
 
-    // Start in Booting state — we haven't loaded any level yet.
+    // Start in Booting state  -  we haven't loaded any level yet.
     // The transition to MainMenu happens in OnLevelLoaded() when L_MainMenu
     // finishes its BeginPlay sequence via AVValdruunGameMode.
     CurrentFlowState = EVGameFlowState::Booting;
@@ -60,7 +60,7 @@ void UVGameFlowManager::Initialize(FSubsystemCollectionBase& Collection)
     LastDefeatedBossID = NAME_None;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::Initialize — Flow manager ready. State: Booting."));
+        TEXT("UVGameFlowManager::Initialize  -  Flow manager ready. State: Booting."));
 }
 
 
@@ -76,7 +76,7 @@ void UVGameFlowManager::OnLevelLoaded()
     if (!World)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::OnLevelLoaded — GetWorld() returned null. "
+            TEXT("UVGameFlowManager::OnLevelLoaded  -  GetWorld() returned null. "
                  "Cannot determine which level loaded."));
         return;
     }
@@ -85,13 +85,13 @@ void UVGameFlowManager::OnLevelLoaded()
     FString LevelName = UGameplayStatics::GetCurrentLevelName(World, /*bRemovePrefixString=*/ true);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::OnLevelLoaded — Level loaded: %s"), *LevelName);
+        TEXT("UVGameFlowManager::OnLevelLoaded  -  Level loaded: %s"), *LevelName);
 
     // ── Determine the correct flow state for this level ───────────────────
 
     if (LevelName == TEXT("L_MainMenu"))
     {
-        // Main menu level loaded — we are at the title screen.
+        // Main menu level loaded  -  we are at the title screen.
         TransitionToState(EVGameFlowState::MainMenu);
     }
     else if (LevelName == TEXT("L_OpeningCinematic"))
@@ -126,7 +126,7 @@ void UVGameFlowManager::StartNewGame()
     if (CurrentFlowState != EVGameFlowState::MainMenu)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::StartNewGame — Called from state %d (expected MainMenu). Ignoring."),
+            TEXT("UVGameFlowManager::StartNewGame  -  Called from state %d (expected MainMenu). Ignoring."),
             static_cast<int32>(CurrentFlowState));
         return;
     }
@@ -142,7 +142,7 @@ void UVGameFlowManager::StartNewGame()
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::StartNewGame — UVValdruunGameInstance not found. Cannot start game."));
+            TEXT("UVGameFlowManager::StartNewGame  -  UVValdruunGameInstance not found. Cannot start game."));
         return;
     }
 
@@ -152,18 +152,18 @@ void UVGameFlowManager::StartNewGame()
 
     GI->StartNewGame();
 
-    UE_LOG(LogTemp, Log, TEXT("UVGameFlowManager::StartNewGame — New game started. Loading opening cinematic."));
+    UE_LOG(LogTemp, Log, TEXT("UVGameFlowManager::StartNewGame  -  New game started. Loading opening cinematic."));
 }
 
 void UVGameFlowManager::BeginCharacterCreation()
 {
-    // The opening cinematic just ended — open the character creation screen.
+    // The opening cinematic just ended  -  open the character creation screen.
     // The Shadow Protagonist begins resolving as this screen appears.
     TransitionToState(EVGameFlowState::CharacterCreation);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::BeginCharacterCreation — "
-             "Character creation screen opened (Quest 3 — Elder Bram scene)."));
+        TEXT("UVGameFlowManager::BeginCharacterCreation  -  "
+             "Character creation screen opened (Quest 3  -  Elder Bram scene)."));
 }
 
 void UVGameFlowManager::OnCharacterCreationComplete()
@@ -174,7 +174,7 @@ void UVGameFlowManager::OnCharacterCreationComplete()
     TransitionToState(EVGameFlowState::Exploring);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::OnCharacterCreationComplete — "
+        TEXT("UVGameFlowManager::OnCharacterCreationComplete  -  "
              "Shadow resolved. Protagonist is now fully created. Resuming Firstaria."));
 }
 
@@ -190,7 +190,7 @@ void UVGameFlowManager::ContinueFromSlot(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex > MaxSlotIndex)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::ContinueFromSlot — Invalid slot index %d. Valid range: 0–%d."),
+            TEXT("UVGameFlowManager::ContinueFromSlot  -  Invalid slot index %d. Valid range: 0–%d."),
             SlotIndex, MaxSlotIndex);
         return;
     }
@@ -202,7 +202,7 @@ void UVGameFlowManager::ContinueFromSlot(int32 SlotIndex)
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::ContinueFromSlot — UVValdruunGameInstance not found. Cannot load."));
+            TEXT("UVGameFlowManager::ContinueFromSlot  -  UVValdruunGameInstance not found. Cannot load."));
         return;
     }
 
@@ -213,7 +213,7 @@ void UVGameFlowManager::ContinueFromSlot(int32 SlotIndex)
     GI->LoadGameFromSlot(SlotIndex);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::ContinueFromSlot — Loading save slot %d."), SlotIndex);
+        TEXT("UVGameFlowManager::ContinueFromSlot  -  Loading save slot %d."), SlotIndex);
 }
 
 
@@ -227,7 +227,7 @@ void UVGameFlowManager::BeginChapterTransition(int32 NewChapter, FName DestLevel
     if (NewChapter <= CurrentChapter)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::BeginChapterTransition — "
+            TEXT("UVGameFlowManager::BeginChapterTransition  -  "
                  "NewChapter (%d) is not greater than CurrentChapter (%d). "
                  "Chapter transitions should always move forward."),
             NewChapter, CurrentChapter);
@@ -238,19 +238,19 @@ void UVGameFlowManager::BeginChapterTransition(int32 NewChapter, FName DestLevel
     NewChapter = FMath::Clamp(NewChapter, 0, MaxChapter);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::BeginChapterTransition — Chapter %d → %d (%s). Level: %s"),
+        TEXT("UVGameFlowManager::BeginChapterTransition  -  Chapter %d → %d (%s). Level: %s"),
         CurrentChapter, NewChapter, *GetChapterDisplayName(NewChapter), *DestLevelName.ToString());
 
     // Step 1: Set flow state to ChapterTransition.
     // This signals the loading screen Blueprint to appear with the destination
-    // kingdom illustration (Art Direction § 7 — Loading Screen Kingdom Illustrations).
+    // kingdom illustration (Art Direction § 7  -  Loading Screen Kingdom Illustrations).
     TransitionToState(EVGameFlowState::ChapterTransition);
 
     // Step 2: Update the chapter number and propagate to VDifficultySubsystem
     // and AVValdruunGameState.
     SetChapter(NewChapter);
 
-    // Step 3: Notify VSaveManager — this triggers the chapter auto-save.
+    // Step 3: Notify VSaveManager  -  this triggers the chapter auto-save.
     // The display name populates the slot-select screen's ChapterDisplayName field.
     UGameInstance* GI_Base = GetGameInstance();
     if (UVSaveManager* SaveMgr = GI_Base ? GI_Base->GetSubsystem<UVSaveManager>() : nullptr)
@@ -260,26 +260,26 @@ void UVGameFlowManager::BeginChapterTransition(int32 NewChapter, FName DestLevel
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::BeginChapterTransition — VSaveManager not found. Auto-save skipped."));
+            TEXT("UVGameFlowManager::BeginChapterTransition  -  VSaveManager not found. Auto-save skipped."));
     }
 
     // Step 4: Broadcast the chapter transition delegate.
     // The chapter announcement overlay (Phase 57) uses this to display the title card.
     // Note: we broadcast AFTER saving so the save is complete before the screen appears.
     OnChapterTransition.Broadcast(CurrentChapter - 1, CurrentChapter);
-    // (CurrentChapter was already incremented by SetChapter — use CurrentChapter-1 as old)
+    // (CurrentChapter was already incremented by SetChapter  -  use CurrentChapter-1 as old)
     // Actually SetChapter already fired AVValdruunGameState::SetCurrentChapter which
     // has its own OnChapterChanged delegate. The flow manager's OnChapterTransition
     // is a separate broadcast for chapter-specific UI (title cards, zone names).
 
     // Step 5: If this is the Finale (chapter 8), queue the True Ending check
     // instead of loading a new level. The Finale plays out in the current level
-    // (or a dedicated Finale level — handled externally). No level load here.
+    // (or a dedicated Finale level  -  handled externally). No level load here.
     if (NewChapter == MaxChapter)
     {
         bPendingTrueEndingCheck = true;
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::BeginChapterTransition — Finale entered. True Ending check pending."));
+            TEXT("UVGameFlowManager::BeginChapterTransition  -  Finale entered. True Ending check pending."));
         return;
     }
 
@@ -288,7 +288,7 @@ void UVGameFlowManager::BeginChapterTransition(int32 NewChapter, FName DestLevel
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::BeginChapterTransition — "
+            TEXT("UVGameFlowManager::BeginChapterTransition  -  "
                  "UVValdruunGameInstance not found. Level load skipped."));
         return;
     }
@@ -308,7 +308,7 @@ void UVGameFlowManager::NotifyBossDefeated(FName BossID)
     if (BossID == NAME_None)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::NotifyBossDefeated — Called with NAME_None BossID. "
+            TEXT("UVGameFlowManager::NotifyBossDefeated  -  Called with NAME_None BossID. "
                  "Each boss should have a unique FName identifier."));
     }
 
@@ -321,18 +321,18 @@ void UVGameFlowManager::NotifyBossDefeated(FName BossID)
     {
         bPendingTrueEndingCheck = true;
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::NotifyBossDefeated — Final chapter boss defeated: %s. "
+            TEXT("UVGameFlowManager::NotifyBossDefeated  -  Final chapter boss defeated: %s. "
                  "True Ending check will run on reward dismissal."), *BossID.ToString());
     }
 
-    // Transition to BossReward — the reward screen Blueprint responds to this.
+    // Transition to BossReward  -  the reward screen Blueprint responds to this.
     TransitionToState(EVGameFlowState::BossReward);
 
     // Broadcast so the reward screen Blueprint knows which boss's loot to display.
     OnBossDefeated.Broadcast(BossID);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::NotifyBossDefeated — Boss defeated: %s. Reward screen opening."),
+        TEXT("UVGameFlowManager::NotifyBossDefeated  -  Boss defeated: %s. Reward screen opening."),
         *BossID.ToString());
 }
 
@@ -349,7 +349,7 @@ void UVGameFlowManager::NotifyBossRewardDismissed()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::NotifyBossRewardDismissed — VSaveManager not found. Auto-save skipped."));
+            TEXT("UVGameFlowManager::NotifyBossRewardDismissed  -  VSaveManager not found. Auto-save skipped."));
     }
 
     // Check if this reward dismissal should trigger the True Ending check.
@@ -366,11 +366,11 @@ void UVGameFlowManager::NotifyBossRewardDismissed()
         return;
     }
 
-    // Normal boss (not the Finale boss) — return to exploring the world.
+    // Normal boss (not the Finale boss)  -  return to exploring the world.
     TransitionToState(EVGameFlowState::Exploring);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::NotifyBossRewardDismissed — Reward screen dismissed. Returning to Exploring."));
+        TEXT("UVGameFlowManager::NotifyBossRewardDismissed  -  Reward screen dismissed. Returning to Exploring."));
 }
 
 
@@ -381,14 +381,14 @@ void UVGameFlowManager::NotifyBossRewardDismissed()
 void UVGameFlowManager::NotifyPartyDefeated()
 {
     // Read the current difficulty directly from VDifficultySubsystem.
-    // Never cache difficulty — it can change at runtime (GDD § 4.2 / CLAUDE.md).
+    // Never cache difficulty  -  it can change at runtime (GDD § 4.2 / CLAUDE.md).
     UGameInstance* GI_Base = GetGameInstance();
     UVDifficultySubsystem* DiffSys = GI_Base ? GI_Base->GetSubsystem<UVDifficultySubsystem>() : nullptr;
 
     if (!DiffSys)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::NotifyPartyDefeated — VDifficultySubsystem not found. "
+            TEXT("UVGameFlowManager::NotifyPartyDefeated  -  VDifficultySubsystem not found. "
                  "Defaulting to Normal difficulty game over behavior."));
     }
 
@@ -398,11 +398,11 @@ void UVGameFlowManager::NotifyPartyDefeated()
     {
         // ── The Woven Path (Easy): auto-revive (GDD § 4.1) ──────────────────
         // The protagonist auto-revives at 1 HP. The battle continues without
-        // interruption. We do NOT change the flow state — combat is still active.
+        // interruption. We do NOT change the flow state  -  combat is still active.
         // Blueprint responds to the bAutoRevive=true broadcast to apply the
         // revive effect to the protagonist's HP.
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::NotifyPartyDefeated — Woven Path: auto-revive triggered."));
+            TEXT("UVGameFlowManager::NotifyPartyDefeated  -  Woven Path: auto-revive triggered."));
 
         OnGameOverTriggered.Broadcast(/*bAutoRevive=*/ true);
     }
@@ -412,7 +412,7 @@ void UVGameFlowManager::NotifyPartyDefeated()
         // The Game Over screen ("The Unveiled Fall") is shown.
         // Player sees the Nullrift particle field and the two options.
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::NotifyPartyDefeated — Game Over triggered (difficulty: %d)."),
+            TEXT("UVGameFlowManager::NotifyPartyDefeated  -  Game Over triggered (difficulty: %d)."),
             static_cast<int32>(CurrentDifficulty));
 
         TransitionToState(EVGameFlowState::GameOver);
@@ -424,18 +424,18 @@ void UVGameFlowManager::NotifyGameOverRetry()
 {
     // "Try Again" pressed on the Game Over screen.
     // Load the most recent auto-save (slot 3 = VSaveSlots::AutoSave).
-    // This respawns at the last checkpoint — most recently: last boss, chapter
+    // This respawns at the last checkpoint  -  most recently: last boss, chapter
     // transition, city visit, or 15-minute timer, whichever fired last.
     UVValdruunGameInstance* GI = GetValdruunGameInstance();
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::NotifyGameOverRetry — UVValdruunGameInstance not found."));
+            TEXT("UVGameFlowManager::NotifyGameOverRetry  -  UVValdruunGameInstance not found."));
         return;
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::NotifyGameOverRetry — Loading auto-save (slot 3)."));
+        TEXT("UVGameFlowManager::NotifyGameOverRetry  -  Loading auto-save (slot 3)."));
 
     // Loading will trigger OnLevelLoaded() which sets state back to Exploring.
     // The slot index 3 maps to VSaveSlots::AutoSave in VSaveManager.
@@ -450,7 +450,7 @@ void UVGameFlowManager::NotifyGameOverReturnToInn()
     // last inn the player rested at. The warp is handled by the level's spawn
     // logic reading AVValdruunGameState::GetLastInnName() after the level loads.
     //
-    // On The Unveiled (Normal): identical to Retry — load the auto-save.
+    // On The Unveiled (Normal): identical to Retry  -  load the auto-save.
     // The distinction is only on Hard.
 
     UGameInstance* GI_Base = GetGameInstance();
@@ -463,13 +463,13 @@ void UVGameFlowManager::NotifyGameOverReturnToInn()
         // AVValdruunGameState::GetLastInnName() holds the inn FName.
         // The spawn system in the level reads this after the load completes.
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::NotifyGameOverReturnToInn — Nullborn: loading auto-save and returning to last inn."));
+            TEXT("UVGameFlowManager::NotifyGameOverReturnToInn  -  Nullborn: loading auto-save and returning to last inn."));
     }
     else
     {
         // Normal mode: same as Try Again.
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::NotifyGameOverReturnToInn — Normal: loading auto-save (same as retry)."));
+            TEXT("UVGameFlowManager::NotifyGameOverReturnToInn  -  Normal: loading auto-save (same as retry)."));
     }
 
     // Both paths load the auto-save. Hard mode's inn warp is handled by the
@@ -493,7 +493,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (!QuestMgr)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — VQuestManager not found. "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  VQuestManager not found. "
                  "True Ending check cannot proceed. Defaulting to Standard Ending."));
         bTrueEndingAchieved = false;
         OnTrueEndingCheckResult.Broadcast(false);
@@ -504,7 +504,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (!ApprovalSys)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — VApprovalSystem not found. "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  VApprovalSystem not found. "
                  "Bond companion check cannot proceed. Defaulting to Standard Ending."));
         bTrueEndingAchieved = false;
         OnTrueEndingCheckResult.Broadcast(false);
@@ -521,13 +521,13 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
 
     bool bAllConditionsMet = true;
 
-    // Condition 1: Kael boss fight — chose Path C ("I refuse to destroy you").
-    // KaelBossFight_Path == 2 (VDecisionFlag.h — Path C is the story-correct choice).
+    // Condition 1: Kael boss fight  -  chose Path C ("I refuse to destroy you").
+    // KaelBossFight_Path == 2 (VDecisionFlag.h  -  Path C is the story-correct choice).
     const int32 KaelPath = QuestMgr->GetFlag(VDecisionFlags::KaelBossFight_Path);
     if (KaelPath != 2)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "FAIL: KaelBossFight_Path == %d (need 2 for Path C)."), KaelPath);
         bAllConditionsMet = false;
     }
@@ -538,18 +538,18 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (KaelEmber != 1)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "FAIL: KaelsEmber_Obtained == %d (need 1)."), KaelEmber);
         bAllConditionsMet = false;
     }
 
     // Condition 3: True Ending eligible narrative flag.
-    // Set to 1 by a specific story scene — not by the player directly.
+    // Set to 1 by a specific story scene  -  not by the player directly.
     const int32 TrueEndingFlag = QuestMgr->GetFlag(VDecisionFlags::TrueEnding_Eligible);
     if (TrueEndingFlag != 1)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "FAIL: TrueEnding_Eligible == %d (need 1)."), TrueEndingFlag);
         bAllConditionsMet = false;
     }
@@ -561,7 +561,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (DossierDelivery != 1)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "FAIL: NoxvaelDossier_Delivery == %d (need 1 = coalition delivery)."),
             DossierDelivery);
         bAllConditionsMet = false;
@@ -574,7 +574,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (CascadeChoice != 2)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "FAIL: CascadeMechanism_Choice == %d (need 2 = activate Cascade)."),
             CascadeChoice);
         bAllConditionsMet = false;
@@ -604,7 +604,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
         if (BondCount < RequiredBondCompanions)
         {
             UE_LOG(LogTemp, Log,
-                TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+                TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                      "FAIL: Bond companion count = %d (need at least %d)."),
                 BondCount, RequiredBondCompanions);
             bAllConditionsMet = false;
@@ -612,7 +612,7 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
         else
         {
             UE_LOG(LogTemp, Log,
-                TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+                TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                      "Bond companions: %d (PASS)."), BondCount);
         }
     }
@@ -623,13 +623,13 @@ bool UVGameFlowManager::CheckTrueEndingEligibility()
     if (bAllConditionsMet)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "TRUE ENDING ELIGIBLE. All 6 conditions satisfied."));
     }
     else
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGameFlowManager::CheckTrueEndingEligibility — "
+            TEXT("UVGameFlowManager::CheckTrueEndingEligibility  -  "
                  "STANDARD ENDING. One or more conditions not satisfied (see above)."));
     }
 
@@ -658,7 +658,7 @@ void UVGameFlowManager::StartCredits(bool bTrueEnding)
     TransitionToState(EVGameFlowState::Credits);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::StartCredits — Credits started. True Ending: %s."),
+        TEXT("UVGameFlowManager::StartCredits  -  Credits started. True Ending: %s."),
         bTrueEnding ? TEXT("YES") : TEXT("NO"));
 }
 
@@ -670,12 +670,12 @@ void UVGameFlowManager::OnCreditsComplete()
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::OnCreditsComplete — UVValdruunGameInstance not found. "
+            TEXT("UVGameFlowManager::OnCreditsComplete  -  UVValdruunGameInstance not found. "
                  "Cannot return to main menu."));
         return;
     }
 
-    UE_LOG(LogTemp, Log, TEXT("UVGameFlowManager::OnCreditsComplete — Credits done. Returning to Main Menu."));
+    UE_LOG(LogTemp, Log, TEXT("UVGameFlowManager::OnCreditsComplete  -  Credits done. Returning to Main Menu."));
 
     // ReturnToMainMenu() pauses playtime tracking and loads L_MainMenu.
     // OnLevelLoaded() will transition flow state to MainMenu when it lands.
@@ -721,7 +721,7 @@ bool UVGameFlowManager::WasTrueEndingAchieved() const
 
 void UVGameFlowManager::TransitionToState(EVGameFlowState NewState)
 {
-    // Skip if the state isn't actually changing — avoid spurious delegate broadcasts
+    // Skip if the state isn't actually changing  -  avoid spurious delegate broadcasts
     // that could cause UI re-renders or logic re-evaluations unnecessarily.
     if (NewState == CurrentFlowState)
     {
@@ -732,7 +732,7 @@ void UVGameFlowManager::TransitionToState(EVGameFlowState NewState)
     CurrentFlowState = NewState;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::TransitionToState — %d → %d"),
+        TEXT("UVGameFlowManager::TransitionToState  -  %d → %d"),
         static_cast<int32>(OldState), static_cast<int32>(NewState));
 
     // Broadcast to all listeners (HUD, overlay stack, cutscene triggers).
@@ -772,14 +772,14 @@ void UVGameFlowManager::TransitionToState(EVGameFlowState NewState)
     }
     else if (NewState == EVGameFlowState::Exploring)
     {
-        // Returning to overworld exploration — spawn active pets and sync all trail slots.
+        // Returning to overworld exploration  -  spawn active pets and sync all trail slots.
         // SpawnActivePets() calls RefreshPetSlots() after creating the pet actors.
         if (PetSub)
         {
             PetSub->SpawnActivePets();
         }
 
-        // Sync companion slots too — companion actors may have been freshly spawned
+        // Sync companion slots too  -  companion actors may have been freshly spawned
         // by VCompanionManager after a level transition and need their trail assignments.
         if (Trail)
         {
@@ -794,7 +794,7 @@ void UVGameFlowManager::SetChapter(int32 NewChapter)
     CurrentChapter = NewChapter;
 
     // Notify VDifficultySubsystem so chapter-scaling multipliers update.
-    // VDifficultySubsystem uses 1-based indexing — we add 1 to convert.
+    // VDifficultySubsystem uses 1-based indexing  -  we add 1 to convert.
     // Clamped to [1, TotalGameChapters (10)] as VDifficultySubsystem expects.
     UGameInstance* GI_Base = GetGameInstance();
     if (UVDifficultySubsystem* DiffSys = GI_Base ? GI_Base->GetSubsystem<UVDifficultySubsystem>() : nullptr)
@@ -805,7 +805,7 @@ void UVGameFlowManager::SetChapter(int32 NewChapter)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGameFlowManager::SetChapter — VDifficultySubsystem not found. "
+            TEXT("UVGameFlowManager::SetChapter  -  VDifficultySubsystem not found. "
                  "Chapter scaling will not update for chapter %d."), NewChapter);
     }
 
@@ -818,7 +818,7 @@ void UVGameFlowManager::SetChapter(int32 NewChapter)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVGameFlowManager::SetChapter — Chapter %d → %d (%s)."),
+        TEXT("UVGameFlowManager::SetChapter  -  Chapter %d → %d (%s)."),
         OldChapter, NewChapter, *GetChapterDisplayName(NewChapter));
 }
 
@@ -856,7 +856,7 @@ AVValdruunGameState* UVGameFlowManager::GetGameState() const
         return nullptr;
     }
 
-    // AGameStateBase::StaticClass() cast is safe — if the game mode wasn't set
+    // AGameStateBase::StaticClass() cast is safe  -  if the game mode wasn't set
     // correctly, this returns nullptr rather than crashing.
     return Cast<AVValdruunGameState>(World->GetGameState());
 }
@@ -868,7 +868,7 @@ UVValdruunGameInstance* UVGameFlowManager::GetValdruunGameInstance() const
     if (!GI_Base)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::GetValdruunGameInstance — GetGameInstance() returned null. "
+            TEXT("UVGameFlowManager::GetValdruunGameInstance  -  GetGameInstance() returned null. "
                  "Check that UVValdruunGameInstance is set in Project Settings → Game Instance Class."));
         return nullptr;
     }
@@ -877,7 +877,7 @@ UVValdruunGameInstance* UVGameFlowManager::GetValdruunGameInstance() const
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGameFlowManager::GetValdruunGameInstance — GameInstance is not UVValdruunGameInstance. "
+            TEXT("UVGameFlowManager::GetValdruunGameInstance  -  GameInstance is not UVValdruunGameInstance. "
                  "Check Project Settings → Maps & Modes → Game Instance Class."));
     }
 

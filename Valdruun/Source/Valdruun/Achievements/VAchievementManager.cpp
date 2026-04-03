@@ -8,7 +8,7 @@
 #include "Engine/GameInstance.h"
 #include "GameFramework/PlayerController.h"
 
-// Online Subsystem — used for Steam achievement unlock.
+// Online Subsystem  -  used for Steam achievement unlock.
 // Commented out until the Online Services module is added to Build.cs.
 // TODO: add "OnlineSubsystem", "OnlineSubsystemSteam" to Valdruun.Build.cs
 //       and uncomment the include + usage in TryUnlockPlatformAchievement.
@@ -37,7 +37,7 @@ void UVAchievementManager::Initialize(FSubsystemCollectionBase& Collection)
     }
     else
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize — VQuestManager not found. Quest and flag achievements will not fire."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize  -  VQuestManager not found. Quest and flag achievements will not fire."));
     }
 
     // Bind to approval tier changes so relationship achievements trigger.
@@ -47,7 +47,7 @@ void UVAchievementManager::Initialize(FSubsystemCollectionBase& Collection)
     }
     else
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize — VApprovalSystem not found. Relationship achievements will not fire."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize  -  VApprovalSystem not found. Relationship achievements will not fire."));
     }
 
     // Bind to fast travel events to permanently block TheLongWay if used.
@@ -58,10 +58,10 @@ void UVAchievementManager::Initialize(FSubsystemCollectionBase& Collection)
     }
     else
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize — VWaystoneSubsystem not found. Exploration achievements will not fire."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::Initialize  -  VWaystoneSubsystem not found. Exploration achievements will not fire."));
     }
 
-    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::Initialize — ready. %d achievement assets loaded."), AchievementDataMap.Num());
+    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::Initialize  -  ready. %d achievement assets loaded."), AchievementDataMap.Num());
 }
 
 void UVAchievementManager::Deinitialize()
@@ -105,7 +105,7 @@ UVAchievementData* UVAchievementManager::GetAchievementData(FName AchievementID)
     const TObjectPtr<UVAchievementData>* Found = AchievementDataMap.Find(AchievementID);
     if (!Found || !(*Found))
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::GetAchievementData — no DataAsset found for ID '%s'."), *AchievementID.ToString());
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::GetAchievementData  -  no DataAsset found for ID '%s'."), *AchievementID.ToString());
         return nullptr;
     }
     return Found->Get();
@@ -147,7 +147,7 @@ UVAchievementCategoryData* UVAchievementManager::GetCategoryData(EVAchievementCa
         }
     }
 
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager::GetCategoryData — no CategoryData asset found for category %d."), static_cast<int32>(Category));
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager::GetCategoryData  -  no CategoryData asset found for category %d."), static_cast<int32>(Category));
     return nullptr;
 }
 
@@ -189,13 +189,13 @@ void UVAchievementManager::NotifyCompanionRecruited(FName CompanionID)
 {
     RecruitedCompanionIDs.Add(CompanionID);
 
-    // AKitNamedKeth — Keth specifically was recruited.
+    // AKitNamedKeth  -  Keth specifically was recruited.
     if (CompanionID == VCompanionIDs::Keth)
     {
         UnlockAchievement(VAchievementIDs::AKitNamedKeth);
     }
 
-    // FullHouse — all 8 companions have been recruited at some point.
+    // FullHouse  -  all 8 companions have been recruited at some point.
     if (AllCompanionsRecruited())
     {
         UnlockAchievement(VAchievementIDs::FullHouse);
@@ -204,7 +204,7 @@ void UVAchievementManager::NotifyCompanionRecruited(FName CompanionID)
 
 void UVAchievementManager::NotifyGuildRankChanged(int32 NewRank)
 {
-    // FullyUnveiled — reached max rank (5) in the Unveiled Network guild.
+    // FullyUnveiled  -  reached max rank (5) in the Unveiled Network guild.
     if (NewRank >= 5)
     {
         UnlockAchievement(VAchievementIDs::FullyUnveiled);
@@ -213,17 +213,17 @@ void UVAchievementManager::NotifyGuildRankChanged(int32 NewRank)
 
 void UVAchievementManager::NotifyCityStandingChanged(FName CityID, int32 NewStandingLevel)
 {
-    // Update the cache — we check all cities together for CitizenOfTheWorld.
+    // Update the cache  -  we check all cities together for CitizenOfTheWorld.
     CityStandingCache.Add(CityID, NewStandingLevel);
 
-    // FettlewicksFavorite — Firstaria specifically at max standing (5 = Revered).
+    // FettlewicksFavorite  -  Firstaria specifically at max standing (5 = Revered).
     // VCityIDs::Firstaria is the city ID for the tutorial city.
     if (CityID == VCityIDs::Firstaria && NewStandingLevel >= 5)
     {
         UnlockAchievement(VAchievementIDs::FettlewicksFavorite);
     }
 
-    // CitizenOfTheWorld — every city in the game at tier 3 (Respected) or above.
+    // CitizenOfTheWorld  -  every city in the game at tier 3 (Respected) or above.
     if (AllCitiesAtStanding(3))
     {
         UnlockAchievement(VAchievementIDs::CitizenOfTheWorld);
@@ -232,21 +232,21 @@ void UVAchievementManager::NotifyCityStandingChanged(FName CityID, int32 NewStan
 
 void UVAchievementManager::NotifyNewGamePlusStarted()
 {
-    // ValdruunsChosen — the player completed the game and started NG+.
+    // ValdruunsChosen  -  the player completed the game and started NG+.
     UnlockAchievement(VAchievementIDs::ValdruunsChosen);
 }
 
 void UVAchievementManager::NotifyCutsceneStarted()
 {
     bIsCutscenePlaying = true;
-    // No need to do anything else — EnqueueNotification checks this flag before showing.
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager — cutscene started, achievement popups held."));
+    // No need to do anything else  -  EnqueueNotification checks this flag before showing.
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager  -  cutscene started, achievement popups held."));
 }
 
 void UVAchievementManager::NotifyCutsceneEnded()
 {
     bIsCutscenePlaying = false;
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager — cutscene ended, flushing %d pending notifications."), PendingNotificationQueue.Num());
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager  -  cutscene ended, flushing %d pending notifications."), PendingNotificationQueue.Num());
     FlushPendingNotifications();
 }
 
@@ -274,7 +274,7 @@ void UVAchievementManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
 {
     if (!SaveGame)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::SaveToSaveGame — null SaveGame passed."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::SaveToSaveGame  -  null SaveGame passed."));
         return;
     }
 
@@ -286,11 +286,11 @@ void UVAchievementManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
 {
     if (!SaveGame)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::LoadFromSaveGame — null SaveGame passed."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::LoadFromSaveGame  -  null SaveGame passed."));
         return;
     }
 
-    // Populate the unlocked set. Do NOT fire notifications — achievements
+    // Populate the unlocked set. Do NOT fire notifications  -  achievements
     // were already earned in a prior session.
     UnlockedIDs.Empty();
     for (const FName& ID : SaveGame->UnlockedAchievementIDs)
@@ -298,7 +298,7 @@ void UVAchievementManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
         UnlockedIDs.Add(ID);
     }
 
-    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::LoadFromSaveGame — loaded %d unlocked achievements."), UnlockedIDs.Num());
+    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::LoadFromSaveGame  -  loaded %d unlocked achievements."), UnlockedIDs.Num());
 }
 
 
@@ -309,7 +309,7 @@ void UVAchievementManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
 void UVAchievementManager::HandleQuestCompleted(FName QuestID)
 {
     // Build the expected unlock condition string for quest-completion triggers.
-    // Convention: "Quest_<QuestID>" — e.g. "Quest_Q_PrologueComplete"
+    // Convention: "Quest_<QuestID>"  -  e.g. "Quest_Q_PrologueComplete"
     const FName ConditionToMatch = FName(*FString::Printf(TEXT("Quest_%s"), *QuestID.ToString()));
 
     for (const TObjectPtr<UVAchievementData>& Asset : AchievementDataAssets)
@@ -320,9 +320,9 @@ void UVAchievementManager::HandleQuestCompleted(FName QuestID)
         }
     }
 
-    // TheLongWay — unlocked at game end (finale quest) if no fast travel was ever used.
+    // TheLongWay  -  unlocked at game end (finale quest) if no fast travel was ever used.
     // Check at the finale quest completion point.
-    // "Q_FinaleComplete" is the quest ID for the finale chapter — set in GDD § 5.
+    // "Q_FinaleComplete" is the quest ID for the finale chapter  -  set in GDD § 5.
     if (QuestID == FName("Q_FinaleComplete") && !bFastTravelEverUsed)
     {
         UnlockAchievement(VAchievementIDs::TheLongWay);
@@ -332,7 +332,7 @@ void UVAchievementManager::HandleQuestCompleted(FName QuestID)
 void UVAchievementManager::HandleDecisionFlagChanged(FName FlagName, int32 NewValue)
 {
     // Build the expected unlock condition string for flag-based triggers.
-    // Convention: "Flag_<FlagName>_<Value>" — e.g. "Flag_MissingMiller_Choice_1"
+    // Convention: "Flag_<FlagName>_<Value>"  -  e.g. "Flag_MissingMiller_Choice_1"
     const FName ConditionToMatch = FName(*FString::Printf(TEXT("Flag_%s_%d"), *FlagName.ToString(), NewValue));
 
     for (const TObjectPtr<UVAchievementData>& Asset : AchievementDataAssets)
@@ -344,7 +344,7 @@ void UVAchievementManager::HandleDecisionFlagChanged(FName FlagName, int32 NewVa
     }
 }
 
-void UVAchievementManager::HandleApprovalTierChanged(FName CompanionID, EVApprovalTier NewTier)
+void UVAchievementManager::HandleApprovalTierChanged(FName CompanionID, EVApprovalTier OldTier, EVApprovalTier NewTier)
 {
     // Build the expected unlock condition string for approval triggers.
     // Convention: "Approval_<CompanionID>_<TierName>"
@@ -369,19 +369,19 @@ void UVAchievementManager::HandleApprovalTierChanged(FName CompanionID, EVApprov
         }
     }
 
-    // Trusted — any companion reaches Trusted tier for the first time.
+    // Trusted  -  any companion reaches Trusted tier for the first time.
     if (NewTier == EVApprovalTier::Trusted)
     {
         UnlockAchievement(VAchievementIDs::Trusted);
     }
 
-    // Family — any companion reaches Bond tier (max approval).
+    // Family  -  any companion reaches Bond tier (max approval).
     if (NewTier == EVApprovalTier::Bond)
     {
         UnlockAchievement(VAchievementIDs::Family);
     }
 
-    // Revered — all 8 companions are at least Trusted.
+    // Revered  -  all 8 companions are at least Trusted.
     if (NewTier >= EVApprovalTier::Trusted && AllCompanionsAtLeastTrusted())
     {
         UnlockAchievement(VAchievementIDs::Revered);
@@ -391,24 +391,24 @@ void UVAchievementManager::HandleApprovalTierChanged(FName CompanionID, EVApprov
 void UVAchievementManager::HandleFastTravelCompleted(FName BeaconID)
 {
     // Once the player uses fast travel, TheLongWay is permanently blocked.
-    // We don't unlock anything here — we just record the disqualification.
+    // We don't unlock anything here  -  we just record the disqualification.
     if (!bFastTravelEverUsed)
     {
         bFastTravelEverUsed = true;
-        UE_LOG(LogTemp, Log, TEXT("VAchievementManager — fast travel used (beacon: '%s'). TheLongWay achievement permanently blocked."), *BeaconID.ToString());
+        UE_LOG(LogTemp, Log, TEXT("VAchievementManager  -  fast travel used (beacon: '%s'). TheLongWay achievement permanently blocked."), *BeaconID.ToString());
     }
 }
 
 void UVAchievementManager::HandleBeaconUnlocked(FName BeaconID)
 {
-    // MemoryKeeper — all Ley Beacons discovered.
+    // MemoryKeeper  -  all Ley Beacons discovered.
     // AllBeaconsUnlocked queries VWaystoneSubsystem to check coverage.
     if (AllBeaconsUnlocked())
     {
         UnlockAchievement(VAchievementIDs::MemoryKeeper);
     }
 
-    // ResonanceScholar — all Resonance Discs collected.
+    // ResonanceScholar  -  all Resonance Discs collected.
     // Resonance Discs are tracked via quest flags (Flag_ResonanceDisc_<ID> = 1).
     // We check for a special "AllDiscsCollected" quest flag set by the quest system
     // when the last disc is picked up.
@@ -417,7 +417,7 @@ void UVAchievementManager::HandleBeaconUnlocked(FName BeaconID)
         if (UVQuestManager* QuestMgr = GI->GetSubsystem<UVQuestManager>())
         {
             // "AllResonanceDiscsCollected" is a flag set by VQuestManager when
-            // the player picks up the last disc. Set in GDD § 14 — Disc Locations.
+            // the player picks up the last disc. Set in GDD § 14  -  Disc Locations.
             if (QuestMgr->GetFlag(FName("AllResonanceDiscsCollected")) == 1)
             {
                 UnlockAchievement(VAchievementIDs::ResonanceScholar);
@@ -433,7 +433,7 @@ void UVAchievementManager::HandleBeaconUnlocked(FName BeaconID)
 
 void UVAchievementManager::UnlockAchievement(FName AchievementID)
 {
-    // Skip if already unlocked — achievements are one-time events.
+    // Skip if already unlocked  -  achievements are one-time events.
     if (UnlockedIDs.Contains(AchievementID))
     {
         return;
@@ -443,14 +443,14 @@ void UVAchievementManager::UnlockAchievement(FName AchievementID)
     UVAchievementData* Data = GetAchievementData(AchievementID);
     if (!Data)
     {
-        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::UnlockAchievement — no DataAsset found for '%s'. Achievement will NOT unlock. Check AchievementDataAssets assignment in editor."), *AchievementID.ToString());
+        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::UnlockAchievement  -  no DataAsset found for '%s'. Achievement will NOT unlock. Check AchievementDataAssets assignment in editor."), *AchievementID.ToString());
         return;
     }
 
     // Commit the unlock.
     UnlockedIDs.Add(AchievementID);
 
-    UE_LOG(LogTemp, Log, TEXT("VAchievementManager — achievement unlocked: '%s' ('%s'). Total unlocked: %d/%d."),
+    UE_LOG(LogTemp, Log, TEXT("VAchievementManager  -  achievement unlocked: '%s' ('%s'). Total unlocked: %d/%d."),
         *AchievementID.ToString(),
         *Data->DisplayName.ToString(),
         UnlockedIDs.Num(),
@@ -488,7 +488,7 @@ void UVAchievementManager::ProcessNextPendingNotification()
 
     if (!AchievementWidgetClass)
     {
-        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::ProcessNextPendingNotification — AchievementWidgetClass is null. Assign BP_VAchievementWidget in the Blueprint subclass."));
+        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::ProcessNextPendingNotification  -  AchievementWidgetClass is null. Assign BP_VAchievementWidget in the Blueprint subclass."));
         return;
     }
 
@@ -500,7 +500,7 @@ void UVAchievementManager::ProcessNextPendingNotification()
     if (!Data)
     {
         // Skip this entry and try the next one.
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::ProcessNextPendingNotification — DataAsset missing for '%s'. Skipping popup."), *NextID.ToString());
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::ProcessNextPendingNotification  -  DataAsset missing for '%s'. Skipping popup."), *NextID.ToString());
         ProcessNextPendingNotification();
         return;
     }
@@ -509,14 +509,14 @@ void UVAchievementManager::ProcessNextPendingNotification()
     APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController();
     if (!PC)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::ProcessNextPendingNotification — no PlayerController found. Cannot show popup."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::ProcessNextPendingNotification  -  no PlayerController found. Cannot show popup."));
         return;
     }
 
     ActivePopupWidget = CreateWidget<UVAchievementWidget>(PC, AchievementWidgetClass);
     if (!ActivePopupWidget)
     {
-        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::ProcessNextPendingNotification — CreateWidget failed for '%s'."), *AchievementWidgetClass->GetName());
+        UE_LOG(LogTemp, Error, TEXT("VAchievementManager::ProcessNextPendingNotification  -  CreateWidget failed for '%s'."), *AchievementWidgetClass->GetName());
         return;
     }
 
@@ -526,7 +526,7 @@ void UVAchievementManager::ProcessNextPendingNotification()
 
     OnNotificationQueueChanged.Broadcast();
 
-    UE_LOG(LogTemp, Log, TEXT("VAchievementManager — showing popup for '%s'. Queue size: %d."), *NextID.ToString(), PendingNotificationQueue.Num());
+    UE_LOG(LogTemp, Log, TEXT("VAchievementManager  -  showing popup for '%s'. Queue size: %d."), *NextID.ToString(), PendingNotificationQueue.Num());
 }
 
 void UVAchievementManager::FlushPendingNotifications()
@@ -563,20 +563,20 @@ void UVAchievementManager::TryUnlockPlatformAchievement(FName AchievementID)
     // }
     // else
     // {
-    //     UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::TryUnlockPlatformAchievement — Steam Online Subsystem unavailable for '%s'."), *AchievementID.ToString());
+    //     UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::TryUnlockPlatformAchievement  -  Steam Online Subsystem unavailable for '%s'."), *AchievementID.ToString());
     // }
 
     // ── XBOX (TODO) ───────────────────────────────────────────────────────
     // Requires GDK Online Services integration.
     // Use XGameSaveFilesGetFolderWithUiAsync or Xbox Services Achievement API.
-    // TODO: Phase TBD — wire Xbox achievement unlock here.
+    // TODO: Phase TBD  -  wire Xbox achievement unlock here.
 
     // ── PLAYSTATION (TODO) ────────────────────────────────────────────────
     // Requires PSN Trophy Service integration via Sony's SDK.
-    // TODO: Phase TBD — wire PlayStation trophy unlock here.
+    // TODO: Phase TBD  -  wire PlayStation trophy unlock here.
 
     // Log that the platform call would fire here (for development visibility).
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager::TryUnlockPlatformAchievement — platform stub called for '%s'. Wire platform SDK here when ready."), *AchievementID.ToString());
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementManager::TryUnlockPlatformAchievement  -  platform stub called for '%s'. Wire platform SDK here when ready."), *AchievementID.ToString());
 }
 
 
@@ -647,7 +647,7 @@ bool UVAchievementManager::AllCompanionsAtLeastTrusted() const
     UVApprovalSystem* ApprovalSys = GetGameInstance()->GetSubsystem<UVApprovalSystem>();
     if (!ApprovalSys)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::AllCompanionsAtLeastTrusted — VApprovalSystem unavailable."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::AllCompanionsAtLeastTrusted  -  VApprovalSystem unavailable."));
         return false;
     }
 
@@ -664,9 +664,9 @@ bool UVAchievementManager::AllCompanionsAtLeastTrusted() const
 
     for (const FName& ID : AllCompanionIDs)
     {
-        // GetIsAtLeastTier is defined on UVApprovalSystem — returns true if the
+        // GetIsAtLeastTier is defined on UVApprovalSystem  -  returns true if the
         // companion's tier is >= the given tier.
-        if (!ApprovalSys->GetIsAtLeastTier(ID, EVApprovalTier::Trusted))
+        if (!ApprovalSys->IsAtLeastTier(ID, EVApprovalTier::Trusted))
         {
             return false;
         }
@@ -684,16 +684,16 @@ bool UVAchievementManager::AllBeaconsUnlocked() const
     UVWaystoneSubsystem* WaystoneSub = GetGameInstance()->GetSubsystem<UVWaystoneSubsystem>();
     if (!WaystoneSub)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::AllBeaconsUnlocked — VWaystoneSubsystem unavailable."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::AllBeaconsUnlocked  -  VWaystoneSubsystem unavailable."));
         return false;
     }
 
     const TArray<FName> AllUnlocked = WaystoneSub->GetAllUnlockedBeacons();
 
-    // The total Ley Beacon count is defined in GDD § 10 — Ley Network.
+    // The total Ley Beacon count is defined in GDD § 10  -  Ley Network.
     // Hardcoded here as a named constant so it's easy to update when Phase 38 fires.
     // Phase 38 TODO: replace this with a query to a beacon registry DataTable.
-    constexpr int32 TotalLeyBeaconCount = 31; // GDD § 10 — 31 Ley Beacons across Valdruun
+    constexpr int32 TotalLeyBeaconCount = 31; // GDD § 10  -  31 Ley Beacons across Valdruun
 
     return AllUnlocked.Num() >= TotalLeyBeaconCount;
 }
@@ -706,24 +706,24 @@ void UVAchievementManager::BuildDataMap()
     {
         if (!Asset)
         {
-            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap — null entry in AchievementDataAssets. Check assignment in Blueprint subclass."));
+            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap  -  null entry in AchievementDataAssets. Check assignment in Blueprint subclass."));
             continue;
         }
 
         if (Asset->AchievementID.IsNone())
         {
-            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap — achievement DataAsset '%s' has empty AchievementID. It will not be reachable."), *Asset->GetName());
+            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap  -  achievement DataAsset '%s' has empty AchievementID. It will not be reachable."), *Asset->GetName());
             continue;
         }
 
         if (AchievementDataMap.Contains(Asset->AchievementID))
         {
-            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap — duplicate AchievementID '%s'. Only the first entry will be used."), *Asset->AchievementID.ToString());
+            UE_LOG(LogTemp, Warning, TEXT("VAchievementManager::BuildDataMap  -  duplicate AchievementID '%s'. Only the first entry will be used."), *Asset->AchievementID.ToString());
             continue;
         }
 
         AchievementDataMap.Add(Asset->AchievementID, Asset);
     }
 
-    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::BuildDataMap — indexed %d achievements."), AchievementDataMap.Num());
+    UE_LOG(LogTemp, Log, TEXT("VAchievementManager::BuildDataMap  -  indexed %d achievements."), AchievementDataMap.Num());
 }

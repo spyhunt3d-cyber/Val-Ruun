@@ -14,7 +14,7 @@
 
 AVNullAnchorActor::AVNullAnchorActor()
 {
-    // This actor does not tick — all state changes are event-driven via delegates.
+    // This actor does not tick  -  all state changes are event-driven via delegates.
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -47,7 +47,7 @@ void AVNullAnchorActor::BeginPlay()
     if (!CachedAnchorManager.IsValid())
     {
         UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): VNullAnchorManager "
-            "not found — interactions will not function."), *GetName());
+            "not found  -  interactions will not function."), *GetName());
         return;
     }
 
@@ -79,11 +79,11 @@ void AVNullAnchorActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 // IIVINTERACTABLE IMPLEMENTATION
 // ---------------------------------------------------------------------------
 
-void AVNullAnchorActor::Interact_Implementation(AActor* Interactor)
+void AVNullAnchorActor::Interact_Implementation(AVValdruunPlayerController* Interactor)
 {
     if (!CachedAnchorManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): Cannot interact — "
+        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): Cannot interact  -  "
             "VNullAnchorManager not available."), *GetName());
         return;
     }
@@ -94,21 +94,21 @@ void AVNullAnchorActor::Interact_Implementation(AActor* Interactor)
     {
     case EVAnchorState::Unknown:
     case EVAnchorState::Located:
-        // First contact with the anchor — advance to Discovered.
+        // First contact with the anchor  -  advance to Discovered.
         AdvanceToDiscovered();
         break;
 
     case EVAnchorState::Discovered:
     case EVAnchorState::PartiallyWeakened:
-        // Already found — open the examine/interaction menu.
+        // Already found  -  open the examine/interaction menu.
         ShowAnchorMenu();
         break;
 
     case EVAnchorState::Destroyed:
-        // CanInteract_Implementation returns false for Destroyed — this branch
+        // CanInteract_Implementation returns false for Destroyed  -  this branch
         // is a safety fallback and should never be reached in normal play.
         UE_LOG(LogTemp, Verbose, TEXT("AVNullAnchorActor (%s): Interact called on "
-            "Destroyed anchor — no-op."), *GetName());
+            "Destroyed anchor  -  no-op."), *GetName());
         break;
     }
 }
@@ -133,14 +133,14 @@ FText AVNullAnchorActor::GetInteractPromptText_Implementation() const
         return NSLOCTEXT("VNullAnchorActor", "Prompt_Examine", "Examine Anchor");
 
     default:
-        // Destroyed — CanInteract returns false; prompt is never shown.
+        // Destroyed  -  CanInteract returns false; prompt is never shown.
         return FText::GetEmpty();
     }
 }
 
-bool AVNullAnchorActor::CanInteract_Implementation(AActor* Interactor) const
+bool AVNullAnchorActor::CanInteract_Implementation(AVValdruunPlayerController* Interactor) const
 {
-    // Misconfiguration guard — AnchorID must be set.
+    // Misconfiguration guard  -  AnchorID must be set.
     if (AnchorID.IsNone())
     {
         return false;
@@ -151,7 +151,7 @@ bool AVNullAnchorActor::CanInteract_Implementation(AActor* Interactor) const
         return false;
     }
 
-    // Destroyed anchors are rubble — nothing left to interact with.
+    // Destroyed anchors are rubble  -  nothing left to interact with.
     EVAnchorState State = CachedAnchorManager->GetAnchorState(AnchorID);
     return State != EVAnchorState::Destroyed;
 }
@@ -165,7 +165,7 @@ void AVNullAnchorActor::UseResonanceDisc(UVInventoryComponent* PlayerInventory)
 {
     if (!CachedAnchorManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): UseResonanceDisc — "
+        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): UseResonanceDisc  -  "
             "VNullAnchorManager not available."), *GetName());
         return;
     }
@@ -176,7 +176,7 @@ void AVNullAnchorActor::UseResonanceDisc(UVInventoryComponent* PlayerInventory)
     if (State != EVAnchorState::Discovered)
     {
         UE_LOG(LogTemp, Log, TEXT("AVNullAnchorActor (%s): UseResonanceDisc called "
-            "on anchor in state %d — must be Discovered."),
+            "on anchor in state %d  -  must be Discovered."),
             *GetName(), static_cast<int32>(State));
         OnResonanceDiscUseFailed(TEXT("wrong_state"));
         return;
@@ -185,18 +185,18 @@ void AVNullAnchorActor::UseResonanceDisc(UVInventoryComponent* PlayerInventory)
     // Check that the player actually has a Resonance Disc in their inventory.
     if (!PlayerInventory)
     {
-        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): UseResonanceDisc — "
+        UE_LOG(LogTemp, Warning, TEXT("AVNullAnchorActor (%s): UseResonanceDisc  -  "
             "PlayerInventory is null."), *GetName());
         OnResonanceDiscUseFailed(TEXT("no_disc"));
         return;
     }
 
-    // The Resonance Disc item ID is "ResonanceDisc" — matches the DA_Item convention.
+    // The Resonance Disc item ID is "ResonanceDisc"  -  matches the DA_Item convention.
     // Phase 48 will validate this against DT_Items; for now it's a known FName.
     const FName ResonanceDiscID = ValdruunConstants::ResonanceDiscItemID;
     if (!PlayerInventory->HasItem(ResonanceDiscID))
     {
-        UE_LOG(LogTemp, Log, TEXT("AVNullAnchorActor (%s): UseResonanceDisc — "
+        UE_LOG(LogTemp, Log, TEXT("AVNullAnchorActor (%s): UseResonanceDisc  -  "
             "player does not have a Resonance Disc."), *GetName());
         OnResonanceDiscUseFailed(TEXT("no_disc"));
         return;
@@ -205,7 +205,7 @@ void AVNullAnchorActor::UseResonanceDisc(UVInventoryComponent* PlayerInventory)
     // Consume one Resonance Disc from the player's inventory.
     PlayerInventory->RemoveItem(ResonanceDiscID, 1);
 
-    // Advance the anchor's state — side effects (Nullrift reduction, quest flag)
+    // Advance the anchor's state  -  side effects (Nullrift reduction, quest flag)
     // are applied by VNullAnchorManager::HandleWeakenedTransition.
     CachedAnchorManager->SetAnchorState(AnchorID, EVAnchorState::PartiallyWeakened);
 
@@ -271,7 +271,7 @@ void AVNullAnchorActor::ShowAnchorMenu()
 void AVNullAnchorActor::HandleExternalStateChange(FName ChangedAnchorID,
     EVAnchorState NewState)
 {
-    // This handler fires for ALL anchor state changes — filter to only this actor's ID.
+    // This handler fires for ALL anchor state changes  -  filter to only this actor's ID.
     if (ChangedAnchorID != AnchorID)
     {
         return;

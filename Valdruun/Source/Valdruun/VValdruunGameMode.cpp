@@ -1,7 +1,7 @@
 #include "VValdruunGameMode.h"
 
 // Full headers required for ::StaticClass() calls in the constructor.
-// The .h only forward-declared UVGameFlowManager — we need the full definition here.
+// The .h only forward-declared UVGameFlowManager  -  we need the full definition here.
 #include "VGameFlowManager.h"
 #include "VValdruunGameState.h"
 #include "UI/VHUD.h"
@@ -17,7 +17,7 @@ AVValdruunGameMode::AVValdruunGameMode()
     // ── Set default spawned classes (ARCHITECTURE.md § 1) ─────────────────
     //
     // These are the C++ classes. Blueprint subclasses (BP_ prefix) can extend
-    // them later — Blueprint subclass assignments in the editor take priority
+    // them later  -  Blueprint subclass assignments in the editor take priority
     // over these, but having C++ defaults means the game runs even without
     // any Blueprints set up.
 
@@ -36,7 +36,7 @@ AVValdruunGameMode::AVValdruunGameMode()
     DefaultPawnClass = AVProtagonist::StaticClass();
 
     /**
-     * The game state (Phase 11 — this phase).
+     * The game state (Phase 11  -  this phase).
      * AVValdruunGameState mirrors UVGameFlowManager's state into the level
      * so in-level actors can query flow state and chapter without reaching
      * up to the game instance.
@@ -45,7 +45,7 @@ AVValdruunGameMode::AVValdruunGameMode()
 
     /**
      * The HUD (Phase 9).
-     * AVHUD owns all combat and exploration UI — ATB+ turn queue, HP bars,
+     * AVHUD owns all combat and exploration UI  -  ATB+ turn queue, HP bars,
      * momentum gauge. All UI rendering hooks are BlueprintImplementableEvents.
      */
     HUDClass = AVHUD::StaticClass();
@@ -71,10 +71,10 @@ void AVValdruunGameMode::BeginPlay()
     }
     else
     {
-        // This is a setup error — the game instance class is wrong.
+        // This is a setup error  -  the game instance class is wrong.
         // Log a clear message so Brenden knows what to fix.
         UE_LOG(LogTemp, Warning,
-            TEXT("AVValdruunGameMode::BeginPlay — UVGameFlowManager subsystem not found. "
+            TEXT("AVValdruunGameMode::BeginPlay  -  UVGameFlowManager subsystem not found. "
                  "Game flow state will NOT be updated for this level. "
                  "Fix: Project Settings → Maps & Modes → Game Instance Class → UVValdruunGameInstance."));
     }
@@ -89,7 +89,7 @@ UVGameFlowManager* AVValdruunGameMode::GetFlowManager() const
     if (!GI)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVValdruunGameMode::GetFlowManager — GetGameInstance() returned null. "
+            TEXT("AVValdruunGameMode::GetFlowManager  -  GetGameInstance() returned null. "
                  "This should never happen during normal gameplay."));
         return nullptr;
     }

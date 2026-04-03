@@ -54,7 +54,7 @@ void UVAchievementWidget::InitializeForAchievement(UVAchievementData* InAchievem
 {
     if (!InAchievementData)
     {
-        UE_LOG(LogTemp, Warning, TEXT("VAchievementWidget::InitializeForAchievement — null DataAsset passed. Widget will not display correctly."));
+        UE_LOG(LogTemp, Warning, TEXT("VAchievementWidget::InitializeForAchievement  -  null DataAsset passed. Widget will not display correctly."));
         return;
     }
 
@@ -85,13 +85,13 @@ void UVAchievementWidget::SetRevealComplete()
     bRevealComplete = true;
     bPauseCountdown = false;
 
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementWidget::SetRevealComplete — secret reveal done for '%s'."),
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementWidget::SetRevealComplete  -  secret reveal done for '%s'."),
         CachedAchievementData ? *CachedAchievementData->AchievementID.ToString() : TEXT("unknown"));
 }
 
 void UVAchievementWidget::ForceDismiss()
 {
-    // Bypass the countdown entirely — called by VAchievementManager on queue clear.
+    // Bypass the countdown entirely  -  called by VAchievementManager on queue clear.
     DismissCountdown = 0.0f;
     StartDismiss();
 }
@@ -180,7 +180,7 @@ UTexture2D* UVAchievementWidget::GetCategoryIcon() const
 
 float UVAchievementWidget::GetDismissProgress() const
 {
-    // Returns [0.0, 1.0] — fraction of display time elapsed.
+    // Returns [0.0, 1.0]  -  fraction of display time elapsed.
     // 0.0 = just appeared, 1.0 = about to dismiss.
     const float TotalTime = AchievementNotificationDisplaySeconds;
     if (TotalTime <= 0.0f)
@@ -205,7 +205,7 @@ void UVAchievementWidget::StartDismiss()
 
     bDismissStarted = true;
 
-    UE_LOG(LogTemp, Verbose, TEXT("VAchievementWidget::StartDismiss — firing OnDismissRequested for '%s'."),
+    UE_LOG(LogTemp, Verbose, TEXT("VAchievementWidget::StartDismiss  -  firing OnDismissRequested for '%s'."),
         CachedAchievementData ? *CachedAchievementData->AchievementID.ToString() : TEXT("unknown"));
 
     // Blueprint plays the slide-out animation and calls NotifyDismissComplete when done.

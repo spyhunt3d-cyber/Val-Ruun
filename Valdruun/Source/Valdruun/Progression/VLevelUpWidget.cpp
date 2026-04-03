@@ -13,7 +13,7 @@ void UVLevelUpWidget::InitializeForResult(const FVLevelUpResult& InResult)
     CurrentResult = InResult;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVLevelUpWidget: Initializing for '%s' — Lv%d → Lv%d. "
+        TEXT("UVLevelUpWidget: Initializing for '%s'  -  Lv%d → Lv%d. "
              "HP+%.0f ATK+%.0f DEF+%.0f SPD+%.0f MAG+%.0f RES+%.0f. "
              "SP: +%d. Landmark: %s"),
         *InResult.CharacterID.ToString(),
@@ -39,7 +39,7 @@ FVLevelUpResult UVLevelUpWidget::GetCurrentResult() const
 
 
 // =============================================================================
-// PLAYER INPUT — CONTINUE BUTTON
+// PLAYER INPUT  -  CONTINUE BUTTON
 // =============================================================================
 
 void UVLevelUpWidget::OnContinuePressed()
@@ -63,7 +63,7 @@ void UVLevelUpWidget::OnContinuePressed()
     {
         // If the subsystem is somehow gone, remove ourselves to avoid being stuck.
         UE_LOG(LogTemp, Error,
-            TEXT("UVLevelUpWidget::OnContinuePressed — VExperienceManager not found. "
+            TEXT("UVLevelUpWidget::OnContinuePressed  -  VExperienceManager not found. "
                  "Calling RemoveFromParent() directly as a fallback."));
         RemoveFromParent();
     }

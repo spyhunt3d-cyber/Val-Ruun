@@ -10,7 +10,7 @@
 
 UVAnimationStateComponent::UVAnimationStateComponent()
 {
-    // No per-frame work needed — speed changes are driven by delegates, not Tick.
+    // No per-frame work needed  -  speed changes are driven by delegates, not Tick.
     PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -30,7 +30,7 @@ void UVAnimationStateComponent::BeginPlay()
     if (!Owner)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VAnimationStateComponent::BeginPlay — GetOwner() returned null. "
+               TEXT("VAnimationStateComponent::BeginPlay  -  GetOwner() returned null. "
                     "Game speed binding skipped."));
         return;
     }
@@ -39,7 +39,7 @@ void UVAnimationStateComponent::BeginPlay()
     if (!GI)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VAnimationStateComponent [%s]: BeginPlay — no GameInstance. "
+               TEXT("VAnimationStateComponent [%s]: BeginPlay  -  no GameInstance. "
                     "Game speed binding skipped. TimeScale defaults to 1.0."),
                *Owner->GetName());
         return;
@@ -49,7 +49,7 @@ void UVAnimationStateComponent::BeginPlay()
     if (!SpeedMgr)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VAnimationStateComponent [%s]: BeginPlay — VGameSpeedManager not found. "
+               TEXT("VAnimationStateComponent [%s]: BeginPlay  -  VGameSpeedManager not found. "
                     "TimeScale defaults to 1.0."),
                *Owner->GetName());
         return;
@@ -96,7 +96,7 @@ void UVAnimationStateComponent::SetSpineComponent(UActorComponent* InSpineCompon
     if (!InSpineComponent)
     {
         UE_LOG(LogTemp, Verbose,
-               TEXT("VAnimationStateComponent [%s]: SetSpineComponent — null passed. "
+               TEXT("VAnimationStateComponent [%s]: SetSpineComponent  -  null passed. "
                     "Spine component disconnected."),
                *GetOwner()->GetName());
         return;
@@ -114,7 +114,7 @@ void UVAnimationStateComponent::SetSpineComponent(UActorComponent* InSpineCompon
 
 void UVAnimationStateComponent::SetTimeScaleOverride(float NewTimeScale)
 {
-    // Clamp to a sane range — Spine does not handle negative time scales.
+    // Clamp to a sane range  -  Spine does not handle negative time scales.
     const float Clamped = FMath::Clamp(NewTimeScale, 0.0f, 10.0f);
     ApplyTimeScale(Clamped);
 }
@@ -152,7 +152,7 @@ void UVAnimationStateComponent::HandleGameSpeedChanged(
     EVGameSpeedContext Context, float NewMultiplier)
 {
     // Only the Overworld context drives animation rate.
-    // Combat animations are always 1× — turn timing is controlled by
+    // Combat animations are always 1×  -  turn timing is controlled by
     // VGameSpeedManager::GetTurnTransitionDelay() / GetEnemyActionDelay().
     if (Context != EVGameSpeedContext::Overworld)
     {
@@ -164,7 +164,7 @@ void UVAnimationStateComponent::HandleGameSpeedChanged(
 
 void UVAnimationStateComponent::ApplyTimeScale(float NewTimeScale)
 {
-    // Cache the new scale regardless of whether the Spine component is set —
+    // Cache the new scale regardless of whether the Spine component is set  - 
     // SetSpineComponent() reads CurrentTimeScale on assignment.
     CurrentTimeScale = NewTimeScale;
 

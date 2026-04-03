@@ -13,7 +13,7 @@ void UVApprovalSystem::Initialize(FSubsystemCollectionBase& Collection)
 
     ApprovalValues.Empty();
 
-    // All 8 companions start at 0 (Guarded) — they don't know the protagonist yet.
+    // All 8 companions start at 0 (Guarded)  -  they don't know the protagonist yet.
     // These will be replaced by VSaveManager on load if a save file exists.
     const TArray<FName> AllCompanions =
     {
@@ -47,7 +47,7 @@ void UVApprovalSystem::ModifyApproval(FName CompanionID, int32 Delta)
     if (CompanionID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVApprovalSystem::ModifyApproval — CompanionID is None. Ignoring."));
+            TEXT("UVApprovalSystem::ModifyApproval  -  CompanionID is None. Ignoring."));
         return;
     }
 
@@ -74,7 +74,7 @@ void UVApprovalSystem::ModifyApproval(FName CompanionID, int32 Delta)
             static_cast<int32>(NewTier));
     }
 
-    // Only broadcast the delegate when the tier CHANGES — not on every point change.
+    // Only broadcast the delegate when the tier CHANGES  -  not on every point change.
     // This prevents dialogue systems and campfire checks from firing constantly
     // on small +1 or +2 deltas that stay within the same tier.
     if (NewTier != OldTier)
@@ -97,7 +97,7 @@ void UVApprovalSystem::ModifyApproval(FName CompanionID, int32 Delta)
 int32 UVApprovalSystem::GetApproval(FName CompanionID) const
 {
     const int32* ValuePtr = ApprovalValues.Find(CompanionID);
-    // 0 (Guarded) for any companion not yet in the map — safe default.
+    // 0 (Guarded) for any companion not yet in the map  -  safe default.
     return ValuePtr ? *ValuePtr : 0;
 }
 
@@ -108,7 +108,7 @@ EVApprovalTier UVApprovalSystem::GetApprovalTier(FName CompanionID) const
 
 bool UVApprovalSystem::IsAtLeastTier(FName CompanionID, EVApprovalTier Tier) const
 {
-    // Cast both to uint8 for comparison — enum order matches tier order.
+    // Cast both to uint8 for comparison  -  enum order matches tier order.
     // Guarded (0) < Open (1) < Trusted (2) < Bond (3).
     return static_cast<uint8>(GetApprovalTier(CompanionID)) >= static_cast<uint8>(Tier);
 }
@@ -131,7 +131,7 @@ void UVApprovalSystem::RestoreFromSaveData(const TMap<FName, int32>& SavedApprov
     {
         if (!Entry.Key.IsNone())
         {
-            // Clamp restored values — protects against save file corruption.
+            // Clamp restored values  -  protects against save file corruption.
             SetApproval(Entry.Key, Entry.Value);
         }
     }
@@ -148,7 +148,7 @@ void UVApprovalSystem::RestoreFromSaveData(const TMap<FName, int32>& SavedApprov
 
 EVApprovalTier UVApprovalSystem::ValueToTier(int32 Value) const
 {
-    // Thresholds from VGameConstants.h — the player never sees these values or labels.
+    // Thresholds from VGameConstants.h  -  the player never sees these values or labels.
     // The boundaries are inclusive on the upper end: Bond starts at 86, not 85+1.
     if (Value >= ValdruunConstants::ApprovalThresholdBond)
     {
@@ -167,7 +167,7 @@ EVApprovalTier UVApprovalSystem::ValueToTier(int32 Value) const
 
 void UVApprovalSystem::SetApproval(FName CompanionID, int32 Value)
 {
-    // Silent set — no delegate broadcast. Used only during save restore.
+    // Silent set  -  no delegate broadcast. Used only during save restore.
     // The game should not fire behavioral events as if relationships just changed
     // when loading a save file. The world is resuming, not transitioning.
     const int32 Clamped = FMath::Clamp(Value, 0, ValdruunConstants::ApprovalMax);

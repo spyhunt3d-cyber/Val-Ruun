@@ -1,12 +1,12 @@
 #include "VCutsceneWidget.h"
 
-// UAudioComponent — for voiceover playback per panel.
+// UAudioComponent  -  for voiceover playback per panel.
 #include "Components/AudioComponent.h"
 
-// Kismet static library — for SpawnSound2D (non-positional, UI-style audio).
+// Kismet static library  -  for SpawnSound2D (non-positional, UI-style audio).
 #include "Kismet/GameplayStatics.h"
 
-// Constants — CinematicPanelFadeSeconds.
+// Constants  -  CinematicPanelFadeSeconds.
 #include "VGameConstants.h"
 
 // Logging
@@ -25,16 +25,16 @@ void UVCutsceneWidget::NativeConstruct()
 
     // Create the audio component for voiceover. We reuse a single component
     // across all panels, calling SetSound() + Play() for each.
-    // It is attached to the world root (no spatial location — 2D audio).
+    // It is attached to the world root (no spatial location  -  2D audio).
     VoiceAudioComponent = UGameplayStatics::CreateSound2D(
         this,
         nullptr,       // Sound asset is set per-panel, not here
         1.0f,          // Volume multiplier
         1.0f,          // Pitch multiplier
         0.0f,          // Start time
-        nullptr,       // Attenuation settings (none — 2D audio)
+        nullptr,       // Attenuation settings (none  -  2D audio)
         false,         // bPersistAcrossLevelTransitions
-        false          // bAutoDestroy — keep alive for reuse
+        false          // bAutoDestroy  -  keep alive for reuse
     );
 
     if (VoiceAudioComponent)
@@ -89,7 +89,7 @@ void UVCutsceneWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
         // CinematicPanelFadeSeconds is the cross-fade duration from art direction.
         if (FadeElapsedSeconds >= ValdruunConstants::CinematicPanelFadeSeconds)
         {
-            // Fade complete — move to the next panel.
+            // Fade complete  -  move to the next panel.
             bFadingToNextPanel = false;
             FadeElapsedSeconds = 0.0f;
             OnFadeComplete();
@@ -144,7 +144,7 @@ void UVCutsceneWidget::PlayPanels(UVCinematicData* CinematicData)
     bVoiceAudioPlaying         = false;
 
     UE_LOG(LogCutsceneWidget, Log,
-        TEXT("UVCutsceneWidget::PlayPanels: Starting '%s' — %d panels."),
+        TEXT("UVCutsceneWidget::PlayPanels: Starting '%s'  -  %d panels."),
         *CinematicData->CinematicID.ToString(),
         CinematicData->Panels.Num());
 
@@ -213,13 +213,13 @@ void UVCutsceneWidget::DisplayCurrentPanel()
     }
     else
     {
-        // No voiceover for this panel — advance on DisplayDuration alone.
+        // No voiceover for this panel  -  advance on DisplayDuration alone.
         bVoiceAudioPlaying = false;
     }
 
     // ── Determine Shadow Protagonist flag ──────────────────────────────────
     // The Shadow Protagonist appears in panels that show them in the world.
-    // GDD § 6 — Beat 5 (index 4) and Beat 6 (index 5) of the opening cinematic
+    // GDD § 6  -  Beat 5 (index 4) and Beat 6 (index 5) of the opening cinematic
     // depict the shadow figure. We identify the opening cinematic by ID.
     // Art direction § 5: "void-shape in the composition where they stand."
     const bool bShowShadowVoid =
@@ -267,7 +267,7 @@ void UVCutsceneWidget::OnFadeComplete()
 
     if (ActiveCinematicData->Panels.IsValidIndex(CurrentPanelIndex))
     {
-        // More panels to show — display the next one.
+        // More panels to show  -  display the next one.
         DisplayCurrentPanel();
     }
     else
@@ -281,7 +281,7 @@ void UVCutsceneWidget::OnFadeComplete()
     }
 }
 
-void UVCutsceneWidget::OnVoiceAudioFinished()
+void UVCutsceneWidget::OnVoiceAudioFinished(UAudioComponent* AudioComp)
 {
     // Called naturally when the audio clip ends (not when Stop() is called).
     // Clearing this flag allows IsPanelReadyToAdvance() to return true

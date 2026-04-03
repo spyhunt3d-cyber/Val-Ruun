@@ -16,7 +16,7 @@ void UVSkillSlotWidget::InitializeSlot(const FVSkillTrackerEntry& Entry,
         return;
     }
 
-    // Store identity — NodeID never changes after init for this slot instance.
+    // Store identity  -  NodeID never changes after init for this slot instance.
     CachedNodeID  = Entry.NodeData->NodeID;
     CachedEntry   = Entry;
     CachedTracker = Tracker;
@@ -168,7 +168,7 @@ FText UVSkillSlotWidget::GetMPCostText() const
         return FText::GetEmpty();
     }
 
-    // Forbidden Techniques drain all remaining MP — show "All MP" instead of a number.
+    // Forbidden Techniques drain all remaining MP  -  show "All MP" instead of a number.
     if (CachedEntry.NodeData->IsAllMPSkill())
     {
         return NSLOCTEXT("VSkillSlot", "AllMP", "All MP");
@@ -180,7 +180,7 @@ FText UVSkillSlotWidget::GetMPCostText() const
         return FText::GetEmpty();
     }
 
-    // Format as "12 MP" — round to int because fractional MP costs are never shown.
+    // Format as "12 MP"  -  round to int because fractional MP costs are never shown.
     return FText::Format(
         NSLOCTEXT("VSkillSlot", "MPCostFmt", "{0} MP"),
         FText::AsNumber(FMath::RoundToInt(CachedEntry.NodeData->MPCost)));
@@ -221,7 +221,7 @@ UTexture2D* UVSkillSlotWidget::GetGlowTexture() const
     }
 
     // Return the appropriate glow texture based on node type.
-    // Glow textures are optional — Blueprint falls back to a procedural glow if null.
+    // Glow textures are optional  -  Blueprint falls back to a procedural glow if null.
     switch (CachedEntry.NodeData->NodeType)
     {
     case EVSkillNodeType::Signature:
@@ -249,7 +249,7 @@ FText UVSkillSlotWidget::BuildTooltipText(EVSkillUnavailableReason Reason,
         return NSLOCTEXT("VSkillSlot", "NotUnlocked", "Not Unlocked");
 
     case EVSkillUnavailableReason::IsPassive:
-        return NSLOCTEXT("VSkillSlot", "IsPassive", "Passive — always active");
+        return NSLOCTEXT("VSkillSlot", "IsPassive", "Passive  -  always active");
 
     case EVSkillUnavailableReason::OnCooldown:
         // Show the exact number of turns remaining so the player can plan ahead.

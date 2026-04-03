@@ -7,11 +7,11 @@
 // The component is created in the constructor and initialized via CompleteCharacterCreation().
 #include "VHalfRaceComponent.h"
 
-// VOverworldFollowSubsystem — receives the protagonist's position each frame
+// VOverworldFollowSubsystem  -  receives the protagonist's position each frame
 // to build the shared breadcrumb trail used by all party followers (Phase 15B).
 #include "World/VOverworldFollowSubsystem.h"
 
-// VExperienceManager — the protagonist registers here at BeginPlay so GrantXP()
+// VExperienceManager  -  the protagonist registers here at BeginPlay so GrantXP()
 // can call AddXP() on this actor and detect level-ups (Phase 16).
 #include "Progression/VExperienceManager.h"
 
@@ -52,11 +52,11 @@ void AVProtagonist::BeginPlay()
 	Super::BeginPlay();
 
 	// Validate that the shadow MPC was assigned in the editor.
-	// If it's null, the shadow state will have no visual effect — catch this early.
+	// If it's null, the shadow state will have no visual effect  -  catch this early.
 	if (!ShadowMPC)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("AVProtagonist [%s]: BeginPlay — ShadowMPC is not assigned. "
+			TEXT("AVProtagonist [%s]: BeginPlay  -  ShadowMPC is not assigned. "
 			     "Assign the Shadow Material Parameter Collection in the Blueprint editor."),
 			*GetName());
 	}
@@ -73,7 +73,7 @@ void AVProtagonist::BeginPlay()
 		}
 	}
 
-	// On game start the protagonist IS a shadow — initialize the MPC to full intensity.
+	// On game start the protagonist IS a shadow  -  initialize the MPC to full intensity.
 	if (bIsShadow && ShadowMPC)
 	{
 		if (UMaterialParameterCollectionInstance* MPC_Instance =
@@ -87,7 +87,7 @@ void AVProtagonist::BeginPlay()
 			if (!bSet)
 			{
 				UE_LOG(LogTemp, Warning,
-					TEXT("AVProtagonist [%s]: BeginPlay — Could not set 'ShadowIntensity' on ShadowMPC. "
+					TEXT("AVProtagonist [%s]: BeginPlay  -  Could not set 'ShadowIntensity' on ShadowMPC. "
 					     "Verify the parameter name matches the MPC asset."),
 					*GetName());
 			}
@@ -115,8 +115,8 @@ void AVProtagonist::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	// Push our current world position into the shared party trail buffer.
-	// This MUST run at the top of every tick — before companions or pets read
-	// GetTrailPosition() — so all followers are reading this frame's updated data.
+	// This MUST run at the top of every tick  -  before companions or pets read
+	// GetTrailPosition()  -  so all followers are reading this frame's updated data.
 	// Tick is disabled until ResolveFromShadow() enables it (after character creation),
 	// so the trail only starts recording once the protagonist has a visible form.
 	if (UVOverworldFollowSubsystem* Trail =
@@ -152,14 +152,14 @@ void AVProtagonist::Tick(float DeltaTime)
 	// Check if the transition has finished.
 	if (ShadowResolutionProgress >= 1.0f)
 	{
-		// Transition complete — clear shadow state.
+		// Transition complete  -  clear shadow state.
 		// NOTE: We do NOT disable Tick here. Tick must remain active for
 		// VOverworldFollowSubsystem::UpdateTrail() to keep recording position
 		// history every frame for the party follower trail (Phase 15B).
 		bIsResolvingFromShadow = false;
 		bIsShadow              = false;
 
-		// Deactivate the eye-light Niagara system — shadow is gone.
+		// Deactivate the eye-light Niagara system  -  shadow is gone.
 		// Niagara TODO: Uncomment once UNiagaraComponent is available:
 		// if (EyeLightComponent)
 		// {
@@ -203,7 +203,7 @@ void AVProtagonist::ResolveFromShadow()
 	}
 
 	UE_LOG(LogTemp, Log,
-		TEXT("AVProtagonist [%s]: Shadow resolution starting — will complete in %.2f seconds."),
+		TEXT("AVProtagonist [%s]: Shadow resolution starting  -  will complete in %.2f seconds."),
 		*GetName(), ValdruunConstants::ShadowResolutionDuration);
 
 	// Reset progress and start the per-frame transition in Tick().
@@ -236,11 +236,11 @@ void AVProtagonist::CompleteCharacterCreation(
 		return;
 	}
 
-	// Validate OriginChoice — must be 0, 1, 2, or 3.
+	// Validate OriginChoice  -  must be 0, 1, 2, or 3.
 	if (Origin < 0 || Origin > 3)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("AVProtagonist [%s]: CompleteCharacterCreation() — OriginChoice %d is out of range [0–3]. Defaulting to 0."),
+			TEXT("AVProtagonist [%s]: CompleteCharacterCreation()  -  OriginChoice %d is out of range [0–3]. Defaulting to 0."),
 			*GetName(), Origin);
 		Origin = 0;
 	}
@@ -255,7 +255,7 @@ void AVProtagonist::CompleteCharacterCreation(
 	bCreationComplete = true;
 
 	UE_LOG(LogTemp, Log,
-		TEXT("AVProtagonist: Character creation complete — Name: '%s', Race: %s, HalfRace: %s, "
+		TEXT("AVProtagonist: Character creation complete  -  Name: '%s', Race: %s, HalfRace: %s, "
 		     "Class: %s, Weapon: %s, Origin: %d"),
 		*CharacterName,
 		*UEnum::GetValueAsString(PrimaryRace),
@@ -284,7 +284,7 @@ void AVProtagonist::CompleteCharacterCreation(
 
 
 // =============================================================================
-// OVERRIDES — STAT GROWTH
+// OVERRIDES  -  STAT GROWTH
 // =============================================================================
 
 void AVProtagonist::ApplyStatGrowth()
@@ -292,7 +292,7 @@ void AVProtagonist::ApplyStatGrowth()
 	// Phase 4 TODO: Implement protagonist stat growth using the chosen class's
 	// grade table from GDD Technical § 5.4.
 	//
-	// Grade → per-level HP/MP gain (example values — confirm with GDD):
+	// Grade → per-level HP/MP gain (example values  -  confirm with GDD):
 	//   S = +12 HP or +8 non-HP stat
 	//   A = +9 HP or +6 non-HP stat
 	//   B = +7 HP or +4 non-HP stat
@@ -311,13 +311,13 @@ void AVProtagonist::ApplyStatGrowth()
 	//   BaseStats.CurrentMP = BaseStats.MaxMP;
 
 	UE_LOG(LogTemp, Verbose,
-		TEXT("AVProtagonist [%s]: ApplyStatGrowth() — Phase 4 TODO: apply class growth grades."),
+		TEXT("AVProtagonist [%s]: ApplyStatGrowth()  -  Phase 4 TODO: apply class growth grades."),
 		*GetName());
 }
 
 
 // =============================================================================
-// OVERRIDES — LANDMARK BONUSES
+// OVERRIDES  -  LANDMARK BONUSES
 // =============================================================================
 
 void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
@@ -336,16 +336,16 @@ void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
 			HalfRaceComponent->ActivateSecondaryPassive();
 		}
 		UE_LOG(LogTemp, Log,
-			TEXT("AVProtagonist [%s]: Lv15 — Half-race secondary passive activated."),
+			TEXT("AVProtagonist [%s]: Lv15  -  Half-race secondary passive activated."),
 			*GetName());
 		break;
 
 	case 30:
-		// Lv30: Full Mastery — protagonist chooses one stat for permanent S treatment.
+		// Lv30: Full Mastery  -  protagonist chooses one stat for permanent S treatment.
 		// Phase 5 TODO: Open VSkillTreeWidget's Full Mastery selection screen.
-		// (This is protagonist-only — companions use a fixed Mastery bonus.)
+		// (This is protagonist-only  -  companions use a fixed Mastery bonus.)
 		UE_LOG(LogTemp, Log,
-			TEXT("AVProtagonist [%s]: Lv30 — Full Mastery selection screen should open here. "
+			TEXT("AVProtagonist [%s]: Lv30  -  Full Mastery selection screen should open here. "
 			     "(Phase 5: VSkillTreeWidget integration pending.)"),
 			*GetName());
 		break;

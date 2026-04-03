@@ -13,7 +13,7 @@ void UVOriginSelectWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the creation manager — origin choice routing goes through it.
+    // Cache the creation manager  -  origin choice routing goes through it.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -54,11 +54,11 @@ void UVOriginSelectWidget::NotifyOriginClicked(int32 Index)
     if (!CachedCreationManager)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VOriginSelectWidget::NotifyOriginClicked — manager not cached. Ignoring."));
+               TEXT("VOriginSelectWidget::NotifyOriginClicked  -  manager not cached. Ignoring."));
         return;
     }
 
-    // Range validation happens inside SetOriginChoice — it logs and ignores bad indices.
+    // Range validation happens inside SetOriginChoice  -  it logs and ignores bad indices.
     CachedCreationManager->SetOriginChoice(Index);
 
     // Notify Blueprint to show the selection ring on the clicked card.
@@ -130,14 +130,14 @@ FVOriginChoiceData UVOriginSelectWidget::GetOriginData(int32 Index)
                                          "Former Maren Agent");
         Data.Description     = NSLOCTEXT("Origins", "Maren_Desc",
                                          "You were briefed. You were trusted. "
-                                         "You walked away — and the Tidal Court has not forgotten.");
+                                         "You walked away  -  and the Tidal Court has not forgotten.");
         Data.BonusDescription = NSLOCTEXT("Origins", "Maren_Bonus",
                                           "Maren Tidal Court Access");
         break;
 
     default:
         UE_LOG(LogTemp, Warning,
-               TEXT("VOriginSelectWidget::GetOriginData — index %d out of range. "
+               TEXT("VOriginSelectWidget::GetOriginData  -  index %d out of range. "
                     "Returning empty struct."),
                Index);
         break;

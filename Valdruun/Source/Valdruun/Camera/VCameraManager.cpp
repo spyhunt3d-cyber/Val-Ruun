@@ -4,22 +4,22 @@
 #include "Camera/VExplorationCamera.h"
 #include "Camera/VCombatCamera.h"
 
-// VGameFlowManager — we bind to OnFlowStateChanged for automatic transitions.
+// VGameFlowManager  -  we bind to OnFlowStateChanged for automatic transitions.
 #include "VGameFlowManager.h"
 
-// VValdruunGameInstance — reads bReducedVisualEffects for the shake toggle.
+// VValdruunGameInstance  -  reads bReducedVisualEffects for the shake toggle.
 #include "UI/VValdruunGameInstance.h"
 
-// VGameConstants — all camera timing, distance, and shake scale values.
+// VGameConstants  -  all camera timing, distance, and shake scale values.
 #include "VGameConstants.h"
 
-// UCameraShakeBase — needed to call StartCameraShake().
+// UCameraShakeBase  -  needed to call StartCameraShake().
 #include "Camera/CameraShakeBase.h"
 
-// APlayerController — used to get the owning controller for SetViewTarget.
+// APlayerController  -  used to get the owning controller for SetViewTarget.
 #include "GameFramework/PlayerController.h"
 
-// APawn — used to get the protagonist from the player controller in SpawnCameraActors.
+// APawn  -  used to get the protagonist from the player controller in SpawnCameraActors.
 #include "GameFramework/Pawn.h"
 
 
@@ -30,7 +30,7 @@
 AVCameraManager::AVCameraManager()
 {
     // APlayerCameraManager does not tick by default in UE5.
-    // We do not need tick — all camera behavior is event-driven via the Notify API.
+    // We do not need tick  -  all camera behavior is event-driven via the Notify API.
     // The individual camera actors (AVExplorationCamera, AVCombatCamera) tick for themselves.
 }
 
@@ -73,7 +73,7 @@ void AVCameraManager::RefreshAccessibilitySettings()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::RefreshAccessibilitySettings — could not reach VValdruunGameInstance. "
+            TEXT("AVCameraManager::RefreshAccessibilitySettings  -  could not reach VValdruunGameInstance. "
                  "bReduceShake will remain at its current value (%s)."),
             bReduceShake ? TEXT("true") : TEXT("false"));
     }
@@ -89,7 +89,7 @@ void AVCameraManager::NotifyCombatStarted(FVector BattleCenter)
     if (!CombatCamera)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::NotifyCombatStarted — CombatCamera is null. "
+            TEXT("AVCameraManager::NotifyCombatStarted  -  CombatCamera is null. "
                  "Assign CombatCameraClass in BP_VCameraManager."));
         return;
     }
@@ -102,7 +102,7 @@ void AVCameraManager::NotifyCombatStarted(FVector BattleCenter)
     bCombatCameraActive = true;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVCameraManager::NotifyCombatStarted — blending to combat camera (%.2fs)."),
+        TEXT("AVCameraManager::NotifyCombatStarted  -  blending to combat camera (%.2fs)."),
         ValdruunConstants::CameraExplorationToCombatBlendTime);
 }
 
@@ -111,7 +111,7 @@ void AVCameraManager::NotifyCombatEnded()
     if (!ExplorationCamera)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::NotifyCombatEnded — ExplorationCamera is null. "
+            TEXT("AVCameraManager::NotifyCombatEnded  -  ExplorationCamera is null. "
                  "Assign ExplorationCameraClass in BP_VCameraManager."));
         return;
     }
@@ -127,7 +127,7 @@ void AVCameraManager::NotifyCombatEnded()
     bCombatCameraActive = false;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVCameraManager::NotifyCombatEnded — blending back to exploration camera (%.2fs)."),
+        TEXT("AVCameraManager::NotifyCombatEnded  -  blending back to exploration camera (%.2fs)."),
         ValdruunConstants::CameraCombatToExplorationBlendTime);
 }
 
@@ -150,13 +150,13 @@ void AVCameraManager::NotifyBurstPhaseStarted()
         CombatCamera->StartBurstPushIn();
     }
 
-    // Play the heavy shake — most dramatic moment in standard combat.
+    // Play the heavy shake  -  most dramatic moment in standard combat.
     if (!bReduceShake && ShakeClass_BurstActivation)
     {
         StartCameraShake(ShakeClass_BurstActivation, ValdruunConstants::CameraShakeHeavyScale);
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBurstPhaseStarted — push-in started."));
+    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBurstPhaseStarted  -  push-in started."));
 }
 
 void AVCameraManager::NotifyBurstPhaseEnded()
@@ -166,7 +166,7 @@ void AVCameraManager::NotifyBurstPhaseEnded()
         CombatCamera->StartBurstPullBack();
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBurstPhaseEnded — pull-back started."));
+    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBurstPhaseEnded  -  pull-back started."));
 }
 
 void AVCameraManager::NotifyBossEncounterStarted()
@@ -176,7 +176,7 @@ void AVCameraManager::NotifyBossEncounterStarted()
         CombatCamera->SetBossFightMode(true);
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBossEncounterStarted — boss FOV applied."));
+    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBossEncounterStarted  -  boss FOV applied."));
 }
 
 void AVCameraManager::NotifyBossPhaseTransition()
@@ -188,12 +188,12 @@ void AVCameraManager::NotifyBossPhaseTransition()
 
     CombatCamera->StartPhaseTransition();
 
-    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBossPhaseTransition — phase transition beat started."));
+    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyBossPhaseTransition  -  phase transition beat started."));
 }
 
 void AVCameraManager::NotifyHeavyAttackLanded()
 {
-    // Light shake — reinforces impact of heavy attacks without distracting.
+    // Light shake  -  reinforces impact of heavy attacks without distracting.
     if (!bReduceShake && ShakeClass_HeavyAttack)
     {
         StartCameraShake(ShakeClass_HeavyAttack, ValdruunConstants::CameraShakeLightScale);
@@ -202,13 +202,13 @@ void AVCameraManager::NotifyHeavyAttackLanded()
 
 void AVCameraManager::NotifyStaggerOccurred()
 {
-    // Medium shake — communicates the weight of depleting all Null Shield layers.
+    // Medium shake  -  communicates the weight of depleting all Null Shield layers.
     if (!bReduceShake && ShakeClass_Stagger)
     {
         StartCameraShake(ShakeClass_Stagger, ValdruunConstants::CameraShakeMediumScale);
     }
 
-    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyStaggerOccurred — medium shake played."));
+    UE_LOG(LogTemp, Log, TEXT("AVCameraManager::NotifyStaggerOccurred  -  medium shake played."));
 }
 
 void AVCameraManager::NotifyEnteredBuilding()
@@ -248,7 +248,7 @@ void AVCameraManager::SpawnCameraActors()
     if (!World)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVCameraManager::SpawnCameraActors — GetWorld() returned null. "
+            TEXT("AVCameraManager::SpawnCameraActors  -  GetWorld() returned null. "
                  "Camera actors cannot be spawned."));
         return;
     }
@@ -272,7 +272,7 @@ void AVCameraManager::SpawnCameraActors()
             else
             {
                 UE_LOG(LogTemp, Warning,
-                    TEXT("AVCameraManager::SpawnCameraActors — PlayerController has no pawn yet. "
+                    TEXT("AVCameraManager::SpawnCameraActors  -  PlayerController has no pawn yet. "
                          "Call ExplorationCamera->Initialize(Pawn) manually after the protagonist spawns."));
             }
 
@@ -282,14 +282,14 @@ void AVCameraManager::SpawnCameraActors()
         else
         {
             UE_LOG(LogTemp, Error,
-                TEXT("AVCameraManager::SpawnCameraActors — failed to spawn ExplorationCamera. "
+                TEXT("AVCameraManager::SpawnCameraActors  -  failed to spawn ExplorationCamera. "
                      "Check that ExplorationCameraClass is a valid spawnable actor."));
         }
     }
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::SpawnCameraActors — ExplorationCameraClass is not assigned. "
+            TEXT("AVCameraManager::SpawnCameraActors  -  ExplorationCameraClass is not assigned. "
                  "Set it in BP_VCameraManager's Class Defaults."));
     }
 
@@ -304,21 +304,21 @@ void AVCameraManager::SpawnCameraActors()
         if (!CombatCamera)
         {
             UE_LOG(LogTemp, Error,
-                TEXT("AVCameraManager::SpawnCameraActors — failed to spawn CombatCamera. "
+                TEXT("AVCameraManager::SpawnCameraActors  -  failed to spawn CombatCamera. "
                      "Check that CombatCameraClass is a valid spawnable actor."));
         }
     }
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::SpawnCameraActors — CombatCameraClass is not assigned. "
+            TEXT("AVCameraManager::SpawnCameraActors  -  CombatCameraClass is not assigned. "
                  "Set it in BP_VCameraManager's Class Defaults."));
     }
 }
 
 void AVCameraManager::BindToGameFlowManager()
 {
-    // VGameFlowManager is a UGameInstanceSubsystem — always available via GetGameInstance().
+    // VGameFlowManager is a UGameInstanceSubsystem  -  always available via GetGameInstance().
     UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
     UVGameFlowManager* FlowMgr = GI ? GI->GetSubsystem<UVGameFlowManager>() : nullptr;
 
@@ -331,7 +331,7 @@ void AVCameraManager::BindToGameFlowManager()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::BindToGameFlowManager — VGameFlowManager not found. "
+            TEXT("AVCameraManager::BindToGameFlowManager  -  VGameFlowManager not found. "
                  "Camera will not automatically transition on state changes. "
                  "Call NotifyCombatStarted/Ended manually from the BattleManager."));
     }
@@ -341,21 +341,21 @@ void AVCameraManager::HandleFlowStateChanged(EVGameFlowState OldState, EVGameFlo
 {
     // We only care about transitions into and out of Combat.
     // All other state changes (Cutscene, ChapterTransition, etc.) are handled
-    // by VCinematicManager and other systems — this camera manager stays out of their way.
+    // by VCinematicManager and other systems  -  this camera manager stays out of their way.
 
     if (NewState == EVGameFlowState::Combat && OldState == EVGameFlowState::Exploring)
     {
         // Entering combat from exploration.
         // The BattleManager must call NotifyCombatStarted(BattleCenter) separately
-        // because we don't know the battle center here — it comes from the encounter.
+        // because we don't know the battle center here  -  it comes from the encounter.
         // This handler only logs the state change so there is no silent failure.
         UE_LOG(LogTemp, Log,
-            TEXT("AVCameraManager::HandleFlowStateChanged — Combat entered. "
+            TEXT("AVCameraManager::HandleFlowStateChanged  -  Combat entered. "
                  "Waiting for BattleManager to call NotifyCombatStarted(BattleCenter)."));
     }
     else if (NewState == EVGameFlowState::Exploring && OldState == EVGameFlowState::Combat)
     {
-        // Returning from combat to exploration — transition back immediately.
+        // Returning from combat to exploration  -  transition back immediately.
         NotifyCombatEnded();
     }
 }
@@ -368,7 +368,7 @@ void AVCameraManager::SetViewTargetWithBlend_Internal(
     if (!NewTarget)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::SetViewTargetWithBlend_Internal — NewTarget is null. Skipping."));
+            TEXT("AVCameraManager::SetViewTargetWithBlend_Internal  -  NewTarget is null. Skipping."));
         return;
     }
 
@@ -376,7 +376,7 @@ void AVCameraManager::SetViewTargetWithBlend_Internal(
     if (!PC)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVCameraManager::SetViewTargetWithBlend_Internal — no owning PlayerController. "
+            TEXT("AVCameraManager::SetViewTargetWithBlend_Internal  -  no owning PlayerController. "
                  "Cannot set view target."));
         return;
     }

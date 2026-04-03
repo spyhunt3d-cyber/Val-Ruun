@@ -278,7 +278,7 @@ public:
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Formation Slot")
     void OnSlotDataReady(
-        bool bIsOccupied,
+        bool bInIsOccupied,
         FName CharacterID,
         const FText& DisplayName,
         UTexture2D* Portrait,

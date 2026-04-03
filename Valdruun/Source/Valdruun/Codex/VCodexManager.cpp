@@ -4,7 +4,7 @@
 #include "Quests/VQuestManager.h"
 #include "Companions/VCompanionManager.h"
 
-// Save game — FVCodexSaveData defined here.
+// Save game  -  FVCodexSaveData defined here.
 #include "Save/VValdruunSaveGame.h"
 
 // Sorting.
@@ -29,7 +29,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (!Entry)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — null entry in CodexDataAssets. "
+                TEXT("UVCodexManager::Initialize  -  null entry in CodexDataAssets. "
                      "Fix: all DA_Codex_* assets must be assigned in BP_VCodexManager."));
             continue;
         }
@@ -37,7 +37,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (Entry->EntryID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — '%s' has no EntryID. "
+                TEXT("UVCodexManager::Initialize  -  '%s' has no EntryID. "
                      "Fix: set a unique FName on EntryID."),
                 *Entry->GetName());
             continue;
@@ -46,7 +46,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (EntryMap.Contains(Entry->EntryID))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — duplicate EntryID '%s' on '%s'. Skipping."),
+                TEXT("UVCodexManager::Initialize  -  duplicate EntryID '%s' on '%s'. Skipping."),
                 *Entry->EntryID.ToString(), *Entry->GetName());
             continue;
         }
@@ -54,7 +54,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (Entry->UnlockCondition.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — entry '%s' has no UnlockCondition. "
+                TEXT("UVCodexManager::Initialize  -  entry '%s' has no UnlockCondition. "
                      "It can only be unlocked via manual UnlockEntry() call."),
                 *Entry->EntryID.ToString());
         }
@@ -70,7 +70,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCodexManager::Initialize — registered %d Codex entries."),
+        TEXT("UVCodexManager::Initialize  -  registered %d Codex entries."),
         EntryMap.Num());
 
     // ── Step 2: Build CategoryMap from designer-assigned category assets ──
@@ -79,7 +79,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (!CatData)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — null entry in CategoryDataAssets. "
+                TEXT("UVCodexManager::Initialize  -  null entry in CategoryDataAssets. "
                      "Fix: all 9 DA_CodexCat_* assets must be assigned in BP_VCodexManager."));
             continue;
         }
@@ -88,7 +88,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
         if (CategoryMap.Contains(CatKey))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCodexManager::Initialize — duplicate category '%s' in CategoryDataAssets. Skipping."),
+                TEXT("UVCodexManager::Initialize  -  duplicate category '%s' in CategoryDataAssets. Skipping."),
                 *CatData->GetName());
             continue;
         }
@@ -110,7 +110,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexManager::Initialize — VQuestManager not found. "
+            TEXT("UVCodexManager::Initialize  -  VQuestManager not found. "
                  "Flag-based Codex unlocking will not function."));
     }
 
@@ -126,7 +126,7 @@ void UVCodexManager::Initialize(FSubsystemCollectionBase& Collection)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexManager::Initialize — VCompanionManager not found. "
+            TEXT("UVCodexManager::Initialize  -  VCompanionManager not found. "
                  "Companion Codex entries will not auto-unlock on recruitment."));
     }
 }
@@ -159,7 +159,7 @@ void UVCodexManager::Deinitialize()
 
 void UVCodexManager::UnlockEntry(FName EntryID)
 {
-    // De-duplicate — do nothing if already unlocked.
+    // De-duplicate  -  do nothing if already unlocked.
     if (UnlockedEntries.Contains(EntryID))
     {
         return;
@@ -169,7 +169,7 @@ void UVCodexManager::UnlockEntry(FName EntryID)
     if (!EntryMap.Contains(EntryID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexManager::UnlockEntry — EntryID '%s' is not registered. "
+            TEXT("UVCodexManager::UnlockEntry  -  EntryID '%s' is not registered. "
                  "Fix: assign the DA_Codex_* asset to BP_VCodexManager::CodexDataAssets."),
             *EntryID.ToString());
         return;
@@ -179,7 +179,7 @@ void UVCodexManager::UnlockEntry(FName EntryID)
     OnEntryUnlocked.Broadcast(EntryID);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCodexManager::UnlockEntry — unlocked '%s'. Total unlocked: %d."),
+        TEXT("UVCodexManager::UnlockEntry  -  unlocked '%s'. Total unlocked: %d."),
         *EntryID.ToString(),
         UnlockedEntries.Num());
 }
@@ -200,7 +200,7 @@ UVCodexData* UVCodexManager::GetEntryByID(FName EntryID) const
     if (!Found || !(*Found))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexManager::GetEntryByID — EntryID '%s' not found."),
+            TEXT("UVCodexManager::GetEntryByID  -  EntryID '%s' not found."),
             *EntryID.ToString());
         return nullptr;
     }
@@ -261,7 +261,7 @@ TArray<UVCodexData*> UVCodexManager::GetUnlockedEntriesByCategory(EVCodexCategor
 
 TArray<UVCodexData*> UVCodexManager::SearchEntries(const FString& Keyword) const
 {
-    // Only search unlocked entries — locked content has not been revealed to the player.
+    // Only search unlocked entries  -  locked content has not been revealed to the player.
     TArray<UVCodexData*> Result;
 
     if (Keyword.IsEmpty())
@@ -310,7 +310,7 @@ UVCodexCategoryData* UVCodexManager::GetCategoryData(EVCodexCategory Category) c
     if (!Found || !(*Found))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCodexManager::GetCategoryData — no CategoryData asset assigned for category %d. "
+            TEXT("UVCodexManager::GetCategoryData  -  no CategoryData asset assigned for category %d. "
                  "Fix: assign all 9 DA_CodexCat_* assets in BP_VCodexManager::CategoryDataAssets."),
             static_cast<int32>(Category));
         return nullptr;
@@ -343,7 +343,7 @@ int32 UVCodexManager::GetCategoryUnlockedCount(EVCodexCategory Category) const
 
 int32 UVCodexManager::GetTotalEntryCount() const
 {
-    // Total across all 9 categories — use designer-declared totals.
+    // Total across all 9 categories  -  use designer-declared totals.
     int32 Total = 0;
     for (const auto& Pair : CategoryMap)
     {
@@ -370,7 +370,7 @@ void UVCodexManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCodexManager::SaveToSaveGame — SaveGame is null. Cannot save Codex progress."));
+            TEXT("UVCodexManager::SaveToSaveGame  -  SaveGame is null. Cannot save Codex progress."));
         return;
     }
 
@@ -387,12 +387,12 @@ void UVCodexManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCodexManager::LoadFromSaveGame — SaveGame is null. Cannot restore Codex progress."));
+            TEXT("UVCodexManager::LoadFromSaveGame  -  SaveGame is null. Cannot restore Codex progress."));
         return;
     }
 
     // Restore unlocked entries without re-firing OnEntryUnlocked.
-    // The player already saw those unlocks before saving — re-firing would be misleading.
+    // The player already saw those unlocks before saving  -  re-firing would be misleading.
     UnlockedEntries.Reset();
     for (const FName& EntryID : SaveGame->CodexData.UnlockedEntryIDs)
     {
@@ -400,7 +400,7 @@ void UVCodexManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCodexManager::LoadFromSaveGame — loaded %d unlocked Codex entries."),
+        TEXT("UVCodexManager::LoadFromSaveGame  -  loaded %d unlocked Codex entries."),
         UnlockedEntries.Num());
 }
 
@@ -423,7 +423,7 @@ void UVCodexManager::HandleFlagChanged(FName FlagName, int32 NewValue)
     const TArray<FName>* AffectedEntries = ConditionToEntriesMap.Find(FlagName);
     if (!AffectedEntries)
     {
-        // No Codex entries use this flag — common case, no log needed.
+        // No Codex entries use this flag  -  common case, no log needed.
         return;
     }
 
@@ -436,7 +436,7 @@ void UVCodexManager::HandleFlagChanged(FName FlagName, int32 NewValue)
 void UVCodexManager::HandleCompanionRecruited(FName CompanionID)
 {
     // Companion lore entries use the CompanionID as their UnlockCondition.
-    // This reuses the same ConditionToEntriesMap — companion IDs were indexed
+    // This reuses the same ConditionToEntriesMap  -  companion IDs were indexed
     // at Initialize() alongside flag names.
     const TArray<FName>* AffectedEntries = ConditionToEntriesMap.Find(CompanionID);
     if (!AffectedEntries)

@@ -13,7 +13,7 @@
 // Game instance (reads settings for auto-advance)
 #include "UI/VValdruunGameInstance.h"
 
-// Speed manager (Phase 33 Patch B — dialogue speed multiplier)
+// Speed manager (Phase 33 Patch B  -  dialogue speed multiplier)
 #include "Core/VGameSpeedManager.h"
 
 // Logging
@@ -24,7 +24,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogDialogueWidget, Log, All);
 
-// Expression name constant — every speaker must have this fallback.
+// Expression name constant  -  every speaker must have this fallback.
 static const FName ExpressionNeutral = FName("neutral");
 
 // The text shown instead of choice text before character creation (GDD § 2.2).
@@ -61,7 +61,7 @@ void UVDialogueWidget::NativeConstruct()
     DM->OnDialogueEnded.AddDynamic(this, &UVDialogueWidget::HandleOnDialogueEnded);
 
     // Create the audio component that will play voice-over audio.
-    // AttachToComponent is not needed — it's a non-spatial 2D audio component.
+    // AttachToComponent is not needed  -  it's a non-spatial 2D audio component.
     VoiceAudioComponent = UGameplayStatics::CreateSound2D(this, nullptr);
     if (VoiceAudioComponent)
     {
@@ -90,7 +90,7 @@ void UVDialogueWidget::NativeConstruct()
         AutoAdvanceSeconds  = ValdruunConstants::DialogueAutoAdvanceSeconds;
     }
 
-    // Read the crossfade duration from constants — never hardcoded.
+    // Read the crossfade duration from constants  -  never hardcoded.
     PortraitCrossfadeSeconds = ValdruunConstants::DialoguePortraitCrossfadeSeconds;
 
     UE_LOG(LogDialogueWidget, Log, TEXT("VDialogueWidget constructed. AutoAdvance=%s (%.1fs)."),
@@ -129,7 +129,7 @@ void UVDialogueWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
         return;
     }
 
-    // Phase 33 Patch B — read the current dialogue speed multiplier.
+    // Phase 33 Patch B  -  read the current dialogue speed multiplier.
     // 0.0 = Instant (fire immediately), >1.0 = faster countdown.
     const float SpeedMultiplier = GetDialogueSpeedMultiplier();
 
@@ -151,7 +151,7 @@ void UVDialogueWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 
     if (AutoAdvanceTimer <= 0.0f)
     {
-        // Timer expired — advance the linear node.
+        // Timer expired  -  advance the linear node.
         bAutoAdvanceCountingDown = false;
 
         if (DialogueManagerRef.IsValid())
@@ -169,7 +169,7 @@ void UVDialogueWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 void UVDialogueWidget::TrySkipVoiceLine()
 {
     // Stop audio if it is playing. The OnAudioFinishedNative callback will NOT fire
-    // when we call Stop() directly — we clear bVoiceAudioPlaying manually here.
+    // when we call Stop() directly  -  we clear bVoiceAudioPlaying manually here.
     if (VoiceAudioComponent && VoiceAudioComponent->IsPlaying())
     {
         VoiceAudioComponent->Stop();
@@ -177,7 +177,7 @@ void UVDialogueWidget::TrySkipVoiceLine()
 
         // Now that voice is stopped, allow the auto-advance countdown to tick.
         // (It was paused while voice was playing.)
-        // If auto-advance is on, the countdown was already started — it just wasn't ticking.
+        // If auto-advance is on, the countdown was already started  -  it just wasn't ticking.
     }
     // No-op if voice is already finished or was never played.
 }
@@ -194,7 +194,7 @@ void UVDialogueWidget::HandleConfirmPressed()
 
 void UVDialogueWidget::HandleChoiceSelected(int32 FilteredChoiceIndex)
 {
-    // Stop the countdown timer — choice was made.
+    // Stop the countdown timer  -  choice was made.
     bAutoAdvanceCountingDown = false;
 
     // Delegate to the manager, which will apply effects and advance the tree.
@@ -352,7 +352,7 @@ void UVDialogueWidget::HandleOnDialogueEnded(FName DialogueID)
 
 void UVDialogueWidget::PlayVoiceAudio(const FVDialogueNode& Node)
 {
-    // No voice asset on this node — mark as not playing and return.
+    // No voice asset on this node  -  mark as not playing and return.
     if (!Node.VoiceAsset)
     {
         bVoiceAudioPlaying = false;
@@ -386,7 +386,7 @@ void UVDialogueWidget::PlayVoiceAudio(const FVDialogueNode& Node)
 
 void UVDialogueWidget::HandleVoiceAudioFinished()
 {
-    // Audio finished naturally — allow auto-advance to tick again.
+    // Audio finished naturally  -  allow auto-advance to tick again.
     bVoiceAudioPlaying = false;
 
     UE_LOG(LogDialogueWidget, Verbose,
@@ -401,7 +401,7 @@ void UVDialogueWidget::HandleVoiceAudioFinished()
 float UVDialogueWidget::GetDialogueSpeedMultiplier() const
 {
     // Read the live effective multiplier from VGameSpeedManager.
-    // "Effective" means the multiplier already accounts for locked moments —
+    // "Effective" means the multiplier already accounts for locked moments  - 
     // during Burst Phase or True Ending, it returns 1.0 regardless of the setting.
     UGameInstance* GI = GetGameInstance();
     if (!GI)
@@ -412,7 +412,7 @@ float UVDialogueWidget::GetDialogueSpeedMultiplier() const
     UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
     if (!SpeedMgr)
     {
-        return 1.0f;   // Subsystem absent — normal speed.
+        return 1.0f;   // Subsystem absent  -  normal speed.
     }
 
     return SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Dialogue);

@@ -12,7 +12,7 @@ void UVCharacterCreationWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the creation manager — all navigation calls route through it.
+    // Cache the creation manager  -  all navigation calls route through it.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -63,12 +63,12 @@ void UVCharacterCreationWidget::OnNextPressed()
         return;
     }
 
-    // The manager enforces CanProceedFromCurrentScreen() internally — no need
+    // The manager enforces CanProceedFromCurrentScreen() internally  -  no need
     // to duplicate that check here, but we log defensively for clarity.
     if (!CachedCreationManager->CanProceedFromCurrentScreen())
     {
         UE_LOG(LogTemp, Verbose,
-               TEXT("VCharacterCreationWidget::OnNextPressed — cannot proceed from "
+               TEXT("VCharacterCreationWidget::OnNextPressed  -  cannot proceed from "
                     "current screen yet. Next button should be disabled."));
         return;
     }
@@ -83,7 +83,7 @@ void UVCharacterCreationWidget::OnBackPressed()
         return;
     }
 
-    // GoBackScreen() is a no-op on Screen 1 — safe to call unconditionally.
+    // GoBackScreen() is a no-op on Screen 1  -  safe to call unconditionally.
     CachedCreationManager->GoBackScreen();
 }
 
@@ -104,7 +104,7 @@ bool UVCharacterCreationWidget::ShouldShowBackButton() const
         return false;
     }
 
-    // Back button is meaningless on Screen 1 — there is no previous screen.
+    // Back button is meaningless on Screen 1  -  there is no previous screen.
     return CachedCreationManager->GetCurrentScreen() != EVCreationScreen::Race;
 }
 

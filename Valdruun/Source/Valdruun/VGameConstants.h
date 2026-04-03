@@ -454,6 +454,15 @@ namespace ValdruunConstants
         2.60f    // Chapter 10 — endgame
     };
 
+    /**
+     * Number of non-Voryn Archons that must be defeated before Chapter 7
+     * (The Archon Hunt) can advance to Chapter 8 (The Hollow Throne).
+     * The 7th Archon, Voryn, activates after all 6 are defeated — this is
+     * the story trigger, not a separate defeat condition here.
+     * GDD § 17 — Chapter 7: "6 non-Voryn Archons defeated."
+     */
+    constexpr int32 ArchonsRequiredForChapter8 = 6;
+
 
     // =========================================================
     // ECONOMY

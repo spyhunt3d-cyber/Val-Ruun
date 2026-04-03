@@ -1,7 +1,7 @@
 #include "World/VDungeonCheckpointActor.h"
-#include "World/VDungeonManager.h"        // UVDungeonManager — NotifyCheckpointActivated
-#include "World/VWaystoneSubsystem.h"     // UVWaystoneSubsystem — IsBeaconUnlocked check
-#include "Save/VSaveManager.h"            // UVSaveManager — MarkDirty + SaveToSlot
+#include "World/VDungeonManager.h"        // UVDungeonManager  -  NotifyCheckpointActivated
+#include "World/VWaystoneSubsystem.h"     // UVWaystoneSubsystem  -  IsBeaconUnlocked check
+#include "Save/VSaveManager.h"            // UVSaveManager  -  MarkDirty + SaveToSlot
 
 
 // =============================================================================
@@ -10,7 +10,7 @@
 
 AVDungeonCheckpointActor::AVDungeonCheckpointActor()
 {
-    // Dungeon checkpoint actors do not need a tick — all logic is event-driven.
+    // Dungeon checkpoint actors do not need a tick  -  all logic is event-driven.
     // Blueprint handles visual updates (glow intensity, particle state) via its
     // own tick or timeline nodes, not this C++ actor's tick function.
     PrimaryActorTick.bCanEverTick = false;
@@ -86,7 +86,7 @@ void AVDungeonCheckpointActor::Interact_Implementation(AVValdruunPlayerControlle
 
     if (bIsFirstActivation)
     {
-        // First contact with this beacon — activate it.
+        // First contact with this beacon  -  activate it.
         // VDungeonManager handles: VWaystoneSubsystem::UnlockBeacon, quest flag,
         // VSaveManager::MarkDirty, and broadcasting OnCheckpointActivated.
         // This actor does NOT call those directly to avoid redundant calls;
@@ -97,12 +97,12 @@ void AVDungeonCheckpointActor::Interact_Implementation(AVValdruunPlayerControlle
         }
         else
         {
-            // VDungeonManager is missing — log a warning but still activate locally
+            // VDungeonManager is missing  -  log a warning but still activate locally
             // so the visual state is correct for this session. The player won't lose
             // progress permanently because VWaystoneSubsystem::UnlockBeacon also
             // writes directly if the subsystem is available.
             UE_LOG(LogTemp, Warning,
-                TEXT("VDungeonCheckpointActor: '%s' — VDungeonManager not found at activation. "
+                TEXT("VDungeonCheckpointActor: '%s'  -  VDungeonManager not found at activation. "
                      "Checkpoint state may not persist across sessions."),
                 *GetName());
 
@@ -128,7 +128,7 @@ void AVDungeonCheckpointActor::Interact_Implementation(AVValdruunPlayerControlle
         OnFirstActivation();
     }
 
-    // Always fire OnBeaconInteracted — Blueprint shows the checkpoint menu.
+    // Always fire OnBeaconInteracted  -  Blueprint shows the checkpoint menu.
     // The bIsFirstActivation flag lets Blueprint optionally play different
     // text ("Beacon secured!") vs returning visits ("Rest here?").
     OnBeaconInteracted(bIsFirstActivation);
@@ -146,7 +146,7 @@ FText AVDungeonCheckpointActor::GetInteractPromptText_Implementation() const
 
 bool AVDungeonCheckpointActor::CanInteract_Implementation(AVValdruunPlayerController* Interactor) const
 {
-    // The checkpoint is always interactable — the player must be able to activate
+    // The checkpoint is always interactable  -  the player must be able to activate
     // dormant beacons and rest at active ones. The only case we block interaction
     // is if the actor is misconfigured (missing IDs in the editor), which would
     // cause silent data corruption in VDungeonManager / VWaystoneSubsystem.
@@ -185,7 +185,7 @@ void AVDungeonCheckpointActor::ConfirmRest(AVValdruunPlayerController* Interacto
         bActivatedThisSession = true;
     }
 
-    // Mark the save as dirty — the player is about to rest, so HP/MP will change.
+    // Mark the save as dirty  -  the player is about to rest, so HP/MP will change.
     // We mark dirty now (before HP/MP is restored) so that even if the player
     // quits during the rest animation, the fact that they were at a checkpoint is saved.
     if (CachedSaveManager.IsValid())
@@ -197,15 +197,15 @@ void AVDungeonCheckpointActor::ConfirmRest(AVValdruunPlayerController* Interacto
     // each character's HP/MP to maximum, then calls OnRestComplete when the
     // rest animation finishes.
     //
-    // NOTE: we deliberately DO NOT advance time here (dungeons are timeless — VZoneManager
+    // NOTE: we deliberately DO NOT advance time here (dungeons are timeless  -  VZoneManager
     // holds a VTimeSubsystem::PauseTime call while bIsDungeon is active).
-    // NOTE: we deliberately DO NOT restore Waystone charges here — that is an inn benefit.
+    // NOTE: we deliberately DO NOT restore Waystone charges here  -  that is an inn benefit.
     OnRestConfirmed();
 }
 
 void AVDungeonCheckpointActor::RequestManualSave(int32 SlotIndex)
 {
-    // Validate slot index — only slots 0, 1, 2 are manual save slots.
+    // Validate slot index  -  only slots 0, 1, 2 are manual save slots.
     // Slot 3 is the auto-save slot and cannot be written here.
     if (SlotIndex < 0 || SlotIndex > 2)
     {
@@ -220,7 +220,7 @@ void AVDungeonCheckpointActor::RequestManualSave(int32 SlotIndex)
     if (!CachedSaveManager.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VDungeonCheckpointActor: RequestManualSave — VSaveManager not found. "
+            TEXT("VDungeonCheckpointActor: RequestManualSave  -  VSaveManager not found. "
                  "Cannot write save slot %d."),
             SlotIndex);
         return;

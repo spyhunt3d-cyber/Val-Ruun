@@ -7,6 +7,27 @@
 
 
 // =============================================================================
+// PORTRAIT POOL WRAPPER
+// =============================================================================
+
+/**
+ * FVPortraitPool
+ *
+ * Wrapper struct so TMap<uint8, FVPortraitPool> is valid for UPROPERTY.
+ * UHT does not allow TArray as a direct TMap value type.
+ */
+USTRUCT(BlueprintType)
+struct FVPortraitPool
+{
+    GENERATED_BODY()
+
+    /** Portrait textures for this race. Fill 4–8 entries per race. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portraits")
+    TArray<TObjectPtr<UTexture2D>> Portraits;
+};
+
+
+// =============================================================================
 // GENERIC PORTRAIT LIBRARY (Patch I)
 // =============================================================================
 
@@ -60,7 +81,7 @@ public:
      * 256×256 px recommended for generic portraits (lower res than named NPCs).
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portraits")
-    TMap<uint8, TArray<TObjectPtr<UTexture2D>>> PortraitsByRace;
+    TMap<uint8, FVPortraitPool> PortraitsByRace;
 
     /**
      * Fallback portrait used when a race has no pool entries assigned yet.
@@ -89,9 +110,9 @@ public:
     UTexture2D* PickPortraitForNPC(FName NPCID, EVRaceType Race) const
     {
         const uint8 RaceKey = static_cast<uint8>(Race);
-        const TArray<TObjectPtr<UTexture2D>>* Pool = PortraitsByRace.Find(RaceKey);
+        const FVPortraitPool* Pool = PortraitsByRace.Find(RaceKey);
 
-        if (!Pool || Pool->IsEmpty())
+        if (!Pool || Pool->Portraits.IsEmpty())
         {
             UE_LOG(LogTemp, Verbose,
                 TEXT("UVGenericPortraitLibrary::PickPortraitForNPC — "
@@ -103,8 +124,8 @@ public:
 
         // Deterministic hash: same NPC always maps to the same pool index.
         const uint32 Hash = GetTypeHash(NPCID);
-        const int32  Index = static_cast<int32>(Hash % static_cast<uint32>(Pool->Num()));
+        const int32  Index = static_cast<int32>(Hash % static_cast<uint32>(Pool->Portraits.Num()));
 
-        return (*Pool)[Index].Get();
+        return Pool->Portraits[Index].Get();
     }
 };

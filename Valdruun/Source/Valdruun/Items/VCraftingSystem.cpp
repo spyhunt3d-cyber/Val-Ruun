@@ -15,7 +15,7 @@ void UVCraftingSystem::Initialize(FSubsystemCollectionBase& Collection)
     DisciplineLevels.Empty();
 
     // All three disciplines start at level 1 (Apprentice).
-    // Level 5 is Grandmaster — the maximum. Constants from VGameConstants.h.
+    // Level 5 is Grandmaster  -  the maximum. Constants from VGameConstants.h.
     DisciplineLevels.Add(static_cast<uint8>(EVCraftingDiscipline::Blacksmithing),
                          ValdruunConstants::CraftingDisciplineMinLevel);
     DisciplineLevels.Add(static_cast<uint8>(EVCraftingDiscipline::AlchemicalBrewing),
@@ -39,14 +39,14 @@ bool UVCraftingSystem::LearnRecipe(UVRecipeData* RecipeData)
     if (!RecipeData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCraftingSystem::LearnRecipe — RecipeData is null. Cannot learn."));
+            TEXT("UVCraftingSystem::LearnRecipe  -  RecipeData is null. Cannot learn."));
         return false;
     }
 
     if (RecipeData->RecipeID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCraftingSystem::LearnRecipe — RecipeData has no RecipeID. Cannot learn."));
+            TEXT("UVCraftingSystem::LearnRecipe  -  RecipeData has no RecipeID. Cannot learn."));
         return false;
     }
 
@@ -54,7 +54,7 @@ bool UVCraftingSystem::LearnRecipe(UVRecipeData* RecipeData)
     if (IsRecipeKnown(RecipeData->RecipeID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCraftingSystem::LearnRecipe — Recipe '%s' is already known."),
+            TEXT("UVCraftingSystem::LearnRecipe  -  Recipe '%s' is already known."),
             *RecipeData->RecipeID.ToString());
         return false;
     }
@@ -102,9 +102,9 @@ int32 UVCraftingSystem::GetDisciplineLevel(EVCraftingDiscipline Discipline) cons
 
     if (!LevelPtr)
     {
-        // Should never happen after Initialize() — all three disciplines are seeded.
+        // Should never happen after Initialize()  -  all three disciplines are seeded.
         UE_LOG(LogTemp, Error,
-            TEXT("UVCraftingSystem::GetDisciplineLevel — Discipline %d not found in map. "
+            TEXT("UVCraftingSystem::GetDisciplineLevel  -  Discipline %d not found in map. "
                  "Returning minimum level."),
             static_cast<int32>(Discipline));
         return ValdruunConstants::CraftingDisciplineMinLevel;
@@ -118,7 +118,7 @@ void UVCraftingSystem::IncreaseDisciplineLevel(EVCraftingDiscipline Discipline, 
     if (Levels <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCraftingSystem::IncreaseDisciplineLevel — Levels must be > 0. "
+            TEXT("UVCraftingSystem::IncreaseDisciplineLevel  -  Levels must be > 0. "
                  "Got %d. Ignoring."),
             Levels);
         return;
@@ -156,7 +156,7 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
     if (!Inventory)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCraftingSystem::CanCraft — Inventory is null. Cannot craft '%s'."),
+            TEXT("UVCraftingSystem::CanCraft  -  Inventory is null. Cannot craft '%s'."),
             *RecipeID.ToString());
         return false;
     }
@@ -166,7 +166,7 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
     if (!Recipe)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCraftingSystem::CanCraft — Recipe '%s' is not known."),
+            TEXT("UVCraftingSystem::CanCraft  -  Recipe '%s' is not known."),
             *RecipeID.ToString());
         return false;
     }
@@ -176,7 +176,7 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
     if (PlayerLevel < Recipe->RequiredDisciplineLevel)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCraftingSystem::CanCraft — Discipline level too low for '%s'. "
+            TEXT("UVCraftingSystem::CanCraft  -  Discipline level too low for '%s'. "
                  "Has %d, needs %d."),
             *RecipeID.ToString(), PlayerLevel, Recipe->RequiredDisciplineLevel);
         return false;
@@ -188,7 +188,7 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
         if (!Inventory->HasItem(Ingredient.ItemID, Ingredient.Count))
         {
             UE_LOG(LogTemp, Verbose,
-                TEXT("UVCraftingSystem::CanCraft — Missing ingredient '%s' x%d for recipe '%s'. "
+                TEXT("UVCraftingSystem::CanCraft  -  Missing ingredient '%s' x%d for recipe '%s'. "
                      "Has %d."),
                 *Ingredient.ItemID.ToString(),
                 Ingredient.Count,
@@ -202,7 +202,7 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
     if (Recipe->CraftingFeeGold > 0 && !Inventory->HasGold(Recipe->CraftingFeeGold))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCraftingSystem::CanCraft — Cannot afford crafting fee of %dg for '%s'. "
+            TEXT("UVCraftingSystem::CanCraft  -  Cannot afford crafting fee of %dg for '%s'. "
                  "Has %dg."),
             Recipe->CraftingFeeGold, *RecipeID.ToString(), Inventory->GetGold());
         return false;
@@ -214,13 +214,13 @@ bool UVCraftingSystem::CanCraft(FName RecipeID, UVInventoryComponent* Inventory)
 bool UVCraftingSystem::TryCraft(FName RecipeID, UVInventoryComponent* Inventory)
 {
     // CanCraft() runs all four validation conditions.
-    // If it returns false, TryCraft() returns false immediately — no partial state changes.
+    // If it returns false, TryCraft() returns false immediately  -  no partial state changes.
     if (!CanCraft(RecipeID, Inventory))
     {
         return false;
     }
 
-    // CanCraft() guarantees the recipe exists and Inventory is valid — safe to access directly.
+    // CanCraft() guarantees the recipe exists and Inventory is valid  -  safe to access directly.
     UVRecipeData* Recipe = FindKnownRecipe(RecipeID);
 
     // Consume all ingredients. CanCraft() already verified each one is available,
@@ -288,7 +288,7 @@ void UVCraftingSystem::RestoreFromSaveData(const TArray<FName>& SavedKnownRecipe
                      ValdruunConstants::CraftingDisciplineMaxLevel);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCraftingSystem: Restored discipline levels — "
+        TEXT("UVCraftingSystem: Restored discipline levels  -  "
              "Blacksmithing %d, Alchemy %d, Enchanting %d. "
              "(%d recipe ID(s) pending DataAsset resolution by VSaveManager.)"),
         DisciplineLevels[static_cast<uint8>(EVCraftingDiscipline::Blacksmithing)],

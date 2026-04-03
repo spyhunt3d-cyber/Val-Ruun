@@ -10,18 +10,18 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionCardWidget — Initialization
+// UVCompanionCardWidget  -  Initialization
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVCompanionCardWidget::InitializeCard(FName InCompanionID,
                                            UVCompanionDisplayData* InDisplayData,
                                            EVCompanionCardState InCardState)
 {
-    // Validate the display data asset — the card cannot display anything meaningful without it.
+    // Validate the display data asset  -  the card cannot display anything meaningful without it.
     if (!IsValid(InDisplayData))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCompanionCardWidget::InitializeCard — DisplayData is null for companion '%s'. "
+            TEXT("UVCompanionCardWidget::InitializeCard  -  DisplayData is null for companion '%s'. "
                  "Assign a UVCompanionDisplayData asset in VCompanionManager::DisplayDataAssets."),
             *InCompanionID.ToString());
         return;
@@ -34,7 +34,7 @@ void UVCompanionCardWidget::InitializeCard(FName InCompanionID,
     bIsSelected        = false;
 
     // Query live approval tier from VApprovalSystem.
-    // For unrecruited companions this returns Guarded (the safe default) —
+    // For unrecruited companions this returns Guarded (the safe default)  - 
     // unrecruited companions have no approval entry and should never show
     // anything tier-gated.
     CachedApprovalTier = QueryApprovalTier();
@@ -61,7 +61,7 @@ void UVCompanionCardWidget::InitializeCard(FName InCompanionID,
 
 void UVCompanionCardWidget::SetCardState(EVCompanionCardState NewState)
 {
-    // No-op if nothing actually changed — avoids unnecessary Blueprint event spam.
+    // No-op if nothing actually changed  -  avoids unnecessary Blueprint event spam.
     if (CardState == NewState)
     {
         return;
@@ -89,31 +89,31 @@ void UVCompanionCardWidget::SetSelected(bool bSelected)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionCardWidget — State Queries
+// UVCompanionCardWidget  -  State Queries
 // ─────────────────────────────────────────────────────────────────────────────
 
 bool UVCompanionCardWidget::CanBeSwapped() const
 {
-    // Unrecruited companions are display-only — they cannot be moved into the party.
+    // Unrecruited companions are display-only  -  they cannot be moved into the party.
     // Their card shows a lock overlay with a recruitment hint and is non-interactive.
     return CardState != EVCompanionCardState::Unrecruited;
 }
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionCardWidget — User Interaction
+// UVCompanionCardWidget  -  User Interaction
 // ─────────────────────────────────────────────────────────────────────────────
 
 void UVCompanionCardWidget::NativeOnCardClicked()
 {
-    // Broadcast to VPartySwapWidget. The parent widget handles all swap logic —
+    // Broadcast to VPartySwapWidget. The parent widget handles all swap logic  - 
     // the card itself never decides whether a swap is valid.
     OnCardClicked.Broadcast(CompanionID);
 }
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionCardWidget — Display Helpers
+// UVCompanionCardWidget  -  Display Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 UTexture2D* UVCompanionCardWidget::GetCurrentPortraitTexture() const
@@ -124,9 +124,9 @@ UTexture2D* UVCompanionCardWidget::GetCurrentPortraitTexture() const
     }
 
     // Choose the expression key based on the current approval tier.
-    // "bond"    at Bond tier (86+)  — warmth, full trust.
-    // "guarded" at Guarded tier     — closed off, cautious.
-    // "neutral" for Open / Trusted  — default resting expression.
+    // "bond"    at Bond tier (86+)   -  warmth, full trust.
+    // "guarded" at Guarded tier      -  closed off, cautious.
+    // "neutral" for Open / Trusted   -  default resting expression.
     FName ExpressionKey;
     switch (CachedApprovalTier)
     {
@@ -177,12 +177,12 @@ float UVCompanionCardWidget::GetMPFraction() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVCompanionCardWidget — Internal Helpers
+// UVCompanionCardWidget  -  Internal Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 EVApprovalTier UVCompanionCardWidget::QueryApprovalTier() const
 {
-    // Unrecruited companions have no approval entry — always Guarded.
+    // Unrecruited companions have no approval entry  -  always Guarded.
     if (CardState == EVCompanionCardState::Unrecruited)
     {
         return EVApprovalTier::Guarded;
@@ -192,7 +192,7 @@ EVApprovalTier UVCompanionCardWidget::QueryApprovalTier() const
     if (!IsValid(GI))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionCardWidget::QueryApprovalTier — GameInstance is null. "
+            TEXT("UVCompanionCardWidget::QueryApprovalTier  -  GameInstance is null. "
                  "Returning Guarded as safe default."));
         return EVApprovalTier::Guarded;
     }
@@ -201,7 +201,7 @@ EVApprovalTier UVCompanionCardWidget::QueryApprovalTier() const
     if (!IsValid(ApprovalSys))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionCardWidget::QueryApprovalTier — VApprovalSystem subsystem "
+            TEXT("UVCompanionCardWidget::QueryApprovalTier  -  VApprovalSystem subsystem "
                  "not found. Returning Guarded as safe default."));
         return EVApprovalTier::Guarded;
     }
@@ -235,7 +235,7 @@ EVPersonalQuestStatus UVCompanionCardWidget::QueryPersonalQuestStatus(FName Pers
         return EVPersonalQuestStatus::Available;
     }
 
-    // Check completion first — completed quests stay shown as Complete even if
+    // Check completion first  -  completed quests stay shown as Complete even if
     // they were started before Trusted tier (edge case with early approval scripts).
     if (QuestMgr->IsQuestCompleted(PersonalQuestID))
     {
@@ -248,20 +248,20 @@ EVPersonalQuestStatus UVCompanionCardWidget::QueryPersonalQuestStatus(FName Pers
         return EVPersonalQuestStatus::InProgress;
     }
 
-    // Trusted tier, quest exists, but not started yet — show the teaser.
+    // Trusted tier, quest exists, but not started yet  -  show the teaser.
     return EVPersonalQuestStatus::Available;
 }
 
 void UVCompanionCardWidget::CacheCharacterStats()
 {
-    // Reset all stat caches to 0 — these will stay 0 for unrecruited companions.
+    // Reset all stat caches to 0  -  these will stay 0 for unrecruited companions.
     CachedCurrentHP = 0.0f;
     CachedMaxHP     = 0.0f;
     CachedCurrentMP = 0.0f;
     CachedMaxMP     = 0.0f;
     CachedLevel     = 0;
 
-    // Unrecruited companions have no character actor — nothing to read.
+    // Unrecruited companions have no character actor  -  nothing to read.
     if (CardState == EVCompanionCardState::Unrecruited)
     {
         return;
@@ -271,7 +271,7 @@ void UVCompanionCardWidget::CacheCharacterStats()
     if (!IsValid(GI))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionCardWidget::CacheCharacterStats — GameInstance unavailable "
+            TEXT("UVCompanionCardWidget::CacheCharacterStats  -  GameInstance unavailable "
                  "for companion '%s'. HP/MP bars will be empty."),
             *CompanionID.ToString());
         return;
@@ -283,18 +283,18 @@ void UVCompanionCardWidget::CacheCharacterStats()
     if (!IsValid(ExpMgr))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionCardWidget::CacheCharacterStats — VExperienceManager not found "
+            TEXT("UVCompanionCardWidget::CacheCharacterStats  -  VExperienceManager not found "
                  "for companion '%s'. HP/MP bars will be empty."),
             *CompanionID.ToString());
         return;
     }
 
     // GetRegisteredCharacter() returns nullptr for benched companions without an actor.
-    // That's expected — we just leave the cached values at 0 and the bars show empty.
+    // That's expected  -  we just leave the cached values at 0 and the bars show empty.
     const AVBaseCharacter* Char = ExpMgr->GetRegisteredCharacter(CompanionID);
     if (!IsValid(Char))
     {
-        // Not an error — benched companions don't always have active actors.
+        // Not an error  -  benched companions don't always have active actors.
         // Bars will show empty, which is acceptable for off-party members.
         return;
     }

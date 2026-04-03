@@ -1,6 +1,6 @@
 #include "VEncounterManager.h"
 
-// Encounter data — the struct we read for enemy groups, ambush, and flags.
+// Encounter data  -  the struct we read for enemy groups, ambush, and flags.
 #include "Spawning/VEncounterData.h"
 
 // Subsystems we communicate with.
@@ -8,7 +8,7 @@
 #include "Quests/VQuestManager.h"
 #include "VGameFlowManager.h"
 
-// Constants — NightEncounterAmbushBonus, EncounterTransitionDelay.
+// Constants  -  NightEncounterAmbushBonus, EncounterTransitionDelay.
 #include "VGameConstants.h"
 
 // UE5 subsystem helpers.
@@ -27,19 +27,19 @@ void UVEncounterManager::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
 
     // Cache subsystem references so InitiateEncounter() has O(1) access.
-    // All of these are GameInstanceSubsystems — their lifetimes exceed ours.
+    // All of these are GameInstanceSubsystems  -  their lifetimes exceed ours.
     UGameInstance* GI = GetGameInstance();
 
     CachedTimeSub  = GI ? GI->GetSubsystem<UVTimeSubsystem>()   : nullptr;
     CachedQuestMgr = GI ? GI->GetSubsystem<UVQuestManager>()    : nullptr;
     CachedFlowMgr  = GI ? GI->GetSubsystem<UVGameFlowManager>() : nullptr;
 
-    // Warn about missing subsystems — the encounter manager degrades gracefully
+    // Warn about missing subsystems  -  the encounter manager degrades gracefully
     // (no crash), but specific features won't work.
     if (!CachedTimeSub)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVEncounterManager::Initialize — VTimeSubsystem not found. "
+            TEXT("UVEncounterManager::Initialize  -  VTimeSubsystem not found. "
                  "World time will not pause during encounter transitions, "
                  "and night ambush bonus cannot be applied."));
     }
@@ -47,7 +47,7 @@ void UVEncounterManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedQuestMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVEncounterManager::Initialize — VQuestManager not found. "
+            TEXT("UVEncounterManager::Initialize  -  VQuestManager not found. "
                  "Encounter completion flags will not be set."));
     }
 }
@@ -87,7 +87,7 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     if (bEncounterPending)
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVEncounterManager::InitiateEncounter — encounter already pending "
+            TEXT("UVEncounterManager::InitiateEncounter  -  encounter already pending "
                  "(EncounterID: '%s'). Ignoring duplicate trigger."),
             CachedEncounterData ? *CachedEncounterData->EncounterID.ToString()
                                 : TEXT("unknown"));
@@ -98,7 +98,7 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     if (!InEncounterData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVEncounterManager::InitiateEncounter — EncounterData is null. "
+            TEXT("UVEncounterManager::InitiateEncounter  -  EncounterData is null. "
                  "Cannot start an encounter without enemy configuration. "
                  "Fix: assign a DA_Encounter_* asset to the VSpawnVolume."));
         return;
@@ -107,7 +107,7 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     if (InEncounterData->EnemyGroups.IsEmpty())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVEncounterManager::InitiateEncounter — EncounterData '%s' has no "
+            TEXT("UVEncounterManager::InitiateEncounter  -  EncounterData '%s' has no "
                  "EnemyGroups. Cannot start an empty encounter."),
             *InEncounterData->EncounterID.ToString());
         return;
@@ -122,7 +122,7 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     const float EffectiveAmbush = GetEffectiveAmbushChance(InEncounterData);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVEncounterManager::InitiateEncounter — starting '%s'. "
+        TEXT("UVEncounterManager::InitiateEncounter  -  starting '%s'. "
              "Arena: %d, AmbushChance: %.2f, Boss: %s."),
         *InEncounterData->EncounterID.ToString(),
         static_cast<int32>(InEncounterData->ArenaType),
@@ -132,7 +132,7 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     // ── Pause world time during combat transition ──
     // This prevents the day cycle from advancing while the transition screen plays.
     // VTimeSubsystem uses a reference count: every PauseTime() must be matched
-    // with exactly one ResumeTime() call — see NotifyEncounterComplete().
+    // with exactly one ResumeTime() call  -  see NotifyEncounterComplete().
     if (CachedTimeSub)
     {
         CachedTimeSub->PauseTime();
@@ -144,16 +144,16 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
     // set up before the battle manager starts placing combat actors.
     if (InEncounterData->bIsBossEncounter)
     {
-        // VGameFlowManager does NOT handle boss camera directly — that's
+        // VGameFlowManager does NOT handle boss camera directly  -  that's
         // VCameraManager's responsibility. We reach VCameraManager via the
         // Player Controller if available.
         // (VCameraManager wiring is handled at the Blueprint level via
         // OnEncounterInitiated binding. C++ does not hold a ref to the camera
         // manager because it is a APlayerCameraManager subclass, not a subsystem.)
-        // See ARCHITECTURE.md §7 — camera subsystem lives on PlayerController.
+        // See ARCHITECTURE.md §7  -  camera subsystem lives on PlayerController.
 
         UE_LOG(LogTemp, Log,
-            TEXT("UVEncounterManager::InitiateEncounter — boss encounter '%s'. "
+            TEXT("UVEncounterManager::InitiateEncounter  -  boss encounter '%s'. "
                  "Notifying via OnEncounterInitiated delegate; battle manager "
                  "Blueprint handles boss camera and music setup."),
             *InEncounterData->EncounterID.ToString());
@@ -171,11 +171,11 @@ void UVEncounterManager::InitiateEncounter(UVEncounterData* InEncounterData,
 void UVEncounterManager::NotifyEncounterComplete(bool bPlayerWon)
 {
     // Guard: only process if an encounter is actually pending.
-    // Defensive — battle manager should only call this once per encounter.
+    // Defensive  -  battle manager should only call this once per encounter.
     if (!bEncounterPending)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVEncounterManager::NotifyEncounterComplete — called with no "
+            TEXT("UVEncounterManager::NotifyEncounterComplete  -  called with no "
                  "encounter pending. This is a battle manager logic error."));
         return;
     }
@@ -187,14 +187,14 @@ void UVEncounterManager::NotifyEncounterComplete(bool bPlayerWon)
         : NAME_None;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVEncounterManager::NotifyEncounterComplete — encounter '%s' ended. "
+        TEXT("UVEncounterManager::NotifyEncounterComplete  -  encounter '%s' ended. "
              "Player won: %s."),
         *EncounterID.ToString(),
         bPlayerWon ? TEXT("Yes") : TEXT("No"));
 
     // ── Resume world time ──
     // Paired with PauseTime() in InitiateEncounter().
-    // Only call ResumeTime() if we actually paused it — bTimePaused guards
+    // Only call ResumeTime() if we actually paused it  -  bTimePaused guards
     // against the case where VTimeSubsystem was unavailable at initiate time.
     if (bTimePaused && CachedTimeSub)
     {
@@ -206,7 +206,7 @@ void UVEncounterManager::NotifyEncounterComplete(bool bPlayerWon)
     // If the designer specified a quest flag on this encounter, set it now
     // so downstream systems (Codex unlock, quest progression, achievements)
     // can react immediately after the encounter resolves.
-    // Only set on player victory — a loss does not mark the encounter done.
+    // Only set on player victory  -  a loss does not mark the encounter done.
     if (bPlayerWon && CachedEncounterData
         && !CachedEncounterData->CompletionFlagName.IsNone()
         && CachedQuestMgr)
@@ -215,7 +215,7 @@ void UVEncounterManager::NotifyEncounterComplete(bool bPlayerWon)
                                  CachedEncounterData->CompletionFlagValue);
 
         UE_LOG(LogTemp, Log,
-            TEXT("UVEncounterManager::NotifyEncounterComplete — set flag '%s' = %d."),
+            TEXT("UVEncounterManager::NotifyEncounterComplete  -  set flag '%s' = %d."),
             *CachedEncounterData->CompletionFlagName.ToString(),
             CachedEncounterData->CompletionFlagValue);
     }
@@ -245,7 +245,7 @@ float UVEncounterManager::GetEffectiveAmbushChance(const UVEncounterData* Data) 
     float Chance = Data->BaseAmbushChance;
 
     // Add the night bonus if the current time zone is Night.
-    // VTimeSubsystem is cached at Initialize() — safe to read here.
+    // VTimeSubsystem is cached at Initialize()  -  safe to read here.
     if (CachedTimeSub)
     {
         const EVTimeZone CurrentZone = CachedTimeSub->GetCurrentTimeZone();
@@ -255,6 +255,6 @@ float UVEncounterManager::GetEffectiveAmbushChance(const UVEncounterData* Data) 
         }
     }
 
-    // Clamp to [0, 1] — ambush chance cannot exceed 100% or go negative.
+    // Clamp to [0, 1]  -  ambush chance cannot exceed 100% or go negative.
     return FMath::Clamp(Chance, 0.0f, 1.0f);
 }

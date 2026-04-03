@@ -1,6 +1,6 @@
 #include "VDungeonZone.h"
 
-// GameFramework pawn include — used to identify whether an overlapping actor
+// GameFramework pawn include  -  used to identify whether an overlapping actor
 // is the player pawn when the zone boundary trigger fires.
 #include "GameFramework/Pawn.h"
 
@@ -11,7 +11,7 @@
 
 AVDungeonZone::AVDungeonZone()
 {
-    // DungeonZone does not need per-frame logic — all behavior is event-driven:
+    // DungeonZone does not need per-frame logic  -  all behavior is event-driven:
     // overlap events for zone entry, and calls from Blueprint for encounters/beacons.
     PrimaryActorTick.bCanEverTick = false;
 
@@ -34,11 +34,11 @@ void AVDungeonZone::BeginPlay()
 {
     Super::BeginPlay();
 
-    // Validate required identity fields — designers can forget to set these.
+    // Validate required identity fields  -  designers can forget to set these.
     if (DungeonID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVDungeonZone [%s]: BeginPlay — DungeonID is not set. "
+            TEXT("AVDungeonZone [%s]: BeginPlay  -  DungeonID is not set. "
                  "Zone entry and cleared events will fire with NAME_None as DungeonID. "
                  "Set DungeonID in the Details panel."),
             *GetName());
@@ -47,19 +47,19 @@ void AVDungeonZone::BeginPlay()
     if (ZoneName.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVDungeonZone [%s]: BeginPlay — ZoneName is not set. "
+            TEXT("AVDungeonZone [%s]: BeginPlay  -  ZoneName is not set. "
                  "The HUD will display an empty zone name. Set ZoneName in the Details panel."),
             *GetName());
     }
 
     // Bind the overlap event so we detect when the player walks into this zone.
     // OnZoneBoundaryOverlap checks whether the overlapping actor is a player pawn
-    // before doing anything — other actors (enemies, projectiles) are ignored.
+    // before doing anything  -  other actors (enemies, projectiles) are ignored.
     ZoneBoundingBox->OnComponentBeginOverlap.AddDynamic(
         this, &AVDungeonZone::OnZoneBoundaryOverlap);
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("AVDungeonZone [%s]: Ready — DungeonID='%s', ZoneIndex=%d, ZoneName='%s', "
+        TEXT("AVDungeonZone [%s]: Ready  -  DungeonID='%s', ZoneIndex=%d, ZoneName='%s', "
              "Beacons=%d, SpawnEntries=%d."),
         *GetName(),
         *DungeonID.ToString(),
@@ -80,18 +80,18 @@ void AVDungeonZone::NotifyBeaconActivated(FName BeaconTag)
     if (!CheckpointBeaconTags.Contains(BeaconTag))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVDungeonZone [%s]: NotifyBeaconActivated('%s') — "
+            TEXT("AVDungeonZone [%s]: NotifyBeaconActivated('%s')  -  "
                  "BeaconTag is not registered in CheckpointBeaconTags. "
                  "Add it to the array in the editor if this beacon is part of this zone."),
             *GetName(), *BeaconTag.ToString());
-        // Still proceed — we don't want to block the beacon if the array was just misconfigured.
+        // Still proceed  -  we don't want to block the beacon if the array was just misconfigured.
     }
 
     // No-op if this beacon was already activated this session.
     if (ActivatedBeaconTags.Contains(BeaconTag))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("AVDungeonZone [%s]: NotifyBeaconActivated('%s') — Already activated this session. Ignoring."),
+            TEXT("AVDungeonZone [%s]: NotifyBeaconActivated('%s')  -  Already activated this session. Ignoring."),
             *GetName(), *BeaconTag.ToString());
         return;
     }
@@ -105,7 +105,7 @@ void AVDungeonZone::NotifyBeaconActivated(FName BeaconTag)
 
     // Broadcast the delegate.
     // VWaystoneSubsystem::UnlockBeacon(BeaconTag) and VSaveManager auto-save
-    // are triggered by subsystem listeners — VDungeonZone does not call them directly.
+    // are triggered by subsystem listeners  -  VDungeonZone does not call them directly.
     OnCheckpointBeaconActivated.Broadcast(BeaconTag, ZoneName);
 }
 
@@ -137,7 +137,7 @@ void AVDungeonZone::NotifyEncounterDefeated(FName EncounterID)
     if (!bFoundEntry)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVDungeonZone [%s]: NotifyEncounterDefeated('%s') — "
+            TEXT("AVDungeonZone [%s]: NotifyEncounterDefeated('%s')  -  "
                  "EncounterID not found in EnemySpawnEntries. "
                  "Make sure the encounter's ID matches the entry in the Details panel."),
             *GetName(), *EncounterID.ToString());
@@ -160,7 +160,7 @@ bool AVDungeonZone::AreAllRequiredEncountersDefeated() const
         }
     }
 
-    // All required encounters are defeated (or there are none — empty dungeons are "clear").
+    // All required encounters are defeated (or there are none  -  empty dungeons are "clear").
     return true;
 }
 
@@ -182,7 +182,7 @@ void AVDungeonZone::OnZoneBoundaryOverlap(UPrimitiveComponent* OverlappedCompone
         return;
     }
 
-    // Only react to the LOCAL player's pawn — check via the first player controller.
+    // Only react to the LOCAL player's pawn  -  check via the first player controller.
     // This avoids reacting to companion pawns that might also overlap the trigger.
     if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
     {
@@ -225,7 +225,7 @@ void AVDungeonZone::CheckAllEncountersCleared()
         return;
     }
 
-    // All required encounters are down — mark the zone as cleared.
+    // All required encounters are down  -  mark the zone as cleared.
     bIsCleared = true;
 
     UE_LOG(LogTemp, Log,

@@ -1,18 +1,18 @@
 #include "VPetFollowerSubsystem.h"
 
-// Pet data asset — species, actor class, unlock flags.
+// Pet data asset  -  species, actor class, unlock flags.
 #include "VPetData.h"
 
-// Pet world actor — spawned for each active pet.
+// Pet world actor  -  spawned for each active pet.
 #include "VPetCompanionActor.h"
 
-// VOverworldFollowSubsystem — RefreshPetSlots() called after any spawn/despawn.
+// VOverworldFollowSubsystem  -  RefreshPetSlots() called after any spawn/despawn.
 #include "World/VOverworldFollowSubsystem.h"
 
-// VCompanionManager — IsCompanionActive() used by FireUnlockDialogue.
+// VCompanionManager  -  IsCompanionActive() used by FireUnlockDialogue.
 #include "Companions/VCompanionManager.h"
 
-// VTypes — VCompanionIDs namespace for priority order of companions.
+// VTypes  -  VCompanionIDs namespace for priority order of companions.
 #include "VTypes.h"
 
 // UE5 helpers.
@@ -71,7 +71,7 @@ void UVPetFollowerSubsystem::RegisterPetData(UVPetData* PetData)
     if (!PetData)
     {
         UE_LOG(LogPetFollower, Error,
-            TEXT("UVPetFollowerSubsystem::RegisterPetData — null PetData passed. "
+            TEXT("UVPetFollowerSubsystem::RegisterPetData  -  null PetData passed. "
                  "Ensure DA_Pet_Kenai and DA_Pet_Diesel are assigned."));
         return;
     }
@@ -79,7 +79,7 @@ void UVPetFollowerSubsystem::RegisterPetData(UVPetData* PetData)
     if (PetData->PetID == NAME_None)
     {
         UE_LOG(LogPetFollower, Error,
-            TEXT("UVPetFollowerSubsystem::RegisterPetData — PetData has no PetID set. "
+            TEXT("UVPetFollowerSubsystem::RegisterPetData  -  PetData has no PetID set. "
                  "Each UVPetData asset must have a unique non-None PetID."));
         return;
     }
@@ -88,7 +88,7 @@ void UVPetFollowerSubsystem::RegisterPetData(UVPetData* PetData)
     if (PetDataRegistry.Contains(PetData->PetID))
     {
         UE_LOG(LogPetFollower, Warning,
-            TEXT("UVPetFollowerSubsystem::RegisterPetData — '%s' already registered. "
+            TEXT("UVPetFollowerSubsystem::RegisterPetData  -  '%s' already registered. "
                  "Skipping duplicate."),
             *PetData->PetID.ToString());
         return;
@@ -112,17 +112,17 @@ void UVPetFollowerSubsystem::UnlockPet(FName PetID)
     if (!PetDataRegistry.Contains(PetID))
     {
         UE_LOG(LogPetFollower, Error,
-            TEXT("UVPetFollowerSubsystem::UnlockPet — '%s' is not in the registry. "
+            TEXT("UVPetFollowerSubsystem::UnlockPet  -  '%s' is not in the registry. "
                  "Call RegisterPetData() first."),
             *PetID.ToString());
         return;
     }
 
-    // Idempotent — do nothing if already unlocked.
+    // Idempotent  -  do nothing if already unlocked.
     if (UnlockedPetIDs.Contains(PetID))
     {
         UE_LOG(LogPetFollower, Log,
-            TEXT("UVPetFollowerSubsystem::UnlockPet — '%s' is already unlocked. "
+            TEXT("UVPetFollowerSubsystem::UnlockPet  -  '%s' is already unlocked. "
                  "No action taken."),
             *PetID.ToString());
         return;
@@ -139,7 +139,7 @@ void UVPetFollowerSubsystem::UnlockPet(FName PetID)
         *PetID.ToString());
 
     // Schedule the companion reaction dialogue for 0.8s later.
-    // This fires after the pet has entered Following state and is visibly walking —
+    // This fires after the pet has entered Following state and is visibly walking  - 
     // making the companion's comment feel responsive to what the player just saw.
     if (!UnlockDialogueFiredPets.Contains(PetID))
     {
@@ -180,7 +180,7 @@ void UVPetFollowerSubsystem::SetActivePet(FName PetID, bool bActive)
         if (!UnlockedPetIDs.Contains(PetID))
         {
             UE_LOG(LogPetFollower, Error,
-                TEXT("UVPetFollowerSubsystem::SetActivePet — Cannot activate '%s': "
+                TEXT("UVPetFollowerSubsystem::SetActivePet  -  Cannot activate '%s': "
                      "pet is not unlocked yet."),
                 *PetID.ToString());
             return;
@@ -196,7 +196,7 @@ void UVPetFollowerSubsystem::SetActivePet(FName PetID, bool bActive)
         if (ActivePetIDs.Num() >= 2)
         {
             UE_LOG(LogPetFollower, Warning,
-                TEXT("UVPetFollowerSubsystem::SetActivePet — Cannot activate '%s': "
+                TEXT("UVPetFollowerSubsystem::SetActivePet  -  Cannot activate '%s': "
                      "two pets are already active. Deactivate one first."),
                 *PetID.ToString());
             return;
@@ -279,7 +279,7 @@ void UVPetFollowerSubsystem::SpawnActivePets()
 {
     if (ActivePetIDs.Num() == 0)
     {
-        // No active pets — nothing to spawn.
+        // No active pets  -  nothing to spawn.
         return;
     }
 
@@ -287,7 +287,7 @@ void UVPetFollowerSubsystem::SpawnActivePets()
     if (!World)
     {
         UE_LOG(LogPetFollower, Warning,
-            TEXT("UVPetFollowerSubsystem::SpawnActivePets — World is null. "
+            TEXT("UVPetFollowerSubsystem::SpawnActivePets  -  World is null. "
                  "Cannot spawn pet actors."));
         return;
     }
@@ -304,7 +304,7 @@ void UVPetFollowerSubsystem::SpawnActivePets()
         if (SpawnedPetActors.Contains(PetID) && SpawnedPetActors[PetID].IsValid())
         {
             UE_LOG(LogPetFollower, Warning,
-                TEXT("UVPetFollowerSubsystem::SpawnActivePets — Actor for '%s' already "
+                TEXT("UVPetFollowerSubsystem::SpawnActivePets  -  Actor for '%s' already "
                      "exists. Skipping spawn. Call DespawnAllPets() before respawning."),
                 *PetID.ToString());
             continue;
@@ -334,7 +334,7 @@ void UVPetFollowerSubsystem::SpawnActivePets()
     }
 
     UE_LOG(LogPetFollower, Log,
-        TEXT("UVPetFollowerSubsystem: SpawnActivePets complete — %d pet(s) in world."),
+        TEXT("UVPetFollowerSubsystem: SpawnActivePets complete  -  %d pet(s) in world."),
         SpawnedPetActors.Num());
 }
 
@@ -389,7 +389,7 @@ void UVPetFollowerSubsystem::ApplySaveData(const TArray<FName>& InUnlockedIDs,
     UnlockedPetIDs.Empty();
     ActivePetIDs.Empty();
 
-    // Restore unlocked pets — silently, without broadcasting OnPetUnlocked or
+    // Restore unlocked pets  -  silently, without broadcasting OnPetUnlocked or
     // starting dialogue timers. This is a state restore, not a fresh unlock.
     for (const FName& ID : InUnlockedIDs)
     {
@@ -403,7 +403,7 @@ void UVPetFollowerSubsystem::ApplySaveData(const TArray<FName>& InUnlockedIDs,
         else
         {
             UE_LOG(LogPetFollower, Warning,
-                TEXT("UVPetFollowerSubsystem::ApplySaveData — Saved unlocked pet '%s' "
+                TEXT("UVPetFollowerSubsystem::ApplySaveData  -  Saved unlocked pet '%s' "
                      "is not registered. Was the data asset removed? Skipping."),
                 *ID.ToString());
         }
@@ -419,7 +419,7 @@ void UVPetFollowerSubsystem::ApplySaveData(const TArray<FName>& InUnlockedIDs,
         else if (!UnlockedPetIDs.Contains(ID))
         {
             UE_LOG(LogPetFollower, Warning,
-                TEXT("UVPetFollowerSubsystem::ApplySaveData — Saved active pet '%s' "
+                TEXT("UVPetFollowerSubsystem::ApplySaveData  -  Saved active pet '%s' "
                      "is not in the unlocked set. Skipping."),
                 *ID.ToString());
         }
@@ -458,7 +458,7 @@ void UVPetFollowerSubsystem::FireUnlockDialogue()
 
     if (CompMgr)
     {
-        // Companion priority order — first active companion in this list gets the line.
+        // Companion priority order  -  first active companion in this list gets the line.
         static const FName PriorityOrder[] =
         {
             VCompanionIDs::Keth,
@@ -486,7 +486,7 @@ void UVPetFollowerSubsystem::FireUnlockDialogue()
     OnPetUnlockDialogueReady.Broadcast(PendingDialoguePetID, SelectedCompanion);
 
     UE_LOG(LogPetFollower, Log,
-        TEXT("UVPetFollowerSubsystem: FireUnlockDialogue — Pet '%s', Companion '%s'."),
+        TEXT("UVPetFollowerSubsystem: FireUnlockDialogue  -  Pet '%s', Companion '%s'."),
         *PendingDialoguePetID.ToString(),
         *SelectedCompanion.ToString());
 
@@ -499,7 +499,7 @@ UVPetData* UVPetFollowerSubsystem::FindPetData(FName PetID) const
     if (!Found || !*Found)
     {
         UE_LOG(LogPetFollower, Error,
-            TEXT("UVPetFollowerSubsystem::FindPetData — Pet '%s' not in registry. "
+            TEXT("UVPetFollowerSubsystem::FindPetData  -  Pet '%s' not in registry. "
                  "Was RegisterPetData() called for this pet?"),
             *PetID.ToString());
         return nullptr;
@@ -548,7 +548,7 @@ AVPetCompanionActor* UVPetFollowerSubsystem::SpawnOnePetActor(UVPetData* PetData
     if (!NewActor)
     {
         UE_LOG(LogPetFollower, Error,
-            TEXT("UVPetFollowerSubsystem::SpawnOnePetActor — Failed to spawn actor "
+            TEXT("UVPetFollowerSubsystem::SpawnOnePetActor  -  Failed to spawn actor "
                  "for pet '%s'. Check that PetActorClass is set in the data asset."),
             *PetData->PetID.ToString());
         return nullptr;

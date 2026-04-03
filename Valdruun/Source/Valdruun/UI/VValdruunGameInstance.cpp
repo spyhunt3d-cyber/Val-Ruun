@@ -36,7 +36,7 @@ void UVValdruunGameInstance::Init()
 
         if (SettingsSave)
         {
-            // Apply saved settings without broadcasting OnSettingsChanged yet —
+            // Apply saved settings without broadcasting OnSettingsChanged yet  - 
             // there are no UI widgets alive at Init() time to receive the event.
             CurrentSettings = SettingsSave->SettingsData;
             UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance: Loaded saved settings from '%s'."),
@@ -44,7 +44,7 @@ void UVValdruunGameInstance::Init()
         }
         else
         {
-            // File exists but failed to deserialize — use defaults and log the issue.
+            // File exists but failed to deserialize  -  use defaults and log the issue.
             UE_LOG(LogTemp, Warning,
                 TEXT("VValdruunGameInstance: Settings slot '%s' exists but failed to load. Using defaults."),
                 *SettingsSaveSlotName);
@@ -52,7 +52,7 @@ void UVValdruunGameInstance::Init()
     }
     else
     {
-        // First run — no settings file yet. CurrentSettings already holds defaults
+        // First run  -  no settings file yet. CurrentSettings already holds defaults
         // from FVSettingsSaveData's UPROPERTY initializers.
         UE_LOG(LogTemp, Log,
             TEXT("VValdruunGameInstance: No settings save found. Using defaults."));
@@ -82,14 +82,14 @@ void UVValdruunGameInstance::Shutdown()
 
 void UVValdruunGameInstance::StartNewGame()
 {
-    // Step 1: No save slot is active — this game hasn't been saved yet.
+    // Step 1: No save slot is active  -  this game hasn't been saved yet.
     ActiveSaveSlotIndex = -1;
 
     // Step 2: Reset all subsystem state so no data from a previous session leaks.
     // VSaveManager handles distributing the reset to each subsystem.
     if (UVSaveManager* SaveMgr = GetSaveManager())
     {
-        SaveMgr->MarkDirty(); // Nothing to reload — mark dirty so auto-save will write.
+        SaveMgr->MarkDirty(); // Nothing to reload  -  mark dirty so auto-save will write.
     }
 
     // Step 3: Reset settings to defaults for the new playthrough.
@@ -107,7 +107,7 @@ void UVValdruunGameInstance::StartNewGame()
     // The cinematic level's Blueprint calls TransitionToFirstaria() when it ends.
     UGameplayStatics::OpenLevel(this, VLevelNames::OpeningCinematic);
 
-    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance: StartNewGame — opening '%s'."),
+    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance: StartNewGame  -  opening '%s'."),
         *VLevelNames::OpeningCinematic.ToString());
 }
 
@@ -120,7 +120,7 @@ void UVValdruunGameInstance::TransitionToFirstaria()
 
     UGameplayStatics::OpenLevel(this, VLevelNames::Firstaria);
 
-    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance: TransitionToFirstaria — opening '%s'."),
+    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance: TransitionToFirstaria  -  opening '%s'."),
         *VLevelNames::Firstaria.ToString());
 }
 
@@ -130,7 +130,7 @@ void UVValdruunGameInstance::LoadGameFromSlot(int32 SlotIndex)
     if (SlotIndex < 0 || SlotIndex >= VSaveSlots::TotalSlots)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::LoadGameFromSlot — invalid SlotIndex %d. "
+            TEXT("VValdruunGameInstance::LoadGameFromSlot  -  invalid SlotIndex %d. "
                  "Valid range is 0–%d."),
             SlotIndex, VSaveSlots::TotalSlots - 1);
         return;
@@ -140,7 +140,7 @@ void UVValdruunGameInstance::LoadGameFromSlot(int32 SlotIndex)
     if (!SaveMgr)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::LoadGameFromSlot — VSaveManager not available."));
+            TEXT("VValdruunGameInstance::LoadGameFromSlot  -  VSaveManager not available."));
         return;
     }
 
@@ -150,7 +150,7 @@ void UVValdruunGameInstance::LoadGameFromSlot(int32 SlotIndex)
     if (!bSuccess)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::LoadGameFromSlot — slot %d is empty or corrupt."),
+            TEXT("VValdruunGameInstance::LoadGameFromSlot  -  slot %d is empty or corrupt."),
             SlotIndex);
         return;
     }
@@ -175,7 +175,7 @@ void UVValdruunGameInstance::LoadGameFromSlot(int32 SlotIndex)
     UGameplayStatics::OpenLevel(this, VLevelNames::Firstaria);
 
     UE_LOG(LogTemp, Log,
-        TEXT("VValdruunGameInstance::LoadGameFromSlot — loaded slot %d, opening '%s'."),
+        TEXT("VValdruunGameInstance::LoadGameFromSlot  -  loaded slot %d, opening '%s'."),
         SlotIndex, *VLevelNames::Firstaria.ToString());
 }
 
@@ -193,7 +193,7 @@ void UVValdruunGameInstance::ReturnToMainMenu()
 
     UGameplayStatics::OpenLevel(this, VLevelNames::MainMenu);
 
-    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance::ReturnToMainMenu — opening main menu."));
+    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance::ReturnToMainMenu  -  opening main menu."));
 }
 
 void UVValdruunGameInstance::QuitGame()
@@ -205,7 +205,7 @@ void UVValdruunGameInstance::QuitGame()
     if (!PC)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("VValdruunGameInstance::QuitGame — no PlayerController found. "
+            TEXT("VValdruunGameInstance::QuitGame  -  no PlayerController found. "
                  "Attempting quit anyway."));
     }
 
@@ -223,7 +223,7 @@ void UVValdruunGameInstance::ApplySettings(const FVSettingsSaveData& NewSettings
     CurrentSettings = NewSettings;
 
     // Step 2: Propagate the difficulty change to VDifficultySubsystem immediately.
-    // All combat systems query VDifficultySubsystem at runtime — never cache it.
+    // All combat systems query VDifficultySubsystem at runtime  -  never cache it.
     if (UVDifficultySubsystem* DiffSys = GetDifficultySubsystem())
     {
         DiffSys->SetDifficulty(NewSettings.Difficulty);
@@ -233,14 +233,14 @@ void UVValdruunGameInstance::ApplySettings(const FVSettingsSaveData& NewSettings
     // reduced-FX flags, etc.). They respond via their OnSettingsChanged binding.
     OnSettingsChanged.Broadcast(CurrentSettings);
 
-    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance::ApplySettings — settings applied and broadcast."));
+    UE_LOG(LogTemp, Log, TEXT("VValdruunGameInstance::ApplySettings  -  settings applied and broadcast."));
 }
 
 void UVValdruunGameInstance::SaveCurrentSettings()
 {
     if (ActiveSaveSlotIndex >= 0 && ActiveSaveSlotIndex < VSaveSlots::TotalSlots)
     {
-        // A game save exists — write settings into that slot via VSaveManager.
+        // A game save exists  -  write settings into that slot via VSaveManager.
         // VSaveManager::SaveToSlot will pack CurrentSettings into SettingsData
         // when it calls CollectSaveData(). For now we persist to the settings
         // slot as the authoritative copy (the game save is updated on next manual save).
@@ -257,7 +257,7 @@ void UVValdruunGameInstance::SaveCurrentSettings()
     if (!SettingsSave)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::SaveCurrentSettings — failed to create settings save object."));
+            TEXT("VValdruunGameInstance::SaveCurrentSettings  -  failed to create settings save object."));
         return;
     }
 
@@ -269,13 +269,13 @@ void UVValdruunGameInstance::SaveCurrentSettings()
     if (!bSaved)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::SaveCurrentSettings — failed to write slot '%s'."),
+            TEXT("VValdruunGameInstance::SaveCurrentSettings  -  failed to write slot '%s'."),
             *SettingsSaveSlotName);
     }
     else
     {
         UE_LOG(LogTemp, Log,
-            TEXT("VValdruunGameInstance::SaveCurrentSettings — settings persisted to '%s'."),
+            TEXT("VValdruunGameInstance::SaveCurrentSettings  -  settings persisted to '%s'."),
             *SettingsSaveSlotName);
     }
 }
@@ -316,7 +316,7 @@ float UVValdruunGameInstance::GetDayLengthSeconds() const
         case ValdruunConstants::DayLengthLongMinutes:
             return static_cast<float>(ValdruunConstants::DayLengthLongMinutes) * 60.0f;    // 4320s
         default:
-            // Normal (48 min = 2880s) — matches VGameConstants::RealSecondsPerGameDay.
+            // Normal (48 min = 2880s)  -  matches VGameConstants::RealSecondsPerGameDay.
             return static_cast<float>(ValdruunConstants::DayLengthNormalMinutes) * 60.0f;  // 2880s
     }
 }
@@ -351,7 +351,7 @@ UVSaveManager* UVValdruunGameInstance::GetSaveManager() const
     if (!SaveMgr)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::GetSaveManager — VSaveManager subsystem not found!"));
+            TEXT("VValdruunGameInstance::GetSaveManager  -  VSaveManager subsystem not found!"));
     }
     return SaveMgr;
 }
@@ -362,7 +362,7 @@ UVDifficultySubsystem* UVValdruunGameInstance::GetDifficultySubsystem() const
     if (!DiffSys)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("VValdruunGameInstance::GetDifficultySubsystem — VDifficultySubsystem not found!"));
+            TEXT("VValdruunGameInstance::GetDifficultySubsystem  -  VDifficultySubsystem not found!"));
     }
     return DiffSys;
 }

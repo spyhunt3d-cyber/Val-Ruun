@@ -1,6 +1,6 @@
 #include "VCombatRewardsWidget.h"
 
-// VGameConstants — CombatRewardsGoldCountUpSeconds (1.5f), CombatRewardsSectionStaggerSeconds (0.3f),
+// VGameConstants  -  CombatRewardsGoldCountUpSeconds (1.5f), CombatRewardsSectionStaggerSeconds (0.3f),
 // CombatRewardsSkipHoldSeconds (1.0f), CombatRewardsXPBarFillSeconds (1.2f).
 #include "VGameConstants.h"
 
@@ -23,7 +23,7 @@ void UVCombatRewardsWidget::NativeConstruct()
         if (!CachedExpManager)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCombatRewardsWidget::NativeConstruct — VExperienceManager subsystem not found. "
+                TEXT("UVCombatRewardsWidget::NativeConstruct  -  VExperienceManager subsystem not found. "
                      "Level-up dismiss gate in CanDismiss() will not function. "
                      "Ensure VExperienceManager is a registered UGameInstanceSubsystem."));
         }
@@ -108,7 +108,7 @@ void UVCombatRewardsWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
 
-    // Section stagger countdown — fires AdvanceSection when it expires.
+    // Section stagger countdown  -  fires AdvanceSection when it expires.
     if (bSectionTimerRunning)
     {
         SectionStaggerCountdown -= InDeltaTime;
@@ -119,7 +119,7 @@ void UVCombatRewardsWidget::NativeTick(const FGeometry& MyGeometry, float InDelt
         }
     }
 
-    // Gold count-up — ticks independently of the section stagger.
+    // Gold count-up  -  ticks independently of the section stagger.
     if (bGoldCountUpActive)
     {
         TickGoldCountUp(InDeltaTime);
@@ -178,7 +178,7 @@ void UVCombatRewardsWidget::NotifyXPBarComplete(FName CharacterID)
         ActiveXPBarsCompleted++;
 
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCombatRewardsWidget::NotifyXPBarComplete — active bar complete: '%s' (%d of %d)."),
+            TEXT("UVCombatRewardsWidget::NotifyXPBarComplete  -  active bar complete: '%s' (%d of %d)."),
             *CharacterID.ToString(), ActiveXPBarsCompleted, ActiveXPData.Num());
 
         // When all active bars finish, start the stagger before the bench section.
@@ -195,9 +195,9 @@ void UVCombatRewardsWidget::NotifyXPBarComplete(FName CharacterID)
 
         if (!bFoundInBench)
         {
-            // Unknown CharacterID — log a warning and take no action.
+            // Unknown CharacterID  -  log a warning and take no action.
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCombatRewardsWidget::NotifyXPBarComplete — CharacterID '%s' not found in "
+                TEXT("UVCombatRewardsWidget::NotifyXPBarComplete  -  CharacterID '%s' not found in "
                      "active or bench XP data. Ignoring. Check that the battle manager Blueprint "
                      "provides correct CharacterIDs matching VExperienceManager registry keys."),
                 *CharacterID.ToString());
@@ -207,7 +207,7 @@ void UVCombatRewardsWidget::NotifyXPBarComplete(FName CharacterID)
         BenchXPBarsCompleted++;
 
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCombatRewardsWidget::NotifyXPBarComplete — bench bar complete: '%s' (%d of %d)."),
+            TEXT("UVCombatRewardsWidget::NotifyXPBarComplete  -  bench bar complete: '%s' (%d of %d)."),
             *CharacterID.ToString(), BenchXPBarsCompleted, BenchXPData.Num());
 
         // When all bench bars finish, start the stagger before the battle stats section.
@@ -284,11 +284,11 @@ void UVCombatRewardsWidget::AdvanceSection()
         if (CachedTotalUnveiledMarks == 0)
         {
             UE_LOG(LogTemp, Verbose,
-                TEXT("UVCombatRewardsWidget::AdvanceSection — 0 Unveiled Marks earned, "
+                TEXT("UVCombatRewardsWidget::AdvanceSection  -  0 Unveiled Marks earned, "
                      "skipping UnveiledMarks section."));
         }
         // Whether marks > 0 or == 0, start the stagger in both cases.
-        // (When == 0, the section was already revealed briefly — this is intentional
+        // (When == 0, the section was already revealed briefly  -  this is intentional
         // so OnSectionRevealed fires consistently for debugging; Blueprint hides the panel.)
         StartSectionStagger();
         break;
@@ -296,9 +296,9 @@ void UVCombatRewardsWidget::AdvanceSection()
     case EVRewardsSection::XPActive:
         if (ActiveXPData.Num() == 0)
         {
-            // No active XP data — this should not happen in normal play but guard against it.
+            // No active XP data  -  this should not happen in normal play but guard against it.
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCombatRewardsWidget::AdvanceSection — ActiveXPData is empty. "
+                TEXT("UVCombatRewardsWidget::AdvanceSection  -  ActiveXPData is empty. "
                      "Skipping XPActive section. Ensure the battle manager Blueprint "
                      "provides at least the protagonist's XP data."));
             StartSectionStagger();
@@ -306,7 +306,7 @@ void UVCombatRewardsWidget::AdvanceSection()
         else
         {
             // Fire the event so Blueprint creates VXPBarWidget instances for each active character.
-            // Section advances via NotifyXPBarComplete calls when all bars finish — no stagger timer.
+            // Section advances via NotifyXPBarComplete calls when all bars finish  -  no stagger timer.
             OnActiveXPBarsReady(ActiveXPData);
         }
         break;
@@ -314,9 +314,9 @@ void UVCombatRewardsWidget::AdvanceSection()
     case EVRewardsSection::XPBench:
         if (BenchXPData.Num() == 0)
         {
-            // No benched companions — skip directly to battle stats.
+            // No benched companions  -  skip directly to battle stats.
             UE_LOG(LogTemp, Verbose,
-                TEXT("UVCombatRewardsWidget::AdvanceSection — BenchXPData is empty "
+                TEXT("UVCombatRewardsWidget::AdvanceSection  -  BenchXPData is empty "
                      "(all party slots active or no companions). Skipping XPBench section."));
             StartSectionStagger();
         }
@@ -335,14 +335,14 @@ void UVCombatRewardsWidget::AdvanceSection()
         break;
 
     case EVRewardsSection::Complete:
-        // All sections have been revealed — mark complete and enable dismissal.
+        // All sections have been revealed  -  mark complete and enable dismissal.
         bAllSectionsComplete = true;
         OnReadyToDismiss();
         break;
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCombatRewardsWidget::AdvanceSection — unhandled section value %d."),
+            TEXT("UVCombatRewardsWidget::AdvanceSection  -  unhandled section value %d."),
             static_cast<int32>(CurrentSection));
         break;
     }
@@ -357,7 +357,7 @@ void UVCombatRewardsWidget::StartSectionStagger()
 
 EVRewardsSection UVCombatRewardsWidget::GetNextSection(EVRewardsSection Section)
 {
-    // Ordered mapping — each section steps to the next in the reveal sequence.
+    // Ordered mapping  -  each section steps to the next in the reveal sequence.
     switch (Section)
     {
     case EVRewardsSection::Victory:       return EVRewardsSection::Items;
@@ -383,9 +383,9 @@ void UVCombatRewardsWidget::StartGoldCountUp()
 
     if (CachedTotalGold == 0)
     {
-        // Nothing to count — fire the completion event immediately and move on.
+        // Nothing to count  -  fire the completion event immediately and move on.
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCombatRewardsWidget::StartGoldCountUp — 0 gold earned, skipping count-up."));
+            TEXT("UVCombatRewardsWidget::StartGoldCountUp  -  0 gold earned, skipping count-up."));
         OnGoldCountUpComplete(0);
         StartSectionStagger();
         return;
@@ -406,7 +406,7 @@ void UVCombatRewardsWidget::TickGoldCountUp(float DeltaTime)
         0.0f,
         1.0f);
 
-    // Round to an integer for the display — counts smooth whole numbers (100, 101, 102...).
+    // Round to an integer for the display  -  counts smooth whole numbers (100, 101, 102...).
     DisplayGold = FMath::RoundToInt(FMath::Lerp(0.0f, static_cast<float>(CachedTotalGold), Alpha));
 
     if (Alpha >= 1.0f)

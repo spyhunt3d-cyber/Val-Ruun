@@ -3,7 +3,7 @@
 #include "VGameConstants.h"
 #include "VTypes.h"
 
-// VOverworldFollowSubsystem — RefreshCompanionSlots() is called whenever the
+// VOverworldFollowSubsystem  -  RefreshCompanionSlots() is called whenever the
 // active party changes so the trail system immediately picks up new assignments.
 #include "World/VOverworldFollowSubsystem.h"
 
@@ -18,6 +18,16 @@ void UVCompanionManager::Initialize(FSubsystemCollectionBase& Collection)
 
     RecruitedCompanions.Empty();
     ActiveParty.Empty();
+
+    // Hard-coded companion class assignments (matches GDD party roster)
+    CompanionClassMap.Add(VCompanionIDs::Keth,    EVClassType::Voidtracker);
+    CompanionClassMap.Add(VCompanionIDs::Seriva,  EVClassType::Mirrorclad);
+    CompanionClassMap.Add(VCompanionIDs::Voss,    EVClassType::Gravewarden);
+    CompanionClassMap.Add(VCompanionIDs::Sylara,  EVClassType::Loomcaster);
+    CompanionClassMap.Add(VCompanionIDs::Cassin,  EVClassType::Veilthread);
+    CompanionClassMap.Add(VCompanionIDs::Talvara, EVClassType::BloodriteHealer);
+    CompanionClassMap.Add(VCompanionIDs::Essa,    EVClassType::Stormcaller);
+    CompanionClassMap.Add(VCompanionIDs::Davan,   EVClassType::Ruinedge);
 
     UE_LOG(LogTemp, Log,
         TEXT("UVCompanionManager: Initialized. Roster empty. "
@@ -34,7 +44,7 @@ bool UVCompanionManager::RecruitCompanion(FName CompanionID)
     if (CompanionID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCompanionManager::RecruitCompanion — CompanionID is None. Ignoring."));
+            TEXT("UVCompanionManager::RecruitCompanion  -  CompanionID is None. Ignoring."));
         return false;
     }
 
@@ -42,7 +52,7 @@ bool UVCompanionManager::RecruitCompanion(FName CompanionID)
     if (IsRecruited(CompanionID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCompanionManager::RecruitCompanion — '%s' is already recruited."),
+            TEXT("UVCompanionManager::RecruitCompanion  -  '%s' is already recruited."),
             *CompanionID.ToString());
         return false;
     }
@@ -77,7 +87,7 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
     if (CompanionID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVCompanionManager::AddToParty — CompanionID is None. Ignoring."));
+            TEXT("UVCompanionManager::AddToParty  -  CompanionID is None. Ignoring."));
         return false;
     }
 
@@ -85,7 +95,7 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
     if (!IsRecruited(CompanionID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionManager::AddToParty — '%s' is not recruited. Recruit first."),
+            TEXT("UVCompanionManager::AddToParty  -  '%s' is not recruited. Recruit first."),
             *CompanionID.ToString());
         return false;
     }
@@ -94,7 +104,7 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
     if (IsInParty(CompanionID))
     {
         UE_LOG(LogTemp, Verbose,
-            TEXT("UVCompanionManager::AddToParty — '%s' is already in the active party."),
+            TEXT("UVCompanionManager::AddToParty  -  '%s' is already in the active party."),
             *CompanionID.ToString());
         return false;
     }
@@ -103,7 +113,7 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
     if (IsPartyFull())
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVCompanionManager::AddToParty — Party is full (%d / %d companions). "
+            TEXT("UVCompanionManager::AddToParty  -  Party is full (%d / %d companions). "
                  "Remove a companion before adding '%s'."),
             ActiveParty.Num(),
             ValdruunConstants::MaxActiveCompanions,
@@ -137,7 +147,7 @@ void UVCompanionManager::RemoveFromParty(FName CompanionID)
 {
     if (!IsInParty(CompanionID))
     {
-        // Not in party — nothing to do. This is a silent no-op.
+        // Not in party  -  nothing to do. This is a silent no-op.
         return;
     }
 
@@ -218,7 +228,7 @@ void UVCompanionManager::GrantXPToAll(float BaseXP)
     if (BaseXP <= 0.0f)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionManager::GrantXPToAll — BaseXP must be > 0. Got %.1f. Ignoring."),
+            TEXT("UVCompanionManager::GrantXPToAll  -  BaseXP must be > 0. Got %.1f. Ignoring."),
             BaseXP);
         return;
     }
@@ -271,7 +281,7 @@ void UVCompanionManager::RestoreFromSaveData(const TArray<FName>& SavedRecruited
         }
     }
 
-    // Restore active party, but validate against the roster — a companion can only
+    // Restore active party, but validate against the roster  -  a companion can only
     // be in the party if they are on the roster. Clamp to max party size.
     for (const FName& CompanionID : SavedActiveParty)
     {
@@ -283,7 +293,7 @@ void UVCompanionManager::RestoreFromSaveData(const TArray<FName>& SavedRecruited
         if (!IsRecruited(CompanionID))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCompanionManager::RestoreFromSaveData — '%s' was in active party "
+                TEXT("UVCompanionManager::RestoreFromSaveData  -  '%s' was in active party "
                      "but is not on the roster. Skipping."),
                 *CompanionID.ToString());
             continue;
@@ -292,7 +302,7 @@ void UVCompanionManager::RestoreFromSaveData(const TArray<FName>& SavedRecruited
         if (ActiveParty.Num() >= ValdruunConstants::MaxActiveCompanions)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVCompanionManager::RestoreFromSaveData — Saved party exceeds max (%d). "
+                TEXT("UVCompanionManager::RestoreFromSaveData  -  Saved party exceeds max (%d). "
                      "Stopping at %d. Save file may be corrupt."),
                 ValdruunConstants::MaxActiveCompanions,
                 ActiveParty.Num());
@@ -310,8 +320,23 @@ void UVCompanionManager::RestoreFromSaveData(const TArray<FName>& SavedRecruited
 
 
 // =============================================================================
-// DISPLAY DATA (Phase 19 — Party Swap Screen)
+// DISPLAY DATA (Phase 19  -  Party Swap Screen)
 // =============================================================================
+
+EVClassType UVCompanionManager::GetCompanionClass(FName CompanionID) const
+{
+    const EVClassType* Found = CompanionClassMap.Find(CompanionID);
+    if (!Found)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCompanionManager::GetCompanionClass  -  No class mapping for '%s'. "
+                 "Assign all entries in BP_VCompanionManager::CompanionClassMap."),
+            *CompanionID.ToString());
+        return EVClassType::Ruinedge;
+    }
+    return *Found;
+}
+
 
 UVCompanionDisplayData* UVCompanionManager::GetCompanionDisplayData(FName CompanionID) const
 {
@@ -320,9 +345,9 @@ UVCompanionDisplayData* UVCompanionManager::GetCompanionDisplayData(FName Compan
     if (!Found || !IsValid(*Found))
     {
         // Not an error during development when assets aren't assigned yet.
-        // At shipping, all 8 entries must be present — log at Warning level.
+        // At shipping, all 8 entries must be present  -  log at Warning level.
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCompanionManager::GetCompanionDisplayData — No display data found for '%s'. "
+            TEXT("UVCompanionManager::GetCompanionDisplayData  -  No display data found for '%s'. "
                  "Assign all 8 UVCompanionDisplayData assets in BP_VCompanionManager::CompanionDisplayDataAssets."),
             *CompanionID.ToString());
         return nullptr;

@@ -1,16 +1,16 @@
 #include "VShopkeeperComponent.h"
 
-// The component lives on an NPC — we read HomeCity from the NPC's data asset.
+// The component lives on an NPC  -  we read HomeCity from the NPC's data asset.
 #include "NPC/VNPCCharacter.h"
 #include "NPC/VNPCData.h"
 
-// City standing — drives price multipliers.
+// City standing  -  drives price multipliers.
 #include "Quests/VCityStanding.h"
 
-// Player inventory — where gold and items are stored.
+// Player inventory  -  where gold and items are stored.
 #include "Items/VInventoryComponent.h"
 
-// Economy constants — shop discounts, premium multipliers.
+// Economy constants  -  shop discounts, premium multipliers.
 #include "VGameConstants.h"
 
 // UE5 helpers.
@@ -23,7 +23,7 @@
 
 UVShopkeeperComponent::UVShopkeeperComponent()
 {
-    // Shops don't need per-frame ticking — all event-driven.
+    // Shops don't need per-frame ticking  -  all event-driven.
     PrimaryComponentTick.bCanEverTick = false;
 }
 
@@ -43,7 +43,7 @@ void UVShopkeeperComponent::BeginPlay()
     if (!CachedCityStanding)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::BeginPlay — owner '%s' cannot find VCityStanding. "
+            TEXT("UVShopkeeperComponent::BeginPlay  -  owner '%s' cannot find VCityStanding. "
                  "Shop prices will default to base value (no standing discount/premium)."),
             *GetOwner()->GetName());
     }
@@ -62,7 +62,7 @@ void UVShopkeeperComponent::BeginPlay()
     if (ShopCity.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::BeginPlay — shopkeeper on '%s' has no ShopCity. "
+            TEXT("UVShopkeeperComponent::BeginPlay  -  shopkeeper on '%s' has no ShopCity. "
                  "Standing-based price modifiers will not apply. "
                  "Assign HomeCity on the NPC data asset or override ShopCity in the editor."),
             *GetOwner()->GetName());
@@ -81,7 +81,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     if (!PlayerInv)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::SellToPlayer — PlayerInv is null. "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  PlayerInv is null. "
                  "Cannot complete transaction for '%s'."), *ItemID.ToString());
         return false;
     }
@@ -89,7 +89,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     if (ItemID.IsNone() || Quantity <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::SellToPlayer — invalid ItemID or Quantity (%d)."),
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  invalid ItemID or Quantity (%d)."),
             Quantity);
         return false;
     }
@@ -98,7 +98,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     if (!bShopOpen)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVShopkeeperComponent::SellToPlayer — shop is closed (Night). "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  shop is closed (Night). "
                  "Cannot purchase '%s'."), *ItemID.ToString());
         return false;
     }
@@ -108,7 +108,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     if (!Available.Contains(ItemID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::SellToPlayer — item '%s' not in filtered inventory "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  item '%s' not in filtered inventory "
                  "for standing level in city '%s'."),
             *ItemID.ToString(), *ShopCity.ToString());
         return false;
@@ -123,11 +123,11 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
 
     const int32 Price = CalculateSellPrice(ItemID, BaseValue) * Quantity;
 
-    // -1 price = player is Exiled — no access.
+    // -1 price = player is Exiled  -  no access.
     if (Price < 0)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVShopkeeperComponent::SellToPlayer — player is Exiled from city '%s'. "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  player is Exiled from city '%s'. "
                  "No shop access."), *ShopCity.ToString());
         return false;
     }
@@ -136,7 +136,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     if (!PlayerInv->HasGold(Price))
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVShopkeeperComponent::SellToPlayer — player cannot afford '%s' "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  player cannot afford '%s' "
                  "(needs %d gold, has %d)."),
             *ItemID.ToString(), Price, PlayerInv->GetGold());
         return false;
@@ -146,9 +146,9 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     const bool bSpent = PlayerInv->SpendGold(Price);
     if (!bSpent)
     {
-        // Shouldn't happen — HasGold just passed — but guard defensively.
+        // Shouldn't happen  -  HasGold just passed  -  but guard defensively.
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopkeeperComponent::SellToPlayer — SpendGold failed for '%s' "
+            TEXT("UVShopkeeperComponent::SellToPlayer  -  SpendGold failed for '%s' "
                  "even though HasGold returned true. This is a VInventoryComponent bug."),
             *ItemID.ToString());
         return false;
@@ -157,7 +157,7 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
     PlayerInv->AddItem(ItemID, Quantity);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVShopkeeperComponent::SellToPlayer — sold %dx '%s' for %d gold."),
+        TEXT("UVShopkeeperComponent::SellToPlayer  -  sold %dx '%s' for %d gold."),
         Quantity, *ItemID.ToString(), Price);
 
     // Notify listeners (shop widget refreshes, achievement checks, etc.).
@@ -172,14 +172,14 @@ bool UVShopkeeperComponent::BuyFromPlayer(FName ItemID, int32 Quantity,
     if (!PlayerInv)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::BuyFromPlayer — PlayerInv is null."));
+            TEXT("UVShopkeeperComponent::BuyFromPlayer  -  PlayerInv is null."));
         return false;
     }
 
     if (ItemID.IsNone() || Quantity <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopkeeperComponent::BuyFromPlayer — invalid ItemID or Quantity."));
+            TEXT("UVShopkeeperComponent::BuyFromPlayer  -  invalid ItemID or Quantity."));
         return false;
     }
 
@@ -187,7 +187,7 @@ bool UVShopkeeperComponent::BuyFromPlayer(FName ItemID, int32 Quantity,
     if (!PlayerInv->HasItem(ItemID, Quantity))
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVShopkeeperComponent::BuyFromPlayer — player doesn't have %dx '%s'."),
+            TEXT("UVShopkeeperComponent::BuyFromPlayer  -  player doesn't have %dx '%s'."),
             Quantity, *ItemID.ToString());
         return false;
     }
@@ -202,7 +202,7 @@ bool UVShopkeeperComponent::BuyFromPlayer(FName ItemID, int32 Quantity,
     if (!bRemoved)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopkeeperComponent::BuyFromPlayer — RemoveItem failed for '%s' "
+            TEXT("UVShopkeeperComponent::BuyFromPlayer  -  RemoveItem failed for '%s' "
                  "even though HasItem returned true. VInventoryComponent bug."),
             *ItemID.ToString());
         return false;
@@ -211,7 +211,7 @@ bool UVShopkeeperComponent::BuyFromPlayer(FName ItemID, int32 Quantity,
     PlayerInv->AddGold(GoldReceived);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVShopkeeperComponent::BuyFromPlayer — bought back %dx '%s' for %d gold."),
+        TEXT("UVShopkeeperComponent::BuyFromPlayer  -  bought back %dx '%s' for %d gold."),
         Quantity, *ItemID.ToString(), GoldReceived);
 
     OnItemBoughtBack.Broadcast(ItemID, Quantity, GoldReceived);
@@ -227,25 +227,25 @@ int32 UVShopkeeperComponent::CalculateSellPrice(FName ItemID, int32 BaseValue) c
 {
     if (!CachedCityStanding || ShopCity.IsNone())
     {
-        // No standing data — return base price unmodified.
+        // No standing data  -  return base price unmodified.
         return BaseValue;
     }
 
     const float Multiplier = CachedCityStanding->GetShopPriceMultiplier(ShopCity);
 
-    // GetShopPriceMultiplier returns -1.0 for Exiled players — propagate sentinel.
+    // GetShopPriceMultiplier returns -1.0 for Exiled players  -  propagate sentinel.
     if (Multiplier < 0.0f)
     {
         return -1;
     }
 
-    // Round to nearest integer — gold is always whole numbers.
+    // Round to nearest integer  -  gold is always whole numbers.
     return FMath::RoundToInt(static_cast<float>(BaseValue) * Multiplier);
 }
 
 int32 UVShopkeeperComponent::CalculateBuyBackPrice(int32 BaseValue) const
 {
-    // 50% of base value — standing does NOT affect buyback (GDD § 8.2).
+    // 50% of base value  -  standing does NOT affect buyback (GDD § 8.2).
     return FMath::RoundToInt(static_cast<float>(BaseValue) * 0.50f);
 }
 
@@ -277,9 +277,9 @@ TArray<FName> UVShopkeeperComponent::GetFilteredInventory(FName InShopCity) cons
 void UVShopkeeperComponent::RefreshStock()
 {
     // Phase 27 (Loot System) TODO: rotate a random subset of stock items.
-    // For now this is a no-op — stock never depletes between sessions.
+    // For now this is a no-op  -  stock never depletes between sessions.
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVShopkeeperComponent::RefreshStock — stock refresh called on '%s'. "
+        TEXT("UVShopkeeperComponent::RefreshStock  -  stock refresh called on '%s'. "
              "No-op until Phase 27 rotation is implemented."),
         *GetOwner()->GetName());
 }

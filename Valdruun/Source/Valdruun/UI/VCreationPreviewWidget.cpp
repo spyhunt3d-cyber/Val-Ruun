@@ -12,7 +12,7 @@ void UVCreationPreviewWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the manager — it drives all draft changes during creation.
+    // Cache the manager  -  it drives all draft changes during creation.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -34,7 +34,7 @@ void UVCreationPreviewWidget::NativeConstruct()
 
 void UVCreationPreviewWidget::NativeDestruct()
 {
-    // Always unbind before destruction — prevents stale callback crashes.
+    // Always unbind before destruction  -  prevents stale callback crashes.
     if (CachedCreationManager)
     {
         CachedCreationManager->OnDraftUpdated.RemoveDynamic(
@@ -99,6 +99,6 @@ void UVCreationPreviewWidget::TriggerShadowResolve()
 
 void UVCreationPreviewWidget::HandleDraftUpdated()
 {
-    // Delegate handler — relay to the public refresh function.
+    // Delegate handler  -  relay to the public refresh function.
     RefreshPreview();
 }

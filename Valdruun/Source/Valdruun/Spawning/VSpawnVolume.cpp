@@ -3,13 +3,13 @@
 // Components.
 #include "Components/BoxComponent.h"
 
-// Enemy actor classes — we forward-declare in the header; full include needed here
+// Enemy actor classes  -  we forward-declare in the header; full include needed here
 // because we call methods and cast to these types.
 #include "AI/VEnemyCharacter.h"
 #include "AI/VBossCharacter.h"
 #include "AI/VEnemyData.h"
 
-// The protagonist — we check OtherActor with Cast<> to detect player contact.
+// The protagonist  -  we check OtherActor with Cast<> to detect player contact.
 #include "Characters/VProtagonist.h"
 
 // Subsystems we query during spawn condition checks and encounter initiation.
@@ -26,7 +26,7 @@
 #include "Engine/GameInstance.h"
 #include "Math/UnrealMathUtility.h"
 
-// Constants — ValdruunConstants namespace.
+// Constants  -  ValdruunConstants namespace.
 #include "VGameConstants.h"
 
 
@@ -36,7 +36,7 @@
 
 AVSpawnVolume::AVSpawnVolume()
 {
-    // No ticking needed — this actor is entirely event-driven.
+    // No ticking needed  -  this actor is entirely event-driven.
     // Spawning is triggered by VSpawnManager, not by per-frame updates.
     PrimaryActorTick.bCanEverTick = false;
 
@@ -46,7 +46,7 @@ AVSpawnVolume::AVSpawnVolume()
     SpawnZone = CreateDefaultSubobject<UBoxComponent>(TEXT("SpawnZone"));
     SetRootComponent(SpawnZone);
 
-    // Overlap only — we don't need physics collision on the volume itself.
+    // Overlap only  -  we don't need physics collision on the volume itself.
     // The enemy capsules handle physics; the box is just a boundary reference.
     SpawnZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
@@ -75,7 +75,7 @@ void AVSpawnVolume::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVSpawnVolume [%s]::BeginPlay — VSpawnManager not found. "
+            TEXT("AVSpawnVolume [%s]::BeginPlay  -  VSpawnManager not found. "
                  "This volume will not participate in managed respawn cycles."),
             *GetName());
     }
@@ -116,11 +116,11 @@ void AVSpawnVolume::SpawnEnemies()
         return;
     }
 
-    // Guard: nothing configured — warn the designer.
+    // Guard: nothing configured  -  warn the designer.
     if (SpawnDataList.IsEmpty())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVSpawnVolume [%s]::SpawnEnemies — SpawnDataList is empty. "
+            TEXT("AVSpawnVolume [%s]::SpawnEnemies  -  SpawnDataList is empty. "
                  "No enemies will spawn. Add at least one DA_Spawn_* entry."),
             *GetName());
         return;
@@ -143,7 +143,7 @@ void AVSpawnVolume::SpawnEnemies()
             break;
         }
 
-        // Determine actual group size — random int in [MinGroupSize, MaxGroupSize].
+        // Determine actual group size  -  random int in [MinGroupSize, MaxGroupSize].
         const int32 Min = FMath::Max(1, ChosenData->MinGroupSize);
         const int32 Max = FMath::Max(Min, ChosenData->MaxGroupSize);
         const int32 GroupCount = FMath::RandRange(Min, Max);
@@ -151,7 +151,7 @@ void AVSpawnVolume::SpawnEnemies()
         // Spawn each member of the group.
         for (int32 i = 0; i < GroupCount; ++i)
         {
-            // Respect the cap — don't exceed MaxActiveEnemies mid-group.
+            // Respect the cap  -  don't exceed MaxActiveEnemies mid-group.
             if (GetActiveEnemyCount() >= MaxActiveEnemies)
             {
                 break;
@@ -175,7 +175,7 @@ void AVSpawnVolume::SpawnEnemies()
             if (!Enemy)
             {
                 UE_LOG(LogTemp, Warning,
-                    TEXT("AVSpawnVolume [%s]::SpawnEnemies — SpawnActor failed for "
+                    TEXT("AVSpawnVolume [%s]::SpawnEnemies  -  SpawnActor failed for "
                          "class '%s'. Skipping this member."),
                     *GetName(),
                     *ChosenData->SpawnClass->GetName());
@@ -184,7 +184,7 @@ void AVSpawnVolume::SpawnEnemies()
 
             // Assign the data asset BEFORE BeginPlay fires so InitializeFromData()
             // reads the correct stats. (SpawnActor calls BeginPlay at the end of
-            // the spawn — we must set EnemyDataAsset before or defer.)
+            // the spawn  -  we must set EnemyDataAsset before or defer.)
             // Since SpawnActor runs BeginPlay synchronously in UE5, we must use
             // SpawnActorDeferred instead to set properties first.
             // However, since we're not deferring here for simplicity, we call
@@ -219,7 +219,7 @@ void AVSpawnVolume::SpawnEnemies()
     OnSpawnEnemiesComplete(JustSpawned);
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("AVSpawnVolume [%s]::SpawnEnemies — placed %d enemies. "
+        TEXT("AVSpawnVolume [%s]::SpawnEnemies  -  placed %d enemies. "
              "Active total: %d / %d."),
         *GetName(), JustSpawned.Num(), GetActiveEnemyCount(), MaxActiveEnemies);
 }
@@ -234,7 +234,7 @@ void AVSpawnVolume::DespawnAll()
         if (AVEnemyCharacter* Enemy = WeakEnemy.Get())
         {
             // Destroy() triggers EndPlay on the enemy actor.
-            // It does NOT call Die() — no XP or gold is granted for despawned enemies.
+            // It does NOT call Die()  -  no XP or gold is granted for despawned enemies.
             // This is intentional: chapter transition should not reward the player.
             Enemy->Destroy();
         }
@@ -247,7 +247,7 @@ void AVSpawnVolume::MarkPermanentlyDefeated()
 {
     if (bPermanentlyDefeated)
     {
-        return;  // Already marked — no double-set
+        return;  // Already marked  -  no double-set
     }
 
     bPermanentlyDefeated = true;
@@ -256,13 +256,13 @@ void AVSpawnVolume::MarkPermanentlyDefeated()
     if (!BossDefeatFlagID.IsNone())
     {
         UGameInstance* GI = GetGameInstance();
-        // VQuestManager is a GameInstanceSubsystem — use the standard accessor pattern.
+        // VQuestManager is a GameInstanceSubsystem  -  use the standard accessor pattern.
         if (UVQuestManager* QuestMgr = GI ? GI->GetSubsystem<UVQuestManager>() : nullptr)
         {
             QuestMgr->SetFlag(BossDefeatFlagID, 1);
 
             UE_LOG(LogTemp, Log,
-                TEXT("AVSpawnVolume [%s]::MarkPermanentlyDefeated — set flag '%s' = 1."),
+                TEXT("AVSpawnVolume [%s]::MarkPermanentlyDefeated  -  set flag '%s' = 1."),
                 *GetName(), *BossDefeatFlagID.ToString());
         }
     }
@@ -271,7 +271,7 @@ void AVSpawnVolume::MarkPermanentlyDefeated()
     OnVolumeCleared();
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVSpawnVolume [%s]::MarkPermanentlyDefeated — volume will not respawn."),
+        TEXT("AVSpawnVolume [%s]::MarkPermanentlyDefeated  -  volume will not respawn."),
         *GetName());
 }
 
@@ -307,7 +307,7 @@ bool AVSpawnVolume::CanSpawnNow() const
     }
 
     // Check that at least one entry passes the chapter gate.
-    // (SelectEnemyDataByWeight filters them — this is a fast pre-check.)
+    // (SelectEnemyDataByWeight filters them  -  this is a fast pre-check.)
     UGameInstance* GI = GetGameInstance();
     UVDifficultySubsystem* DiffSub = GI ? GI->GetSubsystem<UVDifficultySubsystem>() : nullptr;
     const int32 CurrentChapter = DiffSub ? DiffSub->GetCurrentChapter() : 1;
@@ -322,7 +322,7 @@ bool AVSpawnVolume::CanSpawnNow() const
             && Entry->EnemyDataRef != nullptr
             && Entry->SpawnClass != nullptr)
         {
-            // At least one valid entry exists — conditions met.
+            // At least one valid entry exists  -  conditions met.
             return true;
         }
     }
@@ -365,25 +365,25 @@ UVSpawnData* AVSpawnVolume::SelectEnemyDataByWeight() const
     {
         if (!Entry)
         {
-            continue;  // Null asset in the array — designer error, skip silently
+            continue;  // Null asset in the array  -  designer error, skip silently
         }
         if (!Entry->EnemyDataRef)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVSpawnVolume [%s] — SpawnData '%s' has null EnemyDataRef. Skipping."),
+                TEXT("AVSpawnVolume [%s]  -  SpawnData '%s' has null EnemyDataRef. Skipping."),
                 *GetName(), *Entry->GetName());
             continue;
         }
         if (!Entry->SpawnClass)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVSpawnVolume [%s] — SpawnData '%s' has null SpawnClass. Skipping."),
+                TEXT("AVSpawnVolume [%s]  -  SpawnData '%s' has null SpawnClass. Skipping."),
                 *GetName(), *Entry->GetName());
             continue;
         }
         if (Entry->RequiredChapter > CurrentChapter)
         {
-            // Chapter-gated — not available yet.
+            // Chapter-gated  -  not available yet.
             continue;
         }
 
@@ -488,13 +488,13 @@ void AVSpawnVolume::HandleEnemyDestroyed(AActor* DestroyedActor)
     // exactly one, but TWeakObjectPtr comparison handles stale pointers safely).
     ActiveEnemies.RemoveAll([DestroyedActor](const TWeakObjectPtr<AVEnemyCharacter>& Ref)
     {
-        // Compare by raw pointer — the weak ptr may still hold the address
+        // Compare by raw pointer  -  the weak ptr may still hold the address
         // even after the object is pending kill.
         return Ref.Get() == DestroyedActor || !Ref.IsValid();
     });
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("AVSpawnVolume [%s]::HandleEnemyDestroyed — active enemies now: %d."),
+        TEXT("AVSpawnVolume [%s]::HandleEnemyDestroyed  -  active enemies now: %d."),
         *GetName(), GetActiveEnemyCount());
 
     // Boss zone check: if this is a boss zone and all enemies are gone,
@@ -512,7 +512,7 @@ void AVSpawnVolume::HandleEnemyContact(UPrimitiveComponent* OverlappedComp,
                                        bool bFromSweep,
                                        const FHitResult& SweepResult)
 {
-    // Only trigger encounters when the protagonist makes contact — not for
+    // Only trigger encounters when the protagonist makes contact  -  not for
     // companion or pet actors also walking around the overworld.
     if (!Cast<AVProtagonist>(OtherActor))
     {
@@ -523,7 +523,7 @@ void AVSpawnVolume::HandleEnemyContact(UPrimitiveComponent* OverlappedComp,
     if (!EncounterData)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVSpawnVolume [%s]::HandleEnemyContact — EncounterData is null. "
+            TEXT("AVSpawnVolume [%s]::HandleEnemyContact  -  EncounterData is null. "
                  "Assign a DA_Encounter_* asset to this volume."),
             *GetName());
         return;
@@ -535,13 +535,13 @@ void AVSpawnVolume::HandleEnemyContact(UPrimitiveComponent* OverlappedComp,
     if (!EncounterMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVSpawnVolume [%s]::HandleEnemyContact — VEncounterManager not found."),
+            TEXT("AVSpawnVolume [%s]::HandleEnemyContact  -  VEncounterManager not found."),
             *GetName());
         return;
     }
 
     // Use the contact point as the battle center for camera positioning.
-    // The overlapped component is the enemy's capsule — use its location.
+    // The overlapped component is the enemy's capsule  -  use its location.
     const FVector BattleCenter = OverlappedComp
         ? OverlappedComp->GetComponentLocation()
         : OtherActor->GetActorLocation();

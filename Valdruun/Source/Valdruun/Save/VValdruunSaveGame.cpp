@@ -1,7 +1,7 @@
 #include "VValdruunSaveGame.h"
 #include "VGameConstants.h"
 
-// USaveGame has no logic of its own — UE5's serialization system handles
+// USaveGame has no logic of its own  -  UE5's serialization system handles
 // everything automatically via the UPROPERTY() fields on the header.
 // This constructor sets safe defaults for any field that needs a non-zero start.
 
@@ -11,7 +11,7 @@ UVValdruunSaveGame::UVValdruunSaveGame()
     // Overwritten immediately when a real save is loaded or a new game begins.
     Difficulty = EVDifficulty::Unveiled;
 
-    // Waystone defaults match VGameConstants — safe fallback if WorldData is blank.
+    // Waystone defaults match VGameConstants  -  safe fallback if WorldData is blank.
     WorldData.CurrentWaystoneCharges = ValdruunConstants::WaystoneChargesDefault;
     WorldData.MaxWaystoneCharges     = ValdruunConstants::WaystoneChargesDefault;
 

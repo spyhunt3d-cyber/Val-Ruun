@@ -2,7 +2,7 @@
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMapIconData — Icon Lookup
+// UVMapIconData  -  Icon Lookup
 // ─────────────────────────────────────────────────────────────────────────────
 
 FVMapIconEntry UVMapIconData::GetIconEntry(EVMapIconType IconType) const
@@ -15,11 +15,11 @@ FVMapIconEntry UVMapIconData::GetIconEntry(EVMapIconType IconType) const
         return *Entry;
     }
 
-    // Icon not assigned in the DataAsset — log so the artist can fix it.
+    // Icon not assigned in the DataAsset  -  log so the artist can fix it.
     // This is a Warning, not an Error, because missing icons silently render nothing
     // rather than crashing (handled by Blueprint nullchecking IconTexture).
     UE_LOG(LogTemp, Warning,
-        TEXT("UVMapIconData::GetIconEntry — No icon entry found for icon type %d. "
+        TEXT("UVMapIconData::GetIconEntry  -  No icon entry found for icon type %d. "
              "Assign all icon entries in DA_MapIconData."),
         static_cast<int32>(IconType));
 
@@ -30,7 +30,7 @@ FVMapIconEntry UVMapIconData::GetIconEntry(EVMapIconType IconType) const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UVMapIconData — Kingdom Tint Lookup
+// UVMapIconData  -  Kingdom Tint Lookup
 // ─────────────────────────────────────────────────────────────────────────────
 
 FLinearColor UVMapIconData::GetKingdomTint(FName KingdomID) const
@@ -41,11 +41,11 @@ FLinearColor UVMapIconData::GetKingdomTint(FName KingdomID) const
         return *Tint;
     }
 
-    // Kingdom not in the map — can happen during development when zone IDs
+    // Kingdom not in the map  -  can happen during development when zone IDs
     // aren't yet populated, or for the tutorial area before kingdom assignment.
     // Return the default slate-blue panel color rather than plain black.
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVMapIconData::GetKingdomTint — No tint found for kingdom '%s'. "
+        TEXT("UVMapIconData::GetKingdomTint  -  No tint found for kingdom '%s'. "
              "Using DefaultTint. Assign all 9 kingdom tints in DA_MapIconData."),
         *KingdomID.ToString());
 

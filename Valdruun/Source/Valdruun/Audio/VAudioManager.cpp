@@ -9,7 +9,7 @@
 // Subsystem we bind to at init
 #include "World/VLeyLineSubsystem.h"
 
-// Constants — all magic numbers come from here
+// Constants  -  all magic numbers come from here
 #include "VGameConstants.h"
 
 // Logging
@@ -17,7 +17,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogAudioManager, Log, All);
 
-// Number of music layer components to create — one per EVMusicLayerIndex value.
+// Number of music layer components to create  -  one per EVMusicLayerIndex value.
 // Matches the count of entries in EVMusicLayerIndex (4 layers).
 static constexpr int32 MusicLayerCount = 4;
 
@@ -43,7 +43,7 @@ void UVAudioManager::Initialize(FSubsystemCollectionBase& Collection)
     for (int32 i = 0; i < MusicLayerCount; ++i)
     {
         // CreateSound2D creates a non-spatial, non-positional audio component.
-        // Passing nullptr for the sound asset now — ConfigureLayerComponent() sets it later.
+        // Passing nullptr for the sound asset now  -  ConfigureLayerComponent() sets it later.
         UAudioComponent* Comp = UGameplayStatics::CreateSound2D(this, nullptr,
             /* VolumeMultiplier */ 1.0f,
             /* PitchMultiplier */  1.0f,
@@ -54,7 +54,7 @@ void UVAudioManager::Initialize(FSubsystemCollectionBase& Collection)
 
         if (Comp)
         {
-            Comp->bAutoActivate = false; // Start silent — we activate on demand.
+            Comp->bAutoActivate = false; // Start silent  -  we activate on demand.
             MusicLayerComponents[i] = Comp;
         }
         else
@@ -111,7 +111,7 @@ void UVAudioManager::Deinitialize()
         }
     }
 
-    // Stop all music immediately — no fade needed on shutdown.
+    // Stop all music immediately  -  no fade needed on shutdown.
     StopAllMusicImmediate();
 
     Super::Deinitialize();
@@ -191,11 +191,11 @@ void UVAudioManager::SetCurrentKingdom(FName KingdomID)
     // Update the current music pointer.
     CurrentRegionalMusic = NewMusic;
 
-    // Reset combat layer state — new region means fresh combat slate.
+    // Reset combat layer state  -  new region means fresh combat slate.
     bFirstBreakFiredThisCombat = false;
     bLayer4Active = false;
 
-    // Configure and start Layer 1 (ambient rhythm — always active).
+    // Configure and start Layer 1 (ambient rhythm  -  always active).
     // Layers 2–4 will start when the next combat event fires.
     if (NewMusic->Layers.IsValidIndex(LayerEnumToIndex(EVMusicLayerIndex::Layer1_Ambient)))
     {
@@ -229,7 +229,7 @@ void UVAudioManager::StartArchonBattleMusic()
 {
     if (bArchonMusicActive)
     {
-        // Already playing — don't start a second time.
+        // Already playing  -  don't start a second time.
         return;
     }
 
@@ -268,7 +268,7 @@ void UVAudioManager::ResumeAdaptiveMusic()
 {
     if (!bArchonMusicActive)
     {
-        // Not in a boss fight — nothing to resume.
+        // Not in a boss fight  -  nothing to resume.
         return;
     }
 
@@ -310,7 +310,7 @@ void UVAudioManager::NotifyCombatStarted()
     // Fade in Layer 2 (melody) over MusicLayer2FadeInSeconds (0.8s).
     FadeInLayer(EVMusicLayerIndex::Layer2_Melody, ValdruunConstants::MusicLayer2FadeInSeconds);
 
-    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Combat started — Layer 2 fading in."));
+    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Combat started  -  Layer 2 fading in."));
 }
 
 void UVAudioManager::NotifyFirstBreakOccurred()
@@ -326,14 +326,14 @@ void UVAudioManager::NotifyFirstBreakOccurred()
     // Fade in Layer 3 (percussion) over MusicLayer3FadeInSeconds (0.4s).
     FadeInLayer(EVMusicLayerIndex::Layer3_Percussion, ValdruunConstants::MusicLayer3FadeInSeconds);
 
-    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: First Break — Layer 3 fading in."));
+    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: First Break  -  Layer 3 fading in."));
 }
 
 void UVAudioManager::NotifyBurstPhaseStarted()
 {
     if (bLayer4Active)
     {
-        // Already active — guard against double triggers.
+        // Already active  -  guard against double triggers.
         return;
     }
 
@@ -342,7 +342,7 @@ void UVAudioManager::NotifyBurstPhaseStarted()
     // Layer 4 activates instantly (0.0s fade in) per GDD § 21.
     FadeInLayer(EVMusicLayerIndex::Layer4_Orchestral, 0.0f);
 
-    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Burst Phase started — Layer 4 instant activate."));
+    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Burst Phase started  -  Layer 4 instant activate."));
 }
 
 void UVAudioManager::NotifyBurstPhaseEnded()
@@ -357,7 +357,7 @@ void UVAudioManager::NotifyBurstPhaseEnded()
     // Layer 4 fades out over MusicLayer4FadeOutSeconds (1.2s) per GDD § 21.
     FadeOutLayer(EVMusicLayerIndex::Layer4_Orchestral, ValdruunConstants::MusicLayer4FadeOutSeconds);
 
-    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Burst Phase ended — Layer 4 fading out (1.2s)."));
+    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Burst Phase ended  -  Layer 4 fading out (1.2s)."));
 }
 
 void UVAudioManager::NotifyCombatEnded()
@@ -370,7 +370,7 @@ void UVAudioManager::NotifyCombatEnded()
     bFirstBreakFiredThisCombat = false;
     bLayer4Active = false;
 
-    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Combat ended — Layers 2/3/4 fading out."));
+    UE_LOG(LogAudioManager, Log, TEXT("VAudioManager: Combat ended  -  Layers 2/3/4 fading out."));
 }
 
 void UVAudioManager::NotifyEnemyKilled()
@@ -441,7 +441,7 @@ void UVAudioManager::FadeOutLayer(EVMusicLayerIndex LayerIndex, float FadeSecond
     UAudioComponent* Comp = MusicLayerComponents[Index];
     if (!Comp->IsPlaying())
     {
-        return; // Already silent — nothing to fade.
+        return; // Already silent  -  nothing to fade.
     }
 
     // FadeOut args: FadeOutDuration, FadeVolumeLevel (0.0 = silence).
@@ -502,7 +502,7 @@ void UVAudioManager::HandleNullriftLevelChanged(FName ZoneID, float NewLevel, EV
             ResonanceDiscHumComponent->FadeIn(1.0f, 1.0f, 0.0f);
 
             UE_LOG(LogAudioManager, Log,
-                TEXT("VAudioManager: Zone '%s' entered The Hush — Resonance Disc hum started."),
+                TEXT("VAudioManager: Zone '%s' entered The Hush  -  Resonance Disc hum started."),
                 *ZoneID.ToString());
         }
     }
@@ -511,7 +511,7 @@ void UVAudioManager::HandleNullriftLevelChanged(FName ZoneID, float NewLevel, EV
         ResonanceDiscHumComponent->FadeOut(2.0f, 0.0f);
 
         UE_LOG(LogAudioManager, Log,
-            TEXT("VAudioManager: Zone '%s' left The Hush — Resonance Disc hum fading out."),
+            TEXT("VAudioManager: Zone '%s' left The Hush  -  Resonance Disc hum fading out."),
             *ZoneID.ToString());
     }
 }
@@ -521,7 +521,7 @@ void UVAudioManager::ApplyNullriftBassFilter(float NullriftLevel)
     // Cache the new level to expose via GetCurrentNullriftFilterLevel().
     CurrentNullriftFilterLevel = NullriftLevel;
 
-    // No Sound Mix or Sound Class assigned in the editor — cannot apply filter.
+    // No Sound Mix or Sound Class assigned in the editor  -  cannot apply filter.
     if (!NullriftSoundMix || !NullriftBassSoundClass)
     {
         return;
@@ -588,6 +588,6 @@ bool UVAudioManager::ConfigureLayerComponent(UAudioComponent* LayerComponent,
 
 int32 UVAudioManager::LayerEnumToIndex(EVMusicLayerIndex LayerIndex)
 {
-    // EVMusicLayerIndex is a uint8 enum starting at 0 — cast is safe.
+    // EVMusicLayerIndex is a uint8 enum starting at 0  -  cast is safe.
     return static_cast<int32>(LayerIndex);
 }

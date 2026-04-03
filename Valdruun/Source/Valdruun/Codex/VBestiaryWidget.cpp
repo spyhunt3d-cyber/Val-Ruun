@@ -1,6 +1,6 @@
 #include "VBestiaryWidget.h"
 
-// Subsystem access — needed to fetch BestiaryManager and QuestManager.
+// Subsystem access  -  needed to fetch BestiaryManager and QuestManager.
 #include "Kismet/GameplayStatics.h"
 #include "Quests/VQuestManager.h"
 
@@ -20,7 +20,7 @@ void UVBestiaryWidget::NativeConstruct()
     if (!BestiaryManager)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVBestiaryWidget::NativeConstruct — VBestiaryManager subsystem not found. "
+            TEXT("UVBestiaryWidget::NativeConstruct  -  VBestiaryManager subsystem not found. "
                  "The bestiary widget will not display any data. "
                  "Fix: ensure BP_VBestiaryManager is set as the BestiaryManager subsystem "
                  "and that VValdruunGameInstance is the active Game Instance class."));
@@ -38,9 +38,9 @@ void UVBestiaryWidget::NativeConstruct()
 
     if (!QuestManager)
     {
-        // Non-fatal — True Ending lore just won't show if QuestManager is missing.
+        // Non-fatal  -  True Ending lore just won't show if QuestManager is missing.
         UE_LOG(LogTemp, Warning,
-            TEXT("UVBestiaryWidget::NativeConstruct — VQuestManager not found. "
+            TEXT("UVBestiaryWidget::NativeConstruct  -  VQuestManager not found. "
                  "True Ending lore extension will not display."));
     }
 
@@ -71,7 +71,7 @@ void UVBestiaryWidget::OpenBestiary()
     if (!BestiaryManager)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVBestiaryWidget::OpenBestiary — BestiaryManager is null. Cannot open bestiary."));
+            TEXT("UVBestiaryWidget::OpenBestiary  -  BestiaryManager is null. Cannot open bestiary."));
         return;
     }
 
@@ -154,14 +154,14 @@ void UVBestiaryWidget::ShowEntryDetail(FName EnemyID)
     if (!BestiaryManager)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVBestiaryWidget::ShowEntryDetail — BestiaryManager is null. Cannot show detail."));
+            TEXT("UVBestiaryWidget::ShowEntryDetail  -  BestiaryManager is null. Cannot show detail."));
         return;
     }
 
     if (EnemyID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVBestiaryWidget::ShowEntryDetail — Called with NAME_None. Ignoring."));
+            TEXT("UVBestiaryWidget::ShowEntryDetail  -  Called with NAME_None. Ignoring."));
         return;
     }
 
@@ -221,7 +221,7 @@ FText UVBestiaryWidget::GetDiscoveryProgressText() const
     int32 Unlocked = BestiaryManager->GetUnlockedEntryCount();
     int32 Total    = BestiaryManager->GetTotalEntryCount();
 
-    // Format as "12 / 45" — Blueprint wraps this in its own label text.
+    // Format as "12 / 45"  -  Blueprint wraps this in its own label text.
     return FText::Format(
         FText::FromString(TEXT("{0} / {1}")),
         FText::AsNumber(Unlocked),

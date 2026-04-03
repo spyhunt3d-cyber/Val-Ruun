@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "VTypes.h"
+#include "UI/VCompanionCardWidget.h"    // EVCompanionCardState
 #include "VPartySwapWidget.generated.h"
 
 // Forward declarations — full headers in .cpp only.
@@ -216,7 +217,7 @@ public:
      * @param SelectedCompanionID  The companion that is now selected.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Party Swap")
-    void OnCardSelected(FName SelectedCompanionID);
+    void OnCardSelected(FName InSelectedCompanionID);
 
     /**
      * Called when the selection is cleared (card deselected or swap completed).

@@ -15,7 +15,7 @@
 
 UVCombatComponent::UVCombatComponent()
 {
-	// Combat events are reactive — no per-frame update needed.
+	// Combat events are reactive  -  no per-frame update needed.
 	// Turn flow is driven by explicit BeginTurn() / EndTurn() calls.
 	PrimaryComponentTick.bCanEverTick = false;
 }
@@ -35,7 +35,7 @@ void UVCombatComponent::BeginPlay()
 	if (!OwnerCharacter.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent [%s]: BeginPlay — owner is not an AVBaseCharacter. "
+			TEXT("UVCombatComponent [%s]: BeginPlay  -  owner is not an AVBaseCharacter. "
 			     "This component must be attached to an AVBaseCharacter subclass."),
 			*GetOwner()->GetName());
 		return;
@@ -50,7 +50,7 @@ void UVCombatComponent::BeginPlay()
 	if (!StatusEffectManager.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent [%s]: BeginPlay — could not find UVStatusEffectManager on owner. "
+			TEXT("UVCombatComponent [%s]: BeginPlay  -  could not find UVStatusEffectManager on owner. "
 			     "Status effects will not function. Ensure VStatusEffectManager is created in "
 			     "AVBaseCharacter's constructor."),
 			*OwnerCharacter->GetName());
@@ -60,7 +60,7 @@ void UVCombatComponent::BeginPlay()
 	if (!BreakSystem.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent [%s]: BeginPlay — could not find UVBreakSystem on owner. "
+			TEXT("UVCombatComponent [%s]: BeginPlay  -  could not find UVBreakSystem on owner. "
 			     "Enemy break/stagger mechanics will not function."),
 			*OwnerCharacter->GetName());
 	}
@@ -69,19 +69,19 @@ void UVCombatComponent::BeginPlay()
 	if (!BurstSystem.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent [%s]: BeginPlay — could not find UVBurstSystem on owner. "
+			TEXT("UVCombatComponent [%s]: BeginPlay  -  could not find UVBurstSystem on owner. "
 			     "Burst Phase will not function."),
 			*OwnerCharacter->GetName());
 	}
 
-	// MomentumGauge is NOT looked up here — it lives on the battle manager actor,
+	// MomentumGauge is NOT looked up here  -  it lives on the battle manager actor,
 	// not on this character. The battle manager sets it via SetMomentumGauge()
 	// when the encounter begins.
 }
 
 
 // =============================================================================
-// TURN FLOW — BEGIN TURN
+// TURN FLOW  -  BEGIN TURN
 // =============================================================================
 
 void UVCombatComponent::BeginTurn()
@@ -89,15 +89,15 @@ void UVCombatComponent::BeginTurn()
 	if (!OwnerCharacter.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent: BeginTurn — OwnerCharacter is invalid. Cannot begin turn."));
+			TEXT("UVCombatComponent: BeginTurn  -  OwnerCharacter is invalid. Cannot begin turn."));
 		return;
 	}
 
-	// Dead characters do not take turns — skip immediately.
+	// Dead characters do not take turns  -  skip immediately.
 	if (!OwnerCharacter->IsAlive())
 	{
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVCombatComponent [%s]: BeginTurn — character is dead. Turn skipped."),
+			TEXT("UVCombatComponent [%s]: BeginTurn  -  character is dead. Turn skipped."),
 			*OwnerCharacter->GetName());
 		return;
 	}
@@ -114,7 +114,7 @@ void UVCombatComponent::BeginTurn()
 
 	// Guard: status effects may have killed this character (DoT damage, e.g. Bleed
 	// draining the last HP). If so, Die() already fired and removed them from the
-	// queue — do not continue the turn.
+	// queue  -  do not continue the turn.
 	if (!OwnerCharacter->IsAlive())
 	{
 		bIsMyTurn = false;
@@ -131,7 +131,7 @@ void UVCombatComponent::BeginTurn()
 
 	// ── Step 3: Check if actions are blocked ────────────────────────────────
 	// Stun, Frozen, and Paranoia all prevent normal action selection.
-	// If blocked, fire the turn events and immediately end — the character
+	// If blocked, fire the turn events and immediately end  -  the character
 	// loses their actions but the turn still advances.
 	const bool bActionsBlocked = StatusEffectManager.IsValid()
 	                           && StatusEffectManager->AreActionsBlocked();
@@ -139,7 +139,7 @@ void UVCombatComponent::BeginTurn()
 	if (bActionsBlocked)
 	{
 		UE_LOG(LogTemp, Log,
-			TEXT("UVCombatComponent [%s]: Turn blocked by Stun/Frozen/Paranoia — action phase skipped."),
+			TEXT("UVCombatComponent [%s]: Turn blocked by Stun/Frozen/Paranoia  -  action phase skipped."),
 			*OwnerCharacter->GetName());
 
 		// Still broadcast OnTurnBegun so the HUD can show the character's portrait
@@ -162,7 +162,7 @@ void UVCombatComponent::BeginTurn()
 
 
 // =============================================================================
-// TURN FLOW — END TURN
+// TURN FLOW  -  END TURN
 // =============================================================================
 
 void UVCombatComponent::EndTurn()
@@ -170,7 +170,7 @@ void UVCombatComponent::EndTurn()
 	if (!OwnerCharacter.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVCombatComponent: EndTurn — OwnerCharacter is invalid."));
+			TEXT("UVCombatComponent: EndTurn  -  OwnerCharacter is invalid."));
 		return;
 	}
 
@@ -216,7 +216,7 @@ void UVCombatComponent::RemoveFromTurnQueue()
 		// If the removed character was at or before the current turn index,
 		// decrement the index so the next character isn't skipped.
 		// The battle manager will clamp/wrap CurrentTurnIndex as needed.
-		// (This is a best-effort correction — full queue management is the battle manager's job.)
+		// (This is a best-effort correction  -  full queue management is the battle manager's job.)
 		if (CurrentTurnIndex >= TurnQueue.Num() && TurnQueue.Num() > 0)
 		{
 			CurrentTurnIndex = TurnQueue.Num() - 1;
@@ -232,7 +232,7 @@ void UVCombatComponent::RemoveFromTurnQueue()
 
 
 // =============================================================================
-// ACTION ECONOMY — USE FUNCTIONS
+// ACTION ECONOMY  -  USE FUNCTIONS
 // =============================================================================
 
 void UVCombatComponent::UsePrimaryAction()
@@ -240,7 +240,7 @@ void UVCombatComponent::UsePrimaryAction()
 	if (bPrimaryActionUsed)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVCombatComponent [%s]: UsePrimaryAction — Primary Action already used this turn. "
+			TEXT("UVCombatComponent [%s]: UsePrimaryAction  -  Primary Action already used this turn. "
 			     "Check CanUsePrimaryAction() before calling."),
 			*GetOwner()->GetName());
 		return;
@@ -261,7 +261,7 @@ void UVCombatComponent::UseReactionAction()
 	if (bReactionActionUsed)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVCombatComponent [%s]: UseReactionAction — Reaction Action already used this turn."),
+			TEXT("UVCombatComponent [%s]: UseReactionAction  -  Reaction Action already used this turn."),
 			*GetOwner()->GetName());
 		return;
 	}
@@ -269,7 +269,7 @@ void UVCombatComponent::UseReactionAction()
 	bReactionActionUsed = true;
 
 	// Reactions are NOT checked for AreAllActionsUsed() here because a Reaction
-	// can be spent on the ENEMY's turn — using it out-of-turn should not end this
+	// can be spent on the ENEMY's turn  -  using it out-of-turn should not end this
 	// character's own turn prematurely. Only Primary and Quick trigger auto-end.
 }
 
@@ -278,7 +278,7 @@ void UVCombatComponent::UseQuickAction()
 	if (bQuickActionUsed)
 	{
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVCombatComponent [%s]: UseQuickAction — Quick Action already used this turn."),
+			TEXT("UVCombatComponent [%s]: UseQuickAction  -  Quick Action already used this turn."),
 			*GetOwner()->GetName());
 		return;
 	}
@@ -294,7 +294,7 @@ void UVCombatComponent::UseQuickAction()
 
 
 // =============================================================================
-// ACTION ECONOMY — QUERY FUNCTIONS
+// ACTION ECONOMY  -  QUERY FUNCTIONS
 // =============================================================================
 
 bool UVCombatComponent::CanUsePrimaryAction() const
@@ -314,7 +314,7 @@ bool UVCombatComponent::CanUseQuickAction() const
 
 bool UVCombatComponent::AreAllActionsUsed() const
 {
-	// Reaction is included in the "all used" check — if a player has no remaining
+	// Reaction is included in the "all used" check  -  if a player has no remaining
 	// actions including their saved Reaction, their turn is completely spent.
 	return bPrimaryActionUsed && bReactionActionUsed && bQuickActionUsed;
 }
@@ -328,7 +328,7 @@ void UVCombatComponent::NotifyDamageDealt()
 {
 	if (!BurstSystem.IsValid())
 	{
-		return;   // Silently skip — BurstSystem missing is already logged at BeginPlay.
+		return;   // Silently skip  -  BurstSystem missing is already logged at BeginPlay.
 	}
 
 	BurstSystem->AddBurstCharge(ValdruunConstants::BurstFillOnDamageDealt);
@@ -368,10 +368,10 @@ void UVCombatComponent::NotifyEnemyKilled()
 	if (!MomentumGauge.IsValid())
 	{
 		// The momentum gauge may not be set on enemy characters (only party members
-		// drive momentum). This is not an error — enemies call this too for kills,
+		// drive momentum). This is not an error  -  enemies call this too for kills,
 		// but their MomentumGauge pointer may intentionally be null.
 		UE_LOG(LogTemp, Verbose,
-			TEXT("UVCombatComponent [%s]: NotifyEnemyKilled — no MomentumGauge assigned. "
+			TEXT("UVCombatComponent [%s]: NotifyEnemyKilled  -  no MomentumGauge assigned. "
 			     "Momentum not added. (This is normal for enemy-controlled characters.)"),
 			*GetOwner()->GetName());
 		return;
@@ -380,7 +380,7 @@ void UVCombatComponent::NotifyEnemyKilled()
 	MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnKill);
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVCombatComponent [%s]: Enemy killed — Momentum +%.1f."),
+		TEXT("UVCombatComponent [%s]: Enemy killed  -  Momentum +%.1f."),
 		*GetOwner()->GetName(), ValdruunConstants::MomentumOnKill);
 }
 
@@ -394,7 +394,7 @@ void UVCombatComponent::NotifyBreakCompleted()
 	MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnBreak);
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVCombatComponent [%s]: Break completed — Momentum +%.1f."),
+		TEXT("UVCombatComponent [%s]: Break completed  -  Momentum +%.1f."),
 		*GetOwner()->GetName(), ValdruunConstants::MomentumOnBreak);
 }
 
@@ -408,7 +408,7 @@ void UVCombatComponent::NotifyChainReaction()
 	MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnChain);
 
 	UE_LOG(LogTemp, Log,
-		TEXT("UVCombatComponent [%s]: Chain reaction — Momentum +%.1f."),
+		TEXT("UVCombatComponent [%s]: Chain reaction  -  Momentum +%.1f."),
 		*GetOwner()->GetName(), ValdruunConstants::MomentumOnChain);
 }
 
@@ -432,7 +432,7 @@ void UVCombatComponent::SetTurnQueue(const TArray<TWeakObjectPtr<AVBaseCharacter
 
 void UVCombatComponent::SortTurnQueueBySPD()
 {
-	// Sort descending by SPD — higher speed acts first (GDD § 3.1).
+	// Sort descending by SPD  -  higher speed acts first (GDD § 3.1).
 	// GetStatWithModifiers() is used so Slow / speed buff effects are factored in live.
 	// Entries with invalid (dead/destroyed) pointers are sorted to the end.
 	TurnQueue.Sort([](const TWeakObjectPtr<AVBaseCharacter>& A,

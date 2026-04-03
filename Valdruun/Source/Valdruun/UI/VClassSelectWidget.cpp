@@ -14,7 +14,7 @@ void UVClassSelectWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache the creation manager — choice routing and draft reads go through it.
+    // Cache the creation manager  -  choice routing and draft reads go through it.
     CachedCreationManager = GetGameInstance()
         ->GetSubsystem<UVCharacterCreationManager>();
 
@@ -56,16 +56,16 @@ void UVClassSelectWidget::NativeDestruct()
 void UVClassSelectWidget::NotifyClassHovered(EVClassType Class)
 {
     // Track hover state so NotifyHoverCleared knows what to restore.
-    HoveredClass   = Class;
+    LastHoveredClass = Class;
     bHoveringACard = true;
 
-    // Retrieve the data asset for visual update — may be null if not yet assigned.
+    // Retrieve the data asset for visual update  -  may be null if not yet assigned.
     UVClassDisplayData* Data = GetDisplayDataForClass(Class);
 
     if (!Data)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VClassSelectWidget::NotifyClassHovered — no display data for class %d. "
+               TEXT("VClassSelectWidget::NotifyClassHovered  -  no display data for class %d. "
                     "Progression Preview panel will be empty."),
                static_cast<int32>(Class));
     }
@@ -82,7 +82,7 @@ void UVClassSelectWidget::NotifyClassClicked(EVClassType Class)
     if (!CachedCreationManager)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VClassSelectWidget::NotifyClassClicked — manager not cached. Ignoring."));
+               TEXT("VClassSelectWidget::NotifyClassClicked  -  manager not cached. Ignoring."));
         return;
     }
 
@@ -112,13 +112,13 @@ void UVClassSelectWidget::NotifyHoverCleared()
 
     if (bClassChosen)
     {
-        // Restore preview to the confirmed choice — player should always see
+        // Restore preview to the confirmed choice  -  player should always see
         // their selected class's details, not a blank panel.
         BroadcastProgressionPreview(ConfirmedClass);
         OnClassHovered(ConfirmedClass, GetDisplayDataForClass(ConfirmedClass));
     }
     // If no confirmed class yet, Blueprint may choose to clear the panel or
-    // show a default "hover a class to preview" state — no event fired here.
+    // show a default "hover a class to preview" state  -  no event fired here.
 }
 
 EVClassType UVClassSelectWidget::GetSelectedClass(bool& bOutClassChosen) const
@@ -144,7 +144,7 @@ UVClassDisplayData* UVClassSelectWidget::GetDisplayDataForClass(EVClassType Clas
     if (!Found || !IsValid(*Found))
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VClassSelectWidget::GetDisplayDataForClass — no asset assigned for "
+               TEXT("VClassSelectWidget::GetDisplayDataForClass  -  no asset assigned for "
                     "class %d. Assign it in BP_VClassSelectWidget's ClassDisplayDataAssets map."),
                static_cast<int32>(Class));
         return nullptr;
@@ -164,7 +164,7 @@ void UVClassSelectWidget::BroadcastProgressionPreview(EVClassType Class)
 
     if (!Data)
     {
-        // Cannot populate the panel without data — Blueprint should show a loading
+        // Cannot populate the panel without data  -  Blueprint should show a loading
         // or empty state when this event is not fired.
         return;
     }

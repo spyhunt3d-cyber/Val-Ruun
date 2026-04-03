@@ -17,7 +17,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogChainTracker, Log, All);
 
 UVChainReactionTracker::UVChainReactionTracker()
 {
-    // Chain detection is entirely event-driven — no need to tick every frame.
+    // Chain detection is entirely event-driven  -  no need to tick every frame.
     // RecordCharacterAction() is the only entry point that can trigger a chain.
     PrimaryComponentTick.bCanEverTick = false;
 }
@@ -33,7 +33,7 @@ void UVChainReactionTracker::RegisterChainData(UVChainReactionData* ChainData)
     if (!ChainData)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::RegisterChainData — Called with null ChainData. Skipping."));
+            TEXT("UVChainReactionTracker::RegisterChainData  -  Called with null ChainData. Skipping."));
         return;
     }
 
@@ -41,31 +41,31 @@ void UVChainReactionTracker::RegisterChainData(UVChainReactionData* ChainData)
     if (ChainData->ChainID.IsNone())
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::RegisterChainData — ChainData asset '%s' has no ChainID set. "
+            TEXT("UVChainReactionTracker::RegisterChainData  -  ChainData asset '%s' has no ChainID set. "
                  "Set ChainID in the DataAsset editor. Skipping."),
             *GetNameSafe(ChainData));
         return;
     }
 
     // Validate: TriggerElements must have exactly 2 entries.
-    // A chain defined with 0 or 1 elements can never fire — catch this early.
+    // A chain defined with 0 or 1 elements can never fire  -  catch this early.
     if (ChainData->TriggerElements.Num() < 2)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::RegisterChainData — Chain '%s' has fewer than 2 TriggerElements "
+            TEXT("UVChainReactionTracker::RegisterChainData  -  Chain '%s' has fewer than 2 TriggerElements "
                  "(%d found). Chains require exactly 2: setup element and trigger element. Skipping."),
             *ChainData->ChainID.ToString(),
             ChainData->TriggerElements.Num());
         return;
     }
 
-    // Guard: no duplicate ChainIDs — double registration would fire the chain twice per action.
+    // Guard: no duplicate ChainIDs  -  double registration would fire the chain twice per action.
     for (const TObjectPtr<UVChainReactionData>& Existing : RegisteredChains)
     {
         if (Existing && Existing->ChainID == ChainData->ChainID)
         {
             UE_LOG(LogChainTracker, Warning,
-                TEXT("UVChainReactionTracker::RegisterChainData — Chain '%s' already registered. "
+                TEXT("UVChainReactionTracker::RegisterChainData  -  Chain '%s' already registered. "
                      "Duplicate skipped. Check battle manager setup."),
                 *ChainData->ChainID.ToString());
             return;
@@ -75,7 +75,7 @@ void UVChainReactionTracker::RegisterChainData(UVChainReactionData* ChainData)
     RegisteredChains.Add(ChainData);
 
     UE_LOG(LogChainTracker, Verbose,
-        TEXT("UVChainReactionTracker::RegisterChainData — Registered chain '%s' "
+        TEXT("UVChainReactionTracker::RegisterChainData  -  Registered chain '%s' "
              "(Elements: %d→%d, bIsWeaveReaction: %s, bIsCrossParty: %s)."),
         *ChainData->ChainID.ToString(),
         static_cast<int32>(ChainData->TriggerElements[0]),
@@ -95,7 +95,7 @@ void UVChainReactionTracker::ResetForNewBattle()
     CachedMomentumGauge = nullptr;
 
     UE_LOG(LogChainTracker, Verbose,
-        TEXT("UVChainReactionTracker::ResetForNewBattle — All state cleared for new battle."));
+        TEXT("UVChainReactionTracker::ResetForNewBattle  -  All state cleared for new battle."));
 }
 
 void UVChainReactionTracker::SetMomentumGauge(UVMomentumGauge* Gauge)
@@ -105,7 +105,7 @@ void UVChainReactionTracker::SetMomentumGauge(UVMomentumGauge* Gauge)
     if (!Gauge)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::SetMomentumGauge — Called with null Gauge. "
+            TEXT("UVChainReactionTracker::SetMomentumGauge  -  Called with null Gauge. "
                  "Chain reactions will not award momentum."));
     }
     CachedMomentumGauge = Gauge;
@@ -125,7 +125,7 @@ void UVChainReactionTracker::RecordCharacterAction(AVBaseCharacter* Character,
     if (!Character)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::RecordCharacterAction — Called with null Character. "
+            TEXT("UVChainReactionTracker::RecordCharacterAction  -  Called with null Character. "
                  "Skipping."));
         return;
     }
@@ -133,7 +133,7 @@ void UVChainReactionTracker::RecordCharacterAction(AVBaseCharacter* Character,
     if (!Target)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::RecordCharacterAction — Called with null Target for "
+            TEXT("UVChainReactionTracker::RecordCharacterAction  -  Called with null Target for "
                  "character '%s'. Skipping."),
             *Character->GetName());
         return;
@@ -148,7 +148,7 @@ void UVChainReactionTracker::RecordCharacterAction(AVBaseCharacter* Character,
     UVChainReactionData* MatchedChain = FindMatchingChain(Character, SkillID, ElementUsed);
 
     // ── Update this character's last action record ──────────────────────────────
-    // Always update regardless of whether a chain fired — the next action may be a setup hit.
+    // Always update regardless of whether a chain fired  -  the next action may be a setup hit.
     FVLastCharacterAction& ActionRecord = FindOrAddActionRecord(Character);
     ActionRecord.LastElement = ElementUsed;
     ActionRecord.LastSkillID = SkillID;
@@ -157,7 +157,7 @@ void UVChainReactionTracker::RecordCharacterAction(AVBaseCharacter* Character,
     if (MatchedChain)
     {
         UE_LOG(LogChainTracker, Log,
-            TEXT("UVChainReactionTracker::RecordCharacterAction — Chain '%s' triggered! "
+            TEXT("UVChainReactionTracker::RecordCharacterAction  -  Chain '%s' triggered! "
                  "Attacker: '%s', Target: '%s'. Elements: %d → %d."),
             *MatchedChain->ChainID.ToString(),
             *Character->GetName(),
@@ -207,7 +207,7 @@ UVChainReactionData* UVChainReactionTracker::FindMatchingChain(AVBaseCharacter* 
         return nullptr;
     }
 
-    // No other characters have acted yet — nobody can have a "last element" to set up with.
+    // No other characters have acted yet  -  nobody can have a "last element" to set up with.
     // We still check even if LastActionPerCharacter has only this character's entry
     // (or no entry at all yet) because FindMatchingChain is called before the record is updated.
     // The actual check below will simply find no other character whose element matches.
@@ -221,7 +221,7 @@ UVChainReactionData* UVChainReactionTracker::FindMatchingChain(AVBaseCharacter* 
         }
 
         // ── Condition 1: Current element must match TriggerElements[1] ──────────
-        // TriggerElements[1] is the "trigger" element — the one the CURRENT action must use.
+        // TriggerElements[1] is the "trigger" element  -  the one the CURRENT action must use.
         if (ElementUsed != Chain->TriggerElements[1])
         {
             continue;
@@ -261,7 +261,7 @@ UVChainReactionData* UVChainReactionTracker::FindMatchingChain(AVBaseCharacter* 
                 continue;
             }
 
-            // If bIsCrossParty is false, any source (even same character) is OK —
+            // If bIsCrossParty is false, any source (even same character) is OK  - 
             // but we've already confirmed it's a different character by the Character != check above.
             bFoundSetupCharacter = true;
             break;
@@ -272,7 +272,7 @@ UVChainReactionData* UVChainReactionTracker::FindMatchingChain(AVBaseCharacter* 
             continue;
         }
 
-        // All conditions satisfied — this chain matches.
+        // All conditions satisfied  -  this chain matches.
         // Return the first match (one chain per action; designers must not create ambiguous overlapping chains).
         return Chain.Get();
     }
@@ -300,14 +300,14 @@ void UVChainReactionTracker::ExecuteChain(UVChainReactionData* ChainData,
         CachedMomentumGauge->AddMomentum(ChainData->MomentumBonus);
 
         UE_LOG(LogChainTracker, Verbose,
-            TEXT("UVChainReactionTracker::ExecuteChain — Added %.1f momentum for chain '%s'."),
+            TEXT("UVChainReactionTracker::ExecuteChain  -  Added %.1f momentum for chain '%s'."),
             ChainData->MomentumBonus,
             *ChainData->ChainID.ToString());
     }
     else
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::ExecuteChain — No MomentumGauge set. "
+            TEXT("UVChainReactionTracker::ExecuteChain  -  No MomentumGauge set. "
                  "Chain '%s' fired but no momentum awarded. Call SetMomentumGauge() at battle start."),
             *ChainData->ChainID.ToString());
     }
@@ -315,17 +315,17 @@ void UVChainReactionTracker::ExecuteChain(UVChainReactionData* ChainData,
     // ── Step 3: Track Weave Reactions for the achievement ────────────────────────
     if (ChainData->bIsWeaveReaction)
     {
-        // Add returns false if the element already exists — that's fine, we just don't re-count.
+        // Add returns false if the element already exists  -  that's fine, we just don't re-count.
         FiredWeaveReactionIDs.Add(ChainData->ChainID);
 
         UE_LOG(LogChainTracker, Log,
-            TEXT("UVChainReactionTracker::ExecuteChain — Weave Reaction '%s' fired. "
+            TEXT("UVChainReactionTracker::ExecuteChain  -  Weave Reaction '%s' fired. "
                  "%d/%d Weave Reactions completed this battle."),
             *ChainData->ChainID.ToString(),
             FiredWeaveReactionIDs.Num(),
             ValdruunConstants::WeaveReactionCount);
 
-        // ── Step 4: Achievement notification — "The True Weave" ─────────────────
+        // ── Step 4: Achievement notification  -  "The True Weave" ─────────────────
         // Fire once when all 4 distinct Weave Reactions have been triggered in one battle.
         // bTrueWeaveAchievementFired prevents duplicate notifications if a 5th fire somehow happens.
         if (AreAllWeaveReactionsFired() && !bTrueWeaveAchievementFired)
@@ -340,13 +340,13 @@ void UVChainReactionTracker::ExecuteChain(UVChainReactionData* ChainData,
                 AchMgr->NotifyCombatConditionMet(FName("Notify_TheTrueWeave"));
 
                 UE_LOG(LogChainTracker, Log,
-                    TEXT("UVChainReactionTracker::ExecuteChain — All 4 Weave Reactions completed! "
+                    TEXT("UVChainReactionTracker::ExecuteChain  -  All 4 Weave Reactions completed! "
                          "Notified VAchievementManager for 'The True Weave'."));
             }
             else
             {
                 UE_LOG(LogChainTracker, Warning,
-                    TEXT("UVChainReactionTracker::ExecuteChain — All 4 Weave Reactions completed but "
+                    TEXT("UVChainReactionTracker::ExecuteChain  -  All 4 Weave Reactions completed but "
                          "VAchievementManager subsystem not found. Achievement not notified."));
             }
         }
@@ -364,7 +364,7 @@ FVLastCharacterAction& UVChainReactionTracker::FindOrAddActionRecord(AVBaseChara
         }
     }
 
-    // No existing record — create a new one for this character.
+    // No existing record  -  create a new one for this character.
     FVLastCharacterAction& NewRecord = LastActionPerCharacter.AddDefaulted_GetRef();
     NewRecord.Character = Character;
     return NewRecord;
@@ -398,7 +398,7 @@ UVAchievementManager* UVChainReactionTracker::GetAchievementManager() const
     if (!GI)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::GetAchievementManager — No GameInstance found."));
+            TEXT("UVChainReactionTracker::GetAchievementManager  -  No GameInstance found."));
         return nullptr;
     }
 
@@ -406,7 +406,7 @@ UVAchievementManager* UVChainReactionTracker::GetAchievementManager() const
     if (!AchMgr)
     {
         UE_LOG(LogChainTracker, Warning,
-            TEXT("UVChainReactionTracker::GetAchievementManager — VAchievementManager subsystem "
+            TEXT("UVChainReactionTracker::GetAchievementManager  -  VAchievementManager subsystem "
                  "not found. Check that BP_VAchievementManager is assigned in Project Settings."));
     }
 

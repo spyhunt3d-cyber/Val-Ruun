@@ -1,9 +1,9 @@
 #include "VSpawnManager.h"
 
-// VSpawnVolume — the actor type we register and iterate.
+// VSpawnVolume  -  the actor type we register and iterate.
 #include "Spawning/VSpawnVolume.h"
 
-// VGameFlowManager — we bind to OnChapterTransition and OnFlowStateChanged.
+// VGameFlowManager  -  we bind to OnChapterTransition and OnFlowStateChanged.
 #include "VGameFlowManager.h"
 
 // UE5 subsystem helper.
@@ -20,7 +20,7 @@ void UVSpawnManager::Initialize(FSubsystemCollectionBase& Collection)
 
     // ── Bind to VGameFlowManager::OnChapterTransition ──
     // When the story chapter advances, we respawn all OnChapterTransition volumes.
-    // This is the GDD-safe respawn trigger — no continuous grinding possible.
+    // This is the GDD-safe respawn trigger  -  no continuous grinding possible.
     UGameInstance* GI = GetGameInstance();
     UVGameFlowManager* FlowMgr = GI ? GI->GetSubsystem<UVGameFlowManager>() : nullptr;
     if (FlowMgr)
@@ -34,7 +34,7 @@ void UVSpawnManager::Initialize(FSubsystemCollectionBase& Collection)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSpawnManager::Initialize — VGameFlowManager not found. "
+            TEXT("UVSpawnManager::Initialize  -  VGameFlowManager not found. "
                  "Chapter transition respawning and pre-combat despawning will "
                  "not function automatically. Call TriggerChapterTransitionRespawn() "
                  "and DespawnAllVolumes() manually from Blueprint if needed."));
@@ -85,7 +85,7 @@ void UVSpawnManager::RegisterVolume(AVSpawnVolume* Volume)
     RegisteredVolumes.Add(Volume);
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVSpawnManager::RegisterVolume — registered '%s'. Total: %d."),
+        TEXT("UVSpawnManager::RegisterVolume  -  registered '%s'. Total: %d."),
         *Volume->GetName(), RegisteredVolumes.Num());
 }
 
@@ -104,7 +104,7 @@ void UVSpawnManager::UnregisterVolume(AVSpawnVolume* Volume)
     });
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVSpawnManager::UnregisterVolume — unregistered '%s'. Remaining: %d."),
+        TEXT("UVSpawnManager::UnregisterVolume  -  unregistered '%s'. Remaining: %d."),
         *Volume->GetName(), RegisteredVolumes.Num());
 }
 
@@ -134,7 +134,7 @@ void UVSpawnManager::SpawnAllEligibleVolumes()
             continue;
         }
 
-        // CanSpawnNow() is checked inside SpawnEnemies() — we call it here
+        // CanSpawnNow() is checked inside SpawnEnemies()  -  we call it here
         // as an early-out to avoid the log noise of entering SpawnEnemies()
         // for volumes that clearly don't qualify.
         if (!Volume->CanSpawnNow())
@@ -147,7 +147,7 @@ void UVSpawnManager::SpawnAllEligibleVolumes()
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSpawnManager::SpawnAllEligibleVolumes — populated %d of %d volumes."),
+        TEXT("UVSpawnManager::SpawnAllEligibleVolumes  -  populated %d of %d volumes."),
         SpawnedCount, RegisteredVolumes.Num());
 }
 
@@ -160,14 +160,14 @@ void UVSpawnManager::DespawnAllVolumes()
         if (AVSpawnVolume* Volume = WeakVolume.Get())
         {
             // DespawnAll() destroys enemy actors without triggering Die()
-            // (no XP/gold awarded for despawned enemies — correct behavior for
+            // (no XP/gold awarded for despawned enemies  -  correct behavior for
             // chapter transitions and pre-combat sweep).
             Volume->DespawnAll();
         }
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSpawnManager::DespawnAllVolumes — despawned all volumes (%d total)."),
+        TEXT("UVSpawnManager::DespawnAllVolumes  -  despawned all volumes (%d total)."),
         RegisteredVolumes.Num());
 }
 
@@ -185,7 +185,7 @@ void UVSpawnManager::TriggerChapterTransitionRespawn()
             continue;
         }
 
-        // Never respawn permanently defeated volumes — this covers all boss zones
+        // Never respawn permanently defeated volumes  -  this covers all boss zones
         // that have already been cleared, even if their RespawnCondition was not Never.
         if (Volume->IsPermanentlyDefeated())
         {
@@ -203,7 +203,7 @@ void UVSpawnManager::TriggerChapterTransitionRespawn()
         if (Volume->bIsBossZone)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVSpawnManager::TriggerChapterTransitionRespawn — boss zone '%s' "
+                TEXT("UVSpawnManager::TriggerChapterTransitionRespawn  -  boss zone '%s' "
                      "has RespawnCondition=OnChapterTransition. Boss zones should use "
                      "RespawnCondition=Never. Skipping respawn."),
                 *Volume->GetName());
@@ -215,7 +215,7 @@ void UVSpawnManager::TriggerChapterTransitionRespawn()
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSpawnManager::TriggerChapterTransitionRespawn — respawned %d volumes."),
+        TEXT("UVSpawnManager::TriggerChapterTransitionRespawn  -  respawned %d volumes."),
         RespawnedCount);
 }
 
@@ -250,7 +250,7 @@ void UVSpawnManager::TriggerPlayerDistanceRespawn(FVector PlayerLocation)
 
         if (DistanceSq < ThresholdSq)
         {
-            // Player is still nearby — don't respawn yet.
+            // Player is still nearby  -  don't respawn yet.
             continue;
         }
 
@@ -318,18 +318,18 @@ void UVSpawnManager::PruneStaleVolumes()
 void UVSpawnManager::HandleChapterTransition(int32 NewChapter, FName DestLevelName)
 {
     UE_LOG(LogTemp, Log,
-        TEXT("UVSpawnManager::HandleChapterTransition — chapter %d → '%s'. "
+        TEXT("UVSpawnManager::HandleChapterTransition  -  chapter %d → '%s'. "
              "Despawning all, then triggering chapter respawn."),
         NewChapter, *DestLevelName.ToString());
 
-    // First despawn — chapter transition loads a new level.
+    // First despawn  -  chapter transition loads a new level.
     // Enemies in the old level will be cleaned up by EndPlay, but volumes that
     // persist across level streams should be cleared explicitly.
     DespawnAllVolumes();
 
     // Respawn all OnChapterTransition volumes in the new chapter context.
     // (This will be a no-op for volumes that CanSpawnNow() returns false
-    // due to chapter gate — the new chapter may unlock new enemy variants.)
+    // due to chapter gate  -  the new chapter may unlock new enemy variants.)
     TriggerChapterTransitionRespawn();
 }
 

@@ -19,7 +19,7 @@ void UVCharacterCreationManager::Initialize(FSubsystemCollectionBase& Collection
     Super::Initialize(Collection);
 
     // Cache subsystems we will need during FinalizeCreation().
-    // Both are optional — we log warnings if they are absent so Blueprint can diagnose.
+    // Both are optional  -  we log warnings if they are absent so Blueprint can diagnose.
     CachedCityStanding = GetGameInstance()->GetSubsystem<UVCityStanding>();
     CachedQuestManager = GetGameInstance()->GetSubsystem<UVQuestManager>();
 
@@ -55,11 +55,11 @@ void UVCharacterCreationManager::Deinitialize()
 
 void UVCharacterCreationManager::BeginCreation(AVProtagonist* InProtagonist)
 {
-    // Validate the protagonist reference — we need it for FinalizeCreation().
+    // Validate the protagonist reference  -  we need it for FinalizeCreation().
     if (!IsValid(InProtagonist))
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VCharacterCreationManager::BeginCreation — protagonist is null. "
+               TEXT("VCharacterCreationManager::BeginCreation  -  protagonist is null. "
                     "Character creation cannot start."));
         return;
     }
@@ -68,7 +68,7 @@ void UVCharacterCreationManager::BeginCreation(AVProtagonist* InProtagonist)
     if (bCreationActive)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::BeginCreation — creation already active. "
+               TEXT("VCharacterCreationManager::BeginCreation  -  creation already active. "
                     "Ignoring duplicate call."));
         return;
     }
@@ -94,7 +94,7 @@ void UVCharacterCreationManager::AdvanceScreen()
     if (!bCreationActive)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::AdvanceScreen — no creation active."));
+               TEXT("VCharacterCreationManager::AdvanceScreen  -  no creation active."));
         return;
     }
 
@@ -102,7 +102,7 @@ void UVCharacterCreationManager::AdvanceScreen()
     if (!CanProceedFromCurrentScreen())
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::AdvanceScreen — screen %d not complete. "
+               TEXT("VCharacterCreationManager::AdvanceScreen  -  screen %d not complete. "
                     "Player must make a choice before advancing."),
                static_cast<int32>(CurrentScreen));
         return;
@@ -131,15 +131,15 @@ void UVCharacterCreationManager::GoBackScreen()
     if (!bCreationActive)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::GoBackScreen — no creation active."));
+               TEXT("VCharacterCreationManager::GoBackScreen  -  no creation active."));
         return;
     }
 
-    // Already on the first screen — going back is not allowed.
+    // Already on the first screen  -  going back is not allowed.
     if (CurrentScreen == EVCreationScreen::Race)
     {
         UE_LOG(LogTemp, Verbose,
-               TEXT("VCharacterCreationManager::GoBackScreen — already on Race screen. "
+               TEXT("VCharacterCreationManager::GoBackScreen  -  already on Race screen. "
                     "Cannot go further back."));
         return;
     }
@@ -164,7 +164,7 @@ bool UVCharacterCreationManager::CanProceedFromCurrentScreen() const
         return Draft.bRaceChosen;
 
     case EVCreationScreen::HalfRace:
-        // Screen 2: half-race is auto-determined from race; confirmation only — always proceed.
+        // Screen 2: half-race is auto-determined from race; confirmation only  -  always proceed.
         return true;
 
     case EVCreationScreen::Name:
@@ -185,12 +185,12 @@ bool UVCharacterCreationManager::CanProceedFromCurrentScreen() const
             && Draft.OriginChoice < ValdruunConstants::CharacterCreationOriginCount;
 
     case EVCreationScreen::Complete:
-        // Already finalized — nothing to proceed from.
+        // Already finalized  -  nothing to proceed from.
         return false;
 
     default:
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::CanProceedFromCurrentScreen — "
+               TEXT("VCharacterCreationManager::CanProceedFromCurrentScreen  -  "
                     "unhandled screen value %d."),
                static_cast<int32>(CurrentScreen));
         return false;
@@ -223,7 +223,7 @@ void UVCharacterCreationManager::SetRaceChoice(EVRaceType Race)
 
 void UVCharacterCreationManager::SetName(const FString& Name)
 {
-    // Trim whitespace before storing — prevents names that are only spaces.
+    // Trim whitespace before storing  -  prevents names that are only spaces.
     Draft.CharacterName = Name.TrimStartAndEnd();
 
     UE_LOG(LogTemp, Verbose,
@@ -260,11 +260,11 @@ void UVCharacterCreationManager::SetWeaponChoice(EVWeaponType Weapon)
 
 void UVCharacterCreationManager::SetOriginChoice(int32 Index)
 {
-    // Validate range — out-of-range indices are a bug in the calling Blueprint.
+    // Validate range  -  out-of-range indices are a bug in the calling Blueprint.
     if (Index < 0 || Index >= ValdruunConstants::CharacterCreationOriginCount)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::SetOriginChoice — index %d is out of range "
+               TEXT("VCharacterCreationManager::SetOriginChoice  -  index %d is out of range "
                     "[0, %d). Ignoring."),
                Index, ValdruunConstants::CharacterCreationOriginCount);
         return;
@@ -299,7 +299,7 @@ EVHalfRaceType UVCharacterCreationManager::GetHalfRaceForRace(EVRaceType Race)
     case EVRaceType::Ferali:     return EVHalfRaceType::Wildheart;
     default:
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::GetHalfRaceForRace — unknown race %d. "
+               TEXT("VCharacterCreationManager::GetHalfRaceForRace  -  unknown race %d. "
                     "Defaulting to Frostkin."),
                static_cast<int32>(Race));
         return EVHalfRaceType::Frostkin;
@@ -349,7 +349,7 @@ void UVCharacterCreationManager::FinalizeCreation()
     if (!IsValid(CachedProtagonist))
     {
         UE_LOG(LogTemp, Error,
-               TEXT("VCharacterCreationManager::FinalizeCreation — protagonist is invalid. "
+               TEXT("VCharacterCreationManager::FinalizeCreation  -  protagonist is invalid. "
                     "Cannot apply creation choices."));
         bCreationActive = false;
         return;
@@ -359,7 +359,7 @@ void UVCharacterCreationManager::FinalizeCreation()
            TEXT("VCharacterCreationManager: finalizing creation for \"%s\"."),
            *Draft.CharacterName);
 
-    // Step 1 — Apply the draft choices to the protagonist.
+    // Step 1  -  Apply the draft choices to the protagonist.
     // These setters are assumed to exist on AVProtagonist from Phase 2.
     CachedProtagonist->SetCharacterName(FText::FromString(Draft.CharacterName));
     CachedProtagonist->SetRace(Draft.PrimaryRace);
@@ -367,15 +367,15 @@ void UVCharacterCreationManager::FinalizeCreation()
     CachedProtagonist->SetClass(Draft.ChosenClass);
     CachedProtagonist->SetStartingWeapon(Draft.ChosenWeapon);
 
-    // Step 2 — Trigger the 12-frame / 0.4s visual shadow-to-character transition.
+    // Step 2  -  Trigger the 12-frame / 0.4s visual shadow-to-character transition.
     // ResolveFromShadow() sets bIsShadow = false and begins the Material Parameter
     // Collection crossfade. VCreationPreviewWidget handles the visual side.
     CachedProtagonist->ResolveFromShadow();
 
-    // Step 3 — Apply the origin bonus (standing or access flag).
+    // Step 3  -  Apply the origin bonus (standing or access flag).
     ApplyOriginBonus();
 
-    // Step 4 — Mark creation complete; clear active flag so BeginCreation can run again
+    // Step 4  -  Mark creation complete; clear active flag so BeginCreation can run again
     // on New Game Plus if needed.
     CurrentScreen   = EVCreationScreen::Complete;
     bCreationActive = false;
@@ -389,7 +389,7 @@ void UVCharacterCreationManager::FinalizeCreation()
            static_cast<int32>(Draft.ChosenWeapon),
            Draft.OriginChoice);
 
-    // Step 5 — Broadcast completion so VGameFlowManager can resume story and
+    // Step 5  -  Broadcast completion so VGameFlowManager can resume story and
     // trigger Elder Bram's post-creation dialogue.
     OnCreationComplete.Broadcast();
 }
@@ -401,7 +401,7 @@ void UVCharacterCreationManager::ApplyOriginBonus()
     switch (Draft.OriginChoice)
     {
     case 0:
-        // "Selmyran local" — boost Selmyra city standing by OriginReputationBonus points.
+        // "Selmyran local"  -  boost Selmyra city standing by OriginReputationBonus points.
         if (CachedCityStanding)
         {
             CachedCityStanding->ModifyStanding(
@@ -409,13 +409,13 @@ void UVCharacterCreationManager::ApplyOriginBonus()
                 ValdruunConstants::OriginReputationBonus);
 
             UE_LOG(LogTemp, Log,
-                   TEXT("VCharacterCreationManager: origin 0 — Selmyra standing +%d."),
+                   TEXT("VCharacterCreationManager: origin 0  -  Selmyra standing +%d."),
                    ValdruunConstants::OriginReputationBonus);
         }
         break;
 
     case 1:
-        // "Traveling scholar" — flag read by VGuildPost at Initialize() to pre-grant
+        // "Traveling scholar"  -  flag read by VGuildPost at Initialize() to pre-grant
         // one Unveiled Rank tier. Using QuestManager flag avoids needing a direct
         // VGuildPost reference (and its API is in the Phase 1-10 archive).
         if (CachedQuestManager)
@@ -423,12 +423,12 @@ void UVCharacterCreationManager::ApplyOriginBonus()
             CachedQuestManager->SetFlag(TEXT("Origin_Scholar"), 1);
 
             UE_LOG(LogTemp, Log,
-                   TEXT("VCharacterCreationManager: origin 1 — Origin_Scholar flag set."));
+                   TEXT("VCharacterCreationManager: origin 1  -  Origin_Scholar flag set."));
         }
         break;
 
     case 2:
-        // "Ferakhul trader" — boost Ferakhul city standing by OriginReputationBonus points.
+        // "Ferakhul trader"  -  boost Ferakhul city standing by OriginReputationBonus points.
         if (CachedCityStanding)
         {
             CachedCityStanding->ModifyStanding(
@@ -436,26 +436,26 @@ void UVCharacterCreationManager::ApplyOriginBonus()
                 ValdruunConstants::OriginReputationBonus);
 
             UE_LOG(LogTemp, Log,
-                   TEXT("VCharacterCreationManager: origin 2 — Ferakhul standing +%d."),
+                   TEXT("VCharacterCreationManager: origin 2  -  Ferakhul standing +%d."),
                    ValdruunConstants::OriginReputationBonus);
         }
         break;
 
     case 3:
-        // "Former Maren agent" — grants Maren Tidal Court access.
+        // "Former Maren agent"  -  grants Maren Tidal Court access.
         // Used as a gate in Maren Court quest chains (Phase 54, Rumor Board).
         if (CachedQuestManager)
         {
             CachedQuestManager->SetFlag(TEXT("MarenTidalCourt_Access"), 1);
 
             UE_LOG(LogTemp, Log,
-                   TEXT("VCharacterCreationManager: origin 3 — MarenTidalCourt_Access flag set."));
+                   TEXT("VCharacterCreationManager: origin 3  -  MarenTidalCourt_Access flag set."));
         }
         break;
 
     default:
         UE_LOG(LogTemp, Warning,
-               TEXT("VCharacterCreationManager::ApplyOriginBonus — unknown origin index %d. "
+               TEXT("VCharacterCreationManager::ApplyOriginBonus  -  unknown origin index %d. "
                     "No bonus applied."),
                Draft.OriginChoice);
         break;

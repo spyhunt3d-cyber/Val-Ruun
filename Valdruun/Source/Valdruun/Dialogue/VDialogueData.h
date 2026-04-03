@@ -86,7 +86,7 @@ public:
      * @param NodeID  The ID to search for.
      * @return        Pointer to the matching node, or nullptr if not found.
      */
-    UFUNCTION(BlueprintPure, Category = "Dialogue")
+    // Find node by ID (C++ only — struct pointer cannot be BlueprintPure).
     const FVDialogueNode* FindNode(FName NodeID) const;
 
     /**

@@ -88,14 +88,14 @@ void UVPauseMenuWidget::OnQuitToMenuPressed()
     UVSaveManager* SaveMgr = GameInst->GetSaveManager();
     if (SaveMgr && SaveMgr->IsDirty())
     {
-        // Unsaved changes exist — ask the player what to do.
+        // Unsaved changes exist  -  ask the player what to do.
         // Blueprint shows the dialog and calls SaveAndReturnToMenu or
         // ReturnToMenuWithoutSaving based on the player's choice.
         ShowUnsavedChangesDialog();
     }
     else
     {
-        // Nothing unsaved — quit cleanly.
+        // Nothing unsaved  -  quit cleanly.
         ExecuteReturnToMenu();
     }
 }
@@ -124,14 +124,14 @@ void UVPauseMenuWidget::SaveAndReturnToMenu()
     {
         SlotIndex = 0;
         UE_LOG(LogTemp, Log,
-            TEXT("UVPauseMenuWidget::SaveAndReturnToMenu — no active slot, saving to slot 0."));
+            TEXT("UVPauseMenuWidget::SaveAndReturnToMenu  -  no active slot, saving to slot 0."));
     }
 
     const bool bSaved = SaveMgr->SaveToSlot(SlotIndex);
     if (!bSaved)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPauseMenuWidget::SaveAndReturnToMenu — save to slot %d failed. "
+            TEXT("UVPauseMenuWidget::SaveAndReturnToMenu  -  save to slot %d failed. "
                  "Returning to menu anyway."),
             SlotIndex);
     }
@@ -141,7 +141,7 @@ void UVPauseMenuWidget::SaveAndReturnToMenu()
 
 void UVPauseMenuWidget::ReturnToMenuWithoutSaving()
 {
-    // The player chose "Don't Save" — proceed directly.
+    // The player chose "Don't Save"  -  proceed directly.
     ExecuteReturnToMenu();
 }
 
@@ -155,7 +155,7 @@ void UVPauseMenuWidget::ExecuteReturnToMenu()
     // Level transition to main menu.
     // NativeDestruct will fire when this widget is cleaned up during the load,
     // but bPausedPlaytime should be false at that point so the tracker isn't
-    // incorrectly restarted — the level load will already have reset VSaveManager.
+    // incorrectly restarted  -  the level load will already have reset VSaveManager.
     bPausedPlaytime = false;
 
     if (UVValdruunGameInstance* GameInst = GetGameInst())
@@ -170,7 +170,7 @@ UVValdruunGameInstance* UVPauseMenuWidget::GetGameInst() const
     if (!GameInst)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVPauseMenuWidget::GetGameInst — failed to cast to UVValdruunGameInstance. "
+            TEXT("UVPauseMenuWidget::GetGameInst  -  failed to cast to UVValdruunGameInstance. "
                  "Check Project Settings → Maps & Modes → Game Instance Class."));
     }
     return GameInst;

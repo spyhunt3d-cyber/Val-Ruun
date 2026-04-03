@@ -11,7 +11,7 @@ int32 UVLevelUpData::GetSkillPointsForLevel(int32 NewLevel)
     // GDD § 5.3: Characters earn 2 SP per level, plus 1 bonus SP every 5 levels.
     // This matches the formula in AVBaseCharacter::LevelUp() exactly.
     // VExperienceManager also uses ValdruunConstants::SkillPointsPerLevel /
-    // SkillPointBonusInterval directly — this function is here for Blueprint access
+    // SkillPointBonusInterval directly  -  this function is here for Blueprint access
     // and as a convenience reference.
     int32 SP = ValdruunConstants::SkillPointsPerLevel;   // 2 base
 
@@ -25,7 +25,7 @@ int32 UVLevelUpData::GetSkillPointsForLevel(int32 NewLevel)
 
 FText UVLevelUpData::GetLandmarkBonusText(int32 NewLevel)
 {
-    // GDD § 5.2 — Landmark Level Bonuses.
+    // GDD § 5.2  -  Landmark Level Bonuses.
     // These strings are intentionally short and player-facing.
     // For non-milestone levels, return an empty FText so callers can use IsEmpty()
     // to decide whether to show the landmark bonus panel in the widget.
@@ -34,9 +34,9 @@ FText UVLevelUpData::GetLandmarkBonusText(int32 NewLevel)
     case 5:
         // Lv5: Second weapon slot unlocked.
         // VInventoryComponent gates equip-to-slot-1 behind Level >= SecondWeaponSlotLevel.
-        // No explicit notification is needed — the gate lifts automatically at runtime.
+        // No explicit notification is needed  -  the gate lifts automatically at runtime.
         return FText::FromString(
-            TEXT("Second weapon slot unlocked — carry and swap between two weapons freely."));
+            TEXT("Second weapon slot unlocked  -  carry and swap between two weapons freely."));
 
     case 10:
         // Lv10: Burst Phase window extends by 1 second.
@@ -52,10 +52,10 @@ FText UVLevelUpData::GetLandmarkBonusText(int32 NewLevel)
             TEXT("Half-race second passive permanently activated."));
 
     case 20:
-        // Lv20: Class Mastery — +15% bonus to the class's primary stat.
+        // Lv20: Class Mastery  -  +15% bonus to the class's primary stat.
         // Applied inside AVBaseCharacter::GetStatWithModifiers() once Level >= 20.
         return FText::FromString(
-            TEXT("Class Mastery — +15% to your class's primary stat."));
+            TEXT("Class Mastery  -  +15% to your class's primary stat."));
 
     case 25:
         // Lv25: Forbidden Technique node becomes unlockable in the skill tree.
@@ -64,13 +64,13 @@ FText UVLevelUpData::GetLandmarkBonusText(int32 NewLevel)
             TEXT("Forbidden Technique is now unlockable in your skill tree."));
 
     case 30:
-        // Lv30: Full Mastery — protagonist chooses one stat for permanent S-grade treatment.
+        // Lv30: Full Mastery  -  protagonist chooses one stat for permanent S-grade treatment.
         // AVProtagonist::ApplyLandmarkBonus(30) fires the selection screen (TODO Phase 17+).
         return FText::FromString(
-            TEXT("Full Mastery reached — choose one stat for permanent S-grade treatment."));
+            TEXT("Full Mastery reached  -  choose one stat for permanent S-grade treatment."));
 
     default:
-        // Non-milestone level — no bonus to display.
+        // Non-milestone level  -  no bonus to display.
         return FText::GetEmpty();
     }
 }

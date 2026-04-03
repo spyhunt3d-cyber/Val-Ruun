@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "VTypes.h"    // EVStatusEffect, EVBattleRow, EVActionIntentType
+#include "AI/VEnemyData.h"    // EVEnemyTier
 #include "VTurnPortraitWidget.generated.h"
 
 // Forward declarations

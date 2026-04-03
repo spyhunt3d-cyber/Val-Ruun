@@ -1,21 +1,21 @@
 #include "VShopWidget.h"
 
-// Shopkeeper component on the NPC — provides inventory and transaction methods.
+// Shopkeeper component on the NPC  -  provides inventory and transaction methods.
 #include "NPC/VShopkeeperComponent.h"
 
-// Player inventory — source of sell-panel data and item counts.
+// Player inventory  -  source of sell-panel data and item counts.
 #include "Items/VInventoryComponent.h"
 
-// Currency manager subsystem — gold balance, CanAfford, and OnGoldChanged delegate.
+// Currency manager subsystem  -  gold balance, CanAfford, and OnGoldChanged delegate.
 #include "Economy/VCurrencyManager.h"
 
 // Slot widget spawned for each item in the buy and sell panels.
 #include "Economy/VShopItemSlotWidget.h"
 
-// VGameConstants — ShopWidgetZOrder and other shop constants.
+// VGameConstants  -  ShopWidgetZOrder and other shop constants.
 #include "VGameConstants.h"
 
-// GameInstance — entry point for GetSubsystem.
+// GameInstance  -  entry point for GetSubsystem.
 #include "Engine/GameInstance.h"
 
 
@@ -27,7 +27,7 @@ void UVShopWidget::NativeConstruct()
 {
     Super::NativeConstruct();
 
-    // Cache VCurrencyManager — used for gold display and CanAfford checks throughout
+    // Cache VCurrencyManager  -  used for gold display and CanAfford checks throughout
     // the shop session. The currency manager persists for the lifetime of the game instance.
     UGameInstance* GI = GetGameInstance();
     CachedCurrencyMgr = GI ? GI->GetSubsystem<UVCurrencyManager>() : nullptr;
@@ -35,7 +35,7 @@ void UVShopWidget::NativeConstruct()
     if (!CachedCurrencyMgr)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::NativeConstruct — VCurrencyManager not found. "
+            TEXT("UVShopWidget::NativeConstruct  -  VCurrencyManager not found. "
                  "Gold display will not update and CanAfford checks will always return false."));
     }
 }
@@ -60,7 +60,7 @@ void UVShopWidget::NativeDestruct()
             this, &UVShopWidget::HandleItemBoughtBack);
     }
 
-    // Clear slot maps — removes delegate bindings from slot widgets as well.
+    // Clear slot maps  -  removes delegate bindings from slot widgets as well.
     ShopSlots.Empty();
     PlayerSlots.Empty();
 
@@ -77,26 +77,26 @@ void UVShopWidget::NativeDestruct()
 
 void UVShopWidget::OpenShop(UVShopkeeperComponent* ShopComp, UVInventoryComponent* PlayerInv)
 {
-    // Validate inputs — both are required for the shop to function.
+    // Validate inputs  -  both are required for the shop to function.
     if (!ShopComp)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopWidget::OpenShop — ShopComp is null. Cannot open shop."));
+            TEXT("UVShopWidget::OpenShop  -  ShopComp is null. Cannot open shop."));
         return;
     }
 
     if (!PlayerInv)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopWidget::OpenShop — PlayerInv is null. Cannot open shop."));
+            TEXT("UVShopWidget::OpenShop  -  PlayerInv is null. Cannot open shop."));
         return;
     }
 
-    // Log a warning if slot widget class is missing — slots will be empty.
+    // Log a warning if slot widget class is missing  -  slots will be empty.
     if (!ShopItemSlotWidgetClass)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::OpenShop — ShopItemSlotWidgetClass is null. "
+            TEXT("UVShopWidget::OpenShop  -  ShopItemSlotWidgetClass is null. "
                  "Assign BP_VShopItemSlotWidget in BP_VShopWidget class defaults. "
                  "Buy and sell panel slots will not be created."));
     }
@@ -119,7 +119,7 @@ void UVShopWidget::OpenShop(UVShopkeeperComponent* ShopComp, UVInventoryComponen
             this, &UVShopWidget::HandleGoldChanged);
     }
 
-    // Reset to buy mode at open — player always starts on the buy panel.
+    // Reset to buy mode at open  -  player always starts on the buy panel.
     CurrentMode          = EVShopMode::Buying;
     SelectedShopItemID   = NAME_None;
     SelectedPlayerItemID = NAME_None;
@@ -152,7 +152,7 @@ void UVShopWidget::CloseShop()
             this, &UVShopWidget::HandleGoldChanged);
     }
 
-    // Clear slot registries — their own internal delegates are cleaned up
+    // Clear slot registries  -  their own internal delegates are cleaned up
     // automatically when the widget objects are garbage collected.
     ShopSlots.Empty();
     PlayerSlots.Empty();
@@ -173,7 +173,7 @@ void UVShopWidget::CloseShop()
 
 void UVShopWidget::SetShopMode(EVShopMode NewMode)
 {
-    // No-op if mode is already set — avoids redundant panel-swap animations.
+    // No-op if mode is already set  -  avoids redundant panel-swap animations.
     if (NewMode == CurrentMode)
     {
         return;
@@ -199,7 +199,7 @@ void UVShopWidget::SelectShopItem(FName ItemID)
     if (!CachedShopComp)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::SelectShopItem — no shop component cached. "
+            TEXT("UVShopWidget::SelectShopItem  -  no shop component cached. "
                  "Call OpenShop() before selecting items."));
         return;
     }
@@ -222,7 +222,7 @@ void UVShopWidget::SelectShopItem(FName ItemID)
     }
 
     // Calculate the buy price (0 until Phase 48 DataTable integration).
-    // BaseValue is 0 as a Phase 48 placeholder — price will be DT_Items lookup later.
+    // BaseValue is 0 as a Phase 48 placeholder  -  price will be DT_Items lookup later.
     const int32 BaseValue = 0; // TODO Phase 48: replace with ItemDataTable->GetRow(ItemID)->BaseGoldValue
     const int32 BuyPrice  = GetBuyPrice(ItemID, BaseValue);
     const bool  bAfford   = CanAffordItem(ItemID, BaseValue, 1);
@@ -288,11 +288,11 @@ void UVShopWidget::ClearSelection()
 
 void UVShopWidget::ConfirmBuy(FName ItemID, int32 Quantity)
 {
-    // Validate quantity — negative or zero quantities are logic errors.
+    // Validate quantity  -  negative or zero quantities are logic errors.
     if (Quantity < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::ConfirmBuy — invalid quantity %d for item '%s'. Must be >= 1."),
+            TEXT("UVShopWidget::ConfirmBuy  -  invalid quantity %d for item '%s'. Must be >= 1."),
             Quantity, *ItemID.ToString());
         OnTransactionFailed(EVShopFailReason::InvalidQuantity);
         return;
@@ -301,12 +301,12 @@ void UVShopWidget::ConfirmBuy(FName ItemID, int32 Quantity)
     if (!CachedShopComp || !CachedPlayerInv)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopWidget::ConfirmBuy — shop not properly opened (null comp or inv)."));
+            TEXT("UVShopWidget::ConfirmBuy  -  shop not properly opened (null comp or inv)."));
         OnTransactionFailed(EVShopFailReason::InvalidQuantity);
         return;
     }
 
-    // Delegate the actual transaction to VShopkeeperComponent — it handles the
+    // Delegate the actual transaction to VShopkeeperComponent  -  it handles the
     // standing check, gold deduction, item addition, and OnItemSold broadcast.
     // If SellToPlayer returns false, it logged the specific reason internally;
     // we map the most likely reasons to EVShopFailReason for Blueprint display.
@@ -344,7 +344,7 @@ void UVShopWidget::ConfirmSell(FName ItemID, int32 Quantity)
     if (Quantity < 1)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::ConfirmSell — invalid quantity %d for item '%s'. Must be >= 1."),
+            TEXT("UVShopWidget::ConfirmSell  -  invalid quantity %d for item '%s'. Must be >= 1."),
             Quantity, *ItemID.ToString());
         OnTransactionFailed(EVShopFailReason::InvalidQuantity);
         return;
@@ -353,7 +353,7 @@ void UVShopWidget::ConfirmSell(FName ItemID, int32 Quantity)
     if (!CachedShopComp || !CachedPlayerInv)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVShopWidget::ConfirmSell — shop not properly opened."));
+            TEXT("UVShopWidget::ConfirmSell  -  shop not properly opened."));
         OnTransactionFailed(EVShopFailReason::InvalidQuantity);
         return;
     }
@@ -362,13 +362,13 @@ void UVShopWidget::ConfirmSell(FName ItemID, int32 Quantity)
     if (!CachedPlayerInv->HasItem(ItemID, Quantity))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVShopWidget::ConfirmSell — player does not have %d of '%s'."),
+            TEXT("UVShopWidget::ConfirmSell  -  player does not have %d of '%s'."),
             Quantity, *ItemID.ToString());
         OnTransactionFailed(EVShopFailReason::ItemNotOwned);
         return;
     }
 
-    // Delegate to VShopkeeperComponent — it removes the item and adds gold at
+    // Delegate to VShopkeeperComponent  -  it removes the item and adds gold at
     // the standard 50% buyback rate, then broadcasts OnItemBoughtBack.
     if (!CachedShopComp->BuyFromPlayer(ItemID, Quantity, CachedPlayerInv))
     {
@@ -402,7 +402,7 @@ int32 UVShopWidget::GetSellPrice(int32 BaseValue) const
         return 0;
     }
 
-    // Standard 50% buyback — VTradeWidget overrides this to return 75%.
+    // Standard 50% buyback  -  VTradeWidget overrides this to return 75%.
     return CachedShopComp->CalculateBuyBackPrice(BaseValue);
 }
 
@@ -447,7 +447,7 @@ TMap<FName, int32> UVShopWidget::GetAllPlayerItems() const
         return TMap<FName, int32>();
     }
 
-    // Returns the full TMap<ItemID, Count> — Blueprint iterates this to build sell slots.
+    // Returns the full TMap<ItemID, Count>  -  Blueprint iterates this to build sell slots.
     return CachedPlayerInv->GetAllItems();
 }
 
@@ -463,7 +463,7 @@ int32 UVShopWidget::GetPlayerItemCount(FName ItemID) const
 
 bool UVShopWidget::IsShopOpen() const
 {
-    // A null shop component means the shop is not active — treat as closed.
+    // A null shop component means the shop is not active  -  treat as closed.
     if (!CachedShopComp)
     {
         return false;
@@ -482,14 +482,14 @@ void UVShopWidget::HandleGoldChanged(int32 NewAmount, int32 Delta)
     // Update the gold display on the bottom bar.
     OnGoldDisplayRefreshed(NewAmount);
 
-    // Re-check affordability on all buy-panel slots — a purchase may have pushed
+    // Re-check affordability on all buy-panel slots  -  a purchase may have pushed
     // the player under the threshold for other items.
     RefreshSlotAffordability();
 }
 
 void UVShopWidget::HandleItemSold(FName ItemID, int32 Quantity)
 {
-    // Purchase succeeded — notify Blueprint to update the buy panel (e.g. reduce
+    // Purchase succeeded  -  notify Blueprint to update the buy panel (e.g. reduce
     // stock count) and the sell panel (player now owns this item).
     OnPurchaseSucceeded(ItemID, Quantity);
     OnInventoryChanged();
@@ -497,20 +497,20 @@ void UVShopWidget::HandleItemSold(FName ItemID, int32 Quantity)
 
 void UVShopWidget::HandleItemBoughtBack(FName ItemID, int32 Quantity, int32 GoldReceived)
 {
-    // Sell succeeded — notify Blueprint to rebuild the sell panel and refresh gold.
+    // Sell succeeded  -  notify Blueprint to rebuild the sell panel and refresh gold.
     OnSellSucceeded(ItemID, Quantity, GoldReceived);
     OnInventoryChanged();
 }
 
 void UVShopWidget::HandleShopSlotClicked(FName ItemID)
 {
-    // A buy-panel slot was clicked — route to SelectShopItem to update selection state.
+    // A buy-panel slot was clicked  -  route to SelectShopItem to update selection state.
     SelectShopItem(ItemID);
 }
 
 void UVShopWidget::HandlePlayerSlotClicked(FName ItemID)
 {
-    // A sell-panel slot was clicked — route to SelectPlayerItem.
+    // A sell-panel slot was clicked  -  route to SelectPlayerItem.
     SelectPlayerItem(ItemID);
 }
 
@@ -526,7 +526,7 @@ void UVShopWidget::RefreshSlotAffordability()
             continue;
         }
 
-        // BaseValue is 0 until Phase 48 — all prices are 0 so all items are affordable.
+        // BaseValue is 0 until Phase 48  -  all prices are 0 so all items are affordable.
         // The structure is correct; only the actual values are placeholder.
         const int32 BaseValue    = 0; // TODO Phase 48: DT_Items lookup
         const bool  bNowAfford   = CanAffordItem(Pair.Key, BaseValue, 1);

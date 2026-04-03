@@ -230,7 +230,7 @@ public:
      * @param OriginalSettings  The snapshot taken at widget open time.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Settings")
-    void OnSettingsReverted(const FVSettingsSaveData& OriginalSettings);
+    void OnSettingsReverted(const FVSettingsSaveData& InOriginalSettings);
 
 
     // ─────────────────────────────────────────────────────────────────────

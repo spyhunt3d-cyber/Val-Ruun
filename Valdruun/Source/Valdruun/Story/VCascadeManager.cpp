@@ -1,6 +1,7 @@
 #include "VCascadeManager.h"
 
 #include "VCascadeTeamData.h"
+#include "VTrueEndingTracker.h"
 #include "../World/VNullAnchorManager.h"
 #include "../Companions/VCompanionManager.h"
 #include "../Quests/VQuestManager.h"
@@ -9,13 +10,14 @@
 #include "../Audio/VSevenfoldTracker.h"
 #include "../Items/VInventoryComponent.h"
 #include "../VGameConstants.h"
+#include "../Companions/VApprovalSystem.h"
 
 #include "Engine/GameInstance.h"
 #include "Math/UnrealMathUtility.h"
 
 
 // ---------------------------------------------------------------------------
-// STATIC HELPER — class element mapping (GDD § 4)
+// STATIC HELPER  -  class element mapping (GDD § 4)
 // ---------------------------------------------------------------------------
 
 /**
@@ -32,9 +34,9 @@ static EVElementType ClassTypeToElement(EVClassType ClassType)
     case EVClassType::Mirrorclad:     return EVElementType::Light;
     case EVClassType::Nullhunter:     return EVElementType::Null;
     case EVClassType::Voidtracker:    return EVElementType::Shadow;
-    case EVClassType::ResonanceBlade: return EVElementType::None;   // Adaptive — no single match
+    case EVClassType::ResonanceBlade: return EVElementType::None;   // Adaptive  -  no single match
     case EVClassType::Stormcaller:    return EVElementType::Air;
-    case EVClassType::Loomcaster:     return EVElementType::None;   // Weave — multi-element
+    case EVClassType::Loomcaster:     return EVElementType::None;   // Weave  -  multi-element
     case EVClassType::Spiritcaller:   return EVElementType::Light;
     case EVClassType::Veilthread:     return EVElementType::Shadow;
     case EVClassType::BloodriteHealer: return EVElementType::Water;
@@ -55,23 +57,26 @@ void UVCascadeManager::Initialize(FSubsystemCollectionBase& Collection)
     UGameInstance* GI = GetGameInstance();
     if (GI)
     {
-        CachedAnchorManager    = GI->GetSubsystem<UVNullAnchorManager>();
-        CachedCompanionManager = GI->GetSubsystem<UVCompanionManager>();
-        CachedQuestManager     = GI->GetSubsystem<UVQuestManager>();
-        CachedSaveManager      = GI->GetSubsystem<UVSaveManager>();
-        CachedAudioManager     = GI->GetSubsystem<UVAudioManager>();
+        CachedAnchorManager       = GI->GetSubsystem<UVNullAnchorManager>();
+        CachedCompanionManager    = GI->GetSubsystem<UVCompanionManager>();
+        CachedQuestManager        = GI->GetSubsystem<UVQuestManager>();
+        CachedSaveManager         = GI->GetSubsystem<UVSaveManager>();
+        CachedAudioManager        = GI->GetSubsystem<UVAudioManager>();
+        // VTrueEndingTracker is the single source of truth for conditions 1-4;
+        // IsTrueEndingEligible() delegates to it rather than re-implementing the checks.
+        CachedTrueEndingTracker   = GI->GetSubsystem<UVTrueEndingTracker>();
     }
 
-    // Warn if critical subsystems are absent — failure modes are handled
+    // Warn if critical subsystems are absent  -  failure modes are handled
     // per-call, but early warning helps catch misconfigured GameInstances.
     if (!CachedAnchorManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager: VNullAnchorManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager: VNullAnchorManager not found  -  "
             "IsCascadeUnlocked() will always return false."));
     }
     if (!CachedCompanionManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager: VCompanionManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager: VCompanionManager not found  -  "
             "True Ending bond count check will return 0."));
     }
 
@@ -90,6 +95,7 @@ void UVCascadeManager::Deinitialize()
     CachedQuestManager.Reset();
     CachedSaveManager.Reset();
     CachedAudioManager.Reset();
+    CachedTrueEndingTracker.Reset();
 
     Super::Deinitialize();
 }
@@ -103,7 +109,7 @@ void UVCascadeManager::StartCascadePlanning()
 {
     // Reset all assignments to unassigned for a fresh planning session.
     // This handles the case where the player enters planning, backs out,
-    // and re-enters — they get a clean slate each time.
+    // and re-enters  -  they get a clean slate each time.
     BuildTeamAssignments();
 
     bCascadeStarted = true;
@@ -126,7 +132,7 @@ void UVCascadeManager::AssignCompanionToTeam(int32 TeamID, FName CompanionID)
         return;
     }
 
-    // The player's own team is fixed — do not allow manual companion assignment.
+    // The player's own team is fixed  -  do not allow manual companion assignment.
     if (Target->TeamData && Target->TeamData->bIsPlayerTeam)
     {
         UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::AssignCompanionToTeam: "
@@ -138,7 +144,7 @@ void UVCascadeManager::AssignCompanionToTeam(int32 TeamID, FName CompanionID)
     if (!CompanionID.IsNone())
     {
         // If the companion is already assigned to a different team, remove them
-        // from that team first (swap pattern — one companion per team).
+        // from that team first (swap pattern  -  one companion per team).
         int32 CurrentTeam = GetTeamForCompanion(CompanionID);
         if (CurrentTeam != -1 && CurrentTeam != TeamID)
         {
@@ -169,7 +175,7 @@ void UVCascadeManager::AssignNPCAllyToTeam(int32 TeamID, FName NPCID)
     if (NPCID.IsNone())
     {
         UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::AssignNPCAllyToTeam: "
-            "NPCID is None — use RemoveNPCAllyFromTeam to unassign."));
+            "NPCID is None  -  use RemoveNPCAllyFromTeam to unassign."));
         return;
     }
 
@@ -195,7 +201,7 @@ void UVCascadeManager::AssignNPCAllyToTeam(int32 TeamID, FName NPCID)
             }
             else
             {
-                // Already on this team — no-op.
+                // Already on this team  -  no-op.
                 return;
             }
         }
@@ -224,14 +230,14 @@ void UVCascadeManager::ConfirmCascadeAssignments()
     if (CurrentPhase != EVCascadePhase::Planning)
     {
         UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::ConfirmCascadeAssignments: "
-            "Cannot confirm — current phase is not Planning."));
+            "Cannot confirm  -  current phase is not Planning."));
         return;
     }
 
     CurrentPhase = EVCascadePhase::Executing;
     OnCascadePhaseChanged.Broadcast(EVCascadePhase::Executing);
 
-    UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Cascade confirmed — executing."));
+    UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Cascade confirmed  -  executing."));
 
     // Resolve all team outcomes.
     ExecuteCascade();
@@ -294,49 +300,28 @@ bool UVCascadeManager::AreAllNPCTeamsSuccessful() const
 
 bool UVCascadeManager::IsTrueEndingEligible() const
 {
-    // Condition 1: all 8 NPC teams must have succeeded.
+    // Condition A (Cascade-specific): all 8 NPC teams must have succeeded their assaults.
+    // This is a runtime Cascade execution result, not a pre-Cascade player action,
+    // so it lives here rather than in VTrueEndingTracker.
     if (!AreAllNPCTeamsSuccessful())
     {
         return false;
     }
 
-    // Condition 2: player must have Kael's Ember item.
-    // We access VInventoryComponent through the protagonist — Phase 59 will
-    // wire this more cleanly; for now we get it from the player controller.
-    // Using QuestManager flag as a proxy since direct inventory access requires
-    // the world (unavailable from GameInstanceSubsystem without GetWorld()).
-    // The item pickup sets flag "HasKaelsEmber" — this is set by the item's
-    // OnPickup Blueprint event when the player acquires DA_Item_KaelsEmber.
-    if (CachedQuestManager.IsValid())
+    // Conditions 1-4 (Kael's Ember, Bond companions, dossier coalition, Path C) are
+    // monitored in real time by VTrueEndingTracker, the single source of truth.
+    // Delegating here avoids duplicating flag checks and keeps them in sync with the
+    // pause-menu checklist widget.
+    if (UVTrueEndingTracker* Tracker = CachedTrueEndingTracker.Get())
     {
-        if (CachedQuestManager->GetFlag(FName(TEXT("HasKaelsEmber"))) == 0)
-        {
-            return false;
-        }
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::IsTrueEndingEligible: "
-            "VQuestManager unavailable — KaelsEmber check skipped (fail-open)."));
+        return Tracker->IsTrueEndingUnlocked();
     }
 
-    // Condition 3: at least 2 companions at Bond approval level.
-    if (GetBondCompanionCount() < ValdruunConstants::TrueEndingBondCompanionCount)
-    {
-        return false;
-    }
-
-    // Condition 4: Dossier delivered to the Coalition (not a single government).
-    // The quest flag is set by the dialogue choice in the Dossier quest.
-    if (CachedQuestManager.IsValid())
-    {
-        if (CachedQuestManager->GetFlag(FName(TEXT("DossierDeliveredToCoalition"))) == 0)
-        {
-            return false;
-        }
-    }
-
-    return true;
+    // If VTrueEndingTracker is unavailable at Cascade resolution time, fail safe to
+    // the standard ending rather than accidentally granting the True Ending.
+    UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::IsTrueEndingEligible - "
+        "VTrueEndingTracker unavailable. Defaulting to standard ending."));
+    return false;
 }
 
 int32 UVCascadeManager::GetSuccessfulNPCTeamCount() const
@@ -356,13 +341,24 @@ int32 UVCascadeManager::GetBondCompanionCount() const
     if (!CachedCompanionManager.IsValid())
     {
         UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::GetBondCompanionCount: "
-            "VCompanionManager not available — returning 0."));
+            "VCompanionManager not available  -  returning 0."));
         return 0;
     }
 
-    // VCompanionManager::GetBondedCompanionCount() returns the count of companions
-    // at or above the Bond approval threshold.
-    return CachedCompanionManager->GetBondedCompanionCount();
+    UVApprovalSystem* ApprovalSys = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVApprovalSystem>()
+        : nullptr;
+    if (!ApprovalSys) return 0;
+
+    int32 Count = 0;
+    for (const FName& ID : CachedCompanionManager->GetAllRecruitedCompanions())
+    {
+        if (ApprovalSys->IsAtLeastTier(ID, EVApprovalTier::Bond))
+        {
+            ++Count;
+        }
+    }
+    return Count;
 }
 
 TArray<FName> UVCascadeManager::GetAllAssignedCompanionIDs() const
@@ -421,7 +417,7 @@ void UVCascadeManager::BuildTeamAssignments()
     {
         FVCascadeTeamAssignment Assignment(Data);
 
-        // Player team always succeeds — initialize chance to 1.0.
+        // Player team always succeeds  -  initialize chance to 1.0.
         // NPC teams start at their base difficulty-derived chance.
         Assignment.CachedSuccessChance = CalculateSuccessChance(Assignment);
 
@@ -455,7 +451,7 @@ void UVCascadeManager::ExecuteCascade()
             float Roll = FMath::FRand();
             Assignment.bSucceeded = (Roll < Assignment.CachedSuccessChance);
 
-            UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Team %d (%s) — "
+            UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Team %d (%s)  -  "
                 "Roll %.2f vs Chance %.2f → %s"),
                 Assignment.TeamData->TeamID,
                 *Assignment.TeamData->TeamName.ToString(),
@@ -476,7 +472,7 @@ void UVCascadeManager::ExecuteCascade()
     CurrentPhase = bTrueEnding ? EVCascadePhase::TrueEnding : EVCascadePhase::Complete;
     OnCascadePhaseChanged.Broadcast(CurrentPhase);
 
-    // Fire the Sevenfold Motif — the auditory signature of the ending.
+    // Fire the Sevenfold Motif  -  the auditory signature of the ending.
     FireSevenfoldMotif(bTrueEnding);
 
     // Notify the save system.
@@ -490,7 +486,7 @@ void UVCascadeManager::ExecuteCascade()
         bTrueEnding ? TEXT("TRUE ENDING") : TEXT("STANDARD ENDING"),
         GetSuccessfulNPCTeamCount());
 
-    // Fire the completion delegate — Blueprint drives the ending cinematic.
+    // Fire the completion delegate  -  Blueprint drives the ending cinematic.
     OnCascadeComplete.Broadcast(bTrueEnding);
 }
 
@@ -526,7 +522,7 @@ float UVCascadeManager::CalculateSuccessChance(
         }
     }
 
-    // Clamp to [MinSuccessChance, 1.0] — every team always has a fighting chance
+    // Clamp to [MinSuccessChance, 1.0]  -  every team always has a fighting chance
     // and cannot exceed certain success.
     return FMath::Clamp(Chance,
         ValdruunConstants::CascadeMinSuccessChance, 1.0f);
@@ -547,29 +543,23 @@ EVElementType UVCascadeManager::GetCompanionClassElement(FName CompanionID) cons
 
 void UVCascadeManager::FireSevenfoldMotif(bool bTrueEnding) const
 {
-    // VSevenfoldTracker fires the musical motif notes that have been accumulating
-    // throughout the game. The full 7-note phrase is the True Ending's sonic signature.
-    if (!CachedAudioManager.IsValid())
-    {
-        UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::FireSevenfoldMotif: "
-            "VAudioManager not available — Sevenfold Motif skipped."));
-        return;
-    }
-
-    // VSevenfoldTracker is accessed through VAudioManager.
-    // NotifyMotifComplete(bAllSeven) handles both standard (6-note) and
-    // True Ending (7-note) playback sequences.
-    UVSevenfoldTracker* SevenfoldTracker = CachedAudioManager->GetSevenfoldTracker();
+    // VSevenfoldTracker is a UGameInstanceSubsystem — access it directly.
+    UVSevenfoldTracker* SevenfoldTracker = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVSevenfoldTracker>()
+        : nullptr;
     if (!SevenfoldTracker)
     {
         UE_LOG(LogTemp, Warning, TEXT("VCascadeManager::FireSevenfoldMotif: "
-            "VSevenfoldTracker not available from VAudioManager."));
+            "VSevenfoldTracker subsystem not available  -  Sevenfold Motif skipped."));
         return;
     }
 
-    SevenfoldTracker->NotifyMotifComplete(bTrueEnding);
+    // True Ending fires the complete 7-note phrase; Standard Ending fires NewGamePlus
+    // (all 7 notes with a deliberate pause before note 7).
+    const EVMotifScene Scene = bTrueEnding ? EVMotifScene::TrueEnding : EVMotifScene::NewGamePlus;
+    SevenfoldTracker->NotifyMotifAppearance(Scene);
 
-    UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Sevenfold Motif fired — %s."),
+    UE_LOG(LogTemp, Log, TEXT("VCascadeManager: Sevenfold Motif fired  -  %s."),
         bTrueEnding ? TEXT("all 7 notes (True Ending)") : TEXT("notes 1-6 (Standard)"));
 }
 
@@ -606,5 +596,5 @@ bool UVCascadeManager::IsCompanionAvailable(FName CompanionID) const
     if (!CachedCompanionManager.IsValid()) return false;
 
     // Check if the companion is unlocked and in the player's roster.
-    return CachedCompanionManager->IsCompanionUnlocked(CompanionID);
+    return CachedCompanionManager->IsRecruited(CompanionID);
 }

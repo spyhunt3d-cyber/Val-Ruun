@@ -25,7 +25,7 @@ void AVRiftbornCharacter::BeginPlay()
     if (EnemyDataAsset && !EnemyDataAsset->bIsRiftborn)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVRiftbornCharacter::BeginPlay — '%s' is using data asset '%s' "
+            TEXT("AVRiftbornCharacter::BeginPlay  -  '%s' is using data asset '%s' "
                  "which has bIsRiftborn = false. AVRiftbornCharacter should only be used "
                  "with Riftborn enemy data assets. The Nullrift aura will still pulse, "
                  "but check the data asset assignment."),
@@ -45,7 +45,7 @@ void AVRiftbornCharacter::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVRiftbornCharacter::BeginPlay — '%s' has no CombatComponent. "
+            TEXT("AVRiftbornCharacter::BeginPlay  -  '%s' has no CombatComponent. "
                  "Nullrift aura will NOT pulse. This enemy will behave as a standard enemy."),
             *GetNameSafe(this));
     }
@@ -67,7 +67,7 @@ void AVRiftbornCharacter::ApplyNullriftAura(AVBaseCharacter* Character)
         return;
     }
 
-    // Don't pulse if we're dead — Die() should have been called, but be safe.
+    // Don't pulse if we're dead  -  Die() should have been called, but be safe.
     if (!IsAlive())
     {
         return;
@@ -93,18 +93,18 @@ void AVRiftbornCharacter::ApplyNullriftAura(AVBaseCharacter* Character)
             continue;
         }
 
-        // Skip enemy characters — the aura targets party members only.
+        // Skip enemy characters  -  the aura targets party members only.
         if (Cast<AVEnemyCharacter>(Target) != nullptr)
         {
             continue;
         }
 
         // Skip party members whose StatusEffectManager is missing
-        // (configuration error — all VBaseCharacter subclasses should have one).
+        // (configuration error  -  all VBaseCharacter subclasses should have one).
         if (!Target->StatusEffectManager)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AVRiftbornCharacter::ApplyNullriftAura — Party member '%s' "
+                TEXT("AVRiftbornCharacter::ApplyNullriftAura  -  Party member '%s' "
                      "has no StatusEffectManager. Cannot apply NullriftStack."),
                 *GetNameSafe(Target));
             continue;
@@ -116,12 +116,12 @@ void AVRiftbornCharacter::ApplyNullriftAura(AVBaseCharacter* Character)
         AffectedCount++;
     }
 
-    // Log the aura pulse for debugging. Only fires once per enemy turn —
-    // not per-frame — so this won't spam the log.
+    // Log the aura pulse for debugging. Only fires once per enemy turn  - 
+    // not per-frame  -  so this won't spam the log.
     if (AffectedCount > 0)
     {
         UE_LOG(LogTemp, Log,
-            TEXT("AVRiftbornCharacter::ApplyNullriftAura — '%s' pulsed Nullrift aura. "
+            TEXT("AVRiftbornCharacter::ApplyNullriftAura  -  '%s' pulsed Nullrift aura. "
                  "Applied 1 NullriftStack to %d party member(s)."),
             *GetNameSafe(this),
             AffectedCount);

@@ -1,7 +1,7 @@
 #include "VEnemyAIController.h"
 
 // Full headers for all types we use in this file.
-// (Headers only forward-declared these — the .cpp needs the full definitions.)
+// (Headers only forward-declared these  -  the .cpp needs the full definitions.)
 #include "VEnemyCharacter.h"
 #include "VEnemyData.h"
 #include "Characters/VBaseCharacter.h"
@@ -9,7 +9,7 @@
 #include "Combat/VStatusEffectManager.h"
 #include "World/VDifficultySubsystem.h"
 
-// UE5 helper — lets us call GetGameInstance() from a non-AActor context.
+// UE5 helper  -  lets us call GetGameInstance() from a non-AActor context.
 #include "Kismet/GameplayStatics.h"
 
 
@@ -38,7 +38,7 @@ void AVEnemyAIController::OnPossess(APawn* InPawn)
     {
         // This means AVEnemyAIController was accidentally assigned to a non-enemy actor.
         UE_LOG(LogTemp, Error,
-            TEXT("AVEnemyAIController::OnPossess — Possessed pawn '%s' is not an AVEnemyCharacter. "
+            TEXT("AVEnemyAIController::OnPossess  -  Possessed pawn '%s' is not an AVEnemyCharacter. "
                  "AI will not function. Fix: set AIControllerClass to AVEnemyAIController "
                  "only on AVEnemyCharacter subclasses."),
             *GetNameSafe(InPawn));
@@ -49,7 +49,7 @@ void AVEnemyAIController::OnPossess(APawn* InPawn)
     if (!EnemyChar->CombatComponent)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVEnemyAIController::OnPossess — '%s' has no CombatComponent. "
+            TEXT("AVEnemyAIController::OnPossess  -  '%s' has no CombatComponent. "
                  "Cannot bind OnTurnBegun. Enemy will not take turns."),
             *GetNameSafe(EnemyChar));
         return;
@@ -81,12 +81,12 @@ void AVEnemyAIController::OnUnPossess()
 // TURN HANDLING
 // =============================================================================
 
-void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* Character)
+void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* InCharacter)
 {
-    // The OnTurnBegun delegate fires for ANY character's turn — including party
-    // members — because it's a multicast on the enemy's own CombatComponent.
+    // The OnTurnBegun delegate fires for ANY character's turn  -  including party
+    // members  -  because it's a multicast on the enemy's own CombatComponent.
     // We verify this is actually our pawn's turn before acting.
-    if (Character != GetPawn())
+    if (InCharacter != GetPawn())
     {
         return;
     }
@@ -100,7 +100,7 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* Character)
     }
 
     // Read the live difficulty from the subsystem.
-    // NEVER cache this — difficulty can change at runtime (GDD § 4.1).
+    // NEVER cache this  -  difficulty can change at runtime (GDD § 4.1).
     UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
     UVDifficultySubsystem* DiffSys = GI ? GI->GetSubsystem<UVDifficultySubsystem>() : nullptr;
 
@@ -112,7 +112,7 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* Character)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVEnemyAIController::HandleTurnBegun — VDifficultySubsystem not found. "
+            TEXT("AVEnemyAIController::HandleTurnBegun  -  VDifficultySubsystem not found. "
                  "Defaulting to Normal difficulty for AI decisions. "
                  "Fix: set Game Instance Class to UVValdruunGameInstance in Project Settings."));
     }
@@ -123,10 +123,10 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* Character)
 
     if (!Target)
     {
-        // No valid party targets — the battle should be ending.
+        // No valid party targets  -  the battle should be ending.
         // Log a warning so the battle manager knows to check victory conditions.
         UE_LOG(LogTemp, Warning,
-            TEXT("AVEnemyAIController::HandleTurnBegun — '%s' found no valid targets. "
+            TEXT("AVEnemyAIController::HandleTurnBegun  -  '%s' found no valid targets. "
                  "Battle manager should have ended the encounter already. "
                  "Ending turn without action."),
             *GetNameSafe(EnemyChar));
@@ -178,7 +178,7 @@ AVBaseCharacter* AVEnemyAIController::SelectTarget(AVEnemyCharacter* EnemyChar,
             continue;
         }
 
-        // Skip enemies — we only target party members.
+        // Skip enemies  -  we only target party members.
         // A successful cast to AVEnemyCharacter means it's an enemy, so we exclude it.
         if (Cast<AVEnemyCharacter>(Candidate) != nullptr)
         {
@@ -194,16 +194,16 @@ AVBaseCharacter* AVEnemyAIController::SelectTarget(AVEnemyCharacter* EnemyChar,
         return nullptr;
     }
 
-    // ── Woven Path — random target ───────────────────────────────────────
+    // ── Woven Path  -  random target ───────────────────────────────────────
     if (Difficulty == EVDifficulty::WovenPath)
     {
         // FMath::RandRange picks a random valid index.
-        // This is intentionally "dumb" — Easy mode should feel forgiving.
+        // This is intentionally "dumb"  -  Easy mode should feel forgiving.
         int32 RandomIndex = FMath::RandRange(0, AlivePartyMembers.Num() - 1);
         return AlivePartyMembers[RandomIndex];
     }
 
-    // ── Normal / Hard — target lowest HP ────────────────────────────────
+    // ── Normal / Hard  -  target lowest HP ────────────────────────────────
     // Finds the party member with the smallest CurrentHP value.
     // This creates a "focus-fire" feeling that teaches players to protect low-HP members.
     AVBaseCharacter* LowestHPTarget = nullptr;
@@ -234,7 +234,7 @@ EVAIActionType AVEnemyAIController::SelectAction(AVEnemyCharacter* EnemyChar,
                                                   AVBaseCharacter*  Target,
                                                   EVDifficulty      Difficulty) const
 {
-    // Null guards — if we can't read the data, fall back to BasicAttack.
+    // Null guards  -  if we can't read the data, fall back to BasicAttack.
     if (!EnemyChar || !Target)
     {
         return EVAIActionType::BasicAttack;
@@ -246,9 +246,9 @@ EVAIActionType AVEnemyAIController::SelectAction(AVEnemyCharacter* EnemyChar,
         return EVAIActionType::BasicAttack;
     }
 
-    // ── Woven Path — random action ───────────────────────────────────────
+    // ── Woven Path  -  random action ───────────────────────────────────────
     // Easy mode enemies pick randomly between BasicAttack and ElementalSkill.
-    // They never apply status effects — Easy should feel consistently manageable.
+    // They never apply status effects  -  Easy should feel consistently manageable.
     if (Difficulty == EVDifficulty::WovenPath)
     {
         // 50/50 chance. If the enemy has no primary element, always BasicAttack.
@@ -260,7 +260,7 @@ EVAIActionType AVEnemyAIController::SelectAction(AVEnemyCharacter* EnemyChar,
         return EVAIActionType::BasicAttack;
     }
 
-    // ── Hard — prioritize healing, then status, then elemental ──────────
+    // ── Hard  -  prioritize healing, then status, then elemental ──────────
     if (Difficulty == EVDifficulty::Nullborn)
     {
         // 1. HealSelf: if the enemy can heal and is at or below the threshold, heal.
@@ -287,11 +287,11 @@ EVAIActionType AVEnemyAIController::SelectAction(AVEnemyCharacter* EnemyChar,
             return EVAIActionType::ElementalSkill;
         }
 
-        // Fallback: enemy has no element and no special skills — basic attack.
+        // Fallback: enemy has no element and no special skills  -  basic attack.
         return EVAIActionType::BasicAttack;
     }
 
-    // ── Normal (The Unveiled) — balanced decision tree ───────────────────
+    // ── Normal (The Unveiled)  -  balanced decision tree ───────────────────
     // Normal enemies are smart enough to apply debuffs opportunistically but
     // won't sacrifice elemental damage to reapply an existing status.
 

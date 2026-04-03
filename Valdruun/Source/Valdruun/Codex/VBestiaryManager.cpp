@@ -24,16 +24,16 @@ void UVBestiaryManager::Initialize(FSubsystemCollectionBase& Collection)
         if (!Entry)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVBestiaryManager::Initialize — Null entry found in BestiaryDataAssets. "
+                TEXT("UVBestiaryManager::Initialize  -  Null entry found in BestiaryDataAssets. "
                      "Fix: remove the empty slot or assign a DA_Bestiary_ asset."));
             continue;
         }
 
-        // Skip entries whose EnemyDataRef was not assigned — they can't be identified.
+        // Skip entries whose EnemyDataRef was not assigned  -  they can't be identified.
         if (!Entry->EnemyDataRef)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVBestiaryManager::Initialize — Entry '%s' has no EnemyDataRef assigned. "
+                TEXT("UVBestiaryManager::Initialize  -  Entry '%s' has no EnemyDataRef assigned. "
                      "This entry will not appear in the bestiary. "
                      "Fix: assign a DA_Enemy_ asset to the EnemyDataRef field."),
                 *GetNameSafe(Entry));
@@ -42,11 +42,11 @@ void UVBestiaryManager::Initialize(FSubsystemCollectionBase& Collection)
 
         FName ID = Entry->EnemyDataRef->EnemyID;
 
-        // Warn about duplicate IDs — only one entry per enemy type is supported.
+        // Warn about duplicate IDs  -  only one entry per enemy type is supported.
         if (EntryMap.Contains(ID))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVBestiaryManager::Initialize — Duplicate EnemyID '%s' in BestiaryDataAssets. "
+                TEXT("UVBestiaryManager::Initialize  -  Duplicate EnemyID '%s' in BestiaryDataAssets. "
                      "Keeping the first entry, skipping the duplicate. "
                      "Fix: each enemy type must have exactly one DA_Bestiary_ asset."),
                 *ID.ToString());
@@ -57,14 +57,14 @@ void UVBestiaryManager::Initialize(FSubsystemCollectionBase& Collection)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVBestiaryManager::Initialize — Registered %d bestiary entries."),
+        TEXT("UVBestiaryManager::Initialize  -  Registered %d bestiary entries."),
         EntryMap.Num());
 }
 
 void UVBestiaryManager::Deinitialize()
 {
     Super::Deinitialize();
-    // Entry map is cleared by GC — no manual cleanup needed.
+    // Entry map is cleared by GC  -  no manual cleanup needed.
 }
 
 
@@ -74,14 +74,14 @@ void UVBestiaryManager::Deinitialize()
 
 void UVBestiaryManager::NotifyEnemyEncountered(FName EnemyID)
 {
-    // Quietly ignore None IDs — enemies without valid data assets call this
+    // Quietly ignore None IDs  -  enemies without valid data assets call this
     // too (they've already logged errors in BeginPlay).
     if (EnemyID.IsNone())
     {
         return;
     }
 
-    // If this enemy is already unlocked, do nothing — this is the common case
+    // If this enemy is already unlocked, do nothing  -  this is the common case
     // (every subsequent spawn of the same enemy type fires this too).
     if (UnlockedEntries.Contains(EnemyID))
     {
@@ -92,7 +92,7 @@ void UVBestiaryManager::NotifyEnemyEncountered(FName EnemyID)
     UnlockedEntries.Add(EnemyID);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVBestiaryManager::NotifyEnemyEncountered — First encounter with '%s'. "
+        TEXT("UVBestiaryManager::NotifyEnemyEncountered  -  First encounter with '%s'. "
              "Bestiary entry unlocked."),
         *EnemyID.ToString());
 
@@ -114,9 +114,9 @@ void UVBestiaryManager::NotifyEnemyDefeated(FName EnemyID)
     int32& Count = DefeatCountMap.FindOrAdd(EnemyID);
     Count++;
 
-    // Verbose logging — don't spam the output log every kill.
+    // Verbose logging  -  don't spam the output log every kill.
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVBestiaryManager::NotifyEnemyDefeated — '%s' defeated (total: %d)."),
+        TEXT("UVBestiaryManager::NotifyEnemyDefeated  -  '%s' defeated (total: %d)."),
         *EnemyID.ToString(),
         Count);
 }
@@ -196,7 +196,7 @@ TArray<UVBestiaryData*> UVBestiaryManager::GetFilteredEntries(
     TArray<UVBestiaryData*> Result;
 
     // Sentinel values that mean "no filter applied for this criterion".
-    // EVEnemyTier::EX is the highest valid tier — using the uint8 max (255) as sentinel
+    // EVEnemyTier::EX is the highest valid tier  -  using the uint8 max (255) as sentinel
     // would be out of enum range, so we use a bool flag approach instead.
     // The widget passes these values when a filter tab is set to "All".
     //
@@ -226,7 +226,7 @@ TArray<UVBestiaryData*> UVBestiaryManager::GetFilteredEntries(
         // ── Filter: by tier ───────────────────────────────────────────────
         // Caller passes the EX tier as "no filter" since EX covers everything
         // on a "view all" tab. If caller wants ONLY EX enemies they must also
-        // pass a kingdom or element filter to disambiguate — or the widget
+        // pass a kingdom or element filter to disambiguate  -  or the widget
         // provides separate "filter active" bool params in future refactor.
         // For now: skip tier filter when TierFilter == EVEnemyTier::EX and
         // no other discriminating filters are set.
@@ -279,7 +279,7 @@ UVBestiaryData* UVBestiaryManager::GetEntryByID(FName EnemyID) const
     if (!Found)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVBestiaryManager::GetEntryByID — No bestiary entry registered for EnemyID '%s'. "
+            TEXT("UVBestiaryManager::GetEntryByID  -  No bestiary entry registered for EnemyID '%s'. "
                  "Fix: add a DA_Bestiary_%s asset to BP_VBestiaryManager's BestiaryDataAssets."),
             *EnemyID.ToString(),
             *EnemyID.ToString());
@@ -309,7 +309,7 @@ void UVBestiaryManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVBestiaryManager::SaveToSaveGame — SaveGame is null. Bestiary progress NOT saved."));
+            TEXT("UVBestiaryManager::SaveToSaveGame  -  SaveGame is null. Bestiary progress NOT saved."));
         return;
     }
 
@@ -320,7 +320,7 @@ void UVBestiaryManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
     SaveGame->BestiaryData.DefeatCounts = DefeatCountMap;
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVBestiaryManager::SaveToSaveGame — Saved %d unlocked entries, %d defeat count entries."),
+        TEXT("UVBestiaryManager::SaveToSaveGame  -  Saved %d unlocked entries, %d defeat count entries."),
         SaveGame->BestiaryData.UnlockedEnemyIDs.Num(),
         SaveGame->BestiaryData.DefeatCounts.Num());
 }
@@ -330,7 +330,7 @@ void UVBestiaryManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVBestiaryManager::LoadFromSaveGame — SaveGame is null. Bestiary progress NOT restored."));
+            TEXT("UVBestiaryManager::LoadFromSaveGame  -  SaveGame is null. Bestiary progress NOT restored."));
         return;
     }
 
@@ -344,11 +344,11 @@ void UVBestiaryManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     // Restore defeat counts.
     DefeatCountMap = SaveGame->BestiaryData.DefeatCounts;
 
-    // Do NOT re-fire OnEntryUnlocked for restored entries — the player has
+    // Do NOT re-fire OnEntryUnlocked for restored entries  -  the player has
     // already seen those unlock notifications in previous sessions.
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVBestiaryManager::LoadFromSaveGame — Restored %d unlocked entries, %d defeat count entries."),
+        TEXT("UVBestiaryManager::LoadFromSaveGame  -  Restored %d unlocked entries, %d defeat count entries."),
         UnlockedEntries.Num(),
         DefeatCountMap.Num());
 }

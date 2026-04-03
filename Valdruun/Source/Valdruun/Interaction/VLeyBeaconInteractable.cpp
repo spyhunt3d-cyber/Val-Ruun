@@ -1,12 +1,12 @@
 #include "VLeyBeaconInteractable.h"
 
-// Player controller — passed as the Interactor argument.
+// Player controller  -  passed as the Interactor argument.
 #include "Input/VPlayerController.h"
 
-// VWaystoneSubsystem — UnlockBeacon registers this beacon for fast travel.
+// VWaystoneSubsystem  -  UnlockBeacon registers this beacon for fast travel.
 #include "World/VWaystoneSubsystem.h"
 
-// VQuestManager — SetFlag / GetFlag for the activation discovery flag.
+// VQuestManager  -  SetFlag / GetFlag for the activation discovery flag.
 #include "Quests/VQuestManager.h"
 
 // GameInstance helpers for subsystem access.
@@ -19,7 +19,7 @@
 
 AVLeyBeaconInteractable::AVLeyBeaconInteractable()
 {
-    // Beacons don't need to tick — interaction is fully event-driven.
+    // Beacons don't need to tick  -  interaction is fully event-driven.
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -83,7 +83,7 @@ void AVLeyBeaconInteractable::Interact_Implementation(AVValdruunPlayerController
 
     // ── Step 2: Persist the discovery flag ───────────────────────────────
     // Value 1 = activated. Storing this in VQuestManager means it survives
-    // saves and scene transitions — the beacon won't reset on level reload.
+    // saves and scene transitions  -  the beacon won't reset on level reload.
     if (QuestMgr)
     {
         QuestMgr->SetFlag(GetDiscoveryFlagKey(), 1);
@@ -103,21 +103,21 @@ void AVLeyBeaconInteractable::Interact_Implementation(AVValdruunPlayerController
 
     // ── Step 3: Notify Blueprint ──────────────────────────────────────────
     // Blueprint plays the activation particle effect and ambient light change.
-    // Map reveal is also handled here — Blueprint reads the beacon's world
+    // Map reveal is also handled here  -  Blueprint reads the beacon's world
     // location and calls into the map widget to unveil the surrounding region.
     OnBeaconActivated(BeaconID);
 }
 
 FText AVLeyBeaconInteractable::GetInteractPromptText_Implementation() const
 {
-    // Build the display name portion — use set name or a generic fallback.
+    // Build the display name portion  -  use set name or a generic fallback.
     const FText Name = BeaconDisplayName.IsEmpty()
         ? FText::FromString(TEXT("Beacon"))
         : BeaconDisplayName;
 
     if (IsActivated())
     {
-        // Already active — show a status label. Phase 38 will change this to
+        // Already active  -  show a status label. Phase 38 will change this to
         // "Fast Travel" once the fast-travel screen is implemented.
         return FText::Format(FText::FromString(TEXT("{0} (Active)")), Name);
     }

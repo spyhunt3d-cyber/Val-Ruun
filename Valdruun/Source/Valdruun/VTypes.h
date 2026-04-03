@@ -355,6 +355,64 @@ enum class EVTextSize : uint8
 
 
 // =========================================================
+// WEATHER
+// =========================================================
+
+/**
+ * Weather types that can be active in a zone.
+ * Defined here (not in VWeatherSystem.h) so that VZoneData and other data assets
+ * can reference weather without pulling in the full subsystem header.
+ *
+ * Numeric modifiers (WeatherElementBonus, etc.) are in VGameConstants.h.
+ */
+UENUM(BlueprintType)
+enum class EVWeatherType : uint8
+{
+    /** No weather effects — baseline combat state */
+    Clear       UMETA(DisplayName = "Clear"),
+
+    /** Overcast — no elemental modifiers, slight ambient dimming */
+    Cloudy      UMETA(DisplayName = "Cloudy"),
+
+    /**
+     * Rain — Water spells +10% damage, Fire spells -10% damage.
+     * Clears Burn status on all combatants at turn start.
+     */
+    Rain        UMETA(DisplayName = "Rain"),
+
+    /**
+     * Storm — Air spells +10% damage. Lightning-element skills (Stormcaller)
+     * gain +10% as well. Heavy rain also applies Rain's Fire penalty.
+     */
+    Storm       UMETA(DisplayName = "Storm"),
+
+    /**
+     * Snow — Ice spells +10% damage. Ground-based movement slowed.
+     * Applies Slow status to non-flying enemies at battle start.
+     */
+    Snow        UMETA(DisplayName = "Snow"),
+
+    /**
+     * Fog — All combatants suffer -15% accuracy.
+     * Night encounters during Fog have +1 enemy spawn.
+     */
+    Fog         UMETA(DisplayName = "Fog"),
+
+    /**
+     * Sandstorm — Earth spells +10% damage. All combatants -15% accuracy.
+     * Appears only in Keldrath (desert kingdom).
+     */
+    Sandstorm   UMETA(DisplayName = "Sandstorm"),
+
+    /**
+     * Blizzard — Ice spells +10% damage. All combatants -25% accuracy.
+     * Appears only in Rimfrost (ice kingdom) in winter months.
+     */
+    Blizzard    UMETA(DisplayName = "Blizzard")
+};
+
+
+// =========================================================
 // CHARACTER STATS STRUCT
 // =========================================================
 
@@ -515,16 +573,24 @@ namespace VKingdomIDs
 
 namespace VCityIDs
 {
-    const FName Firstaria   = FName("Firstaria");
-    const FName Traderna    = FName("Traderna");
-    const FName Fraterna    = FName("Fraterna");
-    const FName Irongate    = FName("Irongate");
-    const FName Tidegate    = FName("Tidegate");
-    const FName Dawnmere    = FName("Dawnmere");
-    const FName Duskfall    = FName("Duskfall");
-    const FName Cloudfall   = FName("Cloudfall");
-    const FName Maulvast    = FName("Maulvast");
-    const FName Scorchwall  = FName("Scorchwall");
+    const FName Firstaria    = FName("Firstaria");
+    const FName Traderna     = FName("Traderna");
+    const FName Fraterna     = FName("Fraterna");
+    const FName Irongate     = FName("Irongate");
+    const FName Tidegate     = FName("Tidegate");
+    const FName Dawnmere     = FName("Dawnmere");
+    const FName Duskfall     = FName("Duskfall");
+    const FName Cloudfall    = FName("Cloudfall");
+    const FName Maulvast     = FName("Maulvast");
+    const FName Scorchwall   = FName("Scorchwall");
+    const FName Vaerholm     = FName("Vaerholm");
+    const FName Durmvast     = FName("Durmvast");
+    const FName Kelvoss      = FName("Kelvoss");
+    const FName Aethonvel    = FName("Aethonvel");
+    const FName Rimvalrest   = FName("Rimvalrest");
+    const FName Marecove     = FName("Marecove");
+    const FName Noxhaven     = FName("Noxhaven");
+    const FName Ferakhulgate = FName("Ferakhulgate");
 }
 
 

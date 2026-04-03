@@ -14,7 +14,7 @@ void UVSkillTreeWidget::NativeConstruct()
     if (!CachedSkillTree)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSkillTreeWidget::NativeConstruct — CachedSkillTree is null. "
+            TEXT("UVSkillTreeWidget::NativeConstruct  -  CachedSkillTree is null. "
                  "Call SetSkillTree() before opening the skill tree screen."));
     }
 }
@@ -31,7 +31,7 @@ void UVSkillTreeWidget::SetSkillTree(UVSkillTree* InSkillTree,
     if (!InSkillTree)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSkillTreeWidget::SetSkillTree — InSkillTree is null. "
+            TEXT("UVSkillTreeWidget::SetSkillTree  -  InSkillTree is null. "
                  "Widget will not display any skill nodes."));
         return;
     }
@@ -45,7 +45,7 @@ void UVSkillTreeWidget::SetSkillTree(UVSkillTree* InSkillTree,
     CachedTotalSPSpent = InSkillTree->GetTotalSPSpent();
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVSkillTreeWidget: Skill tree set — Level %d, %d SP available, "
+        TEXT("UVSkillTreeWidget: Skill tree set  -  Level %d, %d SP available, "
              "%d SP already spent."),
         CachedCharacterLevel, CachedAvailableSP, CachedTotalSPSpent);
 }
@@ -55,7 +55,7 @@ void UVSkillTreeWidget::RefreshTree()
     if (!CachedSkillTree)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSkillTreeWidget::RefreshTree — CachedSkillTree is null. "
+            TEXT("UVSkillTreeWidget::RefreshTree  -  CachedSkillTree is null. "
                  "Call SetSkillTree() first."));
         return;
     }
@@ -78,18 +78,18 @@ bool UVSkillTreeWidget::TryUnlockNode(FName NodeID)
     if (!CachedSkillTree)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVSkillTreeWidget::TryUnlockNode — CachedSkillTree is null."));
+            TEXT("UVSkillTreeWidget::TryUnlockNode  -  CachedSkillTree is null."));
         return false;
     }
 
     if (NodeID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVSkillTreeWidget::TryUnlockNode — NodeID is None."));
+            TEXT("UVSkillTreeWidget::TryUnlockNode  -  NodeID is None."));
         return false;
     }
 
-    // Pass CachedAvailableSP by reference — TryUnlockNode deducts from it on success.
+    // Pass CachedAvailableSP by reference  -  TryUnlockNode deducts from it on success.
     // This keeps CachedAvailableSP in sync without needing a separate read.
     const bool bSuccess = CachedSkillTree->TryUnlockNode(
         NodeID, CachedCharacterLevel, CachedAvailableSP);
@@ -117,6 +117,6 @@ bool UVSkillTreeWidget::CanUnlockNode(FName NodeID) const
         return false;
     }
 
-    // Pure query — delegates to UVSkillTree which checks level gate, SP, prereqs.
+    // Pure query  -  delegates to UVSkillTree which checks level gate, SP, prereqs.
     return CachedSkillTree->CanUnlockNode(NodeID, CachedCharacterLevel, CachedAvailableSP);
 }

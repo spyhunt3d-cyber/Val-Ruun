@@ -58,7 +58,7 @@ class UStaticMeshComponent;
  * Phase 39 — Null Anchor Tracker
  */
 UCLASS()
-class VALDRUUN_API AVNullAnchorActor : public AActor, public IIVInteractable
+class VALDRUUN_API AVNullAnchorActor : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 
@@ -113,7 +113,7 @@ public:
      *
      * @param Interactor   The actor performing the interaction (typically the protagonist).
      */
-    virtual void Interact_Implementation(AActor* Interactor) override;
+    virtual void Interact_Implementation(AVValdruunPlayerController* Interactor) override;
 
     /**
      * Returns context-sensitive prompt text shown in the interaction widget.
@@ -130,7 +130,7 @@ public:
      *   - VNullAnchorManager is not available
      * Returns true for all other states — including Unknown/Located (first-discover).
      */
-    virtual bool CanInteract_Implementation(AActor* Interactor) const override;
+    virtual bool CanInteract_Implementation(AVValdruunPlayerController* Interactor) const override;
 
 
     // ─────────────────────────────────────────────────────────────────────

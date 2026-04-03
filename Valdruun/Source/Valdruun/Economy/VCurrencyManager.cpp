@@ -1,9 +1,9 @@
 #include "VCurrencyManager.h"
 
-// Inventory component — authoritative source of gold and Unveiled Marks.
+// Inventory component  -  authoritative source of gold and Unveiled Marks.
 #include "Items/VInventoryComponent.h"
 
-// Save manager — called to mark state as dirty after each transaction.
+// Save manager  -  called to mark state as dirty after each transaction.
 #include "Save/VSaveManager.h"
 
 // UE5 helpers.
@@ -26,12 +26,12 @@ void UVCurrencyManager::Initialize(FSubsystemCollectionBase& Collection)
     if (!CachedSaveManager)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::Initialize — VSaveManager not found. "
+            TEXT("UVCurrencyManager::Initialize  -  VSaveManager not found. "
                  "Currency transactions will not mark save data as dirty."));
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCurrencyManager::Initialize — ready. Waiting for "
+        TEXT("UVCurrencyManager::Initialize  -  ready. Waiting for "
              "RegisterInventoryComponent() from VProtagonist."));
 }
 
@@ -54,7 +54,7 @@ void UVCurrencyManager::RegisterInventoryComponent(UVInventoryComponent* InInven
     if (!InInventory)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::RegisterInventoryComponent — null inventory passed. "
+            TEXT("UVCurrencyManager::RegisterInventoryComponent  -  null inventory passed. "
                  "No currency operations will function until a valid inventory is registered."));
         return;
     }
@@ -62,7 +62,7 @@ void UVCurrencyManager::RegisterInventoryComponent(UVInventoryComponent* InInven
     CachedInventory = TWeakObjectPtr<UVInventoryComponent>(InInventory);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVCurrencyManager::RegisterInventoryComponent — inventory registered. "
+        TEXT("UVCurrencyManager::RegisterInventoryComponent  -  inventory registered. "
              "Gold: %d, Unveiled Marks: %d."),
         InInventory->GetGold(), InInventory->GetUnveiledMarks());
 }
@@ -70,23 +70,23 @@ void UVCurrencyManager::RegisterInventoryComponent(UVInventoryComponent* InInven
 void UVCurrencyManager::UnregisterInventoryComponent()
 {
     UE_LOG(LogTemp, Log,
-        TEXT("UVCurrencyManager::UnregisterInventoryComponent — clearing inventory reference."));
+        TEXT("UVCurrencyManager::UnregisterInventoryComponent  -  clearing inventory reference."));
 
     CachedInventory = nullptr;
 }
 
 
 // =============================================================================
-// GOLD — ADD / SPEND / QUERY
+// GOLD  -  ADD / SPEND / QUERY
 // =============================================================================
 
 void UVCurrencyManager::AddGold(int32 Amount)
 {
-    // Adding zero or a negative amount is meaningless — guard it.
+    // Adding zero or a negative amount is meaningless  -  guard it.
     if (Amount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::AddGold — Amount (%d) must be > 0. No-op."),
+            TEXT("UVCurrencyManager::AddGold  -  Amount (%d) must be > 0. No-op."),
             Amount);
         return;
     }
@@ -101,7 +101,7 @@ void UVCurrencyManager::AddGold(int32 Amount)
     // Snapshot the balance before the change so we can compute the delta.
     const int32 OldGold = Inv->GetGold();
 
-    // Delegate the actual change to VInventoryComponent — it is the
+    // Delegate the actual change to VInventoryComponent  -  it is the
     // authoritative store for the save system.
     Inv->AddGold(Amount);
 
@@ -109,23 +109,23 @@ void UVCurrencyManager::AddGold(int32 Amount)
     const int32 Delta   = NewGold - OldGold;
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVCurrencyManager::AddGold — +%d gold. Total: %d."),
+        TEXT("UVCurrencyManager::AddGold  -  +%d gold. Total: %d."),
         Delta, NewGold);
 
     // Notify the UI so VCurrencyWidget can update its display and pulse.
     OnGoldChanged.Broadcast(NewGold, Delta);
 
-    // Mark save data dirty — the auto-save will capture this on its next cycle.
+    // Mark save data dirty  -  the auto-save will capture this on its next cycle.
     NotifySaveManager();
 }
 
 bool UVCurrencyManager::SpendGold(int32 Amount)
 {
-    // Spending zero or negative gold is a logic error — reject it.
+    // Spending zero or negative gold is a logic error  -  reject it.
     if (Amount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::SpendGold — Amount (%d) must be > 0. No-op."),
+            TEXT("UVCurrencyManager::SpendGold  -  Amount (%d) must be > 0. No-op."),
             Amount);
         return false;
     }
@@ -137,11 +137,11 @@ bool UVCurrencyManager::SpendGold(int32 Amount)
 
     UVInventoryComponent* Inv = CachedInventory.Get();
 
-    // Guard — never allow the balance to go negative.
+    // Guard  -  never allow the balance to go negative.
     if (!Inv->HasGold(Amount))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::SpendGold — player cannot afford %d gold "
+            TEXT("UVCurrencyManager::SpendGold  -  player cannot afford %d gold "
                  "(has %d). Transaction rejected."),
             Amount, Inv->GetGold());
         return false;
@@ -154,9 +154,9 @@ bool UVCurrencyManager::SpendGold(int32 Amount)
 
     if (!bSuccess)
     {
-        // HasGold passed but SpendGold failed — this is an inventory bug.
+        // HasGold passed but SpendGold failed  -  this is an inventory bug.
         UE_LOG(LogTemp, Error,
-            TEXT("UVCurrencyManager::SpendGold — SpendGold failed even though "
+            TEXT("UVCurrencyManager::SpendGold  -  SpendGold failed even though "
                  "HasGold returned true. This is a VInventoryComponent bug."));
         return false;
     }
@@ -165,7 +165,7 @@ bool UVCurrencyManager::SpendGold(int32 Amount)
     const int32 Delta   = NewGold - OldGold;    // Negative value.
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVCurrencyManager::SpendGold — spent %d gold. Total: %d."),
+        TEXT("UVCurrencyManager::SpendGold  -  spent %d gold. Total: %d."),
         Amount, NewGold);
 
     // Broadcast with a negative delta so VCurrencyWidget can style a spend
@@ -180,7 +180,7 @@ bool UVCurrencyManager::CanAfford(int32 Amount) const
 {
     if (!HasInventory(TEXT("CanAfford")))
     {
-        // No inventory registered — assume broke so UI doesn't enable purchases.
+        // No inventory registered  -  assume broke so UI doesn't enable purchases.
         return false;
     }
 
@@ -199,7 +199,7 @@ int32 UVCurrencyManager::GetGold() const
 
 
 // =============================================================================
-// UNVEILED MARKS — ADD / SPEND / QUERY
+// UNVEILED MARKS  -  ADD / SPEND / QUERY
 // =============================================================================
 
 void UVCurrencyManager::AddUnveiledMarks(int32 Amount)
@@ -207,7 +207,7 @@ void UVCurrencyManager::AddUnveiledMarks(int32 Amount)
     if (Amount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::AddUnveiledMarks — Amount (%d) must be > 0. No-op."),
+            TEXT("UVCurrencyManager::AddUnveiledMarks  -  Amount (%d) must be > 0. No-op."),
             Amount);
         return;
     }
@@ -226,7 +226,7 @@ void UVCurrencyManager::AddUnveiledMarks(int32 Amount)
     const int32 Delta    = NewMarks - OldMarks;
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVCurrencyManager::AddUnveiledMarks — +%d Unveiled Marks. Total: %d."),
+        TEXT("UVCurrencyManager::AddUnveiledMarks  -  +%d Unveiled Marks. Total: %d."),
         Delta, NewMarks);
 
     OnUnveiledMarksChanged.Broadcast(NewMarks, Delta);
@@ -238,7 +238,7 @@ bool UVCurrencyManager::SpendUnveiledMarks(int32 Amount)
     if (Amount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::SpendUnveiledMarks — Amount (%d) must be > 0. No-op."),
+            TEXT("UVCurrencyManager::SpendUnveiledMarks  -  Amount (%d) must be > 0. No-op."),
             Amount);
         return false;
     }
@@ -254,7 +254,7 @@ bool UVCurrencyManager::SpendUnveiledMarks(int32 Amount)
     if (Inv->GetUnveiledMarks() < Amount)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::SpendUnveiledMarks — player cannot afford %d Unveiled Marks "
+            TEXT("UVCurrencyManager::SpendUnveiledMarks  -  player cannot afford %d Unveiled Marks "
                  "(has %d). Transaction rejected."),
             Amount, Inv->GetUnveiledMarks());
         return false;
@@ -267,9 +267,9 @@ bool UVCurrencyManager::SpendUnveiledMarks(int32 Amount)
 
     if (!bSuccess)
     {
-        // Balance check passed but spend failed — inventory bug.
+        // Balance check passed but spend failed  -  inventory bug.
         UE_LOG(LogTemp, Error,
-            TEXT("UVCurrencyManager::SpendUnveiledMarks — SpendUnveiledMarks failed "
+            TEXT("UVCurrencyManager::SpendUnveiledMarks  -  SpendUnveiledMarks failed "
                  "even though balance check passed. VInventoryComponent bug."));
         return false;
     }
@@ -278,7 +278,7 @@ bool UVCurrencyManager::SpendUnveiledMarks(int32 Amount)
     const int32 Delta    = NewMarks - OldMarks;    // Negative value.
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("UVCurrencyManager::SpendUnveiledMarks — spent %d Unveiled Marks. Total: %d."),
+        TEXT("UVCurrencyManager::SpendUnveiledMarks  -  spent %d Unveiled Marks. Total: %d."),
         Amount, NewMarks);
 
     OnUnveiledMarksChanged.Broadcast(NewMarks, Delta);
@@ -307,7 +307,7 @@ bool UVCurrencyManager::HasInventory(const TCHAR* CallerName) const
     if (!CachedInventory.IsValid())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVCurrencyManager::%s — no inventory component registered. "
+            TEXT("UVCurrencyManager::%s  -  no inventory component registered. "
                  "Call RegisterInventoryComponent() from VProtagonist::BeginPlay()."),
             CallerName);
         return false;
@@ -322,7 +322,7 @@ void UVCurrencyManager::NotifySaveManager() const
     {
         // Mark the save system as dirty so the 15-minute auto-save timer
         // will include this currency change in its next write cycle.
-        // We do NOT trigger an immediate save here — that would be too
+        // We do NOT trigger an immediate save here  -  that would be too
         // expensive to do on every gold pickup or shop transaction.
         CachedSaveManager->MarkDirty();
     }

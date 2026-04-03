@@ -34,7 +34,7 @@ void UVGuildPost::IncreaseRank(int32 Amount)
     if (Amount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildPost::IncreaseRank — Amount must be > 0. Ignoring."));
+            TEXT("UVGuildPost::IncreaseRank  -  Amount must be > 0. Ignoring."));
         return;
     }
 
@@ -101,7 +101,7 @@ bool UVGuildPost::CanAccessTier(EVQuestTier Tier) const
 
     default:
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildPost::CanAccessTier — Unknown tier. Returning false."));
+            TEXT("UVGuildPost::CanAccessTier  -  Unknown tier. Returning false."));
         return false;
     }
 }
@@ -124,7 +124,7 @@ void UVGuildPost::SetAvailableCommissions(const TArray<UVQuestData*>& NewCommiss
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVGuildPost::SetAvailableCommissions — A null commission was passed. Skipping."));
+                TEXT("UVGuildPost::SetAvailableCommissions  -  A null commission was passed. Skipping."));
         }
     }
 
@@ -180,7 +180,7 @@ bool UVGuildPost::AcceptCommission(FName QuestID)
     if (!Commission)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildPost::AcceptCommission — Commission '%s' is not on the current board."),
+            TEXT("UVGuildPost::AcceptCommission  -  Commission '%s' is not on the current board."),
             *QuestID.ToString());
         return false;
     }
@@ -189,7 +189,7 @@ bool UVGuildPost::AcceptCommission(FName QuestID)
     if (!CanAccessTier(Commission->Tier))
     {
         UE_LOG(LogTemp, Log,
-            TEXT("UVGuildPost::AcceptCommission — Player Rank %d is too low to accept '%s' "
+            TEXT("UVGuildPost::AcceptCommission  -  Player Rank %d is too low to accept '%s' "
                  "(requires tier %d)."),
             UnveiledRank, *QuestID.ToString(), static_cast<int32>(Commission->Tier));
         return false;
@@ -199,7 +199,7 @@ bool UVGuildPost::AcceptCommission(FName QuestID)
     if (ActiveCommissionIDs.Contains(QuestID))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVGuildPost::AcceptCommission — Commission '%s' is already active."),
+            TEXT("UVGuildPost::AcceptCommission  -  Commission '%s' is already active."),
             *QuestID.ToString());
         return false;
     }
@@ -212,7 +212,7 @@ bool UVGuildPost::AcceptCommission(FName QuestID)
     if (!QuestMgr)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVGuildPost::AcceptCommission — Could not get UVQuestManager. "
+            TEXT("UVGuildPost::AcceptCommission  -  Could not get UVQuestManager. "
                  "Cannot start commission '%s'."),
             *QuestID.ToString());
         return false;
@@ -238,7 +238,7 @@ void UVGuildPost::NotifyCommissionCompleted(FName QuestID)
 {
     if (!ActiveCommissionIDs.Contains(QuestID))
     {
-        // Not a guild commission — handled by VQuestManager directly.
+        // Not a guild commission  -  handled by VQuestManager directly.
         return;
     }
 
@@ -257,7 +257,7 @@ bool UVGuildPost::IsCommissionActive(FName QuestID) const
 
 TArray<FName> UVGuildPost::GetActiveCommissionIDs() const
 {
-    // Convert TSet to TArray for serialization — TSet is not directly
+    // Convert TSet to TArray for serialization  -  TSet is not directly
     // serializable in save game UPROPERTY fields.
     return ActiveCommissionIDs.Array();
 }

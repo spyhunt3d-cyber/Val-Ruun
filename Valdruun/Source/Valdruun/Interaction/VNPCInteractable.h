@@ -106,9 +106,10 @@ private:
     /**
      * Bound to VDialogueManager::OnDialogueEnded in BeginPlay.
      * Fires the OnDialogueEnded Blueprint event.
+     * DialogueID matches the FName declared in FOnDialogueEnded delegate.
      */
     UFUNCTION()
-    void HandleDialogueEnded();
+    void HandleDialogueEnded(FName DialogueID);
 
 protected:
 

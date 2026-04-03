@@ -34,7 +34,7 @@ void AVValdruunPlayerController::BeginPlay()
 {
     Super::BeginPlay();
 
-    // Start in Exploration mode — the player always begins in the open world.
+    // Start in Exploration mode  -  the player always begins in the open world.
     // Combat context is set by the BattleManager when a battle starts.
     SetInputContextExploration();
 }
@@ -69,11 +69,11 @@ void AVValdruunPlayerController::SetupInputComponent()
     Super::SetupInputComponent();
 
     // Validate that the InputConfig DataAsset has been set in the Blueprint defaults.
-    // If null, all bindings are skipped — input will not work. This is a designer error.
+    // If null, all bindings are skipped  -  input will not work. This is a designer error.
     if (!InputConfig)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("AVValdruunPlayerController::SetupInputComponent — "
+            TEXT("AVValdruunPlayerController::SetupInputComponent  -  "
                  "InputConfig is null! Set the VInputConfig DataAsset on the "
                  "BP_VPlayerController Blueprint class defaults. No input will work."));
         return;
@@ -167,8 +167,8 @@ void AVValdruunPlayerController::SetupInputComponent()
     // ─────────────────────────────────────────────────────────────────────
     // CUTSCENE BINDINGS
     // Three events needed to implement the 3-second hold:
-    //   Started   — player pressed the button (begin accumulating time)
-    //   Canceled  — player released before threshold (abort)
+    //   Started    -  player pressed the button (begin accumulating time)
+    //   Canceled   -  player released before threshold (abort)
     // The "confirmed" case is handled internally by Tick + ExecuteSkipCutscene.
     // ─────────────────────────────────────────────────────────────────────
 
@@ -220,7 +220,7 @@ void AVValdruunPlayerController::SetInputContextCombat()
     UVValdruunInputComponent::ClearAllMappingContexts(this);
     bMenuContextActive = false;
 
-    // Add the Combat context. Same priority as Exploration (0) — they never coexist.
+    // Add the Combat context. Same priority as Exploration (0)  -  they never coexist.
     UVValdruunInputComponent::AddMappingContext(
         this, InputConfig->IMC_Combat, ValdruunConstants::InputPriorityCombat);
 
@@ -238,7 +238,7 @@ void AVValdruunPlayerController::SetInputContextMenu()
     }
 
     // Stack the Menu context on top of whichever base context is active.
-    // This does NOT remove Exploration or Combat — they remain in the stack
+    // This does NOT remove Exploration or Combat  -  they remain in the stack
     // so they're automatically restored when ExitMenuContext() removes Menu.
     UVValdruunInputComponent::AddMappingContext(
         this, InputConfig->IMC_Menu, ValdruunConstants::InputPriorityMenu);
@@ -257,7 +257,7 @@ void AVValdruunPlayerController::ExitMenuContext()
         return;
     }
 
-    // Remove only the Menu layer — the base context (Exploration or Combat)
+    // Remove only the Menu layer  -  the base context (Exploration or Combat)
     // remains active underneath and immediately takes effect again.
     UVValdruunInputComponent::RemoveMappingContext(this, InputConfig->IMC_Menu);
     bMenuContextActive = false;
@@ -274,7 +274,7 @@ void AVValdruunPlayerController::SetInputContextCutscene()
         return;
     }
 
-    // Remove ALL contexts — cutscene must block everything, including any open menus.
+    // Remove ALL contexts  -  cutscene must block everything, including any open menus.
     UVValdruunInputComponent::ClearAllMappingContexts(this);
     bMenuContextActive = false;
 
@@ -305,7 +305,7 @@ bool AVValdruunPlayerController::IsMenuContextActive() const
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// INPUT ACTION HANDLERS — COMBAT
+// INPUT ACTION HANDLERS  -  COMBAT
 // ─────────────────────────────────────────────────────────────────────────────
 
 void AVValdruunPlayerController::Handle_PrimaryAction(const FInputActionValue& Value)
@@ -360,7 +360,7 @@ void AVValdruunPlayerController::Handle_CancelAction(const FInputActionValue& Va
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// INPUT ACTION HANDLERS — EXPLORATION
+// INPUT ACTION HANDLERS  -  EXPLORATION
 // ─────────────────────────────────────────────────────────────────────────────
 
 void AVValdruunPlayerController::Handle_MoveForward(const FInputActionValue& Value)
@@ -403,7 +403,7 @@ void AVValdruunPlayerController::Handle_OpenSkillTree(const FInputActionValue& V
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// INPUT ACTION HANDLERS — MENU
+// INPUT ACTION HANDLERS  -  MENU
 // ─────────────────────────────────────────────────────────────────────────────
 
 void AVValdruunPlayerController::Handle_Navigate(const FInputActionValue& Value)
@@ -431,7 +431,7 @@ void AVValdruunPlayerController::Handle_Back(const FInputActionValue& Value)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// INPUT ACTION HANDLERS — CUTSCENE
+// INPUT ACTION HANDLERS  -  CUTSCENE
 // ─────────────────────────────────────────────────────────────────────────────
 
 void AVValdruunPlayerController::Handle_SkipCutsceneStarted(const FInputActionValue& Value)
@@ -448,7 +448,7 @@ void AVValdruunPlayerController::Handle_SkipCutsceneCanceled(const FInputActionV
 {
     if (!bSkipHoldInProgress)
     {
-        // Nothing to cancel — this can happen if the button was never fully pressed.
+        // Nothing to cancel  -  this can happen if the button was never fully pressed.
         return;
     }
 

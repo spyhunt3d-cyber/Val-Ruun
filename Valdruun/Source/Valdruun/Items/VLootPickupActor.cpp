@@ -1,6 +1,6 @@
 #include "VLootPickupActor.h"
 
-// VGameConstants — LootPickupAutoCollectSeconds.
+// VGameConstants  -  LootPickupAutoCollectSeconds.
 #include "VGameConstants.h"
 
 // UE5 helpers.
@@ -14,10 +14,10 @@
 
 AVLootPickupActor::AVLootPickupActor()
 {
-    // No per-frame tick needed — all timer-driven.
+    // No per-frame tick needed  -  all timer-driven.
     PrimaryActorTick.bCanEverTick = false;
 
-    // Pickup actor has no root component by default — Blueprint adds the
+    // Pickup actor has no root component by default  -  Blueprint adds the
     // Niagara particle component and any collision sphere as needed.
     // We don't force a default scene component here to keep it flexible.
 }
@@ -32,13 +32,13 @@ void AVLootPickupActor::BeginPlay()
     Super::BeginPlay();
 
     // InitializeFromLootResult() is called by VLootManager immediately after
-    // SpawnActor() — if it hasn't been called by the time BeginPlay fires,
+    // SpawnActor()  -  if it hasn't been called by the time BeginPlay fires,
     // that indicates a setup error on the call site.
     // The actor still lives; it just won't have a valid LootResult.
     if (LootResult.EnemyID.IsNone())
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVLootPickupActor::BeginPlay — InitializeFromLootResult() was not called "
+            TEXT("AVLootPickupActor::BeginPlay  -  InitializeFromLootResult() was not called "
                  "before BeginPlay. VLootManager should call it immediately after SpawnActor()."));
     }
 }
@@ -82,9 +82,9 @@ void AVLootPickupActor::InitializeFromLootResult(const FVLootResult& InResult)
     }
     else
     {
-        // No world — fire immediately so the actor doesn't linger forever.
+        // No world  -  fire immediately so the actor doesn't linger forever.
         UE_LOG(LogTemp, Warning,
-            TEXT("AVLootPickupActor::InitializeFromLootResult — no valid World. "
+            TEXT("AVLootPickupActor::InitializeFromLootResult  -  no valid World. "
                  "Firing OnPickupVisualComplete immediately."));
         OnPickupVisualComplete();
     }
@@ -98,11 +98,11 @@ void AVLootPickupActor::InitializeFromLootResult(const FVLootResult& InResult)
 void AVLootPickupActor::HandleAutoCollectTimer()
 {
     // The auto-collect delay has elapsed.
-    // Fire the Blueprint event — Blueprint plays the fly-to-HUD animation
+    // Fire the Blueprint event  -  Blueprint plays the fly-to-HUD animation
     // and calls Destroy() when the animation ends.
     OnPickupVisualComplete();
 
     UE_LOG(LogTemp, Verbose,
-        TEXT("AVLootPickupActor::HandleAutoCollectTimer — auto-collect triggered for '%s' loot."),
+        TEXT("AVLootPickupActor::HandleAutoCollectTimer  -  auto-collect triggered for '%s' loot."),
         *LootResult.EnemyID.ToString());
 }

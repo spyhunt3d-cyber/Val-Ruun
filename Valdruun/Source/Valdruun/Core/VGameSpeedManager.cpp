@@ -15,7 +15,7 @@ void UVGameSpeedManager::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
 
     // Load saved speed settings before any actor BeginPlay fires.
-    // VValdruunGameInstance is guaranteed to exist by this point — it is the
+    // VValdruunGameInstance is guaranteed to exist by this point  -  it is the
     // subsystem's outer object. Cast failure is an unexpected project config error.
     UVValdruunGameInstance* GI = Cast<UVValdruunGameInstance>(GetGameInstance());
     if (GI)
@@ -28,22 +28,22 @@ void UVGameSpeedManager::Initialize(FSubsystemCollectionBase& Collection)
             Settings.SavedCutsceneSpeed);
 
         UE_LOG(LogTemp, Log,
-               TEXT("VGameSpeedManager::Initialize — speeds loaded: "
+               TEXT("VGameSpeedManager::Initialize  -  speeds loaded: "
                     "Combat=%.1f Dialogue=%.1f Overworld=%.1f Cutscene=%.1f"),
                SpeedSettings[0], SpeedSettings[1], SpeedSettings[2], SpeedSettings[3]);
     }
     else
     {
-        // All four default to 1.0 — no action needed for the array, just log.
+        // All four default to 1.0  -  no action needed for the array, just log.
         UE_LOG(LogTemp, Warning,
-               TEXT("VGameSpeedManager::Initialize — UVValdruunGameInstance not found. "
+               TEXT("VGameSpeedManager::Initialize  -  UVValdruunGameInstance not found. "
                     "All speed contexts default to 1.0 until ApplySettings() is called."));
     }
 }
 
 void UVGameSpeedManager::Deinitialize()
 {
-    // No external delegates are bound here — nothing to unbind.
+    // No external delegates are bound here  -  nothing to unbind.
     Super::Deinitialize();
 }
 
@@ -65,7 +65,7 @@ float UVGameSpeedManager::GetEffectiveMultiplier(EVGameSpeedContext Context) con
 
 float UVGameSpeedManager::GetRawMultiplier(EVGameSpeedContext Context) const
 {
-    // Return raw setting — bypasses lock. Settings screen uses this to show
+    // Return raw setting  -  bypasses lock. Settings screen uses this to show
     // the player their chosen value even during a locked moment.
     return SpeedSettings[static_cast<int32>(Context)];
 }
@@ -80,7 +80,7 @@ void UVGameSpeedManager::SetSpeedMultiplier(EVGameSpeedContext Context, float Va
     const float Validated = ValidateSpeedValue(Context, Value);
     const int32 Idx       = static_cast<int32>(Context);
 
-    // Skip broadcast if nothing changed — prevents redundant UI rebuilds.
+    // Skip broadcast if nothing changed  -  prevents redundant UI rebuilds.
     if (FMath::IsNearlyEqual(SpeedSettings[Idx], Validated))
     {
         return;
@@ -117,10 +117,10 @@ void UVGameSpeedManager::NotifyLockedMomentStarted(FName Reason)
     LockCount++;
 
     UE_LOG(LogTemp, Log,
-           TEXT("VGameSpeedManager — lock started: '%s' (LockCount=%d)"),
+           TEXT("VGameSpeedManager  -  lock started: '%s' (LockCount=%d)"),
            *Reason.ToString(), LockCount);
 
-    // Only broadcast on the first lock (0 → 1) — listeners should not receive
+    // Only broadcast on the first lock (0 → 1)  -  listeners should not receive
     // spurious events for nested locks that don't change the effective multiplier.
     if (bWasUnlocked)
     {
@@ -136,7 +136,7 @@ void UVGameSpeedManager::NotifyLockedMomentEnded(FName Reason)
     if (LockCount <= 0)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VGameSpeedManager::NotifyLockedMomentEnded('%s') — "
+               TEXT("VGameSpeedManager::NotifyLockedMomentEnded('%s')  -  "
                     "called without a matching NotifyLockedMomentStarted. "
                     "LockCount is already 0."),
                *Reason.ToString());
@@ -146,10 +146,10 @@ void UVGameSpeedManager::NotifyLockedMomentEnded(FName Reason)
     LockCount--;
 
     UE_LOG(LogTemp, Log,
-           TEXT("VGameSpeedManager — lock ended: '%s' (LockCount=%d)"),
+           TEXT("VGameSpeedManager  -  lock ended: '%s' (LockCount=%d)"),
            *Reason.ToString(), LockCount);
 
-    // Only broadcast on the final unlock (1 → 0) — effective multiplier only
+    // Only broadcast on the final unlock (1 → 0)  -  effective multiplier only
     // changes at this transition.
     if (LockCount == 0)
     {
@@ -169,7 +169,7 @@ float UVGameSpeedManager::GetTurnTransitionDelay() const
 {
     const float Multiplier = GetEffectiveMultiplier(EVGameSpeedContext::Combat);
 
-    // Multiplier > 1 means "faster" — divide the base delay.
+    // Multiplier > 1 means "faster"  -  divide the base delay.
     // Guard against division-by-zero (Instant mode is not valid for Combat,
     // but validate defensively).
     if (FMath::IsNearlyZero(Multiplier))
@@ -241,7 +241,7 @@ float UVGameSpeedManager::ValidateSpeedValue(EVGameSpeedContext Context, float V
         {
             // 0x (Instant) / 1x / 1.5x / 2x
             constexpr float ValidDialogue[] = { 0.0f, 1.0f, 1.5f, 2.0f };
-            float Best = ValidDialogue[1];   // Default to 1× — not Instant
+            float Best = ValidDialogue[1];   // Default to 1×  -  not Instant
             float BestDelta = FMath::Abs(Value - Best);
             for (float V : ValidDialogue)
             {

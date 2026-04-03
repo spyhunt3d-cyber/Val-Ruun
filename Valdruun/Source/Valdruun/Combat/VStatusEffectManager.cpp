@@ -32,7 +32,7 @@ void UVStatusEffectManager::BeginPlay()
 		// This component must only be placed on AVBaseCharacter subclasses.
 		// Placing it elsewhere will prevent DoT damage from working correctly.
 		UE_LOG(LogTemp, Error,
-			TEXT("UVStatusEffectManager [%s]: BeginPlay — owner is not an AVBaseCharacter. "
+			TEXT("UVStatusEffectManager [%s]: BeginPlay  -  owner is not an AVBaseCharacter. "
 			     "This component must be attached to an AVBaseCharacter subclass."),
 			*GetOwner()->GetName());
 	}
@@ -45,7 +45,7 @@ void UVStatusEffectManager::BeginPlay()
 
 void UVStatusEffectManager::ApplyEffect(EVStatusEffect Type, AActor* Instigator)
 {
-	// None is not a real effect — guard against accidental calls with the sentinel value.
+	// None is not a real effect  -  guard against accidental calls with the sentinel value.
 	if (Type == EVStatusEffect::None)
 	{
 		UE_LOG(LogTemp, Warning,
@@ -64,7 +64,7 @@ void UVStatusEffectManager::ApplyEffect(EVStatusEffect Type, AActor* Instigator)
 			// Already have at least one stack. Try to add one more.
 			if (ActiveEffects[ExistingIndex].Stacks >= ValdruunConstants::NullriftMaxStacks)
 			{
-				// Already at maximum corruption — adding more does nothing.
+				// Already at maximum corruption  -  adding more does nothing.
 				UE_LOG(LogTemp, Warning,
 					TEXT("UVStatusEffectManager [%s]: NullriftStack is already at max (%d). "
 					     "No additional stack applied."),
@@ -83,10 +83,10 @@ void UVStatusEffectManager::ApplyEffect(EVStatusEffect Type, AActor* Instigator)
 		}
 		else
 		{
-			// First stack — create a new instance.
+			// First stack  -  create a new instance.
 			FVStatusEffectInstance NewEffect;
 			NewEffect.Type           = EVStatusEffect::NullriftStack;
-			NewEffect.TurnsRemaining = 0;    // Persistent — no turn timer.
+			NewEffect.TurnsRemaining = 0;    // Persistent  -  no turn timer.
 			NewEffect.Stacks         = 1;
 			NewEffect.Instigator     = Instigator;
 			ActiveEffects.Add(NewEffect);
@@ -103,7 +103,7 @@ void UVStatusEffectManager::ApplyEffect(EVStatusEffect Type, AActor* Instigator)
 
 	if (ExistingIndex != INDEX_NONE)
 	{
-		// Effect already present — reset the duration clock without re-stacking penalties.
+		// Effect already present  -  reset the duration clock without re-stacking penalties.
 		ActiveEffects[ExistingIndex].TurnsRemaining = GetDefaultDuration(Type);
 		ActiveEffects[ExistingIndex].Instigator     = Instigator;
 
@@ -115,7 +115,7 @@ void UVStatusEffectManager::ApplyEffect(EVStatusEffect Type, AActor* Instigator)
 	}
 	else
 	{
-		// New effect — add it to the active list.
+		// New effect  -  add it to the active list.
 		FVStatusEffectInstance NewEffect;
 		NewEffect.Type           = Type;
 		NewEffect.TurnsRemaining = GetDefaultDuration(Type);
@@ -142,7 +142,7 @@ void UVStatusEffectManager::RemoveEffect(EVStatusEffect Type)
 
 	if (Index == INDEX_NONE)
 	{
-		// Effect wasn't active — this is likely a wasted item use.
+		// Effect wasn't active  -  this is likely a wasted item use.
 		// Log it so designers can catch incorrect cleanse triggers.
 		UE_LOG(LogTemp, Warning,
 			TEXT("UVStatusEffectManager [%s]: RemoveEffect called for %s, but it is not active."),
@@ -173,7 +173,7 @@ void UVStatusEffectManager::RemoveNullriftStacks(int32 StacksToRemove)
 
 	if (Index == INDEX_NONE)
 	{
-		// No stacks to remove — character is already clean.
+		// No stacks to remove  -  character is already clean.
 		UE_LOG(LogTemp, Warning,
 			TEXT("UVStatusEffectManager [%s]: RemoveNullriftStacks called but no stacks are active."),
 			*GetOwner()->GetName());
@@ -185,7 +185,7 @@ void UVStatusEffectManager::RemoveNullriftStacks(int32 StacksToRemove)
 
 	if (NewStacks <= 0)
 	{
-		// All stacks removed — delete the effect entry entirely.
+		// All stacks removed  -  delete the effect entry entirely.
 		ActiveEffects.RemoveAt(Index);
 
 		UE_LOG(LogTemp, Log,
@@ -221,7 +221,7 @@ int32 UVStatusEffectManager::GetNullriftStacks() const
 bool UVStatusEffectManager::AreActionsBlocked() const
 {
 	// A character cannot act if Stunned (all actions lost), Frozen (no actions),
-	// or Paranoid (acts randomly — the action resolver handles the random target,
+	// or Paranoid (acts randomly  -  the action resolver handles the random target,
 	// but the character's normal action selection is bypassed entirely).
 	return HasEffect(EVStatusEffect::Stun)
 	    || HasEffect(EVStatusEffect::Frozen)
@@ -236,7 +236,7 @@ bool UVStatusEffectManager::AreActionsBlocked() const
 void UVStatusEffectManager::TickEffects()
 {
 	// Step 1: Deal DoT damage from any active Bleed, Poison, or Burn.
-	// We read the array with a range-for here — safe because we haven't
+	// We read the array with a range-for here  -  safe because we haven't
 	// modified the array yet. The RemoveAt pass happens in Step 3.
 	for (const FVStatusEffectInstance& Effect : ActiveEffects)
 	{
@@ -291,7 +291,7 @@ void UVStatusEffectManager::ApplyStatModifiers(FVCharacterStats& InOutStats) con
 	// Applied multiplicatively per stack (GDD § 3.6):
 	//   1 stack: × 0.80    (80% of base)
 	//   2 stacks: × 0.80²  (64% of base)
-	//   5 stacks: × 0.80⁵  (32.8% of base — full Nullrift corruption)
+	//   5 stacks: × 0.80⁵  (32.8% of base  -  full Nullrift corruption)
 	const int32 NullriftStacks = GetNullriftStacks();
 	if (NullriftStacks > 0)
 	{
@@ -359,7 +359,7 @@ void UVStatusEffectManager::ProcessDoTDamage(const FVStatusEffectInstance& Effec
 	if (!OwnerCharacter.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVStatusEffectManager: ProcessDoTDamage — OwnerCharacter is invalid. "
+			TEXT("UVStatusEffectManager: ProcessDoTDamage  -  OwnerCharacter is invalid. "
 			     "Cannot deal DoT damage. Check that the owner is a living VBaseCharacter."));
 		return;
 	}
@@ -387,7 +387,7 @@ void UVStatusEffectManager::ProcessDoTDamage(const FVStatusEffectInstance& Effec
 		break;
 
 	default:
-		// Only Bleed, Poison, and Burn deal DoT damage — nothing else should be here.
+		// Only Bleed, Poison, and Burn deal DoT damage  -  nothing else should be here.
 		UE_LOG(LogTemp, Error,
 			TEXT("UVStatusEffectManager [%s]: ProcessDoTDamage called with non-DoT effect %s."),
 			*GetOwner()->GetName(),
@@ -415,7 +415,7 @@ void UVStatusEffectManager::ProcessDoTDamage(const FVStatusEffectInstance& Effec
 int32 UVStatusEffectManager::GetDefaultDuration(EVStatusEffect Type)
 {
 	// All duration constants are in VGameConstants.h.
-	// 0 means "persistent" (no turn timer — cleared only by items/skills).
+	// 0 means "persistent" (no turn timer  -  cleared only by items/skills).
 	switch (Type)
 	{
 	case EVStatusEffect::Bleed:        return ValdruunConstants::BleedDuration;     // 3 turns
@@ -423,7 +423,7 @@ int32 UVStatusEffectManager::GetDefaultDuration(EVStatusEffect Type)
 	case EVStatusEffect::Burn:         return ValdruunConstants::BurnDuration;      // 3 turns
 	case EVStatusEffect::Stun:         return ValdruunConstants::StunDuration;      // 1 turn
 	case EVStatusEffect::Dizzy:        return ValdruunConstants::DizzyDuration;     // 2 turns
-	case EVStatusEffect::Frozen:       return 1;                                    // 1 turn (not in constants — single turn)
+	case EVStatusEffect::Frozen:       return 1;                                    // 1 turn (not in constants  -  single turn)
 	case EVStatusEffect::Blind:        return ValdruunConstants::BlindDuration;     // 2 turns
 	case EVStatusEffect::Slow:         return ValdruunConstants::SlowDuration;      // 2 turns
 	case EVStatusEffect::Paranoia:     return 1;                                    // 1 turn
@@ -435,7 +435,7 @@ int32 UVStatusEffectManager::GetDefaultDuration(EVStatusEffect Type)
 	case EVStatusEffect::None:
 	default:
 		UE_LOG(LogTemp, Warning,
-			TEXT("UVStatusEffectManager::GetDefaultDuration — unrecognized effect type. Returning 0."));
+			TEXT("UVStatusEffectManager::GetDefaultDuration  -  unrecognized effect type. Returning 0."));
 		return 0;
 	}
 }

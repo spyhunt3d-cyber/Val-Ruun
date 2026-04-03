@@ -6,7 +6,7 @@
 #include "Audio/VSevenfoldTracker.h"
 #include "VGameConstants.h"
 
-// Save game struct — all save structs are defined here (project convention).
+// Save game struct  -  all save structs are defined here (project convention).
 #include "Save/VValdruunSaveGame.h"
 
 // UE5 helper to reach the game instance from a subsystem.
@@ -24,31 +24,31 @@ void UVMemoryStoneManager::Initialize(FSubsystemCollectionBase& Collection)
     // This is the same initialization pattern used by VBestiaryManager and VAchievementManager.
     for (UVMemoryStoneData* StoneData : StoneDataAssets)
     {
-        // Skip null entries — designer left a slot empty in the array.
+        // Skip null entries  -  designer left a slot empty in the array.
         if (!StoneData)
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVMemoryStoneManager::Initialize — null entry in StoneDataAssets. "
+                TEXT("UVMemoryStoneManager::Initialize  -  null entry in StoneDataAssets. "
                      "Fix: all 31 DA_MemoryStone_* assets must be assigned in BP_VMemoryStoneManager."));
             continue;
         }
 
-        // Skip entries without a valid StoneID — they cannot be looked up or saved.
+        // Skip entries without a valid StoneID  -  they cannot be looked up or saved.
         if (StoneData->StoneID.IsNone())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVMemoryStoneManager::Initialize — '%s' has no StoneID. "
+                TEXT("UVMemoryStoneManager::Initialize  -  '%s' has no StoneID. "
                      "Fix: assign a unique FName to StoneID on this data asset."),
                 *StoneData->GetName());
             continue;
         }
 
-        // Warn on duplicate StoneIDs — two stones sharing an ID would break lookup
+        // Warn on duplicate StoneIDs  -  two stones sharing an ID would break lookup
         // and cause collection/save conflicts.
         if (StoneMap.Contains(StoneData->StoneID))
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVMemoryStoneManager::Initialize — duplicate StoneID '%s' found on '%s'. "
+                TEXT("UVMemoryStoneManager::Initialize  -  duplicate StoneID '%s' found on '%s'. "
                      "Each Memory Stone must have a unique ID. Skipping duplicate."),
                 *StoneData->StoneID.ToString(),
                 *StoneData->GetName());
@@ -59,7 +59,7 @@ void UVMemoryStoneManager::Initialize(FSubsystemCollectionBase& Collection)
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVMemoryStoneManager::Initialize — registered %d / %d Memory Stones."),
+        TEXT("UVMemoryStoneManager::Initialize  -  registered %d / %d Memory Stones."),
         StoneMap.Num(),
         ValdruunConstants::MemoryStoneTotal);
 }
@@ -82,7 +82,7 @@ void UVMemoryStoneManager::CollectStone(FName StoneID)
     if (StoneID.IsNone())
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::CollectStone — called with NAME_None. "
+            TEXT("UVMemoryStoneManager::CollectStone  -  called with NAME_None. "
                  "Fix: the stone actor must have its StoneID set before calling CollectStone()."));
         return;
     }
@@ -99,7 +99,7 @@ void UVMemoryStoneManager::CollectStone(FName StoneID)
     OnStoneCollected.Broadcast(StoneID);
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVMemoryStoneManager::CollectStone — '%s' collected. Total: %d / %d."),
+        TEXT("UVMemoryStoneManager::CollectStone  -  '%s' collected. Total: %d / %d."),
         *StoneID.ToString(),
         CollectedStones.Num(),
         ValdruunConstants::MemoryStoneTotal);
@@ -114,7 +114,7 @@ void UVMemoryStoneManager::CollectStone(FName StoneID)
         OnAllMemoryStonesCollected.Broadcast();
 
         UE_LOG(LogTemp, Log,
-            TEXT("UVMemoryStoneManager::CollectStone — all %d Memory Stones collected! "
+            TEXT("UVMemoryStoneManager::CollectStone  -  all %d Memory Stones collected! "
                  "Unveiled Archive unlock triggered."),
             ValdruunConstants::MemoryStoneTotal);
     }
@@ -127,34 +127,34 @@ void UVMemoryStoneManager::CollectStone(FName StoneID)
 
 void UVMemoryStoneManager::PlayStone(FName StoneID)
 {
-    // Step 1: Validate the stone has been collected — can't play what you don't have.
+    // Step 1: Validate the stone has been collected  -  can't play what you don't have.
     if (!CollectedStones.Contains(StoneID))
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::PlayStone — stone '%s' is not in CollectedStones. "
+            TEXT("UVMemoryStoneManager::PlayStone  -  stone '%s' is not in CollectedStones. "
                  "Only call PlayStone() for stones the player has already collected."),
             *StoneID.ToString());
         return;
     }
 
     // Step 2: Look up the data asset.
-    UVMemoryStoneData* const* FoundData = StoneMap.Find(StoneID);
+    const TObjectPtr<UVMemoryStoneData>* FoundData = StoneMap.Find(StoneID);
     UVMemoryStoneData* StoneData = FoundData ? *FoundData : nullptr;
 
     if (!StoneData)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::PlayStone — no data asset registered for stone '%s'. "
+            TEXT("UVMemoryStoneManager::PlayStone  -  no data asset registered for stone '%s'. "
                  "Fix: assign DA_MemoryStone_* asset for this ID in BP_VMemoryStoneManager."),
             *StoneID.ToString());
         return;
     }
 
-    // Step 3: Validate PlaybackContent — every stone needs a cinematic to play.
+    // Step 3: Validate PlaybackContent  -  every stone needs a cinematic to play.
     if (!StoneData->PlaybackContent)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::PlayStone — stone '%s' ('%s') has no PlaybackContent. "
+            TEXT("UVMemoryStoneManager::PlayStone  -  stone '%s' ('%s') has no PlaybackContent. "
                  "Fix: assign a DA_Cinematic_MemStone_* TypeB asset to PlaybackContent."),
             *StoneID.ToString(),
             *StoneData->StoneTitle.ToString());
@@ -178,7 +178,7 @@ void UVMemoryStoneManager::PlayStone(FName StoneID)
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneManager::PlayStone — VCinematicManager not found. "
+            TEXT("UVMemoryStoneManager::PlayStone  -  VCinematicManager not found. "
                  "Memory stone '%s' cannot play. "
                  "Fix: confirm BP_CinematicManager is configured in Project Settings."),
             *StoneID.ToString());
@@ -188,21 +188,21 @@ void UVMemoryStoneManager::PlayStone(FName StoneID)
     // Step 6: Mark the stone as played.
     // This clears the UnplayedIndicatorIcon glow in the gallery.
     // We add it here (not after the cinematic ends) so that if the player skips,
-    // the stone is still counted as played — they heard enough.
+    // the stone is still counted as played  -  they heard enough.
     PlayedStones.Add(StoneID);
 
     // Step 7: Set the lore flag on first playback only.
-    // SetsFlag affects later dialogue and quest checks — only set it once.
+    // SetsFlag affects later dialogue and quest checks  -  only set it once.
     if (!StoneData->SetsFlag.IsNone())
     {
         UVQuestManager* QuestMgr = GI ? GI->GetSubsystem<UVQuestManager>() : nullptr;
         if (QuestMgr && QuestMgr->GetFlag(StoneData->SetsFlag) == 0)
         {
-            // Only set if currently 0 (first play) — don't overwrite story flags.
+            // Only set if currently 0 (first play)  -  don't overwrite story flags.
             QuestMgr->SetFlag(StoneData->SetsFlag, 1);
 
             UE_LOG(LogTemp, Log,
-                TEXT("UVMemoryStoneManager::PlayStone — flag '%s' set to 1 (first play of '%s')."),
+                TEXT("UVMemoryStoneManager::PlayStone  -  flag '%s' set to 1 (first play of '%s')."),
                 *StoneData->SetsFlag.ToString(),
                 *StoneID.ToString());
         }
@@ -218,7 +218,7 @@ void UVMemoryStoneManager::PlayStone(FName StoneID)
             MotifTracker->NotifyMotifAppearance(StoneData->MotifScene);
 
             UE_LOG(LogTemp, Log,
-                TEXT("UVMemoryStoneManager::PlayStone — Sevenfold Motif triggered for stone '%s' "
+                TEXT("UVMemoryStoneManager::PlayStone  -  Sevenfold Motif triggered for stone '%s' "
                      "(Scene: %d)."),
                 *StoneID.ToString(),
                 static_cast<int32>(StoneData->MotifScene));
@@ -226,7 +226,7 @@ void UVMemoryStoneManager::PlayStone(FName StoneID)
         else
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("UVMemoryStoneManager::PlayStone — VSevenfoldTracker not found. "
+                TEXT("UVMemoryStoneManager::PlayStone  -  VSevenfoldTracker not found. "
                      "Sevenfold Motif will not play for stone '%s'."),
                 *StoneID.ToString());
         }
@@ -254,7 +254,7 @@ UVMemoryStoneData* UVMemoryStoneManager::GetStoneData(FName StoneID) const
     if (!Found || !(*Found))
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("UVMemoryStoneManager::GetStoneData — no data asset found for stone '%s'. "
+            TEXT("UVMemoryStoneManager::GetStoneData  -  no data asset found for stone '%s'. "
                  "Returning nullptr."),
             *StoneID.ToString());
         return nullptr;
@@ -310,7 +310,7 @@ int32 UVMemoryStoneManager::GetCollectedCount() const
 
 bool UVMemoryStoneManager::AreAllStonesCollected() const
 {
-    // Use the constant — this is the authoritative check used by achievements and NG+.
+    // Use the constant  -  this is the authoritative check used by achievements and NG+.
     return CollectedStones.Num() >= ValdruunConstants::MemoryStoneTotal;
 }
 
@@ -321,11 +321,11 @@ bool UVMemoryStoneManager::AreAllStonesCollected() const
 
 void UVMemoryStoneManager::SaveToSaveGame(UVValdruunSaveGame* SaveGame) const
 {
-    // Guard — should never happen in practice (VSaveManager always passes a valid object).
+    // Guard  -  should never happen in practice (VSaveManager always passes a valid object).
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::SaveToSaveGame — SaveGame is null. Cannot save Memory Stone progress."));
+            TEXT("UVMemoryStoneManager::SaveToSaveGame  -  SaveGame is null. Cannot save Memory Stone progress."));
         return;
     }
 
@@ -351,7 +351,7 @@ void UVMemoryStoneManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
     if (!SaveGame)
     {
         UE_LOG(LogTemp, Error,
-            TEXT("UVMemoryStoneManager::LoadFromSaveGame — SaveGame is null. Cannot restore Memory Stone progress."));
+            TEXT("UVMemoryStoneManager::LoadFromSaveGame  -  SaveGame is null. Cannot restore Memory Stone progress."));
         return;
     }
 
@@ -371,14 +371,14 @@ void UVMemoryStoneManager::LoadFromSaveGame(const UVValdruunSaveGame* SaveGame)
 
     // If all 31 were already collected when this save was made, mark the event as
     // fired so we don't re-broadcast OnAllMemoryStonesCollected in this session.
-    // The player already saw that notification — re-firing would be misleading.
+    // The player already saw that notification  -  re-firing would be misleading.
     if (CollectedStones.Num() >= ValdruunConstants::MemoryStoneTotal)
     {
         bAllStonesCollectedEventFired = true;
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("UVMemoryStoneManager::LoadFromSaveGame — loaded %d collected, %d played Memory Stones."),
+        TEXT("UVMemoryStoneManager::LoadFromSaveGame  -  loaded %d collected, %d played Memory Stones."),
         CollectedStones.Num(),
         PlayedStones.Num());
 }

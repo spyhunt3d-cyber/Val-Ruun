@@ -9,7 +9,7 @@
 
 UVBurstSystem::UVBurstSystem()
 {
-	// Tick is disabled by default — only enabled while a Burst Phase is running.
+	// Tick is disabled by default  -  only enabled while a Burst Phase is running.
 	// Enabling tick all the time for a per-character bar that fills slowly
 	// would waste CPU time on idle characters.
 	PrimaryComponentTick.bCanEverTick = true;
@@ -31,7 +31,7 @@ void UVBurstSystem::BeginPlay()
 	if (!OwnerCharacter.IsValid())
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVBurstSystem [%s]: BeginPlay — owner is not an AVBaseCharacter. "
+			TEXT("UVBurstSystem [%s]: BeginPlay  -  owner is not an AVBaseCharacter. "
 			     "Level-based burst duration bonuses will not apply."),
 			*GetOwner()->GetName());
 	}
@@ -42,7 +42,7 @@ void UVBurstSystem::TickComponent(float DeltaTime, ELevelTick TickType,
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	// Only tick when a Burst Phase is active — this function should never
+	// Only tick when a Burst Phase is active  -  this function should never
 	// be reached otherwise because we disable tick outside of burst.
 	if (!bIsBurstPhaseActive)
 	{
@@ -64,7 +64,7 @@ void UVBurstSystem::TickComponent(float DeltaTime, ELevelTick TickType,
 
 
 // =============================================================================
-// BURST BAR — FILLING
+// BURST BAR  -  FILLING
 // =============================================================================
 
 void UVBurstSystem::AddBurstCharge(float Amount)
@@ -92,7 +92,7 @@ void UVBurstSystem::AddBurstCharge(float Amount)
 	//
 	// For Phase 3, use the constants from VGameConstants.h directly.
 	// Example values: Easy = 1.4, Normal = 1.0, Hard = 0.75.
-	const float FillMultiplier = ValdruunConstants::NormalBurstFillMultiplier;   // 1.0 — placeholder
+	const float FillMultiplier = ValdruunConstants::NormalBurstFillMultiplier;   // 1.0  -  placeholder
 
 	const float ScaledAmount = Amount * FillMultiplier;
 	BurstBar = FMath::Clamp(BurstBar + ScaledAmount, 0.0f, ValdruunConstants::BurstBarMax);
@@ -114,7 +114,7 @@ float UVBurstSystem::GetBurstBarPercent() const
 	if (ValdruunConstants::BurstBarMax <= 0.0f)
 	{
 		UE_LOG(LogTemp, Error,
-			TEXT("UVBurstSystem: GetBurstBarPercent — BurstBarMax is 0 or negative. "
+			TEXT("UVBurstSystem: GetBurstBarPercent  -  BurstBarMax is 0 or negative. "
 			     "Check VGameConstants.h. Returning 0."));
 		return 0.0f;
 	}
@@ -138,7 +138,7 @@ void UVBurstSystem::TriggerBurstPhase()
 		return;
 	}
 
-	// Reset the bar to 0 — it refills from scratch during the next turn cycle.
+	// Reset the bar to 0  -  it refills from scratch during the next turn cycle.
 	BurstBar               = 0.0f;
 	bIsBurstPhaseActive    = true;
 
@@ -169,7 +169,7 @@ void UVBurstSystem::EndBurstPhase()
 	bIsBurstPhaseActive     = false;
 	BurstPhaseTimeRemaining = 0.0f;
 
-	// Disable Tick — no need to run per-frame logic when burst is inactive.
+	// Disable Tick  -  no need to run per-frame logic when burst is inactive.
 	SetComponentTickEnabled(false);
 
 	UE_LOG(LogTemp, Log,
@@ -191,7 +191,7 @@ float UVBurstSystem::GetBurstPhaseDuration(EVDifficulty CurrentDifficulty) const
 	float Duration = ValdruunConstants::BurstPhaseDurationBase;
 
 	// Level 10+ bonus: Burst Phase extends by 1 second (GDD § 3.1 / § 5.2).
-	// Read the owner's actual level — the bonus applies the moment they hit 10.
+	// Read the owner's actual level  -  the bonus applies the moment they hit 10.
 	if (OwnerCharacter.IsValid()
 	    && OwnerCharacter->BaseStats.Level >= 10)
 	{

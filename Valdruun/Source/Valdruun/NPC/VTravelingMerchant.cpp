@@ -1,13 +1,13 @@
 #include "VTravelingMerchant.h"
 
-// Shop component — handles item transactions with Fettlewick's premium pricing.
+// Shop component  -  handles item transactions with Fettlewick's premium pricing.
 #include "NPC/VShopkeeperComponent.h"
 #include "NPC/VNPCData.h"
 
-// Game flow — chapter binding to update city schedule.
+// Game flow  -  chapter binding to update city schedule.
 #include "VGameFlowManager.h"
 
-// Economy constants — FettlewickPricePremium (1.20x).
+// Economy constants  -  FettlewickPricePremium (1.20x).
 #include "VGameConstants.h"
 
 // UE5 helpers.
@@ -20,7 +20,7 @@
 
 AVTravelingMerchant::AVTravelingMerchant()
 {
-    // No tick needed — all event-driven.
+    // No tick needed  -  all event-driven.
     PrimaryActorTick.bCanEverTick = false;
 }
 
@@ -49,12 +49,12 @@ void AVTravelingMerchant::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVTravelingMerchant::BeginPlay — VGameFlowManager not found. "
+            TEXT("AVTravelingMerchant::BeginPlay  -  VGameFlowManager not found. "
                  "Fettlewick's chapter-city schedule will not update automatically."));
     }
 
     // Set up the shopkeeper component with Fettlewick's inventory.
-    // ShopkeeperComp is created by the Blueprint subclass — assign it there.
+    // ShopkeeperComp is created by the Blueprint subclass  -  assign it there.
     if (ShopkeeperComp)
     {
         ShopkeeperComp->StandardInventoryIDs = FettlewickInventoryIDs;
@@ -62,12 +62,12 @@ void AVTravelingMerchant::BeginPlay()
     else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AVTravelingMerchant::BeginPlay — ShopkeeperComp is null on Fettlewick. "
+            TEXT("AVTravelingMerchant::BeginPlay  -  ShopkeeperComp is null on Fettlewick. "
                  "Assign the VShopkeeperComponent reference in BP_Fettlewick::BeginPlay."));
     }
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVTravelingMerchant::BeginPlay — Fettlewick initialized. "
+        TEXT("AVTravelingMerchant::BeginPlay  -  Fettlewick initialized. "
              "Current city this chapter: '%s'."),
         *CurrentCityThisChapter.ToString());
 }
@@ -134,7 +134,7 @@ bool AVTravelingMerchant::CanInteract_Implementation(AActor* Interactor) const
     }
 
     // We check by city ID matching the NPC's registered HomeCity for this
-    // actor instance — each city level has its own Fettlewick actor placed
+    // actor instance  -  each city level has its own Fettlewick actor placed
     // at the town square. Only the one matching CurrentCityThisChapter is shown.
     const FName ActorHomeCity = GetHomeCity();
     return ActorHomeCity == CurrentCityThisChapter;
@@ -142,7 +142,7 @@ bool AVTravelingMerchant::CanInteract_Implementation(AActor* Interactor) const
 
 FText AVTravelingMerchant::GetInteractPromptText_Implementation() const
 {
-    // Fettlewick uses a distinctive prompt — not the default "Talk to [Name]".
+    // Fettlewick uses a distinctive prompt  -  not the default "Talk to [Name]".
     return FText::FromString("Browse Fettlewick's Wares");
 }
 
@@ -168,14 +168,14 @@ void AVTravelingMerchant::HandleChapterTransition(int32 NewChapter, FName DestLe
         OnFettlewickArrived(CurrentCityThisChapter);
 
         UE_LOG(LogTemp, Log,
-            TEXT("AVTravelingMerchant::HandleChapterTransition — Fettlewick arrives in '%s' "
+            TEXT("AVTravelingMerchant::HandleChapterTransition  -  Fettlewick arrives in '%s' "
                  "for chapter %d."),
             *CurrentCityThisChapter.ToString(), NewChapter);
     }
     else
     {
         UE_LOG(LogTemp, Log,
-            TEXT("AVTravelingMerchant::HandleChapterTransition — Fettlewick is not "
+            TEXT("AVTravelingMerchant::HandleChapterTransition  -  Fettlewick is not "
                  "present in chapter %d."), NewChapter);
     }
 

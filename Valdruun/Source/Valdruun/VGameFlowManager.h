@@ -723,4 +723,12 @@ private:
      * when the final chapter names are confirmed in the GDD.
      */
     static const FString ChapterDisplayNames[9];
+
+    /**
+     * Pushes CurrentChapter into AVValdruunGameState and VDifficultySubsystem
+     * immediately after the level finishes loading (called from OnLevelLoaded).
+     * Ensures in-level actors querying the chapter see the correct value on
+     * their first BeginPlay rather than waiting for a chapter transition event.
+     */
+    void SyncChapterToLevelSystems();
 };

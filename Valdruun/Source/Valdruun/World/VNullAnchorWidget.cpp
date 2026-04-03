@@ -23,7 +23,7 @@ void UVNullAnchorWidget::NativeConstruct()
 
     if (!CachedAnchorManager.IsValid())
     {
-        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorWidget: VNullAnchorManager not found — "
+        UE_LOG(LogTemp, Warning, TEXT("VNullAnchorWidget: VNullAnchorManager not found  -  "
             "anchor list will be empty."));
         return;
     }
@@ -59,7 +59,7 @@ void UVNullAnchorWidget::RefreshWidget()
     if (!CachedAnchorManager.IsValid())
     {
         UE_LOG(LogTemp, Warning, TEXT("VNullAnchorWidget::RefreshWidget: "
-            "Manager not available — skipping."));
+            "Manager not available  -  skipping."));
         return;
     }
 
@@ -229,7 +229,7 @@ void UVNullAnchorWidget::HandleAnchorStateChanged(FName AnchorID, EVAnchorState 
         }
     }
 
-    // Tell Blueprint to refresh just this card — more efficient than full rebuild.
+    // Tell Blueprint to refresh just this card  -  more efficient than full rebuild.
     OnAnchorStateUpdated(UpdatedEntry);
 
     // Update progress counters since discovered/destroyed counts may have changed.

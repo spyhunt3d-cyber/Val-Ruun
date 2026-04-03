@@ -95,7 +95,7 @@ void UVCharacterPageWidget::SwitchTab(EVCharacterPageTab NewTab)
 {
     if (ActiveTab == NewTab)
     {
-        return;  // Already on this tab — no-op.
+        return;  // Already on this tab  -  no-op.
     }
 
     const EVCharacterPageTab PreviousTab = ActiveTab;
@@ -206,7 +206,7 @@ FText UVCharacterPageWidget::GetCharacterRaceDisplayName() const
     // VCompanionDisplayData is assigned in Blueprint and isn't accessible from
     // VCharacterPageWidget directly without adding a VCompanionManager dependency.
     // Blueprint can read the race label from VCompanionDisplayData independently
-    // and display it alongside the portrait — this C++ function covers protagonist only.
+    // and display it alongside the portrait  -  this C++ function covers protagonist only.
     return NSLOCTEXT("VCharacterPage", "Race_Unknown", "Unknown");
 }
 
@@ -230,7 +230,7 @@ float UVCharacterPageWidget::GetXPBarNormalized() const
     const float XPToNext = Character->BaseStats.XPToNextLevel;
     if (XPToNext <= 0.0f)
     {
-        // At max level — bar should show full or empty; we show full as convention.
+        // At max level  -  bar should show full or empty; we show full as convention.
         return 1.0f;
     }
 
@@ -268,7 +268,7 @@ void UVCharacterPageWidget::PopulateTab(EVCharacterPageTab Tab)
     switch (Tab)
     {
     case EVCharacterPageTab::Stats:
-        // Tab 1: Stat sheet — 7 stats, growth grades, racial passives.
+        // Tab 1: Stat sheet  -  7 stats, growth grades, racial passives.
         if (StatSheetWidget)
         {
             StatSheetWidget->PopulateForCharacter(Character, CachedClassBase);
@@ -276,7 +276,7 @@ void UVCharacterPageWidget::PopulateTab(EVCharacterPageTab Tab)
         break;
 
     case EVCharacterPageTab::Skills:
-        // Tab 2: Skill tree preview — class tree + weapon trees (read-only).
+        // Tab 2: Skill tree preview  -  class tree + weapon trees (read-only).
         if (SkillTreePreviewWidget)
         {
             SkillTreePreviewWidget->PopulateClassTree(
@@ -287,7 +287,7 @@ void UVCharacterPageWidget::PopulateTab(EVCharacterPageTab Tab)
         break;
 
     case EVCharacterPageTab::Progression:
-        // Tab 3: Landmark timeline — Lv5/10/15/20/25/30 milestone display.
+        // Tab 3: Landmark timeline  -  Lv5/10/15/20/25/30 milestone display.
         if (LandmarkWidget)
         {
             LandmarkWidget->PopulateForCharacter(

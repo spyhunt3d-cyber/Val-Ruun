@@ -145,7 +145,7 @@ public:
      * @param Column  Which party column (0–2) this slot occupies.
      */
     UFUNCTION(BlueprintCallable, Category = "Formation")
-    void RegisterSlotWidget(UVFormationSlotWidget* Slot, EVBattleRow Row, int32 Column);
+    void RegisterSlotWidget(UVFormationSlotWidget* InSlot, EVBattleRow Row, int32 Column);
 
 
     // ─────────────────────────────────────────────────────────────────────

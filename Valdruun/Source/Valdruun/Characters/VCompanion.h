@@ -254,8 +254,8 @@ public:
      * GetStatWithModifiers() will call EquipmentComponent->ApplyEquipmentBonuses()
      * once this component exists.
      */
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    TObjectPtr<UVEquipmentComponent> EquipmentComponent;
+    // EquipmentComponent — UVEquipmentComponent not yet implemented (future phase).
+    // TObjectPtr<UVEquipmentComponent> EquipmentComponent;
 
     /**
      * Tracks which skill tree nodes this companion has unlocked.

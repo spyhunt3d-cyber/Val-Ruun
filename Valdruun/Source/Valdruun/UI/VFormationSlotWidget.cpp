@@ -9,12 +9,12 @@
 
 void UVFormationSlotWidget::InitializeSlot(EVBattleRow InRow, int32 InColumn)
 {
-    // Guard against double-initialization — each slot should be set up exactly once
+    // Guard against double-initialization  -  each slot should be set up exactly once
     // during VFormationWidget::OnFormationScreenOpened.
     if (bInitialized)
     {
         UE_LOG(LogTemp, Warning,
-               TEXT("VFormationSlotWidget::InitializeSlot — already initialized "
+               TEXT("VFormationSlotWidget::InitializeSlot  -  already initialized "
                     "(Row=%d, Col=%d). Ignoring duplicate call."),
                static_cast<int32>(InRow), InColumn);
         return;
@@ -25,7 +25,7 @@ void UVFormationSlotWidget::InitializeSlot(EVBattleRow InRow, int32 InColumn)
     bInitialized = true;
 
     // Fire the Blueprint event so it can label the row header and clear any
-    // placeholder content. Slot starts empty — no occupant yet.
+    // placeholder content. Slot starts empty  -  no occupant yet.
     OnSlotDataReady(
         /*bIsOccupied*/        false,
         /*CharacterID*/        NAME_None,
@@ -62,7 +62,7 @@ void UVFormationSlotWidget::SetOccupant(const FVFormationEntry& Entry)
 
 void UVFormationSlotWidget::ClearOccupant()
 {
-    // Reset to the empty state — default-constructing the entry clears all fields.
+    // Reset to the empty state  -  default-constructing the entry clears all fields.
     CurrentOccupant = FVFormationEntry{};
     bIsOccupied     = false;
 
@@ -122,7 +122,7 @@ void UVFormationSlotWidget::SetDragTarget(bool bTarget)
 
 FText UVFormationSlotWidget::GetRowTooltipText(EVBattleRow Row)
 {
-    // All multiplier values come from VGameConstants — no magic numbers here.
+    // All multiplier values come from VGameConstants  -  no magic numbers here.
     // The format mirrors GDD § 3.3: "Melee X% | Magic Y% | DEF text"
     // These strings are intentionally not localized (they are stat readouts,
     // not narrative text), so FText::FromString is appropriate.
@@ -157,7 +157,7 @@ FText UVFormationSlotWidget::GetRowTooltipText(EVBattleRow Row)
 
         default:
             UE_LOG(LogTemp, Warning,
-                   TEXT("VFormationSlotWidget::GetRowTooltipText — unhandled EVBattleRow %d"),
+                   TEXT("VFormationSlotWidget::GetRowTooltipText  -  unhandled EVBattleRow %d"),
                    static_cast<int32>(Row));
             return FText::GetEmpty();
     }
@@ -195,7 +195,7 @@ void UVFormationSlotWidget::NativeOnSlotClicked()
 
 
 // =============================================================================
-// STATIC — CLASS RECOMMENDATION LOOKUP
+// STATIC  -  CLASS RECOMMENDATION LOOKUP
 // =============================================================================
 
 EVBattleRow UVFormationSlotWidget::GetRecommendedRowForClass(EVClassType ClassType)
@@ -204,11 +204,11 @@ EVBattleRow UVFormationSlotWidget::GetRecommendedRowForClass(EVClassType ClassTy
     // Vanguard: front-line fighters who benefit from full melee multiplier.
     // Mid: hybrid classes who split melee and magic usage.
     // Rearguard: casters and healers who rely on magic/ranged from safety.
-    // GDD reference: § 3.3 — Positioning System, § 4 — Class Descriptions.
+    // GDD reference: § 3.3  -  Positioning System, § 4  -  Class Descriptions.
 
     switch (ClassType)
     {
-        // ── VANGUARD — Melee-primary classes ──────────────────────────────
+        // ── VANGUARD  -  Melee-primary classes ──────────────────────────────
         case EVClassType::Gravewarden:
             // Heavy tank; uses Vanguard's full melee multiplier and absorbs hits.
             return EVBattleRow::Vanguard;
@@ -221,7 +221,7 @@ EVBattleRow UVFormationSlotWidget::GetRecommendedRowForClass(EVClassType ClassTy
             // Reflect mechanic requires taking melee damage at full rate; needs Vanguard.
             return EVBattleRow::Vanguard;
 
-        // ── MID — Hybrid classes ───────────────────────────────────────────
+        // ── MID  -  Hybrid classes ───────────────────────────────────────────
         case EVClassType::Nullhunter:
             // Mix of physical attacks and Null element skills; Mid balances both.
             return EVBattleRow::Mid;
@@ -238,7 +238,7 @@ EVBattleRow UVFormationSlotWidget::GetRecommendedRowForClass(EVClassType ClassTy
             // Air element spells plus some physical attacks; Mid captures both.
             return EVBattleRow::Mid;
 
-        // ── REARGUARD — Magic/healing classes ─────────────────────────────
+        // ── REARGUARD  -  Magic/healing classes ─────────────────────────────
         case EVClassType::Loomcaster:
             // Pure elemental caster; Rearguard's full magic multiplier and DEF bonus.
             return EVBattleRow::Rearguard;
@@ -257,7 +257,7 @@ EVBattleRow UVFormationSlotWidget::GetRecommendedRowForClass(EVClassType ClassTy
 
         default:
             UE_LOG(LogTemp, Warning,
-                   TEXT("VFormationSlotWidget::GetRecommendedRowForClass — "
+                   TEXT("VFormationSlotWidget::GetRecommendedRowForClass  -  "
                         "unhandled EVClassType %d; defaulting to Vanguard."),
                    static_cast<int32>(ClassType));
             return EVBattleRow::Vanguard;

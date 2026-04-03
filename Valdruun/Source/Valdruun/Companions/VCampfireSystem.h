@@ -267,7 +267,7 @@ private:
      */
     bool IsSceneEligible(const FVCampfireScene& Scene,
                          const TArray<FName>& RecruitedCompanions,
-                         const TArray<FName>& ActiveParty) const;
+                         const TArray<FName>& ActiveParty);
 
     /**
      * Mark a scene as played and broadcast the trigger delegate.
