@@ -965,3 +965,51 @@ Attached to all AVBaseCharacter instances.
 
 Delegates: OnGuardActivated, OnPerfectParry(float), OnDodgeExecuted,
 OnParryWindowOpened, OnParryWindowClosed
+
+---
+
+## Phase 50 — Skill Effect Executor
+
+**Location:** `Source/VGame/Classes/`
+
+### VSkillEffect.h (abstract base)
+`EVSkillEffectType` enum: Damage / Status / Buff / Reposition / Heal / Summon / Shield.
+Abstract `Execute(Caster, Targets, SkillNode, World)` — implemented by each subclass.
+Effects are transient UObjects, constructed per skill-use by BuildEffectsFromSkillNode().
+
+### Effect subclasses
+| Class | What it does |
+|---|---|
+| `UVSkillEffectDamage` | Calls `VDamageCalculator::CalculateDamage()`, `VBreakSystem::TryBreakLayer()`, `VCombatComponent::NotifyDamageDealt()`; `bApplySelfDamage` flag for Forbidden Technique self-damage |
+| `UVSkillEffectStatus` | Calls `VStatusEffectManager::ApplyEffect(EVStatusEffect, Duration)` |
+| `UVSkillEffectBuff` | Appends `FVActiveBuff` to `AVBaseCharacter::ActiveBuffs`; refreshes existing BuffID instead of double-stacking |
+| `UVSkillEffectReposition` | Sets `AVBaseCharacter::BattleRow` to `TargetRow`; skips if already in that row |
+| `UVSkillEffectHeal` | HP: calls `AVBaseCharacter::Heal()`; MP: direct `BaseStats.CurrentMP` clamp; `bIsRevive` flag |
+| `UVSkillEffectSummon` | `World::SpawnActor<AVBaseCharacter>(SpiritBeastClass)`; TActorIterator cap check; `bConfluenceOverride` skips cap |
+
+### UVSkillEffectExecutor (ActorComponent)
+Attach to every AVBaseCharacter alongside VCombatComponent.
+
+**8-step ExecuteSkill() pipeline:**
+1. Pre-flight: null check, alive check, Forbidden gate, action slot check, MP cost
+2. Forbidden pre-processing: drain all MP to 0, set `bForbiddenTechniqueUsedThisBattle`
+3. Target resolution from `EVTargetScope` (Spirit Confluence overrides to ALL)
+4. Spirit Confluence activation check (skill NodeID == `Spiritcaller_SpiritConfluence`)
+5. Build effect list from SkillNode flags (Damage → Status → Buff → Reposition → Heal)
+6. Execute each effect in sequence
+7. Record action with `VChainReactionTracker::RecordCharacterAction()`
+8. Consume action slot via `VCombatComponent::UsePrimaryAction()` / `UseQuickAction()`
+
+**Mirrorclad Perfect Mirror:**
+- `NotifyAttackedBy(Attacker, Skill)` — records last attacker for mirror targeting
+- `ActivatePerfectMirror()` — sets `bMirrorSkillsActive`, broadcasts `OnMirrorActivated`
+- `EndPerfectMirror()` — bound to `VBurstSystem::OnBurstPhaseEnded`
+- Phase 51 will add `VCombatComponent::GetActiveSkillNodes()/SetActiveSkillNodes()` for actual slot swap
+
+**Spiritcaller Spirit Confluence:**
+- `bConfluenceActive` — overrides ResolveTargets() to ALL entities
+- `EndConfluence()` — called by VCombatComponent timer after 30 seconds
+
+### Types added to existing files
+- `VTypes.h`: `EVBuffStatTarget` enum + `FVActiveBuff` struct
+- `VBaseCharacter.h`: `TArray<FVActiveBuff> ActiveBuffs` (Phase 51 wires into GetStatWithModifiers)
