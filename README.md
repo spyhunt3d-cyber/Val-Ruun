@@ -1,6 +1,6 @@
 # Valdruun: The Waking Continent
 
-A turn-based action RPG built in Unreal Engine 5.
+A turn-based action RPG built in Unreal Engine 5.7.
 
 > *"Seven elements shaped the land. One people named it. All others fight over what it means."*
 
@@ -24,19 +24,34 @@ Valdruun is a single-player narrative RPG featuring:
 ```
 valdruun/
 ├── docs/
-│   └── game-bible/          Full design documentation (5 documents)
-├── Source/
-│   └── Valdruun/            C++ gameplay systems
-│       ├── Combat/          ATB+, Break, Burst, Status Effects
-│       ├── Characters/      Protagonist, Companions, Stats
-│       ├── Classes/         11 playable classes, skill trees
-│       ├── World/           Ley lines, weather, time, dungeons
+│   ├── game-bible/          Full design documentation (5 documents)
+│   └── claude-phases.md     Per-phase implementation notes
+├── Valdruun/
+│   └── Source/Valdruun/     C++ gameplay systems (compiled by UBT)
+│       ├── Combat/          ATB+, Break, Burst, Status Effects, Chain Reactions
+│       ├── Characters/      Protagonist, Companions, Stats, Animation State
+│       ├── Classes/         11 playable classes, skill trees, weapon trees
+│       ├── World/           Ley lines, weather, time, dungeons, zones, map reveal
 │       ├── Quests/          Quest manager, guild system, city standing
-│       ├── Items/           Inventory, weapons, crafting
+│       ├── Items/           Inventory, weapons, crafting, loot
 │       ├── Companions/      Roster, approval, campfire scenes
 │       ├── Save/            Save slots, decision flags
-│       ├── UI/              HUD, menus, map
-│       └── Progression/     XP system, level-up widgets
+│       ├── UI/              HUD, menus, map, widgets
+│       ├── Progression/     XP system, level-up flow, New Game Plus
+│       ├── AI/              Enemy AI controllers, boss characters
+│       ├── Audio/           Audio manager, Sevenfold tracker, MetaSounds
+│       ├── Camera/          Exploration and combat cameras
+│       ├── Cinematics/      Cinematic manager, cutscene widget
+│       ├── Codex/           Bestiary, memory stones, lore codex
+│       ├── Dialogue/        Dialogue manager, speaker data, dialogue widget
+│       ├── Economy/         Currency, shops, trade
+│       ├── Input/           Enhanced Input config, player controller
+│       ├── Interaction/     Interactable interface, inn/NPC/chest/beacon
+│       ├── NPC/             NPC data, schedules, shopkeeper, guild contact
+│       ├── Pets/            Pet data, follower subsystem, pet actor
+│       ├── Spawning/        Spawn volumes, encounter manager
+│       ├── Story/           Cascade Finale, Chapter State Machine, True Ending Tracker
+│       └── Core/            Game speed manager, shared utilities
 ├── Content/                 UE5 assets (Blueprints, Maps, Audio, Sprites)
 ├── Config/                  UE5 configuration files
 ├── CLAUDE.md                Claude Code project context (read first)
@@ -62,7 +77,7 @@ All documents are in `docs/game-bible/`:
 ## Engine Setup
 
 ### Prerequisites
-- Unreal Engine 5 (latest stable) — [Download from Epic Games Launcher](https://www.unrealengine.com)
+- Unreal Engine 5.7 — [Download from Epic Games Launcher](https://www.unrealengine.com)
 - Node.js >= 18.0.0 — for UnrealClaude MCP bridge
 - Claude Code CLI — `npm install -g @anthropic-ai/claude-code`
 - Git
@@ -146,8 +161,8 @@ cd valdruun
 | 39 | Null Anchor Tracker | ✅ Complete |
 | 40 | Cascade Finale System | ✅ Complete |
 | 41 | New Game Plus Manager | ✅ Complete |
-| 42 | Chapter State Machine | ⏳ Pending |
-| 43 | True Ending Tracker | ⏳ Pending |
+| 42 | Chapter State Machine | ✅ Complete |
+| 43 | True Ending Tracker | ✅ Complete |
 | 44 | Veilbound Detection System | ⏳ Pending |
 | 45 | Unveiled Rank System | ⏳ Pending |
 | 46 | Fast Travel Screen | ⏳ Pending |
@@ -184,20 +199,20 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~308 |
-| Total lines of C++ | ~98,200 |
-| Game subsystems (UGameInstanceSubsystem) | 30 |
+| C++ source files | ~323 |
+| Total lines of C++ | ~103,000 |
+| Game subsystems (UGameInstanceSubsystem) | 32 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 37 |
-| UUserWidget screens | 40 |
+| UUserWidget screens | 42 |
 | Save structs | 13 |
 
 ---
 
 ## Next Steps
 
-1. Phase 42 — Chapter State Machine
-2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, etc.)
+1. Phase 44 — Veilbound Detection System
+2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, etc.)
 3. Level streaming and campfire trigger volumes
 4. First playable prototype: combat encounter in Firstaria
 
