@@ -43,7 +43,7 @@
  *                      § 5.2 — Landmark Level Bonuses (shown in landmark panel)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVLevelUpWidget : public UUserWidget
+class VGAME_API UVLevelUpWidget : public UUserWidget
 {
     GENERATED_BODY()
 

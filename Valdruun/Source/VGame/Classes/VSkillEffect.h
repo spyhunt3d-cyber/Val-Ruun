@@ -69,7 +69,7 @@ enum class EVSkillEffectType : uint8
  * Phase 50 — Skill Effect Executor
  */
 UCLASS(Abstract, BlueprintType)
-class VALDRUUN_API UVSkillEffect : public UObject
+class VGAME_API UVSkillEffect : public UObject
 {
 	GENERATED_BODY()
 

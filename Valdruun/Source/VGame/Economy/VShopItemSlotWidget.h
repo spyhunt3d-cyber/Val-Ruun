@@ -45,7 +45,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnShopSlotClicked,
  * Phase 29 — Shop Transaction System
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVShopItemSlotWidget : public UUserWidget
+class VGAME_API UVShopItemSlotWidget : public UUserWidget
 {
     GENERATED_BODY()
 

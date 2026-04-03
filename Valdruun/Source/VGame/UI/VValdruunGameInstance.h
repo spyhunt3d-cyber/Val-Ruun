@@ -87,7 +87,7 @@ namespace VLevelNames
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVValdruunGameInstance : public UGameInstance
+class VGAME_API UVValdruunGameInstance : public UGameInstance
 {
     GENERATED_BODY()
 

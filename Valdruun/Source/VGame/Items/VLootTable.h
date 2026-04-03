@@ -110,7 +110,7 @@ struct FVLootEntry
  * Phase 48 TODO: Item ID lookup will be validated against DT_Items DataTable.
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVLootTable : public UDataAsset
+class VGAME_API UVLootTable : public UDataAsset
 {
     GENERATED_BODY()
 

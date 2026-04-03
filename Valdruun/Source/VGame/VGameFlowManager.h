@@ -261,7 +261,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameOverTriggered,
  * ARCHITECTURE.md ref: § 1 — Project Configuration
  */
 UCLASS()
-class VALDRUUN_API UVGameFlowManager : public UGameInstanceSubsystem
+class VGAME_API UVGameFlowManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

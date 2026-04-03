@@ -51,7 +51,7 @@ class UVOriginSelectWidget;
  * Phase 31 — Character Creation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCharacterCreationWidget : public UUserWidget
+class VGAME_API UVCharacterCreationWidget : public UUserWidget
 {
     GENERATED_BODY()
 

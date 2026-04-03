@@ -57,7 +57,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
  * Phase 33 Patch B — Game Speed Multiplier System
  */
 UCLASS()
-class VALDRUUN_API UVGameSpeedManager : public UGameInstanceSubsystem
+class VGAME_API UVGameSpeedManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -42,7 +42,7 @@
  * Phase:           19 (Party Swap Screen) — Patch D (Companion Display Data)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCompanionDisplayData : public UDataAsset
+class VGAME_API UVCompanionDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

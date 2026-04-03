@@ -95,7 +95,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnDossierRevealed);
  * Phase 44 — Veilbound Detection System
  */
 UCLASS()
-class VALDRUUN_API UVVeilboundDetectionSystem : public UGameInstanceSubsystem
+class VGAME_API UVVeilboundDetectionSystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

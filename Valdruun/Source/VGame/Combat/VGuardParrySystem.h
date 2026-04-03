@@ -104,7 +104,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
  * Architecture:   ARCHITECTURE.md § 2 — VGuardParrySystem spec
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVGuardParrySystem : public UActorComponent
+class VGAME_API UVGuardParrySystem : public UActorComponent
 {
     GENERATED_BODY()
 

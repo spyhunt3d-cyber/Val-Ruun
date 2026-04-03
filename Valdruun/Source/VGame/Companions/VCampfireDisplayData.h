@@ -50,7 +50,7 @@
  * ARCHITECTURE.md ref: § 7 — VCampfireSystem
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCampfireDisplayData : public UDataAsset
+class VGAME_API UVCampfireDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

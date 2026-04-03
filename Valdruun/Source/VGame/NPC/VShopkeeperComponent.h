@@ -78,7 +78,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnItemBoughtBack,
  * Phase 26 — NPC System
  */
 UCLASS(ClassGroup = (NPC), meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVShopkeeperComponent : public UActorComponent
+class VGAME_API UVShopkeeperComponent : public UActorComponent
 {
     GENERATED_BODY()
 

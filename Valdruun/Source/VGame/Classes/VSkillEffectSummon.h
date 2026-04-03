@@ -41,7 +41,7 @@ class AVBaseCharacter;
  * Phase 50 — Skill Effect Executor
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSkillEffectSummon : public UVSkillEffect
+class VGAME_API UVSkillEffectSummon : public UVSkillEffect
 {
 	GENERATED_BODY()
 

@@ -33,7 +33,7 @@
  * Phase 22 — Bestiary (Patch F)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVBossDisplayData : public UDataAsset
+class VGAME_API UVBossDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -53,7 +53,7 @@ class UVSkillNode;
  * ARCHITECTURE.md ref: § 4 — VWeaponSkillTree
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVWeaponSkillTree : public UObject
+class VGAME_API UVWeaponSkillTree : public UObject
 {
 	GENERATED_BODY()
 

@@ -56,7 +56,7 @@ class UVMemoryStoneManager;
  * Phase 23 — Memory Stone System
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVMemoryStoneWidget : public UUserWidget
+class VGAME_API UVMemoryStoneWidget : public UUserWidget
 {
     GENERATED_BODY()
 

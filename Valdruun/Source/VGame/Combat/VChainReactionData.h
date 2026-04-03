@@ -58,7 +58,7 @@
  * Phase:           34 — Chain Reaction Tracker
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVChainReactionData : public UDataAsset
+class VGAME_API UVChainReactionData : public UDataAsset
 {
     GENERATED_BODY()
 

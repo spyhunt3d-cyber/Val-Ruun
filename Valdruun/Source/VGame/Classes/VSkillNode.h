@@ -68,7 +68,7 @@ enum class EVSkillActionSlot : uint8
  * ARCHITECTURE.md reference: § 4 — VSkillNode spec
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSkillNode : public UDataAsset
+class VGAME_API UVSkillNode : public UDataAsset
 {
 	GENERATED_BODY()
 

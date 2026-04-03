@@ -244,7 +244,7 @@ struct FVSkillPreviewData
  * Phase 33 Patch — Pre-Confirm Skill Preview
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVInCombatSkillMenuWidget : public UUserWidget
+class VGAME_API UVInCombatSkillMenuWidget : public UUserWidget
 {
     GENERATED_BODY()
 

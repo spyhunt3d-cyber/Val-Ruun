@@ -144,7 +144,7 @@ struct FVPathEvent
  * Phase 47 — Overworld Encounter Zone
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVOverworldPathData : public UDataAsset
+class VGAME_API UVOverworldPathData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -58,7 +58,7 @@ class AVProtagonist;
  * ARCHITECTURE.md ref: § Pets module
  */
 UCLASS()
-class VALDRUUN_API AVPetCompanionActor : public AActor
+class VGAME_API AVPetCompanionActor : public AActor
 {
     GENERATED_BODY()
 

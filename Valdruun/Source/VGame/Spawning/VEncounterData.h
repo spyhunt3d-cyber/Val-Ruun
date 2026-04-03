@@ -123,7 +123,7 @@ struct FVEnemyGroup
  * Phase 25 — Spawn System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVEncounterData : public UDataAsset
+class VGAME_API UVEncounterData : public UDataAsset
 {
     GENERATED_BODY()
 

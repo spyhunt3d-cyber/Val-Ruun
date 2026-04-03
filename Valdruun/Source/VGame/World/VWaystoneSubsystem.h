@@ -54,7 +54,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWaystoneChargesChanged,
  * ARCHITECTURE.md ref: § 5 — VWaystoneSubsystem
  */
 UCLASS()
-class VALDRUUN_API UVWaystoneSubsystem : public UGameInstanceSubsystem
+class VGAME_API UVWaystoneSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

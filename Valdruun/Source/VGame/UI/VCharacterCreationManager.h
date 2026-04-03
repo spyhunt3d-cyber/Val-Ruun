@@ -176,7 +176,7 @@ struct FVCreationDraft
  * Phase 31 — Character Creation Screen
  */
 UCLASS()
-class VALDRUUN_API UVCharacterCreationManager : public UGameInstanceSubsystem
+class VGAME_API UVCharacterCreationManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -77,7 +77,7 @@ class UVCompanionDisplayData;
  * Phase 32 — Battle Formation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVFormationWidget : public UUserWidget
+class VGAME_API UVFormationWidget : public UUserWidget
 {
     GENERATED_BODY()
 

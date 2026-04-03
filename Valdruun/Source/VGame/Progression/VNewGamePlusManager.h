@@ -147,7 +147,7 @@ enum class EVNGPlusExclusiveUnlock : uint8
  * Phase 41 — New Game Plus Manager
  */
 UCLASS()
-class VALDRUUN_API UVNewGamePlusManager : public UGameInstanceSubsystem
+class VGAME_API UVNewGamePlusManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

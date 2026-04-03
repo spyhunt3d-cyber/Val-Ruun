@@ -78,7 +78,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFastTravelChoiceConfirmed, FName
  * Phase 47 — Overworld Encounter Zone
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVOverworldPathWidget : public UUserWidget
+class VGAME_API UVOverworldPathWidget : public UUserWidget
 {
     GENERATED_BODY()
 

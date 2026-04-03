@@ -58,7 +58,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeaponEquipped,
  * ARCHITECTURE.md ref: § 6 — VInventoryComponent
  */
 UCLASS(ClassGroup = "Valdruun", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVInventoryComponent : public UActorComponent
+class VGAME_API UVInventoryComponent : public UActorComponent
 {
     GENERATED_BODY()
 

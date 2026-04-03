@@ -51,7 +51,7 @@ class UVCompanionDisplayData;
  * Phase:           19 (Party Swap Screen)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVPartySwapWidget : public UUserWidget
+class VGAME_API UVPartySwapWidget : public UUserWidget
 {
     GENERATED_BODY()
 

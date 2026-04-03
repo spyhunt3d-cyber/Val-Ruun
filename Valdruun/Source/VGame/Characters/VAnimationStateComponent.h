@@ -40,7 +40,7 @@
  * Phase 14 Patch C — Spine Event Sound Map (future hookup)
  */
 UCLASS(ClassGroup = "Characters", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVAnimationStateComponent : public UActorComponent
+class VGAME_API UVAnimationStateComponent : public UActorComponent
 {
     GENERATED_BODY()
 

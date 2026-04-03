@@ -101,7 +101,7 @@ struct FVQuestInstance
  * ARCHITECTURE.md ref: § 6 — VQuestManager
  */
 UCLASS()
-class VALDRUUN_API UVQuestManager : public UGameInstanceSubsystem
+class VGAME_API UVQuestManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

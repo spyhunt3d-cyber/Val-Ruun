@@ -50,7 +50,7 @@
  * ARCHITECTURE.md ref: § 5 — AI Module, AVRiftbornCharacter
  */
 UCLASS()
-class VALDRUUN_API AVRiftbornCharacter : public AVEnemyCharacter
+class VGAME_API AVRiftbornCharacter : public AVEnemyCharacter
 {
     GENERATED_BODY()
 

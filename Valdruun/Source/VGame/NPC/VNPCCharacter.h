@@ -61,7 +61,7 @@ class UVGuildContactComponent;
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType, Blueprintable)
-class VALDRUUN_API AVNPCCharacter : public ACharacter
+class VGAME_API AVNPCCharacter : public ACharacter
 {
     GENERATED_BODY()
 

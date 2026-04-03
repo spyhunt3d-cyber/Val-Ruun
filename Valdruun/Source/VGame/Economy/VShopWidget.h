@@ -91,7 +91,7 @@ enum class EVShopFailReason : uint8
  * Phase 29 — Shop Transaction System
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVShopWidget : public UUserWidget
+class VGAME_API UVShopWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -58,7 +58,7 @@ class UStaticMeshComponent;
  * Phase 39 — Null Anchor Tracker
  */
 UCLASS()
-class VALDRUUN_API AVNullAnchorActor : public AActor, public IVInteractable
+class VGAME_API AVNullAnchorActor : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

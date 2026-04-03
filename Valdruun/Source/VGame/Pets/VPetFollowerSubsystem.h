@@ -70,7 +70,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPetUnlockDialogueReady,
  * ARCHITECTURE.md ref: § Pets module
  */
 UCLASS()
-class VALDRUUN_API UVPetFollowerSubsystem : public UGameInstanceSubsystem
+class VGAME_API UVPetFollowerSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

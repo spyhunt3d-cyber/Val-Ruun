@@ -147,7 +147,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnDungeonCheckpointActivated,
  * Phase 37 — Dungeon Manager
  */
 UCLASS()
-class VALDRUUN_API UVDungeonManager : public UGameInstanceSubsystem
+class VGAME_API UVDungeonManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -92,7 +92,7 @@ enum class EVAIActionType : uint8
  * ARCHITECTURE.md ref: § 5 — AI Module, AVEnemyAIController
  */
 UCLASS()
-class VALDRUUN_API AVEnemyAIController : public AAIController
+class VGAME_API AVEnemyAIController : public AAIController
 {
     GENERATED_BODY()
 

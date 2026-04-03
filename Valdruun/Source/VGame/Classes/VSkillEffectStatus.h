@@ -32,7 +32,7 @@
  * Phase 50 — Skill Effect Executor
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSkillEffectStatus : public UVSkillEffect
+class VGAME_API UVSkillEffectStatus : public UVSkillEffect
 {
 	GENERATED_BODY()
 

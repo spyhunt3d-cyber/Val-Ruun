@@ -27,7 +27,7 @@ struct FVStatusEffectInstance;
  * GDD reference: § 3.1 — ATB+ damage formula
  */
 USTRUCT(BlueprintType)
-struct VALDRUUN_API FVDamageParams
+struct VGAME_API FVDamageParams
 {
     GENERATED_BODY()
 
@@ -144,7 +144,7 @@ struct VALDRUUN_API FVDamageParams
  * GDD reference: § 3.1 — Damage display requirements
  */
 USTRUCT(BlueprintType)
-struct VALDRUUN_API FVDamageResult
+struct VGAME_API FVDamageResult
 {
     GENERATED_BODY()
 
@@ -243,7 +243,7 @@ struct VALDRUUN_API FVDamageResult
  *               BaseCritChance, GuardDamageReduction, row multipliers)
  */
 UCLASS()
-class VALDRUUN_API UVDamageCalculator : public UObject
+class VGAME_API UVDamageCalculator : public UObject
 {
     GENERATED_BODY()
 

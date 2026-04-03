@@ -60,7 +60,7 @@ class UVShopkeeperComponent;
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType, Blueprintable)
-class VALDRUUN_API AVTravelingMerchant : public AVNPCCharacter
+class VGAME_API AVTravelingMerchant : public AVNPCCharacter
 {
     GENERATED_BODY()
 

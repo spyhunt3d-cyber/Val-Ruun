@@ -117,7 +117,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnZoneFirstVisit, FName, ZoneID);
  * Phase 36 — Zone & Level Manager
  */
 UCLASS()
-class VALDRUUN_API UVZoneManager : public UGameInstanceSubsystem
+class VGAME_API UVZoneManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -132,7 +132,7 @@ struct FVEnemySpawnEntry
  * ARCHITECTURE.md ref: § 5 — World / VDungeonZone
  */
 UCLASS()
-class VALDRUUN_API AVDungeonZone : public AActor
+class VGAME_API AVDungeonZone : public AActor
 {
     GENERATED_BODY()
 

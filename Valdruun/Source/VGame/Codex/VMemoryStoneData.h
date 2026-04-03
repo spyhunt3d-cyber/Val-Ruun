@@ -58,7 +58,7 @@
  * Patch G — Memory Stone Visual Data
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVMemoryStoneData : public UDataAsset
+class VGAME_API UVMemoryStoneData : public UDataAsset
 {
     GENERATED_BODY()
 

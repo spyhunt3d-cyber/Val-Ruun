@@ -33,7 +33,7 @@ class AVBaseCharacter;
  * Constants:     VGameConstants.h (all durations and percentages)
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVStatusEffectManager : public UActorComponent
+class VGAME_API UVStatusEffectManager : public UActorComponent
 {
 	GENERATED_BODY()
 

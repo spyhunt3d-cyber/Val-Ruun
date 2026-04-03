@@ -32,7 +32,7 @@ class UNiagaraComponent;
  * See ARCHITECTURE.md § 3 (VProtagonist) and GDD § 2 for the full spec.
  */
 UCLASS()
-class VALDRUUN_API AVProtagonist : public AVBaseCharacter
+class VGAME_API AVProtagonist : public AVBaseCharacter
 {
 	GENERATED_BODY()
 

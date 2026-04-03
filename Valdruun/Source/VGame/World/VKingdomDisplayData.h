@@ -25,7 +25,7 @@
  * Phase 36 Patch K — Kingdom & Zone Display Data
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVKingdomDisplayData : public UDataAsset
+class VGAME_API UVKingdomDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

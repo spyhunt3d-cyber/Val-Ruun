@@ -63,7 +63,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnCityStandingChanged,
  * ARCHITECTURE.md ref: § 6 — VCityStanding
  */
 UCLASS()
-class VALDRUUN_API UVCityStanding : public UGameInstanceSubsystem
+class VGAME_API UVCityStanding : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

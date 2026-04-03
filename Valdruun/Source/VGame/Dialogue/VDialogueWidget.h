@@ -51,7 +51,7 @@ class UVSpeakerDisplayData;
  * GDD reference: § 11.4 — Dialogue Widget
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVDialogueWidget : public UUserWidget
+class VGAME_API UVDialogueWidget : public UUserWidget
 {
     GENERATED_BODY()
 

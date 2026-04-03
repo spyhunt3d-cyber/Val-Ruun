@@ -40,7 +40,7 @@ class UVClassDisplayData;
  * Phase 31 — Character Creation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVWeaponSelectWidget : public UUserWidget
+class VGAME_API UVWeaponSelectWidget : public UUserWidget
 {
     GENERATED_BODY()
 

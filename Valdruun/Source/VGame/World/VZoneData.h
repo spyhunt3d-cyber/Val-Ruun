@@ -44,7 +44,7 @@ class UVDungeonData;
  * Phase 36 — Zone & Level Manager (Patch K included)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVZoneData : public UDataAsset
+class VGAME_API UVZoneData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -14,6 +14,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCompanionRecruited, FName, Compan
 // Broadcast whenever the active party composition changes (add or remove).
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPartyChanged);
 
+// Broadcast once per companion when GrantXPToAll() distributes XP.
+// CompanionID: which companion receives XP. XPAmount: already multiplied for bench.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCompanionXPGranted, FName, CompanionID, float, XPAmount);
+
 /**
  * UVCompanionManager
  *
@@ -47,7 +51,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPartyChanged);
  * ARCHITECTURE.md ref: § 7 — VCompanionManager
  */
 UCLASS()
-class VALDRUUN_API UVCompanionManager : public UGameInstanceSubsystem
+class VGAME_API UVCompanionManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 
@@ -275,8 +279,6 @@ public:
      * @param CompanionID  Which companion receives XP.
      * @param XPAmount     Actual XP to apply (already multiplied for bench).
      */
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCompanionXPGranted, FName, CompanionID, float, XPAmount);
-
     UPROPERTY(BlueprintAssignable, Category = "Companions")
     FOnCompanionXPGranted OnCompanionXPGranted;
 

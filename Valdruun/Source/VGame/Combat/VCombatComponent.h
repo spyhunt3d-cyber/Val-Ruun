@@ -56,7 +56,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTurnEnded, AVBaseCharacter*, Char
  * Constants:     VGameConstants.h
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVCombatComponent : public UActorComponent
+class VGAME_API UVCombatComponent : public UActorComponent
 {
 	GENERATED_BODY()
 

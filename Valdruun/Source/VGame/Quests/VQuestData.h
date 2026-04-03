@@ -57,7 +57,7 @@ enum class EVQuestTier : uint8
  * ARCHITECTURE.md ref: § 6 — VQuestData
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVQuestData : public UDataAsset
+class VGAME_API UVQuestData : public UDataAsset
 {
     GENERATED_BODY()
 

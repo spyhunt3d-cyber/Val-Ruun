@@ -118,7 +118,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTypeACinematicRequested,
  * Art direction doc § 5 — Cutscene Art Direction
  */
 UCLASS()
-class VALDRUUN_API UVCinematicManager : public UGameInstanceSubsystem
+class VGAME_API UVCinematicManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

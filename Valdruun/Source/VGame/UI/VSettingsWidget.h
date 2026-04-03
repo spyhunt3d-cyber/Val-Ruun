@@ -40,7 +40,7 @@ class UVDifficultySubsystem;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVSettingsWidget : public UUserWidget
+class VGAME_API UVSettingsWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -70,7 +70,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnAllAnchorsDestroyed);
  * Phase 39 — Null Anchor Tracker
  */
 UCLASS()
-class VALDRUUN_API UVNullAnchorManager : public UGameInstanceSubsystem
+class VGAME_API UVNullAnchorManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

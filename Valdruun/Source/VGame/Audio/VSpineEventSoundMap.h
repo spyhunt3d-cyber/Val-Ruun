@@ -162,7 +162,7 @@ struct FVSpineEventSoundEntry
  * GDD reference: § 21 — Character SFX pipeline
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSpineEventSoundMap : public UDataAsset
+class VGAME_API UVSpineEventSoundMap : public UDataAsset
 {
     GENERATED_BODY()
 

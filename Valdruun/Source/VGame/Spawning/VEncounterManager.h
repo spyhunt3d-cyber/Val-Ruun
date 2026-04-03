@@ -107,7 +107,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEncounterComplete,
  * Phase 25 — Spawn System
  */
 UCLASS()
-class VALDRUUN_API UVEncounterManager : public UGameInstanceSubsystem
+class VGAME_API UVEncounterManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

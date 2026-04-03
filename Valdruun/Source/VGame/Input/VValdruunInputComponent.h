@@ -35,7 +35,7 @@ class UInputMappingContext;
  * ARCHITECTURE.md ref: § 1 — Module dependencies (EnhancedInput)
  */
 UCLASS(meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVValdruunInputComponent : public UEnhancedInputComponent
+class VGAME_API UVValdruunInputComponent : public UEnhancedInputComponent
 {
     GENERATED_BODY()
 

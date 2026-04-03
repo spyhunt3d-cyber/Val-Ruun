@@ -77,7 +77,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCodexEntryUnlocked, FName, Unloc
  * Phase 24 — Codex / Lore System
  */
 UCLASS()
-class VALDRUUN_API UVCodexManager : public UGameInstanceSubsystem
+class VGAME_API UVCodexManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

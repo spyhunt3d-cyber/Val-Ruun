@@ -68,7 +68,7 @@ enum class EVCharacterPageTab : uint8
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCharacterPageWidget : public UUserWidget
+class VGAME_API UVCharacterPageWidget : public UUserWidget
 {
     GENERATED_BODY()
 

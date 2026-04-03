@@ -126,7 +126,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnNightAmbushWarning);
  * Phase 47 — Overworld Encounter Zone
  */
 UCLASS()
-class VALDRUUN_API UVOverworldEncounterZone : public UGameInstanceSubsystem
+class VGAME_API UVOverworldEncounterZone : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

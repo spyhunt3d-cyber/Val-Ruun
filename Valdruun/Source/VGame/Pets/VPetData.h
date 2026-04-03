@@ -29,7 +29,7 @@ class AVPetCompanionActor;
  * ARCHITECTURE.md ref: § Pets module
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVPetData : public UDataAsset
+class VGAME_API UVPetData : public UDataAsset
 {
     GENERATED_BODY()
 

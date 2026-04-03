@@ -182,7 +182,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnChainReactionDetected,
  * ARCHITECTURE.md ref: § 2 — VChainReactionSystem
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVChainReactionSystem : public UActorComponent
+class VGAME_API UVChainReactionSystem : public UActorComponent
 {
     GENERATED_BODY()
 

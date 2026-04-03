@@ -63,7 +63,7 @@ enum class EVHealType : uint8
  * Phase 50 — Skill Effect Executor
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSkillEffectHeal : public UVSkillEffect
+class VGAME_API UVSkillEffectHeal : public UVSkillEffect
 {
 	GENERATED_BODY()
 

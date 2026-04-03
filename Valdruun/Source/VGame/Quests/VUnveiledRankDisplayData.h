@@ -68,7 +68,7 @@ enum class EVUnveiledRank : uint8
  * ARCHITECTURE.md ref: § 6 — VGuildPost
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVUnveiledRankDisplayData : public UDataAsset
+class VGAME_API UVUnveiledRankDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -98,7 +98,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnLootGranted,
  * Phase 48 TODO: Item IDs will be validated against DT_Items DataTable.
  */
 UCLASS()
-class VALDRUUN_API UVLootManager : public UGameInstanceSubsystem
+class VGAME_API UVLootManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

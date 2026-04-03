@@ -50,7 +50,7 @@ class UVLootManager;
  * GDD reference: § 8.1 — Economy (post-combat reward flow)
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVLootResultWidget : public UUserWidget
+class VGAME_API UVLootResultWidget : public UUserWidget
 {
     GENERATED_BODY()
 

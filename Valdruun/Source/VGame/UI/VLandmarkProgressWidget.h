@@ -108,7 +108,7 @@ struct FVLandmarkNodeData
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVLandmarkProgressWidget : public UUserWidget
+class VGAME_API UVLandmarkProgressWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -58,7 +58,7 @@ class UNiagaraSystem;
  * Patch H — Codex Category Display Data (display fields below)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCodexData : public UDataAsset
+class VGAME_API UVCodexData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -46,7 +46,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSkillSlotUnhovered, FName, NodeI
  * Phase 35.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVSkillSlotWidget : public UUserWidget
+class VGAME_API UVSkillSlotWidget : public UUserWidget
 {
     GENERATED_BODY()
 

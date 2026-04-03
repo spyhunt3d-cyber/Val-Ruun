@@ -113,7 +113,7 @@ enum class EVPersonalQuestStatus : uint8
  * Phase:           19 (Party Swap Screen) — Patch D
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVCompanionCardWidget : public UUserWidget
+class VGAME_API UVCompanionCardWidget : public UUserWidget
 {
     GENERATED_BODY()
 

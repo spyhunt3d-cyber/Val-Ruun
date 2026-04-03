@@ -73,7 +73,7 @@ class UVSaveManager;
  * Phase 37 — Dungeon Manager
  */
 UCLASS()
-class VALDRUUN_API AVDungeonCheckpointActor : public AActor, public IVInteractable
+class VGAME_API AVDungeonCheckpointActor : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

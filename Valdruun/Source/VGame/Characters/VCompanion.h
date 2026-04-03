@@ -83,7 +83,7 @@ enum class EVCompanionMode : uint8
  * ARCHITECTURE.md ref: § 3 — Characters / VCompanion
  */
 UCLASS()
-class VALDRUUN_API AVCompanion : public AVBaseCharacter
+class VGAME_API AVCompanion : public AVBaseCharacter
 {
     GENERATED_BODY()
 

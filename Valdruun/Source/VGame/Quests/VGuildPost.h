@@ -60,7 +60,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCommissionAccepted, FName, QuestI
  * ARCHITECTURE.md ref: § 6 — VGuildPost
  */
 UCLASS()
-class VALDRUUN_API UVGuildPost : public UGameInstanceSubsystem
+class VGAME_API UVGuildPost : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

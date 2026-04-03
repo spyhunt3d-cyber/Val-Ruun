@@ -64,7 +64,7 @@ enum class EVInputContext : uint8
  * ARCHITECTURE.md ref: § 1 — Player Controller
  */
 UCLASS()
-class VALDRUUN_API UVInputConfig : public UDataAsset
+class VGAME_API UVInputConfig : public UDataAsset
 {
     GENERATED_BODY()
 

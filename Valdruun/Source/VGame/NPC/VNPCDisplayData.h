@@ -45,7 +45,7 @@
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVNPCDisplayData : public UDataAsset
+class VGAME_API UVNPCDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

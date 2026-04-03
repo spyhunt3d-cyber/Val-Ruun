@@ -172,7 +172,7 @@ struct FVBattleStats
  * Phase 30 — Combat Rewards Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCombatRewardsWidget : public UUserWidget
+class VGAME_API UVCombatRewardsWidget : public UUserWidget
 {
     GENERATED_BODY()
 

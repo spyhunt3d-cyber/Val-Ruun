@@ -115,7 +115,7 @@ struct FVCompassPOI
  * Phase:           20 (Minimap and Compass)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVCompassWidget : public UUserWidget
+class VGAME_API UVCompassWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -154,7 +154,7 @@ struct FVActiveBuffEntry
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVActiveBuffPanelWidget : public UUserWidget
+class VGAME_API UVActiveBuffPanelWidget : public UUserWidget
 {
     GENERATED_BODY()
 

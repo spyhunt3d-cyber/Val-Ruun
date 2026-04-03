@@ -109,7 +109,7 @@ enum class EVVeilboundRank : uint8
  * Phase 44 — Veilbound Detection System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVVeilboundData : public UVNPCData
+class VGAME_API UVVeilboundData : public UVNPCData
 {
     GENERATED_BODY()
 

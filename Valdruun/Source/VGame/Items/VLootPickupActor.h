@@ -40,7 +40,7 @@
  * GDD reference: § 8.1 — Economy (loot visual feedback)
  */
 UCLASS()
-class VALDRUUN_API AVLootPickupActor : public AActor
+class VGAME_API AVLootPickupActor : public AActor
 {
     GENERATED_BODY()
 

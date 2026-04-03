@@ -129,7 +129,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChanged,
  * Phase 42 — Chapter State Machine
  */
 UCLASS()
-class VALDRUUN_API UVChapterStateMachine : public UGameInstanceSubsystem
+class VGAME_API UVChapterStateMachine : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

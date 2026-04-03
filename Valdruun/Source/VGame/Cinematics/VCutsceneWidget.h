@@ -77,7 +77,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnCutscenePanelSequenceComplete);
  * GDD § 6 — Opening Sequence
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCutsceneWidget : public UUserWidget
+class VGAME_API UVCutsceneWidget : public UUserWidget
 {
     GENERATED_BODY()
 

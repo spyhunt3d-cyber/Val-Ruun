@@ -102,7 +102,7 @@ namespace VAchievementIDs
  * Phase:           21 (Achievement System)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVAchievementData : public UDataAsset
+class VGAME_API UVAchievementData : public UDataAsset
 {
     GENERATED_BODY()
 

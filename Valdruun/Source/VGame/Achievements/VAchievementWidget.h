@@ -51,7 +51,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAchievementPopupDismissed);
  * Phase:           21 (Achievement System) / Patch E (Visual Fields)
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVAchievementWidget : public UUserWidget
+class VGAME_API UVAchievementWidget : public UUserWidget
 {
     GENERATED_BODY()
 

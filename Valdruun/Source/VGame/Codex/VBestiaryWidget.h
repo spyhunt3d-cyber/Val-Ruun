@@ -95,7 +95,7 @@ struct FVBestiaryFilterState
  * Phase 22 — Bestiary
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVBestiaryWidget : public UUserWidget
+class VGAME_API UVBestiaryWidget : public UUserWidget
 {
     GENERATED_BODY()
 

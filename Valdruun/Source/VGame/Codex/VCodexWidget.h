@@ -72,7 +72,7 @@ class UVCodexManager;
  * Phase 24 — Codex / Lore System
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVCodexWidget : public UUserWidget
+class VGAME_API UVCodexWidget : public UUserWidget
 {
     GENERATED_BODY()
 

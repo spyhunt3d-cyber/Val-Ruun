@@ -1130,7 +1130,7 @@ enum class EVBuffStatTarget : uint8
  * Phase 50 — Skill Effect Executor
  */
 USTRUCT(BlueprintType)
-struct VALDRUUN_API FVActiveBuff
+struct FVActiveBuff
 {
     GENERATED_BODY()
 

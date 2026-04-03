@@ -45,7 +45,7 @@ class UVGameFlowManager;
  * ARCHITECTURE.md reference: § 1 — UE5 Project Configuration
  */
 UCLASS()
-class VALDRUUN_API AVValdruunGameMode : public AGameModeBase
+class VGAME_API AVValdruunGameMode : public AGameModeBase
 {
     GENERATED_BODY()
 

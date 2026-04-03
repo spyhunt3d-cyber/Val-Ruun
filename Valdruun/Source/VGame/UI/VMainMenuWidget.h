@@ -36,7 +36,7 @@ class UVSaveManager;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVMainMenuWidget : public UUserWidget
+class VGAME_API UVMainMenuWidget : public UUserWidget
 {
     GENERATED_BODY()
 
