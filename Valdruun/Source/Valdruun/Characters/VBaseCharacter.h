@@ -1,0 +1,293 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "VTypes.h"
+#include "VBaseCharacter.generated.h"
+
+// Forward declarations for Phase 3 combat components.
+// All four components live in Source/Valdruun/Combat/ and are created
+// in AVBaseCharacter's constructor via CreateDefaultSubobject.
+class UVCombatComponent;
+class UVStatusEffectManager;
+class UVBreakSystem;
+class UVBurstSystem;
+
+/**
+ * AVBaseCharacter
+ *
+ * The shared base class for every character in Valdruun:
+ * the protagonist, all companions, and all enemies.
+ *
+ * Owns the character's stats (FVCharacterStats), handles all
+ * HP/MP changes, manages leveling through the XP curve, and
+ * holds the Phase 3 combat components as forward-declared pointers.
+ *
+ * Do NOT subclass this directly for enemies unless they need the
+ * full leveling system. Minimal enemies can use a lighter data asset.
+ *
+ * See ARCHITECTURE.md § 3 (Character System) for the full spec.
+ */
+UCLASS(Abstract)
+class VALDRUUN_API AVBaseCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+
+	AVBaseCharacter();
+
+protected:
+
+	/** Called when the game starts — validates that BaseStats were set up correctly. */
+	virtual void BeginPlay() override;
+
+	/** Called every frame only when a subclass enables it (disabled by default). */
+	virtual void Tick(float DeltaTime) override;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// IDENTITY
+	// ─────────────────────────────────────────────────────────────────────
+
+public:
+
+	/**
+	 * The name shown in the HUD turn queue and in dialogue.
+	 * Set this in the editor (or via Blueprint) for each character.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity")
+	FText DisplayName;
+
+	/**
+	 * Which row this character currently occupies on the battlefield.
+	 * Affects damage dealt and received — see VGameConstants.h for
+	 * the per-row multipliers (MeleeDamageVanguard, DefenseBonusRearguard, etc.).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	EVBattleRow BattleRow = EVBattleRow::Vanguard;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// STATS
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * The character's raw base stats (HP, MP, ATK, DEF, SPD, MAG, RES, Level, XP).
+	 *
+	 * IMPORTANT: Never read BaseStats directly for gameplay math.
+	 * Use GetStatWithModifiers() instead — it applies buffs, debuffs,
+	 * equipment bonuses, status effect penalties, and difficulty scaling.
+	 *
+	 * BaseStats are only the "naked" numbers before any modifiers.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+	FVCharacterStats BaseStats;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// PHASE 3 COMPONENTS (forward-declared — null until Phase 3)
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Manages ATB+ turn order, the three-action economy (Primary / Reaction / Quick),
+	 * and coordinates all other combat subsystems (status effects, burst, break, momentum).
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVCombatComponent> CombatComponent;
+
+	/**
+	 * Applies, ticks down, and removes all 14 status effects on this character
+	 * (Bleed, Poison, Burn, Stun, Dizzy, Frozen, Blind, Slow, Paranoia,
+	 *  NullriftStack, Stagger, Frenzy, Brunt, Echo).
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVStatusEffectManager> StatusEffectManager;
+
+	/**
+	 * Manages Null Shield layers and the Stagger state.
+	 * For player-controlled characters: shield array stays empty (no shields).
+	 * For enemies: InitializeShields() populates the layer stack before battle.
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVBreakSystem> BreakSystem;
+
+	/**
+	 * Manages the Burst Bar (0–100) and the Burst Phase window for this character.
+	 * Bar fills from dealing/taking damage and perfect parries.
+	 * Burst Phase is a real-time free-attack window (4–5 seconds).
+	 * Created in the constructor — never null on a properly initialized character.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVBurstSystem> BurstSystem;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// CORE COMBAT FUNCTIONS
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Apply elemental damage to this character.
+	 *
+	 * This is the game's custom damage entry point — it is NOT overriding
+	 * ACharacter::TakeDamage (which uses a different FDamageEvent signature).
+	 * The engine's TakeDamage is left untouched; this function is how
+	 * Valdruun's combat system deals damage.
+	 *
+	 * Applies Amount directly to CurrentHP (resistance/element logic goes
+	 * in GetStatWithModifiers; callers are expected to pre-apply it).
+	 * Calls Die() automatically when HP hits 0.
+	 *
+	 * @param Amount      Damage after resistances have already been applied by the caller.
+	 * @param Element     The elemental type of this hit. EVElementType::None = physical.
+	 * @param Instigator  The AActor responsible (used for kill attribution and log).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	virtual void TakeDamage(float Amount, EVElementType Element, AActor* Instigator);
+
+	/**
+	 * Restore HP. Caps at MaxHP. Logs a warning if called on a dead character
+	 * (use a dedicated revive function for that, not Heal).
+	 *
+	 * @param Amount  Raw heal amount before any modifiers.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	virtual void Heal(float Amount);
+
+	/**
+	 * Spend MP. Returns false if the character cannot afford the cost —
+	 * the caller should cancel the skill and show a "Not enough MP" message.
+	 *
+	 * @param Amount  MP to spend.
+	 * @return        True if the MP was deducted successfully; false if insufficient.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	virtual bool UseMP(float Amount);
+
+	/**
+	 * Handle character death. Sets bIsDead, zeros HP, plays the death event,
+	 * and notifies the combat queue to remove this character from the turn order.
+	 * Safe to call multiple times — no-ops if already dead.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	virtual void Die();
+
+	/**
+	 * Returns true if this character is alive (HP > 0 and not flagged as dead).
+	 * Use this everywhere instead of checking BaseStats.CurrentHP directly.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Combat")
+	bool IsAlive() const;
+
+	/**
+	 * Return effective stats with ALL modifiers applied:
+	 * status effect penalties, equipment bonuses, row position modifiers,
+	 * and live difficulty scaling from VDifficultySubsystem.
+	 *
+	 * ALWAYS use this for gameplay math, never BaseStats directly.
+	 *
+	 * Phase 3 note: Status effect and equipment modifiers are stubs until
+	 * VStatusEffectManager and VInventoryComponent are implemented.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Stats")
+	virtual FVCharacterStats GetStatWithModifiers() const;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// PROGRESSION
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Add XP and trigger LevelUp() automatically if a threshold is crossed.
+	 * Handles multi-level gains (e.g., a large XP award that spans two levels).
+	 *
+	 * @param Amount  XP to add. Ignored if <= 0.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Progression")
+	virtual void AddXP(float Amount);
+
+	/**
+	 * Increment Level by 1, call ApplyStatGrowth(), grant Skill Points
+	 * (2 base + 1 every 5 levels), update XPToNextLevel, and fire
+	 * ApplyLandmarkBonus() for milestone levels (5, 10, 15, 20, 25, 30).
+	 *
+	 * Do not call this directly — call AddXP() instead, which calls this
+	 * automatically when the XP threshold is met.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Progression")
+	virtual void LevelUp();
+
+	/**
+	 * Return the total cumulative XP needed to reach a given level from level 1.
+	 * Used by AddXP() and LevelUp() to compute per-level XP thresholds.
+	 *
+	 * Based on the milestone values in GDD Technical § 5.1.
+	 * Intermediate levels are linearly interpolated between milestones.
+	 *
+	 * @param Level  Target level. Clamped to [1, LevelCapNewGamePlus].
+	 * @return       Cumulative XP required.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Progression")
+	static float GetCumulativeXPForLevel(int32 Level);
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// BLUEPRINT EVENTS
+	// These are "hooks" Blueprints can implement to drive visuals/audio
+	// without any C++ code. They're declared here, implemented in Blueprint.
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Called immediately after Die() fires.
+	 * Implement in Blueprint to play the death animation, spawn VFX, etc.
+	 */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat")
+	void OnDied();
+
+	/**
+	 * Called at the end of LevelUp() after all stat changes are applied.
+	 * Implement in Blueprint to play the level-up fanfare.
+	 */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Progression")
+	void OnLeveledUp(int32 NewLevel);
+
+
+protected:
+
+	// ─────────────────────────────────────────────────────────────────────
+	// PROTECTED OVERRIDABLE HOOKS
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Apply class-specific stat growth for the newly reached level.
+	 * Base implementation is a no-op — VProtagonist and VCompanion
+	 * will override this to use the grade tables from GDD § 5.4
+	 * (S/A/B/C/D growth grades per stat per class).
+	 */
+	virtual void ApplyStatGrowth();
+
+	/**
+	 * Fire any gameplay effects that unlock at milestone levels
+	 * (Lv5 second weapon slot, Lv10 Burst extension, etc.).
+	 * VProtagonist overrides this to handle protagonist-specific unlocks
+	 * (half-race second passive at Lv15, Full Mastery at Lv30).
+	 *
+	 * @param NewLevel  The level that was just reached.
+	 */
+	virtual void ApplyLandmarkBonus(int32 NewLevel);
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// INTERNAL STATE
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * True once Die() has been called. Guards against duplicate death triggers.
+	 * Reset to false when a battle begins (via VCombatComponent in Phase 3).
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bIsDead = false;
+};

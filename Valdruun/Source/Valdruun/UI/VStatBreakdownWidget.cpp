@@ -1,0 +1,319 @@
+#include "VStatBreakdownWidget.h"
+#include "../Characters/VBaseCharacter.h"
+#include "../Characters/VHalfRaceComponent.h"
+#include "../Items/VInventoryComponent.h"
+#include "../Items/VWeaponData.h"
+#include "../World/VDifficultySubsystem.h"
+#include "../VGameConstants.h"
+#include "Kismet/GameplayStatics.h"
+
+void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharacterStatID StatID)
+{
+    if (!Character)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("VStatBreakdownWidget::PopulateForStat: Character is null. No-op."));
+        return;
+    }
+
+    CurrentStatID = StatID;
+    bExpanded = true;
+
+    TArray<FVStatBreakdownLine> Lines;
+
+    // ── 1. Base stat value ────────────────────────────────────────────────────
+    // The raw stat before any modifiers — class growth at current level.
+    const FVCharacterStats& Base = Character->BaseStats;
+    const float BaseValue = GetBaseStatValue(Base, StatID);
+    AppendLine(Lines,
+        NSLOCTEXT("VStatBreakdown", "Base", "Base (class growth)"),
+        BaseValue);
+
+    // ── 2. Equipment bonus ────────────────────────────────────────────────────
+    // Flat bonus from equipped weapons. Expand when armor slots are added.
+    const float EquipBonus = GetEquipmentBonus(Character, StatID);
+    if (EquipBonus != 0.0f)
+    {
+        AppendLine(Lines,
+            NSLOCTEXT("VStatBreakdown", "Equipment", "Equipment Bonus"),
+            EquipBonus);
+    }
+
+    // ── 3. Racial modifier ────────────────────────────────────────────────────
+    // From UVHalfRaceComponent (protagonist only — returns 0 for companions).
+    const float RacialBonus = GetRacialBonus(Character, StatID);
+    if (RacialBonus != 0.0f)
+    {
+        AppendLine(Lines,
+            NSLOCTEXT("VStatBreakdown", "Racial", "Racial Passive"),
+            RacialBonus);
+    }
+
+    // ── 4. Class Mastery (+15% primary stat at Level 20) ──────────────────────
+    // ClassMasteryStatBonus applies only at Lv20+ and only to the class's
+    // primary stat. GetStatWithModifiers() in VBaseCharacter applies this.
+    // We reconstruct the same condition here for the breakdown display.
+    if (Base.Level >= ValdruunConstants::LandmarkLevel_ClassMastery)
+    {
+        // Phase 70 TODO: Read ClassBase from the character to know which stat is
+        // the mastery stat (UVClassBase::MasteryPrimaryStat). For now we display
+        // the bonus if the stat matches the most common mastery pattern.
+        // Full wiring requires VProtagonist and VCompanion to expose their ClassBase ref.
+        AppendLine(Lines,
+            NSLOCTEXT("VStatBreakdown", "ClassMastery", "Class Mastery (Lv20+)"),
+            ValdruunConstants::ClassMasteryStatBonus,
+            true); // bMultiplier = true — this is a percentage bonus
+    }
+
+    // ── 5. Full Mastery (Lv30 chosen stat, retroactive S-tier bonus) ─────────
+    // The protagonist may have chosen this stat as their Full Mastery stat.
+    if (Base.Level >= ValdruunConstants::LandmarkLevel_FullMastery
+        && Base.FullMasteryStat == StatID
+        && StatID != EVCharacterStatID::None)
+    {
+        AppendLine(Lines,
+            NSLOCTEXT("VStatBreakdown", "FullMastery", "Full Mastery (Lv30 Choice)"),
+            ValdruunConstants::StatGrowth_Combat_S, // S-tier retroactive bonus per level
+            false);
+    }
+
+    // ── 6. Active buff modifier ───────────────────────────────────────────────
+    // Phase 70 TODO: VBuffStackManager does not exist yet.
+    // When it is implemented, iterate active positive buffs here and append
+    // lines for each one that affects this stat.
+    // Pattern: AppendLine(Lines, FText::Format("Buff: {0}", BuffName), BuffAmount, true);
+
+    // ── 7. Active debuff penalties (from VStatusEffectManager) ───────────────
+    // Read debuff modifiers that affect this stat — only Slow, Brunt, Frenzy,
+    // NullriftStack affect stats directly.
+    // We reconstruct the penalty delta by comparing Base vs modified values.
+    // Simplified implementation: show Nullrift penalty if stacks > 0.
+    const UVStatusEffectManager* SEM = Character->StatusEffectManager.Get();
+    if (SEM)
+    {
+        const int32 NullriftStacks = SEM->GetNullriftStacks();
+        if (NullriftStacks > 0)
+        {
+            // Each stack reduces all stats by NullriftStatPenaltyPerStack (20%).
+            // Display as a combined penalty multiplier.
+            const float TotalPenalty = 1.0f - FMath::Pow(
+                1.0f - ValdruunConstants::NullriftStatPenaltyPerStack,
+                static_cast<float>(NullriftStacks));
+            AppendLine(Lines,
+                FText::Format(
+                    NSLOCTEXT("VStatBreakdown", "NullriftFmt", "Nullrift Corruption (\u00d7{0} stacks)"),
+                    FText::AsNumber(NullriftStacks)),
+                -TotalPenalty,
+                true); // bMultiplier — shown as a reduction %
+        }
+
+        // Brunt debuff: -15% DEF.
+        if (StatID == EVCharacterStatID::DEF && SEM->HasEffect(EVStatusEffect::Brunt))
+        {
+            AppendLine(Lines,
+                NSLOCTEXT("VStatBreakdown", "Brunt", "Brunt (debuff)"),
+                -ValdruunConstants::BruntDefPenalty,
+                true);
+        }
+
+        // Slow debuff: -50% SPD.
+        if (StatID == EVCharacterStatID::SPD && SEM->HasEffect(EVStatusEffect::Slow))
+        {
+            AppendLine(Lines,
+                NSLOCTEXT("VStatBreakdown", "Slow", "Slow (debuff)"),
+                -(1.0f - ValdruunConstants::SlowSPDMultiplier),
+                true);
+        }
+    }
+
+    // ── 8. Difficulty modifier (HP/MP only) ───────────────────────────────────
+    // Difficulty scaling applies only to party member MaxHP/MaxMP via VDifficultySubsystem.
+    // Only show this line for HP and MP stats.
+    if (StatID == EVCharacterStatID::HP || StatID == EVCharacterStatID::MP)
+    {
+        UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+        UVDifficultySubsystem* DiffSub = GI
+            ? GI->GetSubsystem<UVDifficultySubsystem>()
+            : nullptr;
+
+        if (DiffSub)
+        {
+            // Phase 70 TODO: VDifficultySubsystem::GetPartyHPMultiplier() is the
+            // appropriate call once it's exposed. For now show a static label noting
+            // the difficulty modifier applies.
+            // This is a placeholder — the numeric value requires reading the subsystem API.
+            AppendLine(Lines,
+                NSLOCTEXT("VStatBreakdown", "Difficulty", "Difficulty Modifier"),
+                0.0f,  // TODO: replace with DiffSub->GetPartyHPMultiplier() - 1.0f
+                true);
+        }
+    }
+
+    // Compute the fully-modified final value to show at the bottom of the panel.
+    // GetStatWithModifiers() is the authoritative source — we call it once here
+    // rather than re-implementing its full stack.
+    const FVCharacterStats Modified = Character->GetStatWithModifiers();
+    const float FinalValue = GetBaseStatValue(Modified, StatID);
+
+    // Fire Blueprint hook to render the breakdown rows.
+    OnBreakdownReady(GetStatDisplayName(StatID), FinalValue, Lines);
+}
+
+void UVStatBreakdownWidget::Collapse()
+{
+    if (!bExpanded)
+    {
+        return;
+    }
+
+    bExpanded = false;
+    CurrentStatID = EVCharacterStatID::None;
+    OnBreakdownCollapsed();
+}
+
+EVCharacterStatID UVStatBreakdownWidget::GetCurrentStat() const
+{
+    return CurrentStatID;
+}
+
+bool UVStatBreakdownWidget::IsExpanded() const
+{
+    return bExpanded;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTERNAL HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+float UVStatBreakdownWidget::GetBaseStatValue(const FVCharacterStats& Stats,
+                                               EVCharacterStatID StatID)
+{
+    switch (StatID)
+    {
+    case EVCharacterStatID::HP:  return Stats.MaxHP;
+    case EVCharacterStatID::MP:  return Stats.MaxMP;
+    case EVCharacterStatID::ATK: return Stats.ATK;
+    case EVCharacterStatID::DEF: return Stats.DEF;
+    case EVCharacterStatID::SPD: return Stats.SPD;
+    case EVCharacterStatID::MAG: return Stats.MAG;
+    case EVCharacterStatID::RES: return Stats.RES;
+    default:
+        UE_LOG(LogTemp, Warning,
+            TEXT("VStatBreakdownWidget::GetBaseStatValue: Unknown StatID."));
+        return 0.0f;
+    }
+}
+
+FText UVStatBreakdownWidget::GetStatDisplayName(EVCharacterStatID StatID)
+{
+    switch (StatID)
+    {
+    case EVCharacterStatID::HP:  return NSLOCTEXT("VStatBreakdown", "HP",  "HP");
+    case EVCharacterStatID::MP:  return NSLOCTEXT("VStatBreakdown", "MP",  "MP");
+    case EVCharacterStatID::ATK: return NSLOCTEXT("VStatBreakdown", "ATK", "ATK");
+    case EVCharacterStatID::DEF: return NSLOCTEXT("VStatBreakdown", "DEF", "DEF");
+    case EVCharacterStatID::SPD: return NSLOCTEXT("VStatBreakdown", "SPD", "SPD");
+    case EVCharacterStatID::MAG: return NSLOCTEXT("VStatBreakdown", "MAG", "MAG");
+    case EVCharacterStatID::RES: return NSLOCTEXT("VStatBreakdown", "RES", "RES");
+    default:                     return NSLOCTEXT("VStatBreakdown", "Unknown", "???");
+    }
+}
+
+float UVStatBreakdownWidget::GetEquipmentBonus(AVBaseCharacter* Character,
+                                                EVCharacterStatID StatID)
+{
+    if (!Character)
+    {
+        return 0.0f;
+    }
+
+    // Find the VInventoryComponent on the character.
+    UVInventoryComponent* Inv = Character->FindComponentByClass<UVInventoryComponent>();
+    if (!Inv)
+    {
+        return 0.0f;  // This character doesn't carry inventory (e.g. enemies).
+    }
+
+    float TotalBonus = 0.0f;
+
+    // Check both weapon slots (Slot 0 always exists; Slot 1 unlocks at Lv5).
+    for (int32 SlotIndex = 0; SlotIndex < ValdruunConstants::MaxWeaponSlots; ++SlotIndex)
+    {
+        const UVWeaponData* Weapon = Inv->GetEquippedWeapon(SlotIndex);
+        if (!Weapon)
+        {
+            continue;
+        }
+
+        // Currently weapons contribute ATKBonus to ATK only.
+        // Phase 70 TODO: when armor slots exist, add DEF/RES bonuses here.
+        if (StatID == EVCharacterStatID::ATK)
+        {
+            TotalBonus += Weapon->ATKBonus;
+        }
+    }
+
+    return TotalBonus;
+}
+
+float UVStatBreakdownWidget::GetRacialBonus(AVBaseCharacter* Character,
+                                             EVCharacterStatID StatID)
+{
+    if (!Character)
+    {
+        return 0.0f;
+    }
+
+    // VHalfRaceComponent only exists on AVProtagonist.
+    UVHalfRaceComponent* RaceComp = Character->FindComponentByClass<UVHalfRaceComponent>();
+    if (!RaceComp || !RaceComp->IsInitialized())
+    {
+        return 0.0f;
+    }
+
+    // Run the racial modifier pass on a zeroed stats struct and read the delta
+    // for the requested stat. This mirrors how GetStatWithModifiers() works.
+    FVCharacterStats ZeroStats;  // All stats default to 10.0f — we read the delta.
+    const float Before = GetBaseStatValue(ZeroStats, StatID);
+
+    RaceComp->ApplyRacialModifiers(ZeroStats);
+    const float After = GetBaseStatValue(ZeroStats, StatID);
+
+    return After - Before;
+}
+
+void UVStatBreakdownWidget::AppendLine(TArray<FVStatBreakdownLine>& OutLines,
+                                       const FText& Label, float Value, bool bMultiplier)
+{
+    FVStatBreakdownLine Line;
+    Line.Label        = Label;
+    Line.Value        = Value;
+    Line.bIsMultiplier = bMultiplier;
+
+    // Assign the color according to the convention:
+    //   White  = base value (bMultiplier=false, Value is base)
+    //   Green  = positive additive bonus
+    //   Red    = negative value (penalty)
+    //   Amber  = multiplier/percentage modifier (positive)
+    if (bMultiplier)
+    {
+        // Multipliers ≥ 0 = beneficial (amber). < 0 = penalty (red).
+        Line.RowColor = (Value >= 0.0f)
+            ? FLinearColor(1.0f, 0.75f, 0.1f, 1.0f)   // amber
+            : FLinearColor(1.0f, 0.3f,  0.2f, 1.0f);  // red
+    }
+    else if (Value < 0.0f)
+    {
+        Line.RowColor = FLinearColor(1.0f, 0.3f, 0.2f, 1.0f);   // red
+    }
+    else if (Value > 0.0f)
+    {
+        Line.RowColor = FLinearColor(0.4f, 0.9f, 0.5f, 1.0f);   // green
+    }
+    else
+    {
+        Line.RowColor = FLinearColor::White;  // base / zero
+    }
+
+    OutLines.Add(Line);
+}
