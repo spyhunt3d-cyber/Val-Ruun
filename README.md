@@ -205,8 +205,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~348 |
-| Total lines of C++ | ~115,000 |
+| C++ source files | ~375 |
+| Total lines of C++ | ~122,500 |
 | Game subsystems (UGameInstanceSubsystem) | 36 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 39 |

@@ -84,6 +84,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
 	FVCharacterStats BaseStats;
 
+	/**
+	 * Temporary stat modifiers currently active on this character.
+	 * Populated by UVSkillEffectBuff::Execute(); each entry has a BuffID
+	 * to prevent duplicate stacking when the same skill is cast again.
+	 * VCombatComponent decrements TurnsRemaining each turn and removes 0-count entries.
+	 * GetStatWithModifiers() reads this array — Phase 51 will wire the multiplier logic.
+	 *
+	 * Phase 50 — Skill Effect Executor
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Stats")
+	TArray<FVActiveBuff> ActiveBuffs;
+
 
 	// ─────────────────────────────────────────────────────────────────────
 	// PHASE 3 COMPONENTS (forward-declared — null until Phase 3)

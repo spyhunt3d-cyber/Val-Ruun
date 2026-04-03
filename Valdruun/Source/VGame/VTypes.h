@@ -1089,3 +1089,71 @@ enum class EVTargetScope : uint8
     SingleAlly     UMETA(DisplayName = "Single Ally"),     // One party member the player selects
     AllAllies      UMETA(DisplayName = "All Allies")       // Entire party
 };
+
+
+// =============================================================================
+// BUFF / DEBUFF TYPES (Phase 50 — Skill Effect Executor)
+// =============================================================================
+
+/**
+ * EVBuffStatTarget
+ *
+ * Which stat a buff or debuff modifies.
+ * Used by FVActiveBuff to know which field of FVCharacterStats to adjust.
+ * Applied as: EffectiveStat = BaseStat * (1.0 + Multiplier) in GetStatWithModifiers().
+ */
+UENUM(BlueprintType)
+enum class EVBuffStatTarget : uint8
+{
+    ATK        UMETA(DisplayName = "ATK"),        // Physical attack power
+    DEF        UMETA(DisplayName = "DEF"),        // Physical defense
+    SPD        UMETA(DisplayName = "SPD"),        // Speed (turn order)
+    MAG        UMETA(DisplayName = "MAG"),        // Magic attack power
+    RES        UMETA(DisplayName = "RES"),        // Magic defense
+    CritChance UMETA(DisplayName = "CritChance") // Critical hit chance (additive %)
+};
+
+/**
+ * FVActiveBuff
+ *
+ * A temporary stat modifier granted by a buff skill.
+ * Stored in AVBaseCharacter::ActiveBuffs.
+ * Ticked down by VCombatComponent at the start of each of the owner's turns.
+ *
+ * Applied by UVSkillEffectBuff::Execute().
+ * Read by AVBaseCharacter::GetStatWithModifiers() (Phase 51 will wire this).
+ *
+ * BuffID uses SkillNodeID + stat name to prevent duplicate stacking:
+ *   e.g. "Warcry_ATK" — casting Warcry again refreshes, doesn't double-stack.
+ *
+ * GDD reference: § 5 (Skill System — buff skills), § 7 (Mirrorclad class)
+ * Phase 50 — Skill Effect Executor
+ */
+USTRUCT(BlueprintType)
+struct VALDRUUN_API FVActiveBuff
+{
+    GENERATED_BODY()
+
+    /** Unique name that prevents duplicate stacking (SkillNodeID + "_" + StatName). */
+    UPROPERTY(BlueprintReadOnly, Category = "Buff")
+    FName BuffID;
+
+    /** Which stat this buff modifies. */
+    UPROPERTY(BlueprintReadOnly, Category = "Buff")
+    EVBuffStatTarget StatTarget = EVBuffStatTarget::ATK;
+
+    /** Fractional multiplier: positive = buff, negative = debuff.
+     *  Applied as EffectiveStat = BaseStat * (1.0 + Multiplier).
+     *  Example: 0.25 adds 25%, -0.20 removes 20%. */
+    UPROPERTY(BlueprintReadOnly, Category = "Buff")
+    float Multiplier = 0.0f;
+
+    /** Turns remaining on this buff. Decremented by VCombatComponent. */
+    UPROPERTY(BlueprintReadOnly, Category = "Buff")
+    int32 TurnsRemaining = 0;
+
+    /** True if this came from an enemy skill (debuff on a party member).
+     *  UI shows debuffs in red, buffs in blue. */
+    UPROPERTY(BlueprintReadOnly, Category = "Buff")
+    bool bIsDebuff = false;
+};
