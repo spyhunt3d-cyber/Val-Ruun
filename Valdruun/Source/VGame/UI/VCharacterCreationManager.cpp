@@ -359,20 +359,18 @@ void UVCharacterCreationManager::FinalizeCreation()
            TEXT("VCharacterCreationManager: finalizing creation for \"%s\"."),
            *Draft.CharacterName);
 
-    // Step 1  -  Apply the draft choices to the protagonist.
-    // These setters are assumed to exist on AVProtagonist from Phase 2.
-    CachedProtagonist->SetCharacterName(FText::FromString(Draft.CharacterName));
-    CachedProtagonist->SetRace(Draft.PrimaryRace);
-    CachedProtagonist->SetHalfRace(Draft.HalfRaceVariant);
-    CachedProtagonist->SetClass(Draft.ChosenClass);
-    CachedProtagonist->SetStartingWeapon(Draft.ChosenWeapon);
+    // Step 1  -  Commit all creation choices to the protagonist in one call.
+    // CompleteCharacterCreation sets bCreationComplete=true and internally calls
+    // ResolveFromShadow() to begin the 12-frame shadow-to-character transition.
+    CachedProtagonist->CompleteCharacterCreation(
+        Draft.CharacterName,
+        Draft.PrimaryRace,
+        Draft.HalfRaceVariant,
+        Draft.ChosenClass,
+        Draft.ChosenWeapon,
+        Draft.OriginChoice);
 
-    // Step 2  -  Trigger the 12-frame / 0.4s visual shadow-to-character transition.
-    // ResolveFromShadow() sets bIsShadow = false and begins the Material Parameter
-    // Collection crossfade. VCreationPreviewWidget handles the visual side.
-    CachedProtagonist->ResolveFromShadow();
-
-    // Step 3  -  Apply the origin bonus (standing or access flag).
+    // Step 2  -  Apply the origin bonus (standing or access flag).
     ApplyOriginBonus();
 
     // Step 4  -  Mark creation complete; clear active flag so BeginCreation can run again

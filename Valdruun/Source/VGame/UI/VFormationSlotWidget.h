@@ -235,6 +235,17 @@ public:
     UFUNCTION(BlueprintPure, Category = "Formation Slot")
     static FText GetRowDisplayName(EVBattleRow Row);
 
+    /**
+     * Returns the GDD-recommended battle row for the given class.
+     * Used by VFormationSlotWidget::SetOccupant() to show the recommended-row badge,
+     * and by VFormationWidget::GetRecommendedRowForClass() for Blueprint highlighting.
+     *
+     * @param ClassType  The class to look up.
+     * @return           The recommended EVBattleRow for that class.
+     */
+    UFUNCTION(BlueprintPure, Category = "Formation Slot")
+    static EVBattleRow GetRecommendedRowForClass(EVClassType ClassType);
+
 
     // ─────────────────────────────────────────────────────────────────────
     // INTERACTION

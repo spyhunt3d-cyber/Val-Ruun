@@ -237,7 +237,7 @@ EVPersonalQuestStatus UVCompanionCardWidget::QueryPersonalQuestStatus(FName Pers
 
     // Check completion first  -  completed quests stay shown as Complete even if
     // they were started before Trusted tier (edge case with early approval scripts).
-    if (QuestMgr->IsQuestCompleted(PersonalQuestID))
+    if (QuestMgr->IsQuestComplete(PersonalQuestID))
     {
         return EVPersonalQuestStatus::Complete;
     }
