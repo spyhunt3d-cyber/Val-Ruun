@@ -1,0 +1,15 @@
+[26038:26038:0402/235718.239036:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[26038:26038:0402/235718.301338:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[26038:26038:0402/235719.428052:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[26038:26038:0402/235719.428068:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
+[26038:26038:0402/235719.758069:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[26038:26038:0402/235719.758108:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
+[26038:26038:0402/235719.903769:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[26038:26038:0402/235719.903793:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
+[26038:26038:0402/235721.677933:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
+[26038:26540:0403/000020.787668:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[26038:26540:0403/000023.581977:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[26038:26540:0403/040823.713866:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[26038:26540:0403/040924.335696:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[26038:26540:0403/045939.770981:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[26038:26038:0403/064116.873221:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.

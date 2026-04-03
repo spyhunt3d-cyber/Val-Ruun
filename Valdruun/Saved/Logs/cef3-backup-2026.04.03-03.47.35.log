@@ -1,0 +1,10 @@
+[16044:16044:0402/234443.882109:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[16044:16044:0402/234444.045218:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[16044:16044:0402/234445.551362:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[16044:16044:0402/234445.551378:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
+[16044:16044:0402/234445.895809:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[16044:16044:0402/234445.895844:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
+[16044:16044:0402/234446.044113:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[16044:16044:0402/234446.044137:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
+[16044:16044:0402/234446.394301:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
+[16044:16044:0402/234735.020493:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.
