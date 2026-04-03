@@ -1,0 +1,12 @@
+[1005120:1005120:0402/231117.335528:WARNING:chrome_main_delegate.cc(745)] This is Chrome version 128.0.6613.138 (not a warning)
+[1005120:1005120:0402/231117.624742:WARNING:account_consistency_mode_manager.cc(77)] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[1005120:1005120:0402/231119.675600:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[1005120:1005120:0402/231119.675625:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 1 time(s)
+[1005120:1005120:0402/231121.193036:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[1005120:1005120:0402/231121.193063:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 2 time(s)
+[1005120:1005120:0402/231121.386580:ERROR:gpu_process_host.cc(1007)] GPU process exited unexpectedly: exit_code=256
+[1005120:1005120:0402/231121.386602:WARNING:gpu_process_host.cc(1441)] The GPU process has crashed 3 time(s)
+[1005120:1005120:0402/231121.632163:WARNING:gpu_process_host.cc(1029)] Reinitialized the GPU process after a crash. The reported initialization time was 0 ms
+[1005120:1005411:0402/231420.099083:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[1005120:1005411:0402/231420.206251:ERROR:cast_crl.cc(443)] CRL - Verification failed.
+[1005120:1005120:0402/232231.077513:WARNING:pref_notifier_impl.cc(41)] Pref observer for media_router.cast_allow_all_ips found at shutdown.
