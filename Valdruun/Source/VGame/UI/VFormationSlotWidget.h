@@ -109,7 +109,7 @@ struct FVFormationEntry
  * Phase 32 — Battle Formation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVFormationSlotWidget : public UUserWidget
+class VGAME_API UVFormationSlotWidget : public UUserWidget
 {
     GENERATED_BODY()
 

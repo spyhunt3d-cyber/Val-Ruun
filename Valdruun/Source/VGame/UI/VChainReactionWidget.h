@@ -46,7 +46,7 @@
  * Phase:         34 — Chain Reaction Tracker
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVChainReactionWidget : public UUserWidget
+class VGAME_API UVChainReactionWidget : public UUserWidget
 {
     GENERATED_BODY()
 

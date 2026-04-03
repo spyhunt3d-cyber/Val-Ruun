@@ -150,7 +150,7 @@ struct FVSkillTrackerEntry
  * Phase 35
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVSkillStateTracker : public UActorComponent
+class VGAME_API UVSkillStateTracker : public UActorComponent
 {
     GENERATED_BODY()
 

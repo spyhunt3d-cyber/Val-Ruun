@@ -40,7 +40,7 @@ class AVValdruunPlayerController;
  *   delegate automatically in BeginPlay.
  */
 UCLASS(ClassGroup = "Valdruun", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVInteractionComponent : public UActorComponent
+class VGAME_API UVInteractionComponent : public UActorComponent
 {
     GENERATED_BODY()
 

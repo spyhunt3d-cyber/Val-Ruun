@@ -31,7 +31,7 @@ class AVValdruunPlayerController;
  *   want the NPC to play a "talking" animation during the conversation.
  */
 UCLASS()
-class VALDRUUN_API AVNPCInteractable : public AActor, public IVInteractable
+class VGAME_API AVNPCInteractable : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

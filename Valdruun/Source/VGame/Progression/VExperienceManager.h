@@ -60,7 +60,7 @@ class UVLevelUpWidget;
  *                      § 5.3 — Skill Points
  */
 UCLASS()
-class VALDRUUN_API UVExperienceManager : public UGameInstanceSubsystem
+class VGAME_API UVExperienceManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

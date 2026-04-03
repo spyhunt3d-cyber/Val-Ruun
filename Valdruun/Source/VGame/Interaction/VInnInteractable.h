@@ -54,7 +54,7 @@ enum class EVInnType : uint8
  *   (BP_VInnInteractable) to drive the UI.
  */
 UCLASS()
-class VALDRUUN_API AVInnInteractable : public AActor, public IVInteractable
+class VGAME_API AVInnInteractable : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

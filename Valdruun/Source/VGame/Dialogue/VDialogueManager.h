@@ -60,7 +60,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDialogueEnded, FName, DialogueID)
  * GDD reference: § 11.3 — Dialogue System Architecture
  */
 UCLASS()
-class VALDRUUN_API UVDialogueManager : public UGameInstanceSubsystem
+class VGAME_API UVDialogueManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

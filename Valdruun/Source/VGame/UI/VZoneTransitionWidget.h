@@ -87,7 +87,7 @@ enum class EVZoneTransitionPhase : uint8
  * Phase 36 — Zone & Level Manager
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVZoneTransitionWidget : public UUserWidget
+class VGAME_API UVZoneTransitionWidget : public UUserWidget
 {
     GENERATED_BODY()
 

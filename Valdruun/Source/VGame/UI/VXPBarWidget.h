@@ -124,7 +124,7 @@ struct FVCharacterXPData
  * Phase 30 — Combat Rewards Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVXPBarWidget : public UUserWidget
+class VGAME_API UVXPBarWidget : public UUserWidget
 {
     GENERATED_BODY()
 

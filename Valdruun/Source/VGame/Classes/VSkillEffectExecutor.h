@@ -106,7 +106,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnSkillExecuted,
  * Phase 50 — Skill Effect Executor
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVSkillEffectExecutor : public UActorComponent
+class VGAME_API UVSkillEffectExecutor : public UActorComponent
 {
 	GENERATED_BODY()
 

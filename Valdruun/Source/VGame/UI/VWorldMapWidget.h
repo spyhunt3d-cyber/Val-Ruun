@@ -49,7 +49,7 @@ class UVWaystoneSubsystem;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVWorldMapWidget : public UUserWidget
+class VGAME_API UVWorldMapWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -29,7 +29,7 @@ class UVBurstSystem;
  * See ARCHITECTURE.md § 3 (Character System) for the full spec.
  */
 UCLASS(Abstract)
-class VALDRUUN_API AVBaseCharacter : public ACharacter
+class VGAME_API AVBaseCharacter : public ACharacter
 {
 	GENERATED_BODY()
 

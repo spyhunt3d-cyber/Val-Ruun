@@ -50,7 +50,7 @@ class UVDialogueData;
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVNPCData : public UDataAsset
+class VGAME_API UVNPCData : public UDataAsset
 {
     GENERATED_BODY()
 

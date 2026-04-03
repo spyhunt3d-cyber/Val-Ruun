@@ -46,7 +46,7 @@
  * ARCHITECTURE.md ref: § 5 — AI Module, AVEnemyCharacter
  */
 UCLASS()
-class VALDRUUN_API AVEnemyCharacter : public AVBaseCharacter
+class VGAME_API AVEnemyCharacter : public AVBaseCharacter
 {
     GENERATED_BODY()
 

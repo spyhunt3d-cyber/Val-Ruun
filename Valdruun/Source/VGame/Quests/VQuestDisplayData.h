@@ -40,7 +40,7 @@
  * ARCHITECTURE.md ref: § 6 — VGuildPost
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVQuestDisplayData : public UDataAsset
+class VGAME_API UVQuestDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

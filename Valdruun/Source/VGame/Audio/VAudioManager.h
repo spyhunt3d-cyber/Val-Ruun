@@ -62,7 +62,7 @@ class USoundClass;
  * GDD reference: § 21 — Sound & Music
  */
 UCLASS()
-class VALDRUUN_API UVAudioManager : public UGameInstanceSubsystem
+class VGAME_API UVAudioManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

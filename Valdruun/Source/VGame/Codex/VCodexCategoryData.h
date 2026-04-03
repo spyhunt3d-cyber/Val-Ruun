@@ -37,7 +37,7 @@
  * Phase 24 — Codex / Lore System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCodexCategoryData : public UDataAsset
+class VGAME_API UVCodexCategoryData : public UDataAsset
 {
     GENERATED_BODY()
 

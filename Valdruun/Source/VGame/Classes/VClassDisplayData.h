@@ -52,7 +52,7 @@ class UTexture2D;
  * Phase 31 — Character Creation Screen
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVClassDisplayData : public UDataAsset
+class VGAME_API UVClassDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

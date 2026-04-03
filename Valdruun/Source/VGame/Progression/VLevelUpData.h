@@ -117,7 +117,7 @@ struct FVLevelUpResult
 // =============================================================================
 
 UCLASS(BlueprintType)
-class VALDRUUN_API UVLevelUpData : public UDataAsset
+class VGAME_API UVLevelUpData : public UDataAsset
 {
     GENERATED_BODY()
 

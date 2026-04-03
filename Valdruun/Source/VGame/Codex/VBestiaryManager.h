@@ -64,7 +64,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnBestiaryEntryUnlocked, FName, Un
  * Phase 22 — Bestiary
  */
 UCLASS()
-class VALDRUUN_API UVBestiaryManager : public UGameInstanceSubsystem
+class VGAME_API UVBestiaryManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

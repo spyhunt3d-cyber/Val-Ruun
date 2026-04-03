@@ -77,7 +77,7 @@ struct FVStatBreakdownLine
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVStatBreakdownWidget : public UUserWidget
+class VGAME_API UVStatBreakdownWidget : public UUserWidget
 {
     GENERATED_BODY()
 

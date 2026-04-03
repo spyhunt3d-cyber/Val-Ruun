@@ -51,7 +51,7 @@ class AVPetCompanionActor;
  * ARCHITECTURE.md ref: § World / VOverworldFollowSubsystem
  */
 UCLASS()
-class VALDRUUN_API UVOverworldFollowSubsystem : public UGameInstanceSubsystem
+class VGAME_API UVOverworldFollowSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

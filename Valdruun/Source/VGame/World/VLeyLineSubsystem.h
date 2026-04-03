@@ -83,7 +83,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnZonePurified, FName, ZoneID);
  * ARCHITECTURE.md ref: § 5 — VLeyLineSubsystem
  */
 UCLASS()
-class VALDRUUN_API UVLeyLineSubsystem : public UGameInstanceSubsystem
+class VGAME_API UVLeyLineSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

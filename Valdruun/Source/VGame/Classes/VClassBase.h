@@ -44,7 +44,7 @@
  * ARCHITECTURE.md ref: § 4 — VClassBase spec
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVClassBase : public UDataAsset
+class VGAME_API UVClassBase : public UDataAsset
 {
 	GENERATED_BODY()
 

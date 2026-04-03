@@ -120,7 +120,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAllMotifNotesHeard);
  * ARCHITECTURE.md ref: Phase 8 — VDecisionFlag::SevenfoldMotif_Bits
  */
 UCLASS()
-class VALDRUUN_API UVSevenfoldTracker : public UGameInstanceSubsystem
+class VGAME_API UVSevenfoldTracker : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

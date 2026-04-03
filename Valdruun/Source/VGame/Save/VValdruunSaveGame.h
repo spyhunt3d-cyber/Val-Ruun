@@ -773,7 +773,7 @@ struct FVNewGamePlusSaveData
  * ARCHITECTURE.md ref: § 8 — Save System
  */
 UCLASS()
-class VALDRUUN_API UVValdruunSaveGame : public USaveGame
+class VGAME_API UVValdruunSaveGame : public USaveGame
 {
     GENERATED_BODY()
 

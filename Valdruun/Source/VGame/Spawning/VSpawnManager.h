@@ -72,7 +72,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSpawnVolumeCleared,
  * Phase 25 — Spawn System
  */
 UCLASS()
-class VALDRUUN_API UVSpawnManager : public UGameInstanceSubsystem
+class VGAME_API UVSpawnManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -58,7 +58,7 @@ enum class EVWeaponTier : uint8
  * ARCHITECTURE.md ref: § 6 — VWeaponData
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVWeaponData : public UDataAsset
+class VGAME_API UVWeaponData : public UDataAsset
 {
     GENERATED_BODY()
 

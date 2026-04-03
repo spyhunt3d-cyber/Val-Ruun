@@ -35,7 +35,7 @@ class UCameraComponent;
  *  0.15s soft lag, moderate depth of field, foreground slightly blurred.
  */
 UCLASS()
-class VALDRUUN_API AVExplorationCamera : public AActor
+class VGAME_API AVExplorationCamera : public AActor
 {
     GENERATED_BODY()
 

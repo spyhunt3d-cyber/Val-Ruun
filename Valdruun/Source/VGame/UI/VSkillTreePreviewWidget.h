@@ -122,7 +122,7 @@ enum class EVSkillPreviewTab : uint8
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVSkillTreePreviewWidget : public UUserWidget
+class VGAME_API UVSkillTreePreviewWidget : public UUserWidget
 {
     GENERATED_BODY()
 

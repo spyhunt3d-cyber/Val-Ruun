@@ -215,7 +215,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
  * Phase 40 — Cascade Finale System
  */
 UCLASS()
-class VALDRUUN_API UVCascadeManager : public UGameInstanceSubsystem
+class VGAME_API UVCascadeManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

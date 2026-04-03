@@ -45,7 +45,7 @@ class UVWeaponData;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVInventoryWidget : public UUserWidget
+class VGAME_API UVInventoryWidget : public UUserWidget
 {
     GENERATED_BODY()
 

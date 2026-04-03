@@ -32,7 +32,7 @@
  * Phase 38 Patch L — Map Visual Data
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVMapDisplayData : public UDataAsset
+class VGAME_API UVMapDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

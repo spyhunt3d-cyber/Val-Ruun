@@ -60,7 +60,7 @@ class UTexture2D;
  * Phase 33 — Combat Turn Order Widget
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVTurnPortraitWidget : public UUserWidget
+class VGAME_API UVTurnPortraitWidget : public UUserWidget
 {
     GENERATED_BODY()
 

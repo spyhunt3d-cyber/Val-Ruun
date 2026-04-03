@@ -47,7 +47,7 @@ class UVMomentumGauge;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API AVHUD : public AHUD
+class VGAME_API AVHUD : public AHUD
 {
     GENERATED_BODY()
 

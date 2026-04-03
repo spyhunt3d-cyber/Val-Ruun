@@ -42,7 +42,7 @@ class UCameraComponent;
  *  then sets this actor as the PlayerController's view target.
  */
 UCLASS()
-class VALDRUUN_API AVCombatCamera : public AActor
+class VGAME_API AVCombatCamera : public AActor
 {
     GENERATED_BODY()
 

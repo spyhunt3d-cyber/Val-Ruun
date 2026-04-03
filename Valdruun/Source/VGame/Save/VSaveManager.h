@@ -89,7 +89,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameLoaded, int32, SlotIndex);
  * ARCHITECTURE.md ref: § 8 — Save System
  */
 UCLASS()
-class VALDRUUN_API UVSaveManager : public UGameInstanceSubsystem
+class VGAME_API UVSaveManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -59,7 +59,7 @@ struct FVChestLootEntry
  *   Implement OnChestOpened in Blueprint to play the open animation.
  */
 UCLASS()
-class VALDRUUN_API AVChestInteractable : public AActor, public IVInteractable
+class VGAME_API AVChestInteractable : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

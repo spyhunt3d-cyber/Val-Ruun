@@ -59,7 +59,7 @@ enum class EVItemType : uint8
  * ARCHITECTURE.md ref: § 6 — VItemData
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVItemData : public UDataAsset
+class VGAME_API UVItemData : public UDataAsset
 {
     GENERATED_BODY()
 

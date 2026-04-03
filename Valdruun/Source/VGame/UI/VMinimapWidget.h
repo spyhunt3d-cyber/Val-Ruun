@@ -117,7 +117,7 @@ struct FVMinimapMarker
  * Phase:           20 (Minimap and Compass)
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class VALDRUUN_API UVMinimapWidget : public UUserWidget
+class VGAME_API UVMinimapWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -158,7 +158,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFastTravelConfirmed, FName, Zone
  * Phase 46 — Fast Travel Screen
  */
 UCLASS()
-class VALDRUUN_API UVFastTravelWidget : public UUserWidget
+class VGAME_API UVFastTravelWidget : public UUserWidget
 {
     GENERATED_BODY()
 

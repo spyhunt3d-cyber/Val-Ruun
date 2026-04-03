@@ -110,7 +110,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCampfireSceneTriggered, FName, Sc
  * ARCHITECTURE.md ref: § 7 — VCampfireSystem
  */
 UCLASS()
-class VALDRUUN_API UVCampfireSystem : public UGameInstanceSubsystem
+class VGAME_API UVCampfireSystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -68,7 +68,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTrueEndingConditionsChanged);
  * Phase 43 — True Ending Tracker
  */
 UCLASS()
-class VALDRUUN_API UVTrueEndingTracker : public UGameInstanceSubsystem
+class VGAME_API UVTrueEndingTracker : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

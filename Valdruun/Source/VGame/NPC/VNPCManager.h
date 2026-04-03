@@ -66,7 +66,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnNPCAvailabilityChanged, FName, N
  * Phase 26 — NPC System
  */
 UCLASS()
-class VALDRUUN_API UVNPCManager : public UGameInstanceSubsystem
+class VGAME_API UVNPCManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

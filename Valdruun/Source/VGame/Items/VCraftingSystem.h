@@ -62,7 +62,7 @@ struct FVCraftingIngredient
  * All constants are in VGameConstants.h (CraftingDisciplineMin/MaxLevel).
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVRecipeData : public UDataAsset
+class VGAME_API UVRecipeData : public UDataAsset
 {
     GENERATED_BODY()
 
@@ -166,7 +166,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCraftSucceeded,
  * ARCHITECTURE.md ref: § 6 — VCraftingSystem
  */
 UCLASS()
-class VALDRUUN_API UVCraftingSystem : public UGameInstanceSubsystem
+class VGAME_API UVCraftingSystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

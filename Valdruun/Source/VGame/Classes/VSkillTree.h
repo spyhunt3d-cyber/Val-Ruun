@@ -46,7 +46,7 @@ class UVSkillNode;
  * ARCHITECTURE.md ref: § 4 — VSkillTree spec
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSkillTree : public UObject
+class VGAME_API UVSkillTree : public UObject
 {
 	GENERATED_BODY()
 

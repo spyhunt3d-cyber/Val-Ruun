@@ -80,7 +80,7 @@ struct FHitResult;
  * Phase 25 — Spawn System
  */
 UCLASS(Blueprintable)
-class VALDRUUN_API AVSpawnVolume : public AActor
+class VGAME_API AVSpawnVolume : public AActor
 {
     GENERATED_BODY()
 

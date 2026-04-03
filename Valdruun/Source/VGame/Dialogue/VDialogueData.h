@@ -35,7 +35,7 @@
  * GDD reference: § 11.3 — Dialogue Data Assets
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVDialogueData : public UDataAsset
+class VGAME_API UVDialogueData : public UDataAsset
 {
     GENERATED_BODY()
 

@@ -216,7 +216,7 @@ struct FVMapIconEntry
  * Phase: 20 (Minimap and Compass)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVMapIconData : public UDataAsset
+class VGAME_API UVMapIconData : public UDataAsset
 {
     GENERATED_BODY()
 

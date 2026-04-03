@@ -49,7 +49,7 @@ class UVCurrencyManager;
  * GDD reference: § 8.1 — Currency
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCurrencyWidget : public UUserWidget
+class VGAME_API UVCurrencyWidget : public UUserWidget
 {
     GENERATED_BODY()
 

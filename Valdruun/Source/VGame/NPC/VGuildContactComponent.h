@@ -44,7 +44,7 @@ class UVQuestData;
  * Phase 26 — NPC System
  */
 UCLASS(ClassGroup = (NPC), meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVGuildContactComponent : public UActorComponent
+class VGAME_API UVGuildContactComponent : public UActorComponent
 {
     GENERATED_BODY()
 

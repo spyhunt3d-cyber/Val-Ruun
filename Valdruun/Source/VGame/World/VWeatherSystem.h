@@ -52,7 +52,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChanged,
  * ARCHITECTURE.md ref: § 5 — VWeatherSystem (CLAUDE.md module list)
  */
 UCLASS()
-class VALDRUUN_API UVWeatherSystem : public UGameInstanceSubsystem
+class VGAME_API UVWeatherSystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -42,7 +42,7 @@
  * ARCHITECTURE.md ref: § 5 — AI Module, AVBossCharacter
  */
 UCLASS()
-class VALDRUUN_API AVBossCharacter : public AVEnemyCharacter
+class VGAME_API AVBossCharacter : public AVEnemyCharacter
 {
     GENERATED_BODY()
 

@@ -50,7 +50,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnApprovalTierChanged,
  * ARCHITECTURE.md ref: § 7 — VApprovalSystem
  */
 UCLASS()
-class VALDRUUN_API UVApprovalSystem : public UGameInstanceSubsystem
+class VGAME_API UVApprovalSystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

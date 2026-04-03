@@ -45,7 +45,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnStaggerCleared);
  *   • HardNullShieldModifier   = +1
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVBreakSystem : public UActorComponent
+class VGAME_API UVBreakSystem : public UActorComponent
 {
 	GENERATED_BODY()
 

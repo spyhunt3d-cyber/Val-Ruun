@@ -35,7 +35,7 @@ class AVValdruunPlayerController;
  *   Optionally set BeaconDisplayName for a richer prompt ("Activate [Name]").
  */
 UCLASS()
-class VALDRUUN_API AVLeyBeaconInteractable : public AActor, public IVInteractable
+class VGAME_API AVLeyBeaconInteractable : public AActor, public IVInteractable
 {
     GENERATED_BODY()
 

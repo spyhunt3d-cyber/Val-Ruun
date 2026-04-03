@@ -124,7 +124,7 @@ struct FVAnchorDisplayEntry
  * Phase 39 — Null Anchor Tracker
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVNullAnchorWidget : public UUserWidget
+class VGAME_API UVNullAnchorWidget : public UUserWidget
 {
     GENERATED_BODY()
 

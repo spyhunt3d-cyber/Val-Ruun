@@ -78,7 +78,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnUnveiledMarksChanged,
  * GDD reference: § 8.1 — Currency
  */
 UCLASS()
-class VALDRUUN_API UVCurrencyManager : public UGameInstanceSubsystem
+class VGAME_API UVCurrencyManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

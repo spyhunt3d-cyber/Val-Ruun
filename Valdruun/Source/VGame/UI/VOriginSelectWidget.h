@@ -82,7 +82,7 @@ struct FVOriginChoiceData
  * Phase 31 — Character Creation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVOriginSelectWidget : public UUserWidget
+class VGAME_API UVOriginSelectWidget : public UUserWidget
 {
     GENERATED_BODY()
 

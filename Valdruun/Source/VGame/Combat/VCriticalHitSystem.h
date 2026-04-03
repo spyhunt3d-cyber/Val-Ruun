@@ -28,7 +28,7 @@
  * Architecture:  ARCHITECTURE.md § 2 — VCriticalHitSystem spec
  */
 UCLASS()
-class VALDRUUN_API UVCriticalHitSystem : public UObject
+class VGAME_API UVCriticalHitSystem : public UObject
 {
     GENERATED_BODY()
 

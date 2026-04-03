@@ -92,7 +92,7 @@ struct FVScheduleSlot
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVNPCSchedule : public UDataAsset
+class VGAME_API UVNPCSchedule : public UDataAsset
 {
     GENERATED_BODY()
 

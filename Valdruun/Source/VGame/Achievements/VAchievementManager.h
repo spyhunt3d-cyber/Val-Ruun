@@ -65,7 +65,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnNotificationQueueChanged);
  * Phase:           21 (Achievement System)
  */
 UCLASS()
-class VALDRUUN_API UVAchievementManager : public UGameInstanceSubsystem
+class VGAME_API UVAchievementManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

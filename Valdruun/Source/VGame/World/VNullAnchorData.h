@@ -91,7 +91,7 @@ enum class EVAnchorState : uint8
  * Phase 39 — Null Anchor Tracker
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVNullAnchorData : public UDataAsset
+class VGAME_API UVNullAnchorData : public UDataAsset
 {
     GENERATED_BODY()
 

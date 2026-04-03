@@ -56,7 +56,7 @@ class UVDifficultySubsystem;
  * Phase 33 — Combat Turn Order Widget
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVTurnOrderWidget : public UUserWidget
+class VGAME_API UVTurnOrderWidget : public UUserWidget
 {
     GENERATED_BODY()
 

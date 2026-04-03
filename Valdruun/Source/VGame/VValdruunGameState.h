@@ -74,7 +74,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChangedInLevel,
  * ARCHITECTURE.md ref: § 1 — AVValdruunGameState
  */
 UCLASS()
-class VALDRUUN_API AVValdruunGameState : public AGameStateBase
+class VGAME_API AVValdruunGameState : public AGameStateBase
 {
     GENERATED_BODY()
 

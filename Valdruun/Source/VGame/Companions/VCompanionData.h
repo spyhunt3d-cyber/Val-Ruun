@@ -56,7 +56,7 @@ enum class EVApprovalTier : uint8
  * ARCHITECTURE.md ref: § 7 — Companion System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCompanionData : public UDataAsset
+class VGAME_API UVCompanionData : public UDataAsset
 {
     GENERATED_BODY()
 

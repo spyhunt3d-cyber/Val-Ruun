@@ -90,7 +90,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnAllMemoryStonesCollected);
  * Phase 23 — Memory Stone System
  */
 UCLASS()
-class VALDRUUN_API UVMemoryStoneManager : public UGameInstanceSubsystem
+class VGAME_API UVMemoryStoneManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

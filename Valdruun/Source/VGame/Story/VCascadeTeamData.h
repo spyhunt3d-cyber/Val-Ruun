@@ -37,7 +37,7 @@
  * Phase 40 — Cascade Finale System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCascadeTeamData : public UDataAsset
+class VGAME_API UVCascadeTeamData : public UDataAsset
 {
     GENERATED_BODY()
 

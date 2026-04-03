@@ -34,7 +34,7 @@
  * Phase:           21 (Achievement System) / Patch E (Visual Fields)
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVAchievementCategoryData : public UDataAsset
+class VGAME_API UVAchievementCategoryData : public UDataAsset
 {
     GENERATED_BODY()
 

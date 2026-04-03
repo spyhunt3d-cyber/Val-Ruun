@@ -41,7 +41,7 @@
  * Phase 29 — Shop Transaction System
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVTradeWidget : public UVShopWidget
+class VGAME_API UVTradeWidget : public UVShopWidget
 {
     GENERATED_BODY()
 

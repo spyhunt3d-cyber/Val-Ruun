@@ -56,7 +56,7 @@
  * Phase 37 — Dungeon Manager
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVDungeonData : public UDataAsset
+class VGAME_API UVDungeonData : public UDataAsset
 {
     GENERATED_BODY()
 

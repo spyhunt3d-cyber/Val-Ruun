@@ -64,7 +64,7 @@ enum class EVPortraitStyle : uint8
  * GDD reference: § 2.2 — Shadow Protagonist; § 11.4 — Portrait System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSpeakerDisplayData : public UDataAsset
+class VGAME_API UVSpeakerDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

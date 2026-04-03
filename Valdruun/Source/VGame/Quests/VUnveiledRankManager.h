@@ -154,7 +154,7 @@ struct FVRankProgressData
  * ARCHITECTURE.md ref: § 6 — VUnveiledRankManager
  */
 UCLASS()
-class VALDRUUN_API UVUnveiledRankManager : public UGameInstanceSubsystem
+class VGAME_API UVUnveiledRankManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -56,7 +56,7 @@ class UCameraShakeBase;
  *  moderate DOF, moderate camera shake, reduce/disable shake accessibility option.
  */
 UCLASS()
-class VALDRUUN_API AVCameraManager : public APlayerCameraManager
+class VGAME_API AVCameraManager : public APlayerCameraManager
 {
     GENERATED_BODY()
 

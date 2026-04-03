@@ -50,7 +50,7 @@
  * Phase 38 — Map Reveal System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVMapRegionData : public UDataAsset
+class VGAME_API UVMapRegionData : public UDataAsset
 {
     GENERATED_BODY()
 

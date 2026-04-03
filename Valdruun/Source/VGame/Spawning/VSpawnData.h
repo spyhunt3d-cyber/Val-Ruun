@@ -45,7 +45,7 @@ class AVEnemyCharacter;
  * Phase 25 — Spawn System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVSpawnData : public UDataAsset
+class VGAME_API UVSpawnData : public UDataAsset
 {
     GENERATED_BODY()
 

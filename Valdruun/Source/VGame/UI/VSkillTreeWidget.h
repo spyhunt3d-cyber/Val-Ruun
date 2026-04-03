@@ -50,7 +50,7 @@ class UVClassBase;
  * ARCHITECTURE.md ref: § 9 — UI Foundation
  */
 UCLASS()
-class VALDRUUN_API UVSkillTreeWidget : public UUserWidget
+class VGAME_API UVSkillTreeWidget : public UUserWidget
 {
     GENERATED_BODY()
 

@@ -133,7 +133,7 @@ struct FVBossPhaseData
  * ARCHITECTURE.md ref: § 5 — AI Module, VEnemyData
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVEnemyData : public UDataAsset
+class VGAME_API UVEnemyData : public UDataAsset
 {
     GENERATED_BODY()
 

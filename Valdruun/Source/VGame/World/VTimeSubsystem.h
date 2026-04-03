@@ -68,7 +68,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnNewDay, int32, DayNumber);
  * ARCHITECTURE.md ref: § 5 — VTimeSubsystem
  */
 UCLASS()
-class VALDRUUN_API UVTimeSubsystem : public UGameInstanceSubsystem
+class VGAME_API UVTimeSubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

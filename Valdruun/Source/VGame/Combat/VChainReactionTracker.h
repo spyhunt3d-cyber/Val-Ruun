@@ -119,7 +119,7 @@ struct FVLastCharacterAction
  * Phase:         34 — Chain Reaction Tracker
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVChainReactionTracker : public UActorComponent
+class VGAME_API UVChainReactionTracker : public UActorComponent
 {
     GENERATED_BODY()
 

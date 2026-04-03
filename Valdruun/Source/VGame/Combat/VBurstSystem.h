@@ -58,7 +58,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBurstPhaseEnded);
  * Constants: VGameConstants.h
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVBurstSystem : public UActorComponent
+class VGAME_API UVBurstSystem : public UActorComponent
 {
 	GENERATED_BODY()
 

@@ -162,7 +162,7 @@ struct FVCascadeTeamCardData
  * Phase 40 — Cascade Finale System
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVCascadeWidget : public UUserWidget
+class VGAME_API UVCascadeWidget : public UUserWidget
 {
     GENERATED_BODY()
 

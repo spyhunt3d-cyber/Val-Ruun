@@ -46,7 +46,7 @@ class UVTrueEndingTracker;
  * Phase 43 — True Ending Tracker
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVTrueEndingWidget : public UUserWidget
+class VGAME_API UVTrueEndingWidget : public UUserWidget
 {
     GENERATED_BODY()
 

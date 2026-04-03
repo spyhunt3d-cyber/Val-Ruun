@@ -47,14 +47,14 @@ class UVInteractable : public UInterface
  * IVInteractable — the actual interface your C++ class inherits from.
  *
  * Usage:
- *   class VALDRUUN_API AMyActor : public AActor, public IVInteractable
+ *   class VGAME_API AMyActor : public AActor, public IVInteractable
  *   {
  *       virtual void Interact_Implementation(AVValdruunPlayerController* Interactor) override;
  *       virtual FText GetInteractPromptText_Implementation() const override;
  *       virtual bool CanInteract_Implementation(AVValdruunPlayerController* Interactor) const override;
  *   };
  */
-class VALDRUUN_API IVInteractable
+class VGAME_API IVInteractable
 {
     GENERATED_BODY()
 

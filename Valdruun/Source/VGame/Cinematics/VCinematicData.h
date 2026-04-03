@@ -203,7 +203,7 @@ struct FCinematicPanel
  * Art direction doc § 5 — Cutscene Art Direction
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVCinematicData : public UDataAsset
+class VGAME_API UVCinematicData : public UDataAsset
 {
     GENERATED_BODY()
 

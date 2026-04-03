@@ -68,7 +68,7 @@ struct FVStatRowData
  * Phase 70.
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVStatSheetWidget : public UUserWidget
+class VGAME_API UVStatSheetWidget : public UUserWidget
 {
     GENERATED_BODY()
 

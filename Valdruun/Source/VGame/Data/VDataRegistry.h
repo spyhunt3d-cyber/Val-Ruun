@@ -70,7 +70,7 @@ class UVZoneData;
  * }
  */
 UCLASS(BlueprintType, Blueprintable)
-class VALDRUUN_API UVDataRegistry : public UGameInstanceSubsystem
+class VGAME_API UVDataRegistry : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -48,7 +48,7 @@
  * Phase 42 — Chapter State Machine
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVChapterData : public UDataAsset
+class VGAME_API UVChapterData : public UDataAsset
 {
     GENERATED_BODY()
 

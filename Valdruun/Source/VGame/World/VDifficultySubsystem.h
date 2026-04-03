@@ -44,7 +44,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDifficultyChanged, EVDifficulty, 
  * ARCHITECTURE.md ref: § 9 — VDifficultySubsystem
  */
 UCLASS()
-class VALDRUUN_API UVDifficultySubsystem : public UGameInstanceSubsystem
+class VGAME_API UVDifficultySubsystem : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

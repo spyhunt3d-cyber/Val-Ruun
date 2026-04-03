@@ -119,7 +119,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMapSectionPurchased,
  * Phase 38 — Map Reveal System
  */
 UCLASS()
-class VALDRUUN_API UVMapRevealManager : public UGameInstanceSubsystem
+class VGAME_API UVMapRevealManager : public UGameInstanceSubsystem
 {
     GENERATED_BODY()
 

@@ -41,7 +41,7 @@
  * Phase 31 — Character Creation Screen
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVRaceSelectWidget : public UUserWidget
+class VGAME_API UVRaceSelectWidget : public UUserWidget
 {
     GENERATED_BODY()
 

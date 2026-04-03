@@ -42,7 +42,7 @@ class UVFastTravelWidget;
  * Phase 46 — Fast Travel Screen
  */
 UCLASS()
-class VALDRUUN_API UVFastTravelDestinationWidget : public UUserWidget
+class VGAME_API UVFastTravelDestinationWidget : public UUserWidget
 {
     GENERATED_BODY()
 

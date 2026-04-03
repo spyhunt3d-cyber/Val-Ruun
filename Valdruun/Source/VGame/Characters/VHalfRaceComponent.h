@@ -62,7 +62,7 @@
  * ARCHITECTURE.md ref: § 3 — VHalfRaceComponent
  */
 UCLASS(ClassGroup = "Character", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVHalfRaceComponent : public UActorComponent
+class VGAME_API UVHalfRaceComponent : public UActorComponent
 {
     GENERATED_BODY()
 

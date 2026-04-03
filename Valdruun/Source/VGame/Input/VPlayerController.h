@@ -66,7 +66,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVSkipHoldProgress, float, HoldPro
  * ARCHITECTURE.md ref: § 1 — Player Controller, Module Dependencies
  */
 UCLASS()
-class VALDRUUN_API AVValdruunPlayerController : public APlayerController
+class VGAME_API AVValdruunPlayerController : public APlayerController
 {
     GENERATED_BODY()
 

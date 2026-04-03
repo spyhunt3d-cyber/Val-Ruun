@@ -44,7 +44,7 @@
  * ARCHITECTURE.md ref: § 5 — VWeatherSystem
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVWeatherDisplayData : public UDataAsset
+class VGAME_API UVWeatherDisplayData : public UDataAsset
 {
     GENERATED_BODY()
 

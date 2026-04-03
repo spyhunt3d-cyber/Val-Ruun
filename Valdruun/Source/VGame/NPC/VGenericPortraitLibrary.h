@@ -66,7 +66,7 @@ struct FVPortraitPool
  * Phase 26 — NPC System
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVGenericPortraitLibrary : public UDataAsset
+class VGAME_API UVGenericPortraitLibrary : public UDataAsset
 {
     GENERATED_BODY()
 

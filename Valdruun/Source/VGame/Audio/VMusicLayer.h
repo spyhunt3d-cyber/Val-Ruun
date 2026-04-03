@@ -113,7 +113,7 @@ struct FVMusicLayerData
  * GDD reference: § 21 — Sound & Music
  */
 UCLASS(BlueprintType)
-class VALDRUUN_API UVRegionalMusicData : public UDataAsset
+class VGAME_API UVRegionalMusicData : public UDataAsset
 {
     GENERATED_BODY()
 

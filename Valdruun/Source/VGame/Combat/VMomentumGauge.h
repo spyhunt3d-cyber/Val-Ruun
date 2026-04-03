@@ -45,7 +45,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMomentumChanged, float, NewValue
  *   • MomentumOnChain    = 10.0
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
-class VALDRUUN_API UVMomentumGauge : public UActorComponent
+class VGAME_API UVMomentumGauge : public UActorComponent
 {
 	GENERATED_BODY()
 

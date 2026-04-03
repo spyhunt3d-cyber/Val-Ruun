@@ -55,7 +55,7 @@ class UVUnveiledRankManager;
  * ARCHITECTURE.md ref: § 6 — VUnveiledRankManager
  */
 UCLASS(Abstract)
-class VALDRUUN_API UVUnveiledRankWidget : public UUserWidget
+class VGAME_API UVUnveiledRankWidget : public UUserWidget
 {
     GENERATED_BODY()
 
