@@ -1,5 +1,5 @@
 #include "VWorldMapWidget.h"
-#include "VWaystoneSubsystem.h"
+#include "World/VWaystoneSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 
 

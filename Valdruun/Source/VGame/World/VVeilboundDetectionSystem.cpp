@@ -1,13 +1,13 @@
 #include "VVeilboundDetectionSystem.h"
 
 // Inventory — used to check for the Veilbound Identification Kit (Method 1).
-#include "VInventoryComponent.h"
+#include "Items/VInventoryComponent.h"
 
 // Skill tree — used to check for the Null Scent passive (Method 2).
 #include "VSkillTree.h"
 
 // Quest manager — used to write the ExposureFlag when an agent is exposed.
-#include "VQuestManager.h"
+#include "Quests/VQuestManager.h"
 
 // City standing — used to apply the ExposureStandingReward when an agent is exposed.
 #include "VCityStanding.h"

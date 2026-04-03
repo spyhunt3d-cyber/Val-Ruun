@@ -190,7 +190,7 @@ void AVNPCCharacter::Interact(AActor* Interactor)
         // Below minimum standing  -  cold refusal dialogue.
         DialogueToPlay = NPCDataAsset->LowStandingDialogue
                        ? NPCDataAsset->LowStandingDialogue.Get()
-                       : NPCDataAsset->DialogueData;    // Fallback to main if no refusal asset
+                       : NPCDataAsset->DialogueData.Get();    // Fallback to main if no refusal asset
 
         UE_LOG(LogTemp, Log,
             TEXT("AVNPCCharacter::Interact  -  player standing too low for '%s'. "

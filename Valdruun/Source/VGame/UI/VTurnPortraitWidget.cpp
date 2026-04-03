@@ -138,8 +138,10 @@ float UVTurnPortraitWidget::GetHPPercent() const
         return 0.0f;
     }
 
-    // ReadBaseStats().CurrentHP / MaxHP  -  VBaseCharacter getter.
-    return CachedCharacter->GetHPPercent();
+    // Compute directly from BaseStats — GetHPPercent() only exists on AVEnemyCharacter.
+    const float Max = CachedCharacter->BaseStats.MaxHP;
+    if (Max <= 0.0f) { return 0.0f; }
+    return FMath::Clamp(CachedCharacter->BaseStats.CurrentHP / Max, 0.0f, 1.0f);
 }
 
 bool UVTurnPortraitWidget::IsHPDanger() const

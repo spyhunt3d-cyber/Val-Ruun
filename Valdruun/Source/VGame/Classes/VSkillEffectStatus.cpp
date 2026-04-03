@@ -52,7 +52,7 @@ void UVSkillEffectStatus::Execute(
         // NullriftStack caps (max 5), and Stagger forwarding to VBreakSystem.
         Target->StatusEffectManager->ApplyEffect(
             SkillNode->AppliedStatusEffect,
-            SkillNode->StatusEffectDuration);
+            Caster);
 
         UE_LOG(LogTemp, Log,
             TEXT("VSkillEffectStatus: Applied %s (%d turns) to %s via skill %s"),

@@ -117,7 +117,7 @@ bool UVSkillEffectExecutor::ExecuteSkill(
         if (!Owner->UseMP(static_cast<float>(SkillNode->MPCost)))
         {
             UE_LOG(LogTemp, Log,
-                TEXT("VSkillEffectExecutor: %s cannot afford %d MP for skill %s."),
+                TEXT("VSkillEffectExecutor: %s cannot afford %.0f MP for skill %s."),
                 *Owner->DisplayName.ToString(),
                 SkillNode->MPCost,
                 *SkillNode->NodeID.ToString());
@@ -258,9 +258,10 @@ void UVSkillEffectExecutor::EndPerfectMirror()
     OriginalSkillSlots.Empty();
     MirroredSkillSlots.Empty();
 
+    AVBaseCharacter* OwnerChar = Cast<AVBaseCharacter>(GetOwner());
     UE_LOG(LogTemp, Log,
         TEXT("VSkillEffectExecutor: Perfect Mirror ended for %s. Original skills restored."),
-        IsValid(Owner) ? *Owner->DisplayName.ToString() : TEXT("(unknown)"));
+        IsValid(OwnerChar) ? *OwnerChar->DisplayName.ToString() : TEXT("(unknown)"));
 }
 
 

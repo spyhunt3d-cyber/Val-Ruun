@@ -330,7 +330,7 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
             PendingActiveParty.Add(CompanionA);
 
             // Update card state: A moves from bench to active.
-            if (UVCompanionCardWidget** CardA = AllCards.Find(CompanionA))
+            if (TObjectPtr<UVCompanionCardWidget>* CardA = AllCards.Find(CompanionA))
             {
                 if (IsValid(*CardA))
                 {
@@ -358,11 +358,11 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
         PendingActiveParty.Remove(CompanionA);
         PendingActiveParty.Add(CompanionB);
 
-        if (UVCompanionCardWidget** CardA = AllCards.Find(CompanionA))
+        if (TObjectPtr<UVCompanionCardWidget>* CardA = AllCards.Find(CompanionA))
         {
             if (IsValid(*CardA)) { (*CardA)->SetCardState(EVCompanionCardState::Benched); }
         }
-        if (UVCompanionCardWidget** CardB = AllCards.Find(CompanionB))
+        if (TObjectPtr<UVCompanionCardWidget>* CardB = AllCards.Find(CompanionB))
         {
             if (IsValid(*CardB)) { (*CardB)->SetCardState(EVCompanionCardState::Active); }
         }
@@ -377,11 +377,11 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
         PendingActiveParty.Remove(CompanionB);
         PendingActiveParty.Add(CompanionA);
 
-        if (UVCompanionCardWidget** CardA = AllCards.Find(CompanionA))
+        if (TObjectPtr<UVCompanionCardWidget>* CardA = AllCards.Find(CompanionA))
         {
             if (IsValid(*CardA)) { (*CardA)->SetCardState(EVCompanionCardState::Active); }
         }
-        if (UVCompanionCardWidget** CardB = AllCards.Find(CompanionB))
+        if (TObjectPtr<UVCompanionCardWidget>* CardB = AllCards.Find(CompanionB))
         {
             if (IsValid(*CardB)) { (*CardB)->SetCardState(EVCompanionCardState::Benched); }
         }
@@ -411,7 +411,7 @@ void UVPartySwapWidget::TrySwapCompanions(FName CompanionA, FName CompanionB)
         {
             PendingActiveParty.Add(CompanionA);
 
-            if (UVCompanionCardWidget** CardA = AllCards.Find(CompanionA))
+            if (TObjectPtr<UVCompanionCardWidget>* CardA = AllCards.Find(CompanionA))
             {
                 if (IsValid(*CardA)) { (*CardA)->SetCardState(EVCompanionCardState::Active); }
             }
