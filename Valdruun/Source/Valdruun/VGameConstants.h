@@ -1,0 +1,1891 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * VGameConstants.h
+ *
+ * Central location for ALL numeric constants used in Valdruun.
+ * Never hardcode numbers anywhere else in the codebase.
+ * If you need a new constant, add it here with a clear comment.
+ *
+ * Organized by system. See ARCHITECTURE.md for full context.
+ */
+
+namespace ValdruunConstants
+{
+    // =========================================================
+    // COMBAT — ATB+ System
+    // =========================================================
+
+    /** How full the Burst Bar must be to trigger Burst Phase (0–100) */
+    constexpr float BurstBarMax = 100.0f;
+
+    /** Burst Phase window duration in seconds (base, before Level 10 bonus) */
+    constexpr float BurstPhaseDurationBase = 4.0f;
+
+    /** Bonus seconds added to Burst Phase at Level 10 */
+    constexpr float BurstPhaseDurationLv10Bonus = 1.0f;
+
+    /** How much the Burst Bar fills when you deal damage (base, before modifiers) */
+    constexpr float BurstFillOnDamageDealt = 8.0f;
+
+    /** How much the Burst Bar fills when you take damage */
+    constexpr float BurstFillOnDamageTaken = 4.0f;
+
+    /** How much the Burst Bar fills on a perfect parry */
+    constexpr float BurstFillOnPerfectParry = 20.0f;
+
+
+    // =========================================================
+    // COMBAT — Break & Stagger System
+    // =========================================================
+
+    /** Damage multiplier applied while an enemy is Staggered */
+    constexpr float StaggerDamageMultiplier = 1.5f;
+
+    /** How many turns Stagger lasts on an enemy */
+    constexpr int32 StaggerDurationTurns = 2;
+
+
+    // =========================================================
+    // COMBAT — Momentum Gauge
+    // =========================================================
+
+    /** Maximum value of the team-wide Momentum Gauge */
+    constexpr float MomentumGaugeMax = 100.0f;
+
+    /** Momentum added on enemy kill */
+    constexpr float MomentumOnKill = 15.0f;
+
+    /** Momentum added on completing a Break (all shields depleted) */
+    constexpr float MomentumOnBreak = 20.0f;
+
+    /** Momentum added on triggering a chain reaction */
+    constexpr float MomentumOnChain = 10.0f;
+
+
+    // =========================================================
+    // POSITIONING — Row Damage Multipliers
+    // =========================================================
+
+    /** Melee damage from Vanguard row */
+    constexpr float MeleeDamageVanguard = 1.0f;
+
+    /** Melee damage from Mid row */
+    constexpr float MeleeDamageMid = 0.6f;
+
+    /** Melee damage from Rearguard row */
+    constexpr float MeleeDamageRearguard = 0.3f;
+
+    /** Magic damage from Vanguard row */
+    constexpr float MagicDamageVanguard = 0.8f;
+
+    /** Magic damage from Mid and Rearguard rows */
+    constexpr float MagicDamageMidRear = 1.0f;
+
+    /** Defense bonus for Mid row (additive %) */
+    constexpr float DefenseBonusMid = 0.05f;
+
+    /** Defense bonus for Rearguard row (additive %) */
+    constexpr float DefenseBonusRearguard = 0.10f;
+
+
+    // =========================================================
+    // STATUS EFFECTS — Damage Values
+    // =========================================================
+
+    /** Bleed: percentage of max HP dealt per turn */
+    constexpr float BleedDamagePerTurn = 0.05f;
+
+    /** Bleed duration in turns */
+    constexpr int32 BleedDuration = 3;
+
+    /** Poison: percentage of max HP dealt per turn */
+    constexpr float PoisonDamagePerTurn = 0.03f;
+
+    /** Poison duration in turns */
+    constexpr int32 PoisonDuration = 3;
+
+    /** Burn: percentage of max HP dealt per turn */
+    constexpr float BurnDamagePerTurn = 0.04f;
+
+    /** Burn duration in turns */
+    constexpr int32 BurnDuration = 3;
+
+    /** Stun: number of turns all actions are lost */
+    constexpr int32 StunDuration = 1;
+
+    /** Dizzy: accuracy reduction (additive %) */
+    constexpr float DizzyAccuracyPenalty = 0.30f;
+
+    /** Dizzy duration in turns */
+    constexpr int32 DizzyDuration = 2;
+
+    /** Frozen: damage bonus on next physical hit while frozen */
+    constexpr float FrozenPhysicalBonusDamage = 0.50f;
+
+    /** Blind: accuracy reduction */
+    constexpr float BlindAccuracyPenalty = 0.40f;
+
+    /** Blind duration in turns */
+    constexpr int32 BlindDuration = 2;
+
+    /** Slow: SPD multiplier while slowed */
+    constexpr float SlowSPDMultiplier = 0.5f;
+
+    /** Slow duration in turns */
+    constexpr int32 SlowDuration = 2;
+
+    /** Brunt: DEF reduction (additive %) */
+    constexpr float BruntDefPenalty = 0.15f;
+
+    /** Brunt duration in turns */
+    constexpr int32 BruntDuration = 3;
+
+    /** Echo duration in turns */
+    constexpr int32 EchoDuration = 2;
+
+    /** NullriftStack: max stacks before full corruption */
+    constexpr int32 NullriftMaxStacks = 5;
+
+    /** NullriftStack: stat penalty per stack (all stats, additive %) */
+    constexpr float NullriftStatPenaltyPerStack = 0.20f;
+
+    /** Frenzy: ATK bonus */
+    constexpr float FrenzyATKBonus = 0.50f;
+
+    /** Frenzy: DEF penalty */
+    constexpr float FrenzyDEFPenalty = 0.30f;
+
+
+    // =========================================================
+    // CHARACTER PROGRESSION
+    // =========================================================
+
+    /** Standard level cap */
+    constexpr int32 LevelCapStandard = 30;
+
+    /** New Game+ level cap */
+    constexpr int32 LevelCapNewGamePlus = 50;
+
+    /** Skill points awarded per level */
+    constexpr int32 SkillPointsPerLevel = 2;
+
+    /** Bonus skill point every N levels */
+    constexpr int32 SkillPointBonusInterval = 5;
+
+    /** Signature skill SP cost */
+    constexpr int32 SignatureSkillSPCost = 3;
+
+    /** Forbidden Technique SP cost */
+    constexpr int32 ForbiddenTechniqueSPCost = 5;
+
+    /** Minimum level to unlock Forbidden Technique */
+    constexpr int32 ForbiddenTechniqueMinLevel = 25;
+
+    /** Minimum level to unlock Signature skill nodes (Tier 4) */
+    constexpr int32 SignatureSkillMinLevel = 16;
+
+    // ── Stat growth per level by grade ────────────────────────────────────────
+    // Applied by UVClassBase::ApplyStatGrowth() each time a character levels up.
+    // Separate tables for HP, MP, and the five combat stats (ATK/DEF/SPD/MAG/RES).
+    // Grounded in GDD § 5.4 comment in VBaseCharacter.cpp ("S=8, A=6, B=4, C=3, D=1").
+
+    /** S-grade per-level growth for combat stats (ATK, DEF, SPD, MAG, RES) */
+    constexpr float StatGrowth_Combat_S = 8.0f;
+    /** A-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_A = 6.0f;
+    /** B-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_B = 4.0f;
+    /** C-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_C = 3.0f;
+    /** D-grade per-level growth for combat stats */
+    constexpr float StatGrowth_Combat_D = 1.0f;
+
+    /** S-grade per-level HP growth (HP base is ~100, so uses larger increments) */
+    constexpr float StatGrowth_HP_S = 40.0f;
+    /** A-grade per-level HP growth */
+    constexpr float StatGrowth_HP_A = 30.0f;
+    /** B-grade per-level HP growth */
+    constexpr float StatGrowth_HP_B = 22.0f;
+    /** C-grade per-level HP growth */
+    constexpr float StatGrowth_HP_C = 15.0f;
+    /** D-grade per-level HP growth */
+    constexpr float StatGrowth_HP_D = 8.0f;
+
+    /** S-grade per-level MP growth */
+    constexpr float StatGrowth_MP_S = 20.0f;
+    /** A-grade per-level MP growth */
+    constexpr float StatGrowth_MP_A = 15.0f;
+    /** B-grade per-level MP growth */
+    constexpr float StatGrowth_MP_B = 10.0f;
+    /** C-grade per-level MP growth */
+    constexpr float StatGrowth_MP_C = 7.0f;
+    /** D-grade per-level MP growth */
+    constexpr float StatGrowth_MP_D = 3.0f;
+
+    /** Class Mastery stat bonus at Level 20 (additive %) */
+    constexpr float ClassMasteryStatBonus = 0.15f;
+
+    /** XP multiplier for benched companions */
+    constexpr float BenchXPMultiplier = 0.5f;
+
+    /** Primal Surge (Wildheart): stat bonus when below this HP % */
+    constexpr float PrimalSurgeTriggerHPPercent = 0.30f;
+
+    /** Primal Surge: stat bonus amount (all stats) */
+    constexpr float PrimalSurgeStatBonus = 0.25f;
+
+    /** Primal Surge: duration in turns */
+    constexpr int32 PrimalSurgeDuration = 2;
+
+    /** Embral Ashblood: fire damage bonus */
+    constexpr float AshbloodFireDamageBonus = 0.12f;
+
+    /** Embral Ashblood: fire damage received reduction */
+    constexpr float AshbloodFireResistance = 0.20f;
+
+    /** Stonemarked (Dwarf): base defense bonus */
+    constexpr float StonemarkedDefenseBonus = 18.0f;
+
+    /** Glimmerborn: action slot bonus at full HP */
+    constexpr int32 GlimbornFullHPBonusActions = 1;
+
+    /** Tidesoul: physical attack phase-dodge chance */
+    constexpr float TidesoulPhaseDodgeChance = 0.15f;
+
+    /** Stagger damage multiplier for NullHunter vs Archon cores */
+    constexpr float NullhunterArchonCoreMultiplier = 3.0f;
+
+
+    // =========================================================
+    // COMPANION SYSTEM
+    // =========================================================
+
+    /** Maximum companions in active party (not counting protagonist) */
+    constexpr int32 MaxActiveCompanions = 2;
+
+    /** Total recruitable companions */
+    constexpr int32 TotalCompanions = 8;
+
+    /** Approval threshold: Guarded -> Open */
+    constexpr int32 ApprovalThresholdOpen = 31;
+
+    /** Approval threshold: Open -> Trusted */
+    constexpr int32 ApprovalThresholdTrusted = 61;
+
+    /** Approval threshold: Trusted -> Bond */
+    constexpr int32 ApprovalThresholdBond = 86;
+
+    /** Maximum approval value */
+    constexpr int32 ApprovalMax = 100;
+
+    /** Total campfire scenes in the game */
+    constexpr int32 TotalCampfireScenes = 28;
+
+    /**
+     * Opacity (0.0–1.0) of a companion card that is benched (recruited but not active).
+     * Slightly dimmed to visually distinguish from active party cards.
+     * Applied by VCompanionCardWidget Blueprint when CardState == Benched.
+     */
+    constexpr float CompanionCardBenchedOpacity = 0.75f;
+
+    /**
+     * Opacity (0.0–1.0) of a companion card that is unrecruited (locked state).
+     * Heavily dimmed to signal the companion is not yet available.
+     * Applied by VCompanionCardWidget Blueprint when CardState == Unrecruited.
+     */
+    constexpr float CompanionCardUnrecruitedOpacity = 0.4f;
+
+    /**
+     * Maximum number of personality trait tags shown on a VCompanionCardWidget.
+     * Tags beyond this count are truncated. Keep tag lists to 4 or fewer.
+     */
+    constexpr int32 CompanionCardMaxTraitTags = 4;
+
+
+    // =========================================================
+    // SETTINGS — Day Length Options
+    // =========================================================
+
+    /**
+     * Player-selectable day length options, in real minutes per in-game day.
+     * The GDD (§ 6) lists 12/24/36 as the original options; playtesting updated
+     * the default to 48 minutes (RealSecondsPerGameDay = 2880s below).
+     * The three settings therefore use 24/48/72 so Normal always matches the
+     * runtime constant and Short/Long are proportional halves.
+     *
+     * VTimeSubsystem reads VValdruunGameInstance::GetDayLengthSeconds() at runtime
+     * rather than this constant directly, so settings changes take effect immediately.
+     */
+    constexpr int32 DayLengthShortMinutes  = 24;   // Fast cycle  (1440 s per game day)
+    constexpr int32 DayLengthNormalMinutes = 48;   // Normal cycle (2880 s — matches below)
+    constexpr int32 DayLengthLongMinutes   = 72;   // Slow cycle  (4320 s per game day)
+
+
+    // =========================================================
+    // WORLD — Time System
+    // =========================================================
+
+    /**
+     * How many real-world seconds make one in-game day.
+     * Set to 2880.0 (48 real minutes per game day).
+     *
+     * Reasoning: playtesting showed that 24 minutes (1440s) made the day cycle
+     * feel too rushed — quest time gates and day/night NPC schedules didn't give
+     * the player enough time to complete activities before the window closed.
+     * 48 minutes gives each time zone (Dawn, Day, Dusk, Night) roughly 8–16
+     * real minutes of breathing room, which matches the pacing of the content.
+     */
+    constexpr float RealSecondsPerGameDay = 2880.0f;
+
+    /** Dawn starts at this normalized time (0.0–1.0, 0.25 = 6AM) */
+    constexpr float DawnStartTime = 0.25f;
+
+    /** Day starts at this normalized time */
+    constexpr float DayStartTime = 0.333f;
+
+    /** Dusk starts at this normalized time */
+    constexpr float DuskStartTime = 0.75f;
+
+    /** Night starts at this normalized time */
+    constexpr float NightStartTime = 0.833f;
+
+
+    // =========================================================
+    // WORLD — Fast Travel (Waystones)
+    // =========================================================
+
+    /** Default Waystone charge cap */
+    constexpr int32 WaystoneChargesDefault = 6;
+
+    /** Upgraded Waystone charge cap (via Vethran artifact) */
+    constexpr int32 WaystoneChargesUpgraded = 10;
+
+    /** Charges consumed per fast travel */
+    constexpr int32 WaystoneCostPerTravel = 1;
+
+
+    // =========================================================
+    // WORLD — Nullrift
+    // =========================================================
+
+    /**
+     * Nullrift level (0.0–1.0) at which Stage 1 begins.
+     * Also the threshold above which spells begin to misfire.
+     * Stage 1: slight desaturation, silver motes appear.
+     */
+    constexpr float NullriftMisfireThreshold = 0.25f;
+    constexpr float NullriftStage1Threshold  = 0.25f;   // Alias — same value, different intent
+
+    /** Stage 2 threshold: 50% desaturation, vein patterns on terrain */
+    constexpr float NullriftStage2Threshold  = 0.50f;
+
+    /** Stage 3 threshold: heavy desaturation, cracking terrain */
+    constexpr float NullriftStage3Threshold  = 0.75f;
+
+    /** Stage 4 threshold: The Hush state — total desaturation (== 1.0) */
+    constexpr float NullriftStage4Threshold  = 1.00f;
+
+    /** Maximum spell misfire chance at full Nullrift (1.0) */
+    constexpr float NullriftMaxMisfireChance = 0.40f;
+
+    /** Nullrift accumulation rate on The Woven Path (Easy) */
+    constexpr float NullriftEasyMultiplier   = 0.50f;
+
+    /** Nullrift accumulation rate on The Unveiled (Normal) */
+    constexpr float NullriftNormalMultiplier = 1.00f;
+
+    /** Nullrift accumulation rate on The Nullborn (Hard) */
+    constexpr float NullriftHardModeMultiplier  = 1.40f;
+    constexpr float NullriftHardMultiplier      = 1.40f;   // Alias for VDifficultySubsystem
+
+    /** Total Null Anchors on the continent */
+    constexpr int32 TotalNullAnchors = 9;
+
+
+    // =========================================================
+    // WORLD — Weather System
+    // =========================================================
+
+    /**
+     * Element bonus multiplier when a spell matches the active weather.
+     * e.g. Rain -> Water spells +10%, Storm -> Air spells +10%.
+     */
+    constexpr float WeatherElementBonus = 0.10f;
+
+    /**
+     * Element penalty multiplier when a spell is countered by the weather.
+     * e.g. Rain -> Fire spells -10%.
+     */
+    constexpr float WeatherElementPenalty = 0.10f;
+
+    /** Accuracy penalty (additive) imposed by Fog and Sandstorm weather */
+    constexpr float WeatherFogAccuracyPenalty = 0.15f;
+
+    /** Additional accuracy penalty imposed by Blizzard (on top of Fog penalty) */
+    constexpr float WeatherBlizzardAccuracyPenalty = 0.10f;
+
+
+    // =========================================================
+    // WORLD — Chapter Scaling (VDifficultySubsystem)
+    // =========================================================
+
+    /** Total story chapters. Index = Chapter - 1 in ChapterScalingValues. */
+    constexpr int32 TotalGameChapters = 10;
+
+    /**
+     * Enemy stat scaling multiplier per chapter.
+     * Multiplied on top of difficulty multipliers for late-game power ramp.
+     * Index 0 = Chapter 1 (no bonus), Index 9 = Chapter 10 (full ramp).
+     * Applied to enemy HP and ATK only — party stats are not chapter-scaled.
+     */
+    constexpr float ChapterScalingValues[TotalGameChapters] = {
+        1.00f,   // Chapter 1  — baseline, no scaling
+        1.10f,   // Chapter 2
+        1.22f,   // Chapter 3
+        1.36f,   // Chapter 4
+        1.52f,   // Chapter 5
+        1.70f,   // Chapter 6
+        1.90f,   // Chapter 7
+        2.12f,   // Chapter 8
+        2.36f,   // Chapter 9
+        2.60f    // Chapter 10 — endgame
+    };
+
+
+    // =========================================================
+    // ECONOMY
+    // =========================================================
+
+    /** Inn rest cost in hamlet-tier cities (e.g. Firstaria) */
+    constexpr int32 InnCostHamlet = 50;
+
+    /** Inn rest cost in capital-tier cities (e.g. Fraterna) */
+    constexpr int32 InnCostCapital = 200;
+
+    /** Camp rest HP/MP restore percentage (no inn available) */
+    constexpr float CampRestRestorePercent = 0.60f;
+
+    /** Camp rest: chance of dawn encounter */
+    constexpr float CampDawnEncounterChance = 0.20f;
+
+    /** Fettlewick price premium above standard shop prices */
+    constexpr float FettlewickPricePremium = 1.20f;
+
+    /** Suspicious city standing: shop price penalty */
+    constexpr float SuspiciousShopPremium = 1.20f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Woven Path (Easy)
+    // =========================================================
+
+    constexpr float EasyEnemyHPMultiplier    = 0.70f;
+    constexpr float EasyEnemyATKMultiplier   = 0.60f;
+    constexpr float EasyPartyHPMultiplier    = 1.30f;
+    constexpr float EasyBurstFillMultiplier  = 1.40f;
+    constexpr int32 EasyNullShieldModifier   = -1;    // One fewer shield layer
+    constexpr float EasyNullriftMultiplier   = 0.50f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Unveiled (Normal)
+    // =========================================================
+
+    constexpr float NormalEnemyHPMultiplier    = 1.00f;
+    constexpr float NormalEnemyATKMultiplier   = 1.00f;
+    constexpr float NormalPartyHPMultiplier    = 1.00f;
+    constexpr float NormalBurstFillMultiplier  = 1.00f;
+    constexpr int32 NormalNullShieldModifier   = 0;
+    constexpr float NormalNullriftMultiplier   = 1.00f;
+
+
+    // =========================================================
+    // DIFFICULTY MULTIPLIERS — The Nullborn (Hard)
+    // =========================================================
+
+    constexpr float HardEnemyHPMultiplier    = 1.40f;
+    constexpr float HardEnemyATKMultiplier   = 1.50f;
+    constexpr float HardPartyHPMultiplier    = 0.80f;
+    constexpr float HardBurstFillMultiplier  = 0.75f;
+    constexpr int32 HardNullShieldModifier   = +1;    // One extra shield layer
+    constexpr float HardNullriftMultiplier   = 1.40f;
+    constexpr float HardBurstPhasePenalty    = -1.0f; // Burst window -1 second
+    constexpr float HardCampRestPercent      = 0.40f; // Camp only restores 40%
+
+
+    // =========================================================
+    // SHADOW PROTAGONIST
+    // =========================================================
+
+    /** How many frames the shadow-to-character transition takes */
+    constexpr int32 ShadowResolutionFrames = 12;
+
+    /** Duration of shadow resolution in seconds (at 30fps) */
+    constexpr float ShadowResolutionDuration = 0.4f;
+
+    /** Number of edge mote particles emitted per second from shadow */
+    constexpr float ShadowMoteEmissionRate = 10.0f;
+
+    /** Duration motes persist before fading (seconds) */
+    constexpr float ShadowMoteFadeDuration = 0.3f;
+
+
+    // =========================================================
+    // SAVE SYSTEM
+    // =========================================================
+
+    /** Number of manual save slots */
+    constexpr int32 ManualSaveSlots = 3;
+
+    /** Auto-save interval in real-world seconds (15 minutes) */
+    constexpr float AutoSaveIntervalSeconds = 900.0f;
+
+
+    // =========================================================
+    // MUSIC — Adaptive Layer System (Phase 14)
+    // =========================================================
+
+    /**
+     * Seconds for Layer 2 (melody) to fade in when combat starts.
+     * GDD § 21 — "activates on COMBAT_START, 0.8s fade in"
+     */
+    constexpr float MusicLayer2FadeInSeconds = 0.8f;
+
+    /**
+     * Seconds for Layer 3 (percussion) to fade in on the first shield Break.
+     * GDD § 21 — "activates on FIRST_BREAK, 0.4s fade in"
+     */
+    constexpr float MusicLayer3FadeInSeconds = 0.4f;
+
+    /**
+     * Seconds for Layer 4 (full orchestral) to fade out when Burst Phase ends.
+     * GDD § 21 — "fades out 1.2s on Burst end"
+     * Layer 4 activates instantly (0.0s fade in) on Burst Phase start.
+     */
+    constexpr float MusicLayer4FadeOutSeconds = 1.2f;
+
+    /**
+     * Volume floor applied to the bass Sound Class at full Nullrift corruption.
+     * At NullriftLevel = 1.0, bass is this fraction of its normal volume.
+     * 0.05 = near silence — only the Resonance Disc hum remains audible.
+     * GDD § 21 — "At 1.0: near silence, only Resonance Disc hum audible."
+     */
+    constexpr float NullriftAudioBassMinVolume = 0.05f;
+
+    /**
+     * The Nullrift level at which the bass filter begins to take effect.
+     * Below this threshold the audio remains unaffected.
+     * Matches NullriftMisfireThreshold — both effects activate at Stage 1.
+     */
+    constexpr float NullriftAudioFilterOnsetLevel = 0.25f;
+
+
+    // =========================================================
+    // MUSIC — Sevenfold Motif
+    // =========================================================
+
+    /** Total notes in the Sevenfold Motif */
+    constexpr int32 SevenfoldTotalNotes = 7;
+
+
+    // =========================================================
+    // QUEST SYSTEM — XP Rewards by Tier (GDD § 5.1)
+    // =========================================================
+
+    /** Iron-tier commission: fixed XP reward */
+    constexpr int32 QuestXP_Iron         = 200;
+
+    /** Bronze-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_BronzeMin    = 350;
+
+    /** Bronze-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_BronzeMax    = 600;
+
+    /** Silver-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_SilverMin    = 800;
+
+    /** Silver-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_SilverMax    = 1200;
+
+    /** Gold-tier commission: minimum XP reward */
+    constexpr int32 QuestXP_GoldMin      = 2000;
+
+    /** Gold-tier commission: maximum XP reward */
+    constexpr int32 QuestXP_GoldMax      = 3500;
+
+    /** Black Mark commission: minimum XP reward (highest-risk guild jobs) */
+    constexpr int32 QuestXP_BlackMarkMin = 4000;
+
+    /** Black Mark commission: maximum XP reward */
+    constexpr int32 QuestXP_BlackMarkMax = 6000;
+
+    /** XP awarded for exploration discoveries (50–150 range; use 100 as baseline) */
+    constexpr int32 ExplorationXP_Base   = 100;
+
+
+    // =========================================================
+    // INVENTORY & EQUIPMENT (GDD § 5.2)
+    // =========================================================
+
+    /** Number of weapon slots available before Level 5 */
+    constexpr int32 DefaultWeaponSlots      = 1;
+
+    /** Maximum weapon slots (second slot unlocks at SecondWeaponSlotLevel) */
+    constexpr int32 MaxWeaponSlots          = 2;
+
+    /** Character level at which the second weapon slot unlocks (GDD § 5.2) */
+    constexpr int32 SecondWeaponSlotLevel   = 5;
+
+    /** Default maximum item stack size for stackable consumables */
+    constexpr int32 DefaultMaxStackSize     = 99;
+
+
+    // =========================================================
+    // CITY STANDING — Price Modifiers (GDD § 7.5)
+    // =========================================================
+
+    /**
+     * Shop price discount (subtracted from 1.0) at Honored standing.
+     * Final price = BasePrice × (1.0 - HonoredShopDiscount)
+     */
+    constexpr float HonoredShopDiscount     = 0.10f;   // -10% at Honored
+
+    /**
+     * Shop price discount at Revered standing — maximum discount tier.
+     * Final price = BasePrice × (1.0 - ReveredShopDiscount)
+     */
+    constexpr float ReveredShopDiscount     = 0.20f;   // -20% at Revered
+
+    /**
+     * Minimum standing value the game assigns (Exiled = 0).
+     * Used for clamping delta calculations in VCityStanding.
+     */
+    constexpr int32 CityStandingMin         = 0;   // Exiled
+
+    /** Maximum standing value (Revered = 5) */
+    constexpr int32 CityStandingMax         = 5;   // Revered
+
+    /** Standing most races start at in most cities (Neutral = 2) */
+    constexpr int32 CityStandingNeutralValue = 2;
+
+    /** Origin choice reputation bonus at character creation (GDD § 2.3) */
+    constexpr int32 OriginReputationBonus   = 5;
+
+
+    // =========================================================
+    // GUILD — Unveiled Marks & Rank (GDD § 8.1)
+    // =========================================================
+
+    /**
+     * Maximum Unveiled Rank a player can reach (0 = Outsider, 5 = Black Mark).
+     * Rank gates which commission tiers a player can accept from the Guild Post.
+     */
+    constexpr int32 UnveiledRankMax         = 5;
+
+    /** Minimum Unveiled Rank (Outsider — can only access Iron commissions) */
+    constexpr int32 UnveiledRankMin         = 0;
+
+
+    // =========================================================
+    // CRAFTING SYSTEM (GDD — three disciplines: Blacksmithing,
+    //                  Alchemical Brewing, Enchanting)
+    // =========================================================
+
+    /**
+     * Minimum crafting discipline level (1 = Apprentice).
+     * Level 0 means the player has not started that discipline.
+     */
+    constexpr int32 CraftingDisciplineMinLevel  = 1;
+
+    /**
+     * Maximum crafting discipline level (5 = Grandmaster).
+     * Higher levels unlock more complex recipes in that discipline.
+     */
+    constexpr int32 CraftingDisciplineMaxLevel  = 5;
+
+    /**
+     * Number of crafting disciplines (Blacksmithing, AlchemicalBrewing, Enchanting).
+     * Used for iteration and validation in VCraftingSystem.
+     */
+    constexpr int32 TotalCraftingDisciplines    = 3;
+
+
+    // =========================================================
+    // INPUT SYSTEM
+    // =========================================================
+
+    /**
+     * How long the player must hold the Skip button to skip a cutscene (seconds).
+     * GDD § 13 — Accessibility: hold to skip prevents accidental dismissal.
+     * VPlayerController uses this with a timer handle on the SkipCutscene action.
+     */
+    constexpr float CutsceneSkipHoldSeconds     = 3.0f;
+
+    /**
+     * Priority value for the Exploration input mapping context.
+     * Lower number = lower priority. Exploration is the baseline context.
+     * In UE5 Enhanced Input, higher int value wins when contexts conflict.
+     */
+    constexpr int32 InputPriorityExploration    = 0;
+
+    /**
+     * Priority value for the Combat input mapping context.
+     * Replaces Exploration during battles — different actions, same priority tier.
+     * Combat and Exploration never coexist; one is always removed before adding the other.
+     */
+    constexpr int32 InputPriorityCombat         = 0;
+
+    /**
+     * Priority value for the Menu input mapping context.
+     * Stacked on top of Exploration or Combat so menus can intercept
+     * Navigate/Confirm/Cancel without removing the base context.
+     */
+    constexpr int32 InputPriorityMenu           = 10;
+
+    /**
+     * Priority value for the Cutscene input mapping context.
+     * Very high so it overrides everything and only SkipCutscene passes through.
+     * Cutscene context replaces all other contexts — none are stacked beneath it.
+     */
+    constexpr int32 InputPriorityCutscene       = 100;
+
+
+    // =========================================================
+    // DIALOGUE SYSTEM (Phase 13)
+    // =========================================================
+
+    /**
+     * How many seconds before a linear dialogue node auto-advances when the
+     * player has enabled dialogue auto-advance in settings.
+     * 3.0 seconds is long enough to read and hear a typical NPC line aloud.
+     * Stored in FVSettingsSaveData::DialogueAutoAdvanceSeconds so players can
+     * adjust it via settings — this constant is the default.
+     */
+    constexpr float DialogueAutoAdvanceSeconds = 3.0f;
+
+    /**
+     * Duration in seconds for the portrait crossfade when switching speakers.
+     * 0.15 seconds is fast enough to not interrupt dialogue pacing
+     * while still being visible as a smooth transition (GDD § 11.4).
+     */
+    constexpr float DialoguePortraitCrossfadeSeconds = 0.15f;
+
+
+    // =========================================================
+    // CINEMATICS (Phase 15 — Cinematic System)
+    // =========================================================
+
+    /**
+     * Duration in seconds of the cross-fade transition between two TypeB
+     * illustrated still panels. Long enough to register as a smooth cut,
+     * short enough not to interrupt the voiceover timing.
+     * Art direction doc § 5: "ukiyo-e panels — full-screen wipe."
+     */
+    constexpr float CinematicPanelFadeSeconds = 0.3f;
+
+    /**
+     * The number of story beats in the opening cinematic.
+     * GDD § 6 Opening Sequence: 6 beats from continent overview to title card.
+     * Used to validate beat indices and size beat-flag arrays.
+     */
+    constexpr int32 OpeningCinematicBeatCount = 6;
+
+
+    // =========================================================
+    // OVERWORLD PARTY TRAIL — Breadcrumb Follow System (Phase 15B)
+    // =========================================================
+
+    /**
+     * How many seconds of protagonist position history the trail subsystem stores.
+     * At 60fps × 5s = 300 cached positions. Followers sample positions deep in this
+     * buffer so each party member appears to walk the exact path the player walked.
+     * PartyTrailHistorySeconds × 60 = MaxHistorySize (300).
+     */
+    constexpr float PartyTrailHistorySeconds = 5.0f;
+
+    /**
+     * How many history positions separate each trail slot.
+     * Slot 0 (CompanionSlot0) reads index 55 (≈0.9s behind at 60fps).
+     * Slot 1 (CompanionSlot1) reads index 110, PetSlot0 = 165, PetSlot1 = 220.
+     * Higher spacing = larger visual gap between characters in the line.
+     */
+    constexpr int32 TrailSlotIndexSpacing = 55;
+
+    /**
+     * Left/right offset from the trail path for each follower (UE units = cm).
+     * Prevents followers from stacking on top of one another on a straight path.
+     * Negative = left of direction, positive = right of direction.
+     */
+    constexpr float CompanionSlot0LateralOffset = -55.0f;  // Companion 1 — slightly left
+    constexpr float CompanionSlot1LateralOffset =  55.0f;  // Companion 2 — slightly right
+    constexpr float PetSlot0LateralOffset        =  35.0f;  // Kenai — right of Companion 1
+    constexpr float PetSlot1LateralOffset        = -35.0f;  // Diesel — left of Companion 2
+
+    /**
+     * How fast a companion moves toward its breadcrumb trail target position (cm/s).
+     * Slightly faster than old direct-follow speed to allow natural path-tracking
+     * without the companion falling behind on curves.
+     */
+    constexpr float CompanionOverworldFollowSpeed = 310.0f;
+
+    /**
+     * Distance (cm) at which the companion stops closing the gap to its trail target.
+     * Prevents micro-jitter when the companion is close enough.
+     * Reduced from previous FollowAcceptanceRadius (50) to keep tight trail formation.
+     */
+    constexpr float CompanionFollowAcceptanceRadius = 60.0f;
+
+    /**
+     * Distance (cm) beyond which a companion teleports instantly to its trail position.
+     * Prevents companions getting stuck behind level geometry during level loads.
+     */
+    constexpr float CompanionTeleportDistanceThreshold = 1800.0f;
+
+
+    // =========================================================
+    // PET FOLLOWER CONSTANTS (Phase 15)
+    // =========================================================
+
+    /**
+     * Base follow distance behind the player (cm).
+     * Individual pet offset is stored in UVPetData::FollowOffset — this is the
+     * fallback if no data asset is assigned.
+     */
+    constexpr float PetFollowDistanceDefault = 180.0f;
+
+    /**
+     * How many history positions back the pet targets in the trail.
+     * PetSlot0 = index 165 (three slots back at TrailSlotIndexSpacing=55).
+     * PetBreadcrumbTargetIndex is kept for reference; the actual index comes from
+     * EVTrailSlot via VOverworldFollowSubsystem::GetBreadcrumbIndexForSlot().
+     */
+    constexpr int32 PetBreadcrumbTargetIndex = 55;
+
+    /**
+     * How fast the pet sprite moves toward its trail target position (cm/s).
+     * Pets are smaller and slower than companions — they appear to trot rather than walk.
+     */
+    constexpr float PetMoveSpeed = 220.0f;
+
+    /**
+     * Seconds the protagonist must be stationary before the pet transitions to Idle (sits).
+     * 4 seconds gives the player time to read a sign or pause briefly without the pet sitting.
+     */
+    constexpr float PetIdleTimeoutSeconds = 4.0f;
+
+    /**
+     * Distance (cm) beyond which a pet teleports instantly to the protagonist.
+     * Shorter than CompanionTeleportDistanceThreshold — pets are more fragile
+     * about geometry and should snap back quickly.
+     */
+    constexpr float PetTeleportDistanceThreshold = 1200.0f;
+
+    /**
+     * Niagara particle emission rate for Kenai's three tail wisps (particles/second).
+     * Art Direction § 3: bioluminescent blue-green wisp, 8 particles/s creates
+     * a sparse, ghost-light effect without overwhelming the background.
+     */
+    constexpr float KenaiTailWispEmissionRate = 8.0f;
+
+    /**
+     * Emissive intensity multiplier for Diesel's white spectral markings.
+     * 1.0 = no extra glow, 2.4 = strong bloom in Rimvael's 8000K ice lighting.
+     * Art Direction § 3: markings match aurora palette (#A8D4F0).
+     */
+    constexpr float DieselSpectralGlowIntensity = 2.4f;
+
+    /**
+     * How strongly Kenai's sprite alpha pulses when near Nullrift Stage 3+.
+     * 0.0 = no flicker, 1.0 = full flicker. Diesel is always 0.0 (immune).
+     * Applied as a sine-wave modulation: Alpha = 1.0 - (sin(Time) * Amplitude).
+     * At Stage 4 (full Nullrift), amplitude is doubled.
+     */
+    constexpr float PetNullriftFlickerAmplitude = 0.35f;
+
+    // =========================================================
+    // CAMERA CONSTANTS (Phase 17)
+    // =========================================================
+
+    /**
+     * Pitch angle of the exploration camera from horizontal (isometric 3/4 view).
+     * Negative because UE5 pitch is positive-up; we tilt the camera downward.
+     * Art Direction § 3: "Camera angle: 55 degrees from horizontal."
+     */
+    constexpr float CameraExplorationPitchDegrees = -55.0f;
+
+    /**
+     * Field of view for both the exploration and base combat cameras (degrees).
+     * Art Direction § 3: "Field of view: 60 degrees."
+     */
+    constexpr float CameraExplorationFOV = 60.0f;
+
+    /**
+     * Interpolation speed used to approximate the 0.15-second soft follow lag.
+     * VInterpTo uses a velocity-based formula — this speed value causes the camera
+     * to close ~63% of the remaining gap per second, giving a natural 0.15s feel.
+     * Art Direction § 3: "Soft follow lag: 0.15 second catch-up."
+     */
+    constexpr float CameraFollowLagSpeed = 6.67f;   // ≈ 1.0 / 0.15
+
+    /**
+     * Depth of field aperture (f-stop) for the exploration camera.
+     * Lower values = more blur. 5.6 gives moderate DOF with foreground elements
+     * softly blurred while the protagonist plane stays sharp.
+     * Art Direction § 3: "Depth of field: moderate, foreground elements slightly blurred."
+     */
+    constexpr float CameraExplorationDOFFstop = 5.6f;
+
+    /**
+     * Time (seconds) to blend from the exploration camera to the combat camera
+     * when an ATB+ encounter begins.
+     */
+    constexpr float CameraExplorationToCombatBlendTime = 0.5f;
+
+    /**
+     * Time (seconds) to blend back from combat to the exploration camera
+     * when combat ends. Slightly slower for a calmer return feel.
+     */
+    constexpr float CameraCombatToExplorationBlendTime = 0.6f;
+
+    /**
+     * Extra distance (cm) the combat camera pulls back along its arm vector
+     * compared to the exploration position, to fit all three battle rows in frame.
+     */
+    constexpr float CameraCombatPullbackDistance = 350.0f;
+
+    /**
+     * Field of view used during boss fights. Wider than the standard FOV to
+     * prevent large boss sprites from clipping at the frame edges.
+     */
+    constexpr float CameraBossFightFOV = 75.0f;
+
+    /**
+     * Time (seconds) for the combat camera to smoothly pan and focus on the
+     * character whose ATB turn has just begun.
+     */
+    constexpr float CameraFocusBlendTime = 0.35f;
+
+    /**
+     * Distance (cm) the combat camera pushes in toward the active character
+     * when their Burst Phase activates. Creates a dramatic close-up effect.
+     */
+    constexpr float CameraBurstPushInDistance = 200.0f;
+
+    /**
+     * Time (seconds) for the Burst Phase push-in move.
+     * Fast and punchy — should feel like a cut-in, not a slow drift.
+     */
+    constexpr float CameraBurstPushInTime = 0.2f;
+
+    /**
+     * Time (seconds) for the camera to pull back to the overview position
+     * when a Burst Phase ends. Slightly slower than the push-in.
+     */
+    constexpr float CameraBurstPullBackTime = 0.4f;
+
+    /**
+     * Time (seconds) for the camera to pull back during a boss phase transition.
+     * The pull-back reveals the full field before the new phase begins.
+     */
+    constexpr float CameraBossPhaseTransitionPullBackTime = 0.6f;
+
+    /**
+     * Time (seconds) for the camera to push back in after the boss phase pull-back.
+     */
+    constexpr float CameraBossPhaseTransitionPushInTime = 0.4f;
+
+    /**
+     * Time (seconds) for the smooth camera transition when entering or
+     * exiting a building interior. Short enough to feel instant, long enough
+     * to avoid a jarring cut.
+     */
+    constexpr float CameraBuildingTransitionTime = 0.3f;
+
+    /**
+     * Scale multiplier applied when playing the light camera shake (heavy attacks).
+     * 0.3 = subtle rumble — reinforces impact without distracting from the action.
+     */
+    constexpr float CameraShakeLightScale = 0.3f;
+
+    /**
+     * Scale multiplier applied when playing the medium camera shake (Stagger).
+     * 0.65 = noticeable hit — communicates the weight of breaking all shields.
+     */
+    constexpr float CameraShakeMediumScale = 0.65f;
+
+    /**
+     * Scale multiplier applied when playing the heavy camera shake (Burst Phase activation).
+     * 1.0 = full intensity — the most dramatic moment in a standard combat encounter.
+     */
+    constexpr float CameraShakeHeavyScale = 1.0f;
+
+    // =========================================================
+    // INTERACTION CONSTANTS (Phase 18)
+    // =========================================================
+
+    /**
+     * Sphere radius (cm) used by VInteractionComponent to search for nearby
+     * interactables each tick. At 150 cm the player must be within arm's reach
+     * of an object — prevents interacting through walls or across the room.
+     */
+    constexpr float InteractionSearchRadius = 150.0f;
+
+    /**
+     * Gold cost for one night at a hamlet inn.
+     * GDD § 7.4: "50g (hamlet) to 200g (capital) per night."
+     * Hamlets are small settlements outside major cities.
+     */
+    constexpr int32 InnRestCostHamlet = 50;
+
+    /**
+     * Gold cost for one night at a capital inn.
+     * GDD § 7.4: capital inns are in the main city districts of each kingdom.
+     */
+    constexpr int32 InnRestCostCapital = 200;
+
+    /**
+     * Normalized time of day to set after an inn rest (0.0 = midnight, 1.0 = next midnight).
+     * 0.333 ≈ 8:00 AM — the start of the Day period per VTimeSubsystem::GetTimeOfDayName().
+     * Inn rest always wakes the party at the same early-morning hour.
+     */
+    constexpr float InnRestMorningTime = 0.333f;
+
+
+    // =========================================================
+    // MINIMAP & COMPASS (Phase 20)
+    // =========================================================
+
+    /**
+     * Default minimap scale multiplier at first run.
+     * 1.0 = the minimap circle shows MinimapWorldRadius centimeters of world space.
+     * Stored in VValdruunGameInstance settings so players can adjust it.
+     */
+    constexpr float MinimapScaleDefault = 1.0f;
+
+    /**
+     * Minimum allowed minimap scale (most zoomed-in).
+     * 0.5 = half the default world radius shown — very tight view around the protagonist.
+     */
+    constexpr float MinimapScaleMin = 0.5f;
+
+    /**
+     * Maximum allowed minimap scale (most zoomed-out).
+     * 2.0 = twice the default world radius — wide overview of the surrounding area.
+     */
+    constexpr float MinimapScaleMax = 2.0f;
+
+    /**
+     * World-space radius (cm) shown inside the minimap circle at scale 1.0.
+     * At 2000 cm (20 meters) the player can see nearby interactables and NPCs
+     * without the map feeling too zoomed out for a small circular overlay.
+     * Scaled by CurrentScale in WorldToMinimapPosition().
+     */
+    constexpr float MinimapWorldRadius = 2000.0f;
+
+    /**
+     * Speed at which the minimap background tint lerps toward the new kingdom color
+     * when SetCurrentKingdom() is called. Units: fraction closed per second.
+     * At 2.0, the tint closes ~86% of the gap in the first 0.5 seconds.
+     * This matches the intended smooth-but-quick kingdom transition feel.
+     */
+    constexpr float MinimapTintLerpSpeed = 2.0f;
+
+    /**
+     * Full angular width (degrees) of the compass bar — how many degrees of compass
+     * direction are visible at once. The bar is centered on the protagonist's facing
+     * direction, so ±(CompassDisplayFOV / 2) degrees are shown on each side.
+     * 90° means the player can see 45° to the left and 45° to the right.
+     */
+    constexpr float CompassDisplayFOV = 90.0f;
+
+    /**
+     * Full angular spread (degrees) within which nearby POIs are shown on the compass.
+     * Matched to CompassDisplayFOV so that POIs only appear when they would be within
+     * the visible compass bar — prevents icon pop-in at the bar edges.
+     */
+    constexpr float CompassPOIRevealAngle = 90.0f;
+
+    /**
+     * Maximum world distance (cm) at which a nearby POI can appear on the compass bar.
+     * 10000 cm = 100 metres — distant landmarks outside this range are hidden from the
+     * compass but still registered on the minimap.
+     */
+    constexpr float CompassPOIMaxDistance = 10000.0f;
+
+    /**
+     * Maximum number of POI icons shown on the compass bar simultaneously.
+     * Closest POIs are shown preferentially when the list is truncated.
+     * Keeping this at 8 prevents a cluttered compass bar on icon-dense areas
+     * (e.g. entering a city with inns, guild post, beacons, and NPCs in range).
+     */
+    constexpr int32 CompassMaxVisiblePOIs = 8;
+
+
+    // =========================================================
+    // ACHIEVEMENT SYSTEM (Phase 21)
+    // =========================================================
+
+    /**
+     * Total number of achievements in the game.
+     * Used to validate that all DataAssets are loaded and to size progress displays.
+     */
+    constexpr int32 AchievementTotalCount = 22;
+
+    /**
+     * How many seconds the achievement unlock notification popup stays on screen
+     * before auto-dismissing. 4 seconds gives the player time to read the name
+     * and description without blocking gameplay for too long.
+     * VAchievementWidget counts this down in NativeTick.
+     */
+    constexpr float AchievementNotificationDisplaySeconds = 4.0f;
+
+    /**
+     * Z-order at which the achievement popup widget is added to the viewport.
+     * Higher than HUD (10) and level-up widgets (10) so it appears on top,
+     * but lower than cutscene/pause (100) so it is hidden during cutscenes.
+     * Popup is queued — not shown during cutscenes, shown after.
+     */
+    constexpr int32 AchievementWidgetZOrder = 20;
+
+
+    // =========================================================
+    // BESTIARY SYSTEM (Phase 22)
+    // =========================================================
+
+    /**
+     * Z-order at which the bestiary widget is added to the viewport.
+     * Higher than the main HUD (10) so it appears on top of combat info.
+     * Lower than achievement popups (20) and pause menu (100) so those
+     * can still render over an open bestiary.
+     */
+    constexpr int32 BestiaryWidgetZOrder = 15;
+
+    /**
+     * Number of columns in the bestiary grid layout.
+     * At 4 columns a standard 16:9 screen fits cards at a comfortable
+     * read size. Blueprint can override this for different aspect ratios.
+     */
+    constexpr int32 BestiaryGridColumnCount = 4;
+
+    /**
+     * Total number of unique enemy types that have bestiary entries.
+     * Used to validate that BP_VBestiaryManager has all entries assigned
+     * and to size progress displays ("12 / BestiaryTotalEntryCount").
+     *
+     * Update this value whenever a new DA_Bestiary_ asset is created.
+     * Phase 22 placeholder — fill in after all DA_Bestiary_ assets are created in the editor.
+     */
+    constexpr int32 BestiaryTotalEntryCount = 0;   // TODO: update when DA_Bestiary_ assets exist
+
+    /**
+     * Minimum Nullrift corruption level (0.0–1.0) in a zone at which
+     * Riftborn enemy variants can appear in place of their base creature.
+     * At or above this level, the spawner can choose the Riftborn version.
+     * Below this level, only the base creature spawns.
+     * (Used by level Blueprint spawn logic — stored here as a named constant.)
+     */
+    constexpr float BestiaryRiftbornSpawnNullriftThreshold = 0.40f;
+
+
+    // =========================================================
+    // MEMORY STONES (Phase 23)
+    // =========================================================
+
+    /**
+     * Total number of Memory Stones in Valdruun.
+     * The complete 31-stone set tells the full history of the final
+     * 40 years of Vethran civilization. Stone 31 is Aveth's message.
+     * GDD § 1 — The Vethran Civilization.
+     */
+    constexpr int32 MemoryStoneTotal = 31;
+
+    /**
+     * Z-order for the Memory Stone gallery widget.
+     * Renders above the Collections menu (8) and minimap (5),
+     * below bestiary detail (15) and achievement popups (20).
+     */
+    constexpr int32 MemoryStoneWidgetZOrder = 12;
+
+    /**
+     * Z-order for the Codex / Lore Encyclopedia widget.
+     * Renders above the Collections menu (8) and minimap (5),
+     * below bestiary (15) and achievement popups (20).
+     * Phase 24.
+     */
+    constexpr int32 CodexWidgetZOrder = 11;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // SPAWN SYSTEM CONSTANTS (Phase 25)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Radius (cm) of the USphereComponent used on each spawned enemy to detect
+     * protagonist contact and trigger an encounter. Sized so that touching the
+     * visible enemy sprite is enough — not too large, not hair-trigger.
+     */
+    constexpr float SpawnContactRadius = 80.0f;
+
+    /**
+     * Distance (cm) the player must travel from a VSpawnVolume's origin before
+     * enemies with EVRespawnCondition::OnPlayerDistance are eligible to respawn.
+     * ~50 metres — far enough that enemies aren't still visible when they repop.
+     */
+    constexpr float SpawnPlayerExitRadius = 5000.0f;
+
+    /**
+     * Maximum number of random spawn point attempts before SpawnEnemies() gives
+     * up trying to place an enemy inside the volume. Prevents infinite loops when
+     * the volume overlaps heavy geometry.
+     */
+    constexpr int32 SpawnMaxPlacementAttempts = 10;
+
+    /**
+     * Added to VEncounterData::BaseAmbushChance during the Night time zone.
+     * GDD: Night encounters are more dangerous and enemies often get first turn.
+     * 0.25 = 25 percentage points — so a 0.10 base becomes 0.35 at night.
+     */
+    constexpr float NightEncounterAmbushBonus = 0.25f;
+
+    /**
+     * Seconds to wait after encounter contact before combat actually begins.
+     * Gives the transition animation (flash, camera pan) time to play.
+     * The world time is paused during this delay by VEncounterManager.
+     */
+    constexpr float EncounterTransitionDelay = 0.5f;
+
+    /**
+     * All time-of-day mask bits set — used as the default TimeOfDayMask on
+     * VSpawnVolume (spawn in any time zone). Stored here so it doesn't appear
+     * as a magic number (0x0F) inline in the header.
+     *   Bit 0 = Dawn, Bit 1 = Day, Bit 2 = Dusk, Bit 3 = Night.
+     */
+    constexpr int32 SpawnTimeMaskAll = 0x0F;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // NPC SYSTEM CONSTANTS (Phase 26)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Fraction of an item's BaseGoldValue the player receives when selling
+     * it back to any shopkeeper. 50% is the universal buyback rate in Valdruun.
+     * City standing does NOT affect buyback — only the buy price varies.
+     * GDD § 8.2 — "Buy-back: 50% of item value."
+     */
+    constexpr float ShopBuyBackRate = 0.50f;
+
+    /**
+     * Maximum number of generic portrait pool entries per race in
+     * UVGenericPortraitLibrary. Pools larger than this are ignored beyond the cap.
+     * 8 faces per race × 8 races = 64 textures total — manageable asset count.
+     */
+    constexpr int32 GenericPortraitPoolMaxPerRace = 8;
+
+    /**
+     * Number of named cities that have a guild contact NPC and commission board.
+     * Used for achievement progress tracking (CitizenOfTheWorld).
+     * GDD § 7 — 9 main cities, all have a Guild Post.
+     */
+    constexpr int32 GuildContactCityCount = 9;
+
+    /**
+     * Number of unique cities in Valdruun with a full NPC population.
+     * Matches VCityIDs namespace entries. Used for city visit tracking
+     * and achievement checks (CitizenOfTheWorld requires visiting all 9).
+     * GDD § 6 — 9 kingdoms, each with one major city.
+     */
+    constexpr int32 TotalCityCount = 9;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // LOOT SYSTEM CONSTANTS (Phase 27)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Seconds after an enemy's death before the loot orb pickup actor
+     * auto-collects into the HUD. Short enough to feel snappy, long enough
+     * for the player to see what dropped.
+     */
+    constexpr float LootPickupAutoCollectSeconds = 1.5f;
+
+    /**
+     * Z-order (layer depth) for VLootResultWidget in the viewport.
+     * Sits above HUD (10) and Minimap (Phase 20) but below achievements (20).
+     * Shown during the post-combat reward screen transition.
+     */
+    constexpr int32 LootResultWidgetZOrder = 18;
+
+    /**
+     * Drop chance bonus applied to all ChanceDrop entries when difficulty
+     * is set to Woven Path (Easy). Increases item frequency without changing
+     * the base table.
+     * 0.10 = 10 percentage points (e.g. 15% base → 25% effective on Easy).
+     */
+    constexpr float LootEasyDropBonus = 0.10f;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CURRENCY SYSTEM CONSTANTS (Phase 28)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for the persistent VCurrencyWidget HUD overlay.
+     * Sits below the inventory screen (Z 30) and above the base HUD (10).
+     * The widget is always present during exploration — it slides in/out
+     * via animation rather than being added/removed from the viewport.
+     */
+    constexpr int32 CurrencyWidgetZOrder = 12;
+
+    /**
+     * Maximum gold the player can hold at once.
+     * Prevents integer overflow on extremely long play sessions.
+     * GDD § 8.2 — Chapter 8 max income is ~4,000g/chapter, so 999,999g
+     * is a safe ceiling that no legitimate player will hit mid-game.
+     */
+    constexpr int32 GoldMaxBalance = 999999;
+
+    /**
+     * Maximum Unveiled Marks the player can hold at once.
+     * Black Market items top out at 600 UM. 9,999 is a safe ceiling.
+     * GDD § 8.1 — "Unveiled Marks (UM): guild-exclusive."
+     */
+    constexpr int32 UnveiledMarksMaxBalance = 9999;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // COMBAT REWARDS SCREEN (Phase 30)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for the VCombatRewardsWidget when added to the viewport.
+     * Sits above HUD (10), achievements (20), shop (25), and loot result (18)
+     * so it covers all non-essential overlays at combat end.
+     * VLevelUpWidget spawned during rewards plays at ZOrder 40 (above this).
+     */
+    constexpr int32 CombatRewardsWidgetZOrder = 35;
+
+    /**
+     * Seconds the gold counter takes to animate from zero to the final amount.
+     * 1.5 seconds is long enough to feel rewarding without making the player wait.
+     * Blueprint drives the lerp; this constant controls total duration.
+     */
+    constexpr float CombatRewardsGoldCountUpSeconds = 1.5f;
+
+    /**
+     * Seconds each VXPBarWidget fill animation takes to play.
+     * Active party members use this directly. Benched companions use the same
+     * duration (they just fill to a lower total).
+     */
+    constexpr float CombatRewardsXPBarFillSeconds = 1.2f;
+
+    /**
+     * Seconds between sequential section reveals (items → gold → marks → XP bars, etc.).
+     * Gives the player time to read each reward category before the next appears.
+     * Blueprint inserts this delay between calls to AdvanceSection().
+     */
+    constexpr float CombatRewardsSectionStaggerSeconds = 0.3f;
+
+    /**
+     * How long the player must hold the skip input to jump to the final state.
+     * 1.0 second — shorter than cutscene skip (3s) because rewards are skippable
+     * feedback, not critical narrative content.
+     */
+    constexpr float CombatRewardsSkipHoldSeconds = 1.0f;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // SHOP TRANSACTION SYSTEM (Phase 29)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VShopWidget when added to the viewport.
+     * Above HUD (10), currency display (12), loot result (18), and achievement
+     * popups (20). Below pause menu (100) so pausing still renders on top.
+     */
+    constexpr int32 ShopWidgetZOrder = 25;
+
+    /**
+     * Fraction of an item's BaseGoldValue that Fettlewick pays the player when
+     * buying an item back. 0.75 = 75% — better than the standard 50% ShopBuyBackRate.
+     * GDD § 8.2: "Fettlewick offers superior trade-in rates as a perk of his
+     * traveling lifestyle — he can always move rare goods to the next city."
+     */
+    constexpr float FettlewickBuyBackRate = 0.75f;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CHARACTER CREATION SCREEN (Phase 31)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VCharacterCreationWidget when added to the viewport.
+     * Highest z-order in the game — character creation blocks all other UI.
+     * Above combat rewards (35), shop (25), achievements (20), HUD (10).
+     */
+    constexpr int32 CharacterCreationWidgetZOrder = 50;
+
+    /**
+     * Maximum character count for the protagonist's name (Screen 3).
+     * 24 characters accommodates names up to two words.
+     * Blueprint enforces this limit on the UEditableText widget.
+     */
+    constexpr int32 CharacterCreationNameMaxLength = 24;
+
+    /**
+     * Number of origin choices on Screen 6.
+     * Each origin sets a distinct starting reputation bonus (see VOriginSelectWidget).
+     */
+    constexpr int32 CharacterCreationOriginCount = 4;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BATTLE FORMATION SCREEN (Phase 32)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for VFormationWidget when added to the viewport.
+     * Appears above HUD (10), currency HUD (12), and achievement popups (20).
+     * Below character creation (50) and pause menu (100) — it never competes
+     * with those screens since formation only appears pre-encounter.
+     */
+    constexpr int32 FormationWidgetZOrder = 45;
+
+    /**
+     * Maximum number of party members in a formation (protagonist + 2 companions).
+     * Determines how many formation slots the grid holds.
+     * Matches MaxActiveCompanions (2) + 1 for the protagonist.
+     */
+    constexpr int32 FormationPartySize = 3;
+
+    /**
+     * Number of battlefield rows shown in the formation grid (Vanguard / Mid / Rearguard).
+     * Defined here so the widget can loop over rows without a magic number.
+     */
+    constexpr int32 FormationRowCount = 3;
+
+
+    // =========================================================
+    // COMBAT TURN ORDER WIDGET (Phase 33)
+    // =========================================================
+
+    /** Minimum upcoming turns shown in the turn order queue even when the party is small. */
+    constexpr int32 TurnQueueMinVisible = 6;
+
+    /** Maximum status-effect icons shown on a portrait before a "+ N more" indicator appears. */
+    constexpr int32 TurnPortraitMaxStatusIcons = 3;
+
+    /** Z-order for VTurnOrderWidget on the combat HUD. */
+    constexpr int32 TurnOrderWidgetZOrder = 8;
+
+    /** Width of each portrait card in the turn order queue (pixels). */
+    constexpr float TurnPortraitWidth = 56.0f;
+
+    /** Height of each portrait card in the turn order queue (pixels). */
+    constexpr float TurnPortraitHeight = 64.0f;
+
+    /** Width / height of the intent icon overlay on enemy portraits (pixels). */
+    constexpr float IntentIconSize = 16.0f;
+
+    /** How many turns before a boss phase transition the warning diamond appears. */
+    constexpr int32 PhaseTransitionWarningTurns = 2;
+
+    /**
+     * How many enemy turns before a phase threshold triggers the Phase Transition intent.
+     * Counts ahead in the queue from the boss's current position.
+     */
+    constexpr int32 PhaseTransitionLookAheadTurns = 2;
+
+    /** Z-order for the in-combat skill menu widget. */
+    constexpr int32 InCombatSkillMenuZOrder = 30;
+
+    /** Z-order for the skill preview panel inside the skill menu. */
+    constexpr int32 SkillPreviewPanelZOrder = 31;
+
+
+    // =========================================================
+    // GAME SPEED MULTIPLIER (Phase 33 Patch B)
+    // =========================================================
+
+    /** Normal (1×) game speed — the default baseline. */
+    constexpr float GameSpeedNormal = 1.0f;
+
+    /** Slightly faster (1.5×) game speed preset. */
+    constexpr float GameSpeedFast = 1.5f;
+
+    /** Fast (2×) game speed preset — most players settle here. */
+    constexpr float GameSpeedFaster = 2.0f;
+
+    /** Very fast (3×) game speed preset — for experienced players. */
+    constexpr float GameSpeedMax = 3.0f;
+
+    /**
+     * The special "Instant" dialogue speed value.
+     * When DialogueSpeed == DialogueSpeedInstant, text appears immediately
+     * with no scroll animation; the player presses Confirm to advance.
+     */
+    constexpr float DialogueSpeedInstant = 0.0f;
+
+    /**
+     * Narrative moments that are ALWAYS played at 1× regardless of speed setting:
+     * boss phase transitions, True Ending beats, the Sevenfold Motif, death sequences.
+     * Systems check this constant rather than hardcoding 1.0f.
+     */
+    constexpr float GameSpeedLocked = 1.0f;
+
+    /**
+     * How long to wait between turn transitions in combat at 1× speed (seconds).
+     * Divided by the combat speed multiplier at runtime. Minimum clamped to 0.05s.
+     */
+    constexpr float CombatTurnTransitionDelay = 0.6f;
+
+    /**
+     * How long the enemy "pauses" before executing its action at 1× speed (seconds).
+     * Divided by the combat speed multiplier at runtime.
+     */
+    constexpr float CombatEnemyActionDelay = 0.4f;
+
+    /**
+     * Minimum allowable delay after speed division — prevents animations breaking
+     * at 3× by clamping to a floor before the next turn fires.
+     */
+    constexpr float CombatSpeedMinDelay = 0.05f;
+
+
+    // =========================================================
+    // CHAIN REACTION TRACKER (Phase 34)
+    // =========================================================
+
+    /**
+     * How long the chain reaction notification widget stays on screen before
+     * auto-dismissing. Z-order is ChainReactionWidgetZOrder (30).
+     */
+    constexpr float ChainReactionNotificationSeconds = 2.0f;
+
+    /**
+     * Total number of Loomcaster Weave Reactions in the game.
+     * VChainReactionTracker compares FiredWeaveReactionIDs.Num() against this
+     * to know when to notify VAchievementManager for "The True Weave".
+     *
+     * Weave Reactions:
+     *   1. Glacial Burst  — Fire + Ice  (massive AoE freeze burst)
+     *   2. Stormtide      — Water + Air (chain lightning across all enemies)
+     *   3. Null Pulse     — Light + Shadow (True Damage, bypasses all resistance)
+     *   4. Erosion Gale   — Earth + Air (shatters enemy formation)
+     *
+     * NOTE: "Water + Lightning" in design docs maps to Water + Air in code.
+     *       Valdruun has no Lightning element; Air is the Stormcaller element.
+     */
+    constexpr int32 WeaveReactionCount = 4;
+
+    /**
+     * Z-order for the chain reaction flash notification widget.
+     * Sits above the combat HUD (VHUD at 0) but below the skill menu overlays.
+     */
+    constexpr int32 ChainReactionWidgetZOrder = 30;
+
+
+    // =========================================================
+    // SKILL STATE TRACKER (Phase 35)
+    // =========================================================
+
+    /**
+     * The EVSkillActionSlot value for skills that use the Primary Action this turn.
+     * Most offensive skills (damage, debuff, reposition) are Primary Actions.
+     * Defined here as a reminder constant — the actual field is on UVSkillNode.
+     */
+    // (No additional numeric constants needed — action slots read directly from
+    //  UVSkillNode::ActionSlotType via EVSkillActionSlot enum in VSkillNode.h.)
+
+    /**
+     * Maximum cooldown turns a non-Forbidden skill can have.
+     * Designer safety clamp — prevents data entry errors that would lock a skill
+     * for an entire battle.
+     */
+    constexpr int32 SkillMaxCooldownTurns = 5;
+
+
+    // =========================================================
+    // CHARACTER PAGE + PROGRESSION DISPLAY (Phase 70)
+    // =========================================================
+
+    /** Z-order for the full character page overlay. Above everything during exploration. */
+    constexpr int32 CharacterPageWidgetZOrder = 60;
+
+    /**
+     * Z-order for the Full Mastery stat-selection modal that appears when the
+     * protagonist reaches Level 30. Must sit above the character page.
+     */
+    constexpr int32 FullMasterySelectionModalZOrder = 65;
+
+    /**
+     * The exact character level at which Burst Mastery activates (Lv10 landmark).
+     * VLandmarkProgressWidget shows this as the "Burst Mastery" node in the timeline.
+     * Matches ValdruunConstants::BurstPhaseDurationLv10Bonus which fires at this level.
+     */
+    constexpr int32 LandmarkLevel_BurstMastery = 10;
+
+    /**
+     * The exact level at which the protagonist's secondary (half-race) passive activates.
+     * VLandmarkProgressWidget shows this as the "Half-Race Awakening" node.
+     * Matches the gate in UVHalfRaceComponent::ActivateSecondaryPassive().
+     */
+    constexpr int32 LandmarkLevel_HalfRaceAwakening = 15;
+
+    /**
+     * The exact level at which Class Mastery activates (+15% to primary stat).
+     * VLandmarkProgressWidget shows this as the "Class Mastery" node.
+     * Matches the gate in AVBaseCharacter::GetStatWithModifiers() for ClassMasteryStatBonus.
+     */
+    constexpr int32 LandmarkLevel_ClassMastery = 20;
+
+    /**
+     * The exact level at which Full Mastery becomes choosable (Lv30 = standard cap).
+     * VLandmarkProgressWidget shows this as the "Full Mastery" node.
+     * Matches LevelCapStandard.
+     */
+    constexpr int32 LandmarkLevel_FullMastery = 30;
+
+    /**
+     * Number of landmarks displayed in VLandmarkProgressWidget (Lv5/10/15/20/25/30).
+     * Used to size the timeline TArray without magic numbers.
+     */
+    constexpr int32 LandmarkCount = 6;
+
+    // =========================================================
+    // ZONE & LEVEL MANAGER (Phase 36)
+    // =========================================================
+
+    /**
+     * Widget Z-order for the zone transition overlay.
+     * Must sit above everything (HUD, shop, character page) so the fade
+     * covers the full screen during every zone transition.
+     * ZOrder 100 places it above CharacterPageWidgetZOrder (60) and
+     * CombatRewardsWidgetZOrder (35) — the highest ZOrder in the project.
+     */
+    constexpr int32 ZoneTransitionWidgetZOrder = 100;
+
+    /**
+     * Duration in seconds to fade the screen to black when leaving a zone.
+     * Fade-out + TextHold + Fade-in = 0.5 + 0.5 + 0.5 = 1.5s total (GDD spec).
+     */
+    constexpr float ZoneTransitionFadeOutSeconds = 0.5f;
+
+    /**
+     * Duration in seconds the black screen is held while the kingdom and zone
+     * name text is displayed. Players have time to read the zone name before
+     * the scene fades back in.
+     */
+    constexpr float ZoneTransitionTextHoldSeconds = 0.5f;
+
+    /**
+     * Duration in seconds to fade back in from black when entering a zone.
+     */
+    constexpr float ZoneTransitionFadeInSeconds = 0.5f;
+
+    // ZoneTransitionFadeOutSeconds + ZoneTransitionTextHoldSeconds + ZoneTransitionFadeInSeconds
+    // = 0.5 + 0.5 + 0.5 = 1.5 seconds total (GDD spec: 1.5s total zone transition).
+
+
+    // =========================================================
+    // DUNGEON MANAGER (Phase 37)
+    // =========================================================
+
+    /**
+     * Every dungeon in Valdruun has exactly 3 zones: Entry, Mid, and Boss.
+     * GDD § 9.1: "Every dungeon follows a 3-zone structure."
+     * This constant is used by VDungeonData (default ZoneCount) and by future
+     * systems that need to verify or iterate the zone structure of a dungeon.
+     * Do not change this value — the 3-zone structure is a core design constraint.
+     */
+    constexpr int32 DungeonZoneCount = 3;
+
+    /**
+     * Number of distinct dungeons in Valdruun (one per kingdom except Selmyra
+     * which has the Undercroft of Fraterna instead of a traditional dungeon).
+     * GDD § 14: 9 dungeon zones listed.
+     * Used for achievement tracking ("Clear all dungeons") and the dungeon log.
+     */
+    constexpr int32 DungeonTotalCount = 9;
+
+    /**
+     * Quest flag prefix written by VDungeonManager when a dungeon boss is defeated.
+     * Full flag key: "DungeonBossDefeated_" + DungeonID (e.g. "DungeonBossDefeated_RingSeven").
+     * VQuestManager::GetFlag() uses this prefix; future story checks read it to confirm
+     * the corresponding Null Anchor has been exposed.
+     */
+    // NOTE: This is a string prefix constant, not a constexpr, so it lives in the source
+    // files that use it as an FName. Documented here for discoverability.
+
+
+    // =========================================================
+    // MAP REVEAL SYSTEM (Phase 38)
+    // =========================================================
+
+    /**
+     * Total Ley Beacons on the continent of Valdruun (GDD § 14).
+     * The beacon network is the primary map-reveal mechanic:
+     *   activating a beacon fully reveals the surrounding map region.
+     * Total: 31 standard + 9 dungeon + 7 Seraphveil = 47.
+     */
+    constexpr int32 TotalLeyBeacons = 47;
+
+    /**
+     * Standard Ley Beacons — accessible in the overworld once found.
+     * These appear in open regions, on mountaintops, in ruins, and at city
+     * outskirts. No story gate required beyond reaching the location.
+     */
+    constexpr int32 StandardLeyBeacons = 31;
+
+    /**
+     * Dungeon Ley Beacons — one inside each of the 9 main dungeons.
+     * Only reachable after entering the dungeon; activated via
+     * AVDungeonCheckpointActor which calls VWaystoneSubsystem::UnlockBeacon().
+     * DungeonLeyBeacons + StandardLeyBeacons + SeraphveilLeyBeacons == TotalLeyBeacons.
+     */
+    constexpr int32 DungeonLeyBeacons = 9;
+
+    /**
+     * Seraphveil territory Ley Beacons — locked until the story flag
+     * "SeraphveilAccess_<RegionID>" is set for the corresponding region.
+     * These are located inside areas the Seraphveil control. The player cannot
+     * activate them until the story progresses to the Seraphveil campaign arc.
+     */
+    constexpr int32 SeraphveilLeyBeacons = 7;
+
+    // Compile-time assertion that the three beacon groups sum correctly.
+    // If this fails, update the constants to match the actual beacon layout.
+    static_assert(StandardLeyBeacons + DungeonLeyBeacons + SeraphveilLeyBeacons == TotalLeyBeacons,
+                  "Beacon counts must sum to TotalLeyBeacons (47).");
+
+
+    // =========================================================
+    // NULL ANCHOR TRACKER (Phase 39)
+    // =========================================================
+
+    /**
+     * Number of Null Anchors planted by the Seraphveil across Valdruun.
+     * Already defined above for the Ley Line system — documented again here
+     * for discoverability when working on Phase 39 systems.
+     * Value: TotalNullAnchors = 9 (see Ley Lines section above).
+     * The Cascade finale requires all 9 to be destroyed simultaneously.
+     */
+    // TotalNullAnchors = 9 — already defined above; not re-declared here.
+
+    /**
+     * How much a Null Anchor's output rate is reduced when weakened with
+     * a Resonance Disc. Weakened anchors spread corruption at half speed,
+     * giving the player a longer window to prepare the Cascade.
+     * Value: 0.50 = 50% reduction.
+     */
+    constexpr float AnchorWeakenedOutputMultiplier = 0.50f;
+
+    /**
+     * How much the Nullrift level in an anchor's zone is immediately reduced
+     * when the player discovers (physically reaches) that anchor.
+     * Discovery triggers a small ley line pulse that slightly pushes back corruption.
+     * This gives the player positive feedback for finding an anchor even before
+     * using a Resonance Disc on it.
+     * Value: 0.05 = 5% Nullrift reduction (normalized 0–1 scale).
+     */
+    constexpr float AnchorDiscoveryNullriftReduction = 0.05f;
+
+    /**
+     * Item ID for the Resonance Disc — the key item used to partially weaken
+     * a Null Anchor. One disc is consumed per anchor weakening. The ID matches
+     * the DT_Items DataTable row and UVItemData asset naming convention.
+     * Used by AVNullAnchorActor::UseResonanceDisc() to check and remove the item.
+     */
+    const FName ResonanceDiscItemID = FName(TEXT("ResonanceDisc"));
+
+
+    // =========================================================
+    // CASCADE FINALE SYSTEM (Phase 40)
+    // =========================================================
+
+    /**
+     * Number of teams deployed in the Cascade finale.
+     * One team per Null Anchor. Team 1 is always the player's team targeting
+     * Anchor_1 (The Hush, Firstaria). Teams 2–9 are assigned by the player
+     * to the remaining 8 anchors.
+     */
+    constexpr int32 CascadeTeamCount = 9;
+
+    /**
+     * The team index of the player's own Cascade team.
+     * The player's team always targets Anchor_1 (The Hush) and always succeeds —
+     * it is the narrative-critical anchor tied to the main quest resolution.
+     */
+    constexpr int32 CascadePlayerTeamID = 1;
+
+    /**
+     * Widget Z-order for the Cascade team assignment screen.
+     * Sits above all other in-game UI. The assignment screen is a major
+     * story moment and should cover the entire display.
+     */
+    constexpr int32 CascadeWidgetZOrder = 80;
+
+    /**
+     * Minimum success chance for any NPC-only team (no companion assigned).
+     * Teams assigned only allied NPCs with no companion have at least this
+     * base chance so the Cascade can always technically succeed.
+     * Value: 0.35 = 35% minimum success floor.
+     */
+    constexpr float CascadeMinSuccessChance = 0.35f;
+
+    /**
+     * Base success chance bonus for assigning a companion to a team.
+     * Each companion adds this flat bonus on top of the base difficulty roll.
+     * Companions whose class element matches the anchor's kingdom element
+     * receive an additional AnchorElementMatchBonus.
+     * Value: 0.25 = +25% from assigning any companion.
+     */
+    constexpr float CascadeCompanionBonus = 0.25f;
+
+    /**
+     * Additional bonus when the companion's class element matches the
+     * anchor's kingdom element (e.g. a Stormcaller on an Air-affinity anchor).
+     * Stacks with CascadeCompanionBonus.
+     * Value: 0.20 = +20% elemental match bonus.
+     */
+    constexpr float CascadeAnchorElementMatchBonus = 0.20f;
+
+    /**
+     * Minimum number of companions that must be at Bond approval level
+     * for the True Ending to be achievable.
+     * Bond approval is the highest companion approval tier.
+     * Value: 2 — the player must have genuinely connected with at least two allies.
+     */
+    constexpr int32 TrueEndingBondCompanionCount = 2;
+
+
+
+    // =========================================================
+    // NEW GAME PLUS (Phase 41)
+    // =========================================================
+
+    /**
+     * Additional enemy HP and ATK scaling multiplier applied on The Unveiled
+     * (Normal) difficulty during a NG+ run. Stacks multiplicatively on top of
+     * VDifficultySubsystem::GetEnemyHPMultiplier() and chapter scaling.
+     *
+     * Apply as:
+     *   FinalHP = BaseHP * DiffHP * ChapterScale * GetEnemyHPScaling()
+     * where GetEnemyHPScaling() returns this value in NG+ + Normal difficulty.
+     * Value: 1.5 = 50% harder enemies than a standard Normal run.
+     */
+    constexpr float NGPlusEnemyScalingUnveiled = 1.5f;
+
+    /**
+     * Additional enemy HP and ATK scaling multiplier applied on The Nullborn
+     * (Hard) difficulty during a NG+ run.
+     * Value: 2.0 = enemies are effectively double the Hard baseline.
+     */
+    constexpr float NGPlusEnemyScalingNullborn = 2.0f;
+
+    /**
+     * Number of Null Anchors that must have been destroyed in the completed
+     * playthrough to unlock the Unveiled Archive in NG+.
+     * There are 9 anchors total (TotalNullAnchors = 9), so this requires
+     * all of them to have been destroyed.
+     */
+    constexpr int32 NGPlusRequiredDestroyedAnchors = 9;
+
+} // namespace ValdruunConstants
