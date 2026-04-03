@@ -113,11 +113,13 @@ Valdruun/Source/Valdruun/
 │   └── VWeaponSkillTree        Weapon-specific skill nodes
 │
 ├── World/
-│   ├── VLeyLineSubsystem       Ley line network, Nullrift spread
-│   ├── VWeatherSystem          Regional weather, combat modifiers
-│   ├── VTimeSubsystem          24-min day cycle, time flags
-│   ├── VDungeonZone            Zone structure, checkpoint Beacons
-│   └── VWaystoneSubsystem      Fast travel, charge management
+│   ├── VLeyLineSubsystem           Ley line network, Nullrift spread
+│   ├── VWeatherSystem              Regional weather, combat modifiers
+│   ├── VTimeSubsystem              24-min day cycle, time flags
+│   ├── VDungeonZone                Zone structure, checkpoint Beacons
+│   ├── VWaystoneSubsystem          Fast travel, charge management
+│   ├── VVeilboundData              Veilbound NPC data asset (extends VNPCData)
+│   └── VVeilboundDetectionSystem   3-method detection, exposure pipeline
 │
 ├── Quests/
 │   ├── VQuestManager           Flag system, decision tracking
@@ -247,12 +249,12 @@ See GDD technical doc for full scaling table per chapter.
 
 ## Current Build Status
 
-**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3x3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 36 (zone & level manager + Patch K kingdom & zone display data), 37 (dungeon manager — dungeon data assets, per-dungeon progress tracking, checkpoint actor), 38 (map reveal system — fog of war, beacon/cartographer/zone reveals, Patch L map visual data), 39 (Null Anchor tracker — 9 anchors, EVAnchorState, weakening/destruction, codex widget), 40 (Cascade Finale System — 9 teams, success formula, True Ending conditions, Sevenfold Motif, planning widget), 41 (New Game Plus Manager — carry-over/reset, exclusive content unlocks, enemy scaling, HUD badge), 42 (Chapter State Machine — VChapterStateMachine subsystem, 5-chapter progression, milestone/unlock/lock-out tracking), 43 (True Ending Tracker — VTrueEndingTracker subsystem, 4-condition real-time monitoring, VTrueEndingWidget vague checklist), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
+**Phases complete:** 1 through 9, 9B (menu system), 10 (input system), 11 (game flow manager), 12 (enemy AI), 13 (dialogue system + Patch B speaker portraits), 14 (audio manager + Patch C Spine sound map), 15 (cosmetic pet companions + cinematic system), 15B (overworld party breadcrumb trail), 16 (XP and level-up flow), 17 (camera system), 18 (interaction system), 19 (party swap screen + Patch D companion display data), 20 (minimap and compass), 21 (achievement system + Patch E visual fields), 22 (bestiary + Patch F enemy display data), 23 (memory stone system + Patch G visual data), 24 (codex / lore system + Patch H category display data), 25 (spawn system), 26 (NPC system + Patch I: NPC portrait display data), 27 (loot system), 28 (currency manager + persistent HUD widget), 29 (shop transaction system), 30 (combat rewards screen), 31 (character creation screen — 6-screen flow, class progression preview, shadow resolve), 32 (battle formation screen — 3x3 grid, slot widgets, drag/drop, class recommendations), 33 (in-combat skill menu + Patch B game speed multiplier system), 34 (chain reaction tracker — element-sequence chains, Weave Reactions, chain notification widget), 35 (skill state tracker + Patch J skill & weapon combat display data), 36 (zone & level manager + Patch K kingdom & zone display data), 37 (dungeon manager — dungeon data assets, per-dungeon progress tracking, checkpoint actor), 38 (map reveal system — fog of war, beacon/cartographer/zone reveals, Patch L map visual data), 39 (Null Anchor tracker — 9 anchors, EVAnchorState, weakening/destruction, codex widget), 40 (Cascade Finale System — 9 teams, success formula, True Ending conditions, Sevenfold Motif, planning widget), 41 (New Game Plus Manager — carry-over/reset, exclusive content unlocks, enemy scaling, HUD badge), 42 (Chapter State Machine — VChapterStateMachine subsystem, 5-chapter progression, milestone/unlock/lock-out tracking), 43 (True Ending Tracker — VTrueEndingTracker subsystem, 4-condition real-time monitoring, VTrueEndingWidget vague checklist), 44 (Veilbound Detection System — VVeilboundData DataAsset, VVeilboundDetectionSystem subsystem, 3 detection methods: ID Kit/Null Scent/Cassin dossier, exposure pipeline with quest flags and city standing), 70 (character page and progression display — stat sheet, landmark progress, buff panel, skill tree preview)
 **Architecture fixes applied:** VChainReactionSystem (Phase 34), VCompanion actor (Phase 7), VHalfRaceComponent (Phase 52 refactor), VDungeonZone (Phase 37)
-**Next task:** Phase 44
+**Next task:** Phase 45
 
 UE5 project is created and all foundation C++ is written.
-Total: **~323 source files**, **~103,000 lines** of C++ (estimate after Phase 43).
+Total: **~326 source files**, **~103,600 lines** of C++ (estimate after Phase 44).
 
 ---
 
@@ -280,6 +282,8 @@ Valdruun/Source/Valdruun/World/VLeyLineSubsystem.h/.cpp
 Valdruun/Source/Valdruun/World/VTimeSubsystem.h/.cpp
 Valdruun/Source/Valdruun/World/VWeatherSystem.h/.cpp
 Valdruun/Source/Valdruun/World/VWaystoneSubsystem.h/.cpp
+Valdruun/Source/Valdruun/World/VVeilboundData.h
+Valdruun/Source/Valdruun/World/VVeilboundDetectionSystem.h/.cpp
 
 Valdruun/Source/Valdruun/Classes/VSkillNode.h
 Valdruun/Source/Valdruun/Classes/VSkillTree.h/.cpp
