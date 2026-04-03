@@ -1086,3 +1086,136 @@ IMPORTANT — HP/MP restore in Blueprint: C++ fires OnRestConfirmed; Blueprint i
 IMPORTANT — VSaveManager::NotifyBossDefeated(): Called by VDungeonManager on boss defeat. This is a more significant auto-save trigger than MarkDirty — it should write the save immediately, not wait for the 15-minute timer.
 
 IMPORTANT — Blueprint setup: Create BP_VDungeonCheckpointActor (child of AVDungeonCheckpointActor). Implement OnFirstActivation (pillar glow particle, crystal beam Niagara effect). Implement OnBeaconInteracted (show checkpoint UMG widget: Rest / Save / Cancel). Implement OnRestConfirmed (rest animation, then iterate party and restore HP/MP, then call OnRestComplete). Assign VDungeonManager::RegisterChainData all DA_Dungeon_* assets via the zone registry — VDungeonManager finds them automatically through VZoneManager, no manual asset list needed.
+
+---
+
+### Phase 38 — Map Reveal System + Patch L (Map Visual Data)
+
+**New files:** `Source/Valdruun/World/VMapRegionData.h`, `VMapRevealManager.h/.cpp`, `VMapDisplayData.h` (Patch L)
+
+**Modified files:** `VValdruunSaveGame.h` (FVMapRevealSaveData struct + MapRevealData field), `VGameConstants.h` (Phase 38 constants block)
+
+**VGameConstants.h additions (Phase 38):** `TotalLeyBeacons` (47), `StandardLeyBeacons` (31), `DungeonLeyBeacons` (9), `SeraphveilLeyBeacons` (7) + static_assert that all three sum to TotalLeyBeacons
+
+**VValdruunSaveGame.h additions:** `FVMapRevealSaveData` USTRUCT (TMap<FName,uint8> RegionRevealStates, TArray<FName> PurchasedRegions); `FVMapRevealSaveData MapRevealData` field on `UVValdruunSaveGame`
+
+#### UVMapRegionData (UDataAsset — VMapRegionData.h)
+- Asset naming: `DA_Region_<RegionID>` (e.g. DA_Region_Firstaria, DA_Region_GlacierPass)
+- Identity: RegionID (FName), RegionName/Subtitle (FText)
+- Reveal triggers: RevealedByBeaconID (TArray<FName> — beacon activation → FullyRevealed), RevealedByZoneVisit (TArray<FName> — zone IDs that give PartialReveal), RevealedByQuestFlag (FName — Explorer's Record → FullyRevealed)
+- Cartographer: CartographerCityID (FName), CartographerCost (int32)
+- Connections: ConnectedRegions (TArray<FName>)
+- Seraphveil: bIsSeraphveilControlled (bool) — blocks reveals until "SeraphveilAccess_<RegionID>" flag
+- Visual: MapLabelPosition (FVector2D), FogOverlayMin/Max (FVector2D)
+
+#### EVMapRevealState (enum in VMapRevealManager.h)
+- 3 values: `Unrevealed / PartiallyRevealed / FullyRevealed`
+- States only upgrade, never downgrade
+- Stored as TMap<FName, uint8> in save data for Blueprint serialization compatibility
+
+#### UVMapRevealManager (UGameInstanceSubsystem — VMapRevealManager.h/.cpp)
+- `AllMapRegionDataAssets TArray<TObjectPtr<UVMapRegionData>>` — assign all DA_Region_* in BP_VMapRevealManager
+- `Initialize()` — builds RegionRegistry TMap; caches 5 subsystems (Waystone, ZoneManager, QuestManager, CurrencyManager, SaveManager) as TWeakObjectPtr; binds HandleBeaconUnlocked to VWaystoneSubsystem::OnBeaconUnlocked; binds HandleZoneTransitioned to VZoneManager::OnZoneTransitioned
+- `RevealRegion(FName, EVMapRevealState)` — upgrade-only; validates Seraphveil lock; adds to map; MarkDirty; broadcasts
+- `PurchaseMapSection(FName)` — validates → Seraphveil check → CanAfford → SpendGold → PurchasedRegions.Add → RevealRegion(Full) → broadcasts FVOnMapSectionPurchased
+- `HandleBeaconUnlocked(FName BeaconID)` — scans registry for RevealedByBeaconID match → FullyRevealed; returns after first match (one beacon = one region)
+- `HandleZoneTransitioned(FName Previous, FName New, UVZoneData*)` — scans ALL regions for NewZoneID in RevealedByZoneVisit → PartiallyRevealed; does NOT return early (multiple regions can match)
+- `CheckAllExplorerRecords()` — iterates registry; calls RevealRegion(Full) if QuestManager flag != 0
+- `IsSeraphveilAccessGranted(FName RegionID)` — builds FName "SeraphveilAccess_<RegionID>"; fail-closed if no QuestManager
+- Delegates: FVOnRegionRevealChanged(FName, EVMapRevealState), FVOnMapSectionPurchased(FName, int32)
+- Save API: `GetRevealDataForSave(TMap<FName,uint8>&, TArray<FName>&)`, `RestoreFromSaveData(...)` — RestoreFromSaveData clamps uint8 values + calls CheckAllExplorerRecords after restore
+
+#### UVMapDisplayData (UDataAsset — VMapDisplayData.h — Patch L)
+- Asset naming: `DA_MapDisplayData` (single global asset)
+- `EVMapIconType` enum (12 values: Inn/GuildPost/LeyBeacon/QuestObjective/Chest/NPC/Enemy/BossZone/CityGate/NullAnchor/Dungeon/FastTravelPoint)
+- `LocationPinTextures TMap<uint8, UTexture2D*>` — keyed by EVMapIconType cast to uint8 (TMap<EVMapIconType,...> not reliably Blueprint-serializable)
+- `GetPinIcon(EVMapIconType) const` — inline helper; casts enum to uint8 for lookup
+- Region art: RevealedRegionStyle, UnrevealedRegionStyle, SeraphveilBlockedIcon
+- Markers: PlayerPositionIcon, ActiveQuestMarkerIcon
+- Overlays: LeyLineTexture (full-map ley network), NullriftOverlayTexture (tiling silver corruption)
+
+IMPORTANT — Seraphveil lock is a bool on UVMapRegionData, not a separate EVMapRevealState value. RevealRegion() checks IsSeraphveilAccessGranted() and returns false for locked Seraphveil regions regardless of the requested state. This keeps the three-tier model clean.
+
+IMPORTANT — VZoneManager::OnZoneTransitioned is a THREE-parameter delegate: (FName PreviousZoneID, FName NewZoneID, UVZoneData* NewZoneData). HandleZoneTransitioned accepts all three even though only NewZoneID is used.
+
+IMPORTANT — Phase 59 Blueprint hookup: VMapRevealManager::GetRevealDataForSave and RestoreFromSaveData must be wired into VSaveManager's save/load flow. MapRevealData on UVValdruunSaveGame is defined but not yet read/written by VSaveManager.
+
+IMPORTANT — Blueprint setup: Create BP_VMapRevealManager (child of UVMapRevealManager). Assign all DA_Region_* assets to AllMapRegionDataAssets. Create DA_MapDisplayData and assign it in BP_VWorldMapWidget and BP_VMinimapWidget class defaults.
+
+---
+
+### Phase 39 — Null Anchor Tracker
+
+**New files:** `Source/Valdruun/World/VNullAnchorData.h`, `VNullAnchorManager.h/.cpp`, `VNullAnchorActor.h/.cpp`, `VNullAnchorWidget.h/.cpp`
+
+**Modified files:** `VValdruunSaveGame.h` (FVNullAnchorSaveData struct + NullAnchorData field), `VGameConstants.h` (Phase 39 constants block)
+
+**VGameConstants.h additions (Phase 39):** `AnchorWeakenedOutputMultiplier` (0.50f), `AnchorDiscoveryNullriftReduction` (0.05f), `ResonanceDiscItemID` (FName "ResonanceDisc")
+
+**VValdruunSaveGame.h additions:** `FVNullAnchorSaveData` USTRUCT (TMap<FName,uint8> AnchorStates); `FVNullAnchorSaveData NullAnchorData` field on `UVValdruunSaveGame`
+
+#### EVAnchorState (enum in VNullAnchorData.h)
+- 5 values: `Unknown / Located / Discovered / PartiallyWeakened / Destroyed`
+- States only advance; stored as TMap<FName, uint8> in save data
+
+#### Nine Null Anchors (per GDD § 7)
+| AnchorID | Kingdom | Element | bIsHushAnchor |
+|---|---|---|---|
+| Anchor_TheHush | Selmyra | Null | true (tutorial) |
+| Anchor_GlacierCore | Rimvael | Ice | false |
+| Anchor_StormNavel | Aethori | Air | false |
+| Anchor_TideMaw | MarenCourt | Water | false |
+| Anchor_CinderhollowDepth | Embral | Fire | false |
+| Anchor_IronwombNode | Durmghal | Earth | false |
+| Anchor_GroveRoot | Lumaveth | Light | false |
+| Anchor_VoidHeart | Noxvael | Shadow | false |
+| Anchor_FraternalCore | Ferakhul | Null | false |
+
+#### UVNullAnchorData (UDataAsset — VNullAnchorData.h)
+- Asset naming: `DA_Anchor_<AnchorID>` (e.g. DA_Anchor_TheHush)
+- Identity: AnchorID, AnchorName, AnchorSubtitle, AnchorLoreText, bIsHushAnchor
+- Location: ZoneID (FName — matches DA_Zone_* ZoneID), Kingdom, MapPosition (FVector2D 0–1)
+- Element: KingdomElement (EVElementType), ElementIcon (UTexture2D*)
+- Nullrift: NullriftRadius (float), NullriftOutputRate (float 0–1), RequiredChapter (int32)
+- Visual: AnchorIllustration, AnchorMapIcon, AnchorThemeColor (FLinearColor)
+
+#### UVNullAnchorManager (UGameInstanceSubsystem — VNullAnchorManager.h/.cpp)
+- `AllAnchorDataAssets TArray<TObjectPtr<UVNullAnchorData>>` — assign all 9 DA_Anchor_* in BP_VNullAnchorManager
+- `Initialize()` — builds AnchorRegistry TMap<FName, TObjectPtr<UVNullAnchorData>>; initializes AnchorStates to Unknown; caches QuestManager and SaveManager; validates ZoneIDs against VZoneManager; warns if count != 9
+- `SetAnchorState(FName, EVAnchorState)` — upgrade-only; dispatches to HandleDiscoveredTransition/HandleWeakenedTransition/HandleDestroyedTransition; calls MarkDirty; broadcasts OnAnchorStateChanged
+- `LocateTutorialAnchor()` — finds anchor with bIsHushAnchor=true; advances to Located
+- Side effects: Discovered → SetFlag("AnchorDiscovered_<ID>") + ReduceZoneNullriftLevel(ZoneID, 0.05f); Weakened → SetFlag("AnchorWeakened_<ID>") + SetAnchorOutputMultiplier(ZoneID, 0.50); Destroyed → SetFlag("AnchorDestroyed_<ID>") + CleanseZone(ZoneID) + check AreAllAnchorsDestroyed()
+- `GetLeyLineSubsystem()` — lazy (not cached); called only during transitions; TWeakObjectPtr not used since VLeyLineSubsystem is world-level
+- Delegates: FVOnAnchorStateChanged(FName, EVAnchorState), FVOnAllAnchorsDestroyed
+- Save API: `SaveToSaveGame(UVValdruunSaveGame*)`, `LoadFromSaveGame(const UVValdruunSaveGame*)` — uint8 clamp on load
+
+#### AVNullAnchorActor (AActor + IVInteractable — VNullAnchorActor.h/.cpp)
+- Identity: `AnchorID FName` — set in editor Details panel per placed actor
+- `BeginPlay` — caches AnchorManager + SaveManager; binds HandleExternalStateChange to OnAnchorStateChanged; applies current visual state immediately (level reload)
+- `EndPlay` — unbinds HandleExternalStateChange
+- `Interact_Implementation` — Unknown/Located → AdvanceToDiscovered(); Discovered/PartiallyWeakened → ShowAnchorMenu() (fires OnShowAnchorMenu BIE); Destroyed → no-op (CanInteract returns false)
+- `CanInteract_Implementation` — false if AnchorID.IsNone() OR state == Destroyed
+- `GetInteractPromptText` — "Investigate Anchor" (Unknown/Located) vs "Examine Anchor" (Discovered+)
+- `UseResonanceDisc(PlayerInventory)` — validates state == Discovered + HasItem("ResonanceDisc"); removes 1 disc; calls SetAnchorState(PartiallyWeakened); fires OnResonanceDiscUsed BIE; on fail: OnResonanceDiscUseFailed("no_disc" or "wrong_state")
+- `CanUseResonanceDisc(PlayerInventory)` — BlueprintPure query for menu button enable state
+- `HandleExternalStateChange(AnchorID, NewState)` — filters to own AnchorID; fires OnAnchorStateVisualChanged(NewState) for Cascade-driven destruction
+- BlueprintImplementableEvents: OnAnchorStateVisualChanged(NewState), OnFirstDiscovery, OnResonanceDiscUsed, OnResonanceDiscUseFailed(Reason), OnShowAnchorMenu(CurrentState)
+
+#### UVNullAnchorWidget (Abstract UUserWidget — VNullAnchorWidget.h/.cpp)
+- Codex/map tracker showing all 9 anchors; opened from codex or pause menu
+- `FVAnchorDisplayEntry` USTRUCT: AnchorID, DisplayName (??? rule), SubtitleText, Kingdom, State, bIsVisibleOnMap, MapPosition, Illustration, ThemeColor, ElementIcon
+- "???" rule: Unknown/Located anchors → DisplayName="???", SubtitleText="", Illustration=null, MapPosition=Zero
+- `NativeConstruct` — caches AnchorManager; binds HandleAnchorStateChanged; calls RefreshWidget()
+- `NativeDestruct` — unbinds delegate
+- `RefreshWidget()` — rebuilds CachedEntries from GetAllAnchorData(); fires OnAnchorListReady(Entries) + OnProgressCountersUpdated(discovered, destroyed)
+- `SelectAnchor(FName)` — finds entry in CachedEntries; sets SelectedAnchorID; fires OnAnchorSelected(Entry)
+- `HandleAnchorStateChanged(FName, EVAnchorState)` — rebuilds single entry; updates CachedEntries; fires OnAnchorStateUpdated(Entry) + OnProgressCountersUpdated; re-fires OnAnchorSelected if selected
+- BlueprintImplementableEvents: OnAnchorListReady(Entries), OnAnchorSelected(Entry), OnAnchorStateUpdated(Entry), OnProgressCountersUpdated(DiscoveredCount, DestroyedCount)
+
+IMPORTANT — Located shows "???" in widget: The Located state means a rumor or document has hinted at the anchor's existence but the player hasn't been there. DisplayName stays "???" until Discovered. Map pin IS shown for Located (bIsVisibleOnMap=true) with a question-mark overlay so the player has a destination.
+
+IMPORTANT — VLeyLineSubsystem API expected: VNullAnchorManager calls ReduceZoneNullriftLevel(ZoneID, Delta), SetAnchorOutputMultiplier(ZoneID, Multiplier), and CleanseZone(ZoneID) on VLeyLineSubsystem. These must exist or be added to VLeyLineSubsystem.h/.cpp. If missing, add them in Phase 45 (VLeyLineSubsystem expansion).
+
+IMPORTANT — ResonanceDiscItemID is "ResonanceDisc" (VGameConstants::ResonanceDiscItemID). Phase 48 DataTable integration will validate this FName against DT_Items. Until then it's a known constant.
+
+IMPORTANT — Blueprint setup: Create BP_VNullAnchorManager (child of UVNullAnchorManager), assign all 9 DA_Anchor_* assets. Create BP_VNullAnchorActor (child of AVNullAnchorActor) — implement OnAnchorStateVisualChanged to drive Niagara/material per state, OnFirstDiscovery for discovery VFX, OnResonanceDiscUsed for weakening animation, OnShowAnchorMenu to open anchor menu UMG. Create BP_VNullAnchorWidget (child of Abstract UVNullAnchorWidget) — implement OnAnchorListReady to build 9 anchor cards, OnAnchorSelected to populate detail panel. Open from codex screen or pause menu; no specific ZOrder constraint.

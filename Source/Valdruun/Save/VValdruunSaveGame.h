@@ -561,6 +561,71 @@ struct FVDungeonSaveData
 
 
 /**
+ * FVMapRevealSaveData
+ *
+ * Serializes the world map fog-of-war reveal state (Phase 38).
+ * VMapRevealManager writes and reads these fields via GetRevealDataForSave()
+ * and RestoreFromSaveData() each save/load cycle.
+ *
+ * Why uint8 for reveal states:
+ *   TMap<FName, EVMapRevealState> cannot be serialized by the UE5 save game
+ *   system when the value is a UENUM. Casting to uint8 makes the map serializable
+ *   while preserving the three-tier state. VMapRevealManager clamps the values
+ *   on load to guard against future enum additions.
+ */
+USTRUCT(BlueprintType)
+struct FVMapRevealSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Per-region reveal states. Key = RegionID. Value = uint8 cast of EVMapRevealState.
+     *   0 = Unrevealed
+     *   1 = PartiallyRevealed
+     *   2 = FullyRevealed
+     * Regions not present here are implicitly Unrevealed on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, uint8> RegionRevealStates;
+
+    /**
+     * RegionIDs the player has purchased from a Cartographer NPC.
+     * This is a subset of FullyRevealed regions; tracked separately so Cartographer
+     * dialogue can distinguish purchased vs beacon-revealed sections.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> PurchasedRegions;
+};
+
+
+/**
+ * FVNullAnchorSaveData
+ *
+ * Serializes the state of all 9 Null Anchors (Phase 39).
+ * VNullAnchorManager writes and reads these fields each save/load cycle.
+ * Anchor states drive VLeyLineSubsystem Nullrift levels and the story's
+ * path toward The Cascade finale.
+ */
+USTRUCT(BlueprintType)
+struct FVNullAnchorSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Per-anchor states. Key = AnchorID (e.g. "Anchor_1"). Value = uint8 cast of EVAnchorState.
+     *   0 = Unknown
+     *   1 = Located
+     *   2 = Discovered
+     *   3 = PartiallyWeakened
+     *   4 = Destroyed
+     * Anchors not present here default to Unknown on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, uint8> AnchorStates;
+};
+
+
+/**
  * FVBestiarySaveData
  *
  * Serializes the player's bestiary progress (Phase 22).
@@ -921,6 +986,39 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Dungeon")
     FVDungeonSaveData DungeonData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // MAP REVEAL (Phase 38)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * World map fog-of-war state: per-region reveal level and Cartographer purchases.
+     * Restored into VMapRevealManager via RestoreFromSaveData() on load.
+     * Populated by VMapRevealManager::GetRevealDataForSave() before writing.
+     *
+     * Region states are stored as uint8 casts of EVMapRevealState to keep the
+     * TMap serializable. VMapRevealManager clamps values on load to protect
+     * against future enum additions.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Map")
+    FVMapRevealSaveData MapRevealData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // NULL ANCHORS (Phase 39)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * State of all 9 Null Anchors: Unknown / Located / Discovered /
+     * PartiallyWeakened / Destroyed.
+     * Restored into VNullAnchorManager on load.
+     *
+     * The Cascade finale only triggers when all 9 are Destroyed.
+     * This is the most story-critical progression data after DecisionFlags.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "NullAnchors")
+    FVNullAnchorSaveData NullAnchorData;
 
 
     // ─────────────────────────────────────────────────────────────────────
