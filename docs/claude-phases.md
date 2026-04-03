@@ -35,6 +35,75 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 41 — New Game Plus Manager
+
+**New files:** `Source/Valdruun/Progression/VNewGamePlusManager.h/.cpp`
+
+**Modified files:** `Source/Valdruun/Save/VValdruunSaveGame.h` (FVNewGamePlusSaveData struct + NGPlusData field), `VGameConstants.h` (Phase 41 NG+ constants block)
+
+**VGameConstants.h additions (Phase 41):**
+- `NGPlusEnemyScalingUnveiled` (1.5f) — extra HP/ATK multiplier for Normal in NG+
+- `NGPlusEnemyScalingNullborn` (2.0f) — extra HP/ATK multiplier for Hard in NG+
+- `NGPlusRequiredDestroyedAnchors` (9) — all anchors must be Destroyed for Unveiled Archive
+
+**VValdruunSaveGame.h additions:**
+- `FVNewGamePlusSaveData` USTRUCT (bIsNewGamePlus bool, NGPlusRunNumber int32, UnlockedExclusiveContentIDs TArray<uint8> — circular-include-safe uint8 serialization of EVNGPlusExclusiveUnlock)
+- `FVNewGamePlusSaveData NGPlusData` field on `UVValdruunSaveGame`
+
+**No Build.cs changes.**
+
+#### EVNGPlusExclusiveUnlock (defined in VNewGamePlusManager.h)
+- 4 values: `ArchonRematches / HeraldGauntlet / UnveiledArchive / TrueEndingRoute`
+- ArchonRematches and HeraldGauntlet: always granted on every NG+ run
+- UnveiledArchive: requires all 9 Null Anchors Destroyed (NGPlusRequiredDestroyedAnchors = 9)
+- TrueEndingRoute: requires `bKaelsEmberObtained == true` on the completed save
+
+#### UVNewGamePlusManager (UGameInstanceSubsystem — Progression/VNewGamePlusManager.h/.cpp)
+- `CanStartNewGamePlus(CompletedSave)` — checks `DecisionFlags["CascadeComplete"] != 0`
+- `StartNewGamePlus(Save)` — transforms a completed save IN-PLACE in 6 steps:
+  1. Determine new run number (Save->NGPlusData.NGPlusRunNumber + 1)
+  2. Snapshot carry-over data before reset
+  3. Reset story-critical fields (DecisionFlags, quests, dungeons, anchors, world corruption, chapter→0)
+  4. Re-apply carry-over data (protagonist/companions/inventory/world/map/bestiary/codex/settings)
+  5. Call SetNGPlusFlags() — writes NG+ DecisionFlags into the clean map
+  6. Write NGPlusData struct onto the save
+- `IsNewGamePlus()`, `GetNGPlusRunNumber()`, `IsExclusiveContentUnlocked(EVNGPlusExclusiveUnlock)` — query API
+- `GetCurrentLevelCap()` — returns LevelCapNewGamePlus (50) in NG+, LevelCapStandard (30) otherwise
+- `GetEnemyHPScaling()` / `GetEnemyATKScaling()` — reads VDifficultySubsystem for difficulty, returns 1.0/1.5/2.0
+- `GetNGPlusBadgeText()` — FText::GetEmpty() if not NG+; "NG+" for run 1; "NG+N" for run N ≥ 2
+- `SaveToSaveGame(SaveGame)` / `LoadFromSaveGame(SaveGame)` — persistence hooks for VSaveManager
+- Private helpers: `CountDestroyedAnchors()`, `UnlockExclusiveContent()`, `ApplyProtagonistCarryOver()`, `ApplyCompanionCarryOver()`, `ApplyWorldCarryOver()`, `SetNGPlusFlags()`
+
+**What carries over:** protagonist level/skills/SP/weapons/race/class/origin, companion data (level/skills/SP/weapons), approval values, campfire history, pets, all inventory, city standings, Unveiled Rank, crafting, Waystone beacons, max charge cap, Memory Stones, Resonance Discs found, map reveals, Bestiary, Codex, achievements, settings
+
+**What resets:** chapter (→0 Prologue), DecisionFlags (story replays fresh), quests, dungeon progress, Null Anchor states (→Unknown), zone Nullrift levels, DayNumber, CurrentWaystoneCharges, companion recruitment state (must re-recruit), first-city-visit triggers, active guild commissions
+
+**NG+ DecisionFlags set by SetNGPlusFlags():**
+- `"NGPlus_Active"` = 1 (always)
+- `"NGPlus_RunNumber"` = run number (always)
+- `"NGPlus_ArchonRematches_Active"` = 1 (always)
+- `"NGPlus_HeraldGauntlet_Unlocked"` = 1 (always)
+- `"NGPlus_UnveiledArchive_Unlocked"` = 1 (conditional: all 9 anchors destroyed)
+- `"NGPlus_TrueEndingRoute_Unlocked"` = 1 + `"HasKaelsEmber"` = 1 (conditional: Kael's Ember obtained)
+
+IMPORTANT — In-place transformation: StartNewGamePlus() modifies the UVValdruunSaveGame pointer directly. Blueprint must NOT continue using any snapshotted references to the save's data after calling StartNewGamePlus() — the object's fields will have changed.
+
+IMPORTANT — Phase 59 hookups required:
+1. VSaveManager::CollectSaveData() must call VNewGamePlusManager::SaveToSaveGame()
+2. VSaveManager::ApplySaveData() must call VNewGamePlusManager::LoadFromSaveGame()
+3. VExperienceManager must call VNewGamePlusManager::GetCurrentLevelCap() instead of LevelCapStandard directly
+4. VCompanionManager::RecruitCompanion() must check for existing CompanionData entries and restore them (companion carry-over stats will not activate otherwise)
+5. VHUD must call GetNGPlusBadgeText() and IsNewGamePlus() to show/hide the badge widget
+6. VSaveLoadWidget must call IsNewGamePlus() + GetNGPlusBadgeText() for save slot display
+
+IMPORTANT — Protagonist XP reset: CurrentXP resets to 0; Level does NOT. This is intentional. The player earned their level in the previous run — they keep it, but re-earn XP toward 50.
+
+IMPORTANT — Companion recruitment: RecruitedCompanionIDs is emptied but CompanionData entries remain in the save. VCompanionManager::RecruitCompanion() in a NG+ run should check for an existing CompanionData entry by CompanionID before initializing from defaults. Without Phase 59 hookup, companions initialize at Level 1 even though their NG+ carry-over data is present.
+
+IMPORTANT — Blueprint setup: Create BP_VNewGamePlusManager (child of UVNewGamePlusManager) — no designer properties needed; subsystem auto-registers. Main menu "New Game+" button calls CanStartNewGamePlus(LoadedSave). On slot confirm, call StartNewGamePlus(Save) then VSaveManager::SaveToSlot() then load from that slot. VHUD: add a text widget calling GetNGPlusBadgeText(), visible only when IsNewGamePlus() is true.
+
+---
+
 ### Phase 70 — Character Page and Progression Display
 
 **New files:**

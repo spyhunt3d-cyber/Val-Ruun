@@ -1856,4 +1856,36 @@ namespace ValdruunConstants
     constexpr int32 TrueEndingBondCompanionCount = 2;
 
 
+
+    // =========================================================
+    // NEW GAME PLUS (Phase 41)
+    // =========================================================
+
+    /**
+     * Additional enemy HP and ATK scaling multiplier applied on The Unveiled
+     * (Normal) difficulty during a NG+ run. Stacks multiplicatively on top of
+     * VDifficultySubsystem::GetEnemyHPMultiplier() and chapter scaling.
+     *
+     * Apply as:
+     *   FinalHP = BaseHP * DiffHP * ChapterScale * GetEnemyHPScaling()
+     * where GetEnemyHPScaling() returns this value in NG+ + Normal difficulty.
+     * Value: 1.5 = 50% harder enemies than a standard Normal run.
+     */
+    constexpr float NGPlusEnemyScalingUnveiled = 1.5f;
+
+    /**
+     * Additional enemy HP and ATK scaling multiplier applied on The Nullborn
+     * (Hard) difficulty during a NG+ run.
+     * Value: 2.0 = enemies are effectively double the Hard baseline.
+     */
+    constexpr float NGPlusEnemyScalingNullborn = 2.0f;
+
+    /**
+     * Number of Null Anchors that must have been destroyed in the completed
+     * playthrough to unlock the Unveiled Archive in NG+.
+     * There are 9 anchors total (TotalNullAnchors = 9), so this requires
+     * all of them to have been destroyed.
+     */
+    constexpr int32 NGPlusRequiredDestroyedAnchors = 9;
+
 } // namespace ValdruunConstants
