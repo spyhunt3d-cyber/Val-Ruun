@@ -60,44 +60,44 @@ Project: Valdruun
 Engine: 5.7.4-51494982+++UE5+Release-5.7
 Level: Untitled_0
 
-Source Files: 320
-C++ Classes: 175
+Source Files: 323
+C++ Classes: 177
 Blueprints: 0
 Total Assets: 0
 Level Actors: 2
 
 Project C++ Classes:
-  - UVGameFlowManager : UGameInstanceSubsystem
   - AVValdruunGameState : AGameStateBase
   - AVValdruunGameMode : AGameModeBase
+  - UVGameFlowManager : UGameInstanceSubsystem
   - UVStatusEffectManager : UActorComponent
   - UVBreakSystem : UActorComponent
   - UVBurstSystem : UActorComponent
   - UVMomentumGauge : UActorComponent
   - UVChainReactionSystem : UActorComponent
-  - UVCombatComponent : UActorComponent
   - UVChainReactionData : UDataAsset
   - UVChainReactionTracker : UActorComponent
-  - AVBaseCharacter : ACharacter
+  - UVCombatComponent : UActorComponent
   - UVHalfRaceComponent : UActorComponent
+  - AVProtagonist : AVBaseCharacter
+  - UVAnimationStateComponent : UActorComponent
+  - AVCompanion : AVBaseCharacter
   - UVDifficultySubsystem : UGameInstanceSubsystem
   - UVLeyLineSubsystem : UGameInstanceSubsystem
+  - AVBaseCharacter : ACharacter
   - UVTimeSubsystem : UGameInstanceSubsystem
-  - UVWeatherSystem : UGameInstanceSubsystem
   - UVWaystoneSubsystem : UGameInstanceSubsystem
-  - AVProtagonist : AVBaseCharacter
-  - AVCompanion : AVBaseCharacter
   - AVDungeonZone : AActor
   - UVWeatherDisplayData : UDataAsset
-  - UVAnimationStateComponent : UActorComponent
   - UVOverworldFollowSubsystem : UGameInstanceSubsystem
   - UVKingdomDisplayData : UDataAsset
   - UVZoneManager : UGameInstanceSubsystem
-  - UVClassBase : UDataAsset
   - UVDungeonData : UDataAsset
-  - UVSkillTree : UObject
   - UVDungeonManager : UGameInstanceSubsystem
-  ... and 145 more
+  - UVZoneData : UDataAsset
+  - UVClassBase : UDataAsset
+  - AVDungeonCheckpointActor : AActor
+  ... and 147 more
 
 Source Structure:
   Source/Valdruun/ (10 files)
@@ -107,8 +107,8 @@ Source Structure:
   Source/Valdruun/Classes/ (11 files)
   Source/Valdruun/Quests/ (9 files)
   Source/Valdruun/Save/ (5 files)
-  Source/Valdruun/UI/ (76 files)
   Source/Valdruun/Items/ (11 files)
+  Source/Valdruun/Companions/ (10 files)
   Source/Valdruun/Input/ (5 files)
   ... and 16 more directories
 
