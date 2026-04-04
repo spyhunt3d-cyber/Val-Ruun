@@ -177,7 +177,7 @@ cd valdruun
 | 49 | Damage Calculation & Elemental Table | ✅ Complete |
 | 49 Patch | QTE Parry System (3-step sequence; class-gated: Ruinedge / Mirrorclad / Resonance Blade only) | ✅ Complete |
 | 50 | Skill Effect Executor | ✅ Complete |
-| 51 | Party Buff Stack Manager | ⏳ Pending |
+| 51 | Party Buff Stack Manager | ✅ Complete |
 | 52 | Half-Race Passive Manager | ✅ Complete |
 | 53 | Resonance Magic System | ⏳ Pending |
 | 54 | Rumor Board & Personal Quests | ⏳ Pending |
