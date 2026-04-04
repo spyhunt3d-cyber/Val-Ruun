@@ -219,7 +219,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 51 — Party Buff Stack Manager (next planned phase)
+1. Phase 53 — Resonance Magic System (next planned phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes
