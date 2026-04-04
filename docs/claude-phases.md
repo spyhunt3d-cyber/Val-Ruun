@@ -35,32 +35,89 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 52 — Half-Race Passive Manager
+
+**New files:** `Source/VGame/Characters/VHalfRaceComponent.h/.cpp`
+
+**No VTypes.h additions** (EVRaceType and EVHalfRaceType were already defined in earlier phases).
+
+**No VGameConstants.h additions** — passive values (AshbloodFireDamageBonus, StonemarkedDefenseBonus, TidesoulPhaseDodgeChance, PrimalSurgeTriggerHPPercent, PrimalSurgeStatBonus) must be defined in VGameConstants.h. If any are missing, add them there — never inline numbers in the component.
+
+**No Build.cs changes.**
+
+#### UVHalfRaceComponent (UActorComponent — Characters/VHalfRaceComponent.h/.cpp)
+- Attach to AVProtagonist only. Companions have fixed racial profiles via class stats, not this component.
+- `Initialize(EVRaceType InPrimaryRace, EVHalfRaceType InSecondaryRace)` — call from `AVProtagonist::CompleteCharacterCreation()`. Activates primary passive immediately. Guard against double-init (logs warning, returns early).
+- `ActivateSecondaryPassive()` — call from `AVProtagonist::ApplyLandmarkBonus(15)`. No-op if already active. Fires `OnSecondaryPassiveActivated(SecondaryRace)` BlueprintImplementableEvent on success.
+- `ApplyRacialModifiers(FVCharacterStats& InOutStats)` — called by `AVBaseCharacter::GetStatWithModifiers()`. Modifies DEF/SPD/ATK/MAG/RES/MaxHP in-place. Primary passives always apply after Initialize(); secondary passives only apply after ActivateSecondaryPassive().
+- `GetDodgeChanceBonus()` — returns TidesoulPhaseDodgeChance (0.15) for Tidesoul secondary, 0.0 otherwise. Combat resolver reads this before applying physical hits.
+- `HasBonusActionAtFullHP()` — returns true for Glimmerborn secondary. VCombatComponent reads in BeginTurn() to grant extra Quick Action slot.
+- `IsPrimalSurgeActive(float CurrentHPPercent)` — Wildheart secondary; true when HP < PrimalSurgeTriggerHPPercent (30%). Blueprint reads this to show Surge portrait indicator.
+- `IsInitialized()` / `IsSecondaryPassiveActive()` — query functions; Blueprint uses them for character page display.
+
+**Primary passive mapping (8 races):**
+- Rimvael: RES +8 (Ice resistance)
+- Aethori: SPD +5 (Wind stride)
+- Maren: RES +5 (Tidal grace)
+- Embral: ATK +(AshbloodFireDamageBonus × 0.5) (Ashblood base — full value at half-race)
+- Dwarf: DEF +(StonemarkedDefenseBonus × 0.5) (Stonemarked base — full value at half-race)
+- LuminaeFae: RES +6, MaxHP +20 (Auric glow)
+- Umbrel: RES +7 (Shadow veil)
+- Ferali: ATK +6, MaxHP +15 (Beastkin vigor)
+
+**Secondary passive mapping (8 half-races, active at Lv15):**
+- Frostkin: RES +20 (Ice immunity — stacks with Rimvael primary)
+- Galeborn: SPD +8 (Gale step — stacks with Aethori primary)
+- Tidesoul: no stat mod; 15% physical dodge via GetDodgeChanceBonus()
+- Ashblood: ATK +(AshbloodFireDamageBonus × 1.0) additive; fire taken −20% handled at damage formula level
+- Stonemarked: DEF +StonemarkedDefenseBonus (stacks with Dwarf primary)
+- Glimmerborn: no stat mod; bonus Quick Action via HasBonusActionAtFullHP()
+- Veilborn: RES +14 (Shadow step)
+- Wildheart: ATK/DEF +(PrimalSurgeStatBonus = 25%) when HP < 30%; applied inside ApplyRacialModifiers() by reading CurrentHP from owner cast to AVBaseCharacter
+
+IMPORTANT — Primary passive vs secondary passive for Embral/Dwarf: the primary half-value and secondary full-value are additive. At Lv15 an Embral/Ashblood protagonist gets both the 0.5× and 1.0× ATK bonus, totalling 1.5× AshbloodFireDamageBonus on ATK. Same pattern for Dwarf/Stonemarked on DEF. This is intentional.
+
+IMPORTANT — Wildheart ApplyRacialModifiers() casts GetOwner() to AVBaseCharacter to read CurrentHP. If the owner is null or the cast fails it skips the bonus silently. Do NOT change this to a stored HP reference — it must read live values.
+
+IMPORTANT — Non-stat passives (Tidesoul dodge, Glimmerborn bonus action, Wildheart Surge) are implemented as query functions, not stat modifiers. The combat systems that need these must call the query functions at the moment of decision — do not cache the result between turns.
+
+IMPORTANT — Blueprint setup: Create BP_VHalfRaceComponent (child of UVHalfRaceComponent). Implement OnSecondaryPassiveActivated to play the Lv15 racial awakening effect and push a one-line HUD notification with the passive name. VCharacterPageWidget reads GetPrimaryRace() and IsSecondaryPassiveActive() for the character page header.
+
+---
+
 ### Phase 49 Patch — QTE Parry System
 
 **Modified files:**
 - `VTypes.h` — added `EVQTEPromptButton` enum (4 values: ButtonA/B/C/D, maps to face buttons)
 - `VGameConstants.h` — added `QTEParrySequenceLength` (3) and `QTEParryStepWindowSeconds` (0.5f)
 - `VGuardParrySystem.h/.cpp` — replaced single-button parry with 3-step QTE sequence
+- `VClassBase.h` — added `bCanParry` (EditAnywhere bool, default false) under "Combat Capabilities" section
 
 **Design change:** The original parry was a single `AttemptParry(float)` call within a 0.3s window. This patch replaces it with a QTE sequence of 3 randomly generated button prompts, each with a 0.5s per-step window. Effects on success are identical (0 damage, 50% return, +20 Burst).
+
+**Parry-capable classes:** Ruinedge, Mirrorclad, Resonance Blade only. All other classes can Guard (−30% damage) or Dodge (Quick Action) but cannot Parry. Set `bCanParry = true` on `DA_Class_Ruinedge`, `DA_Class_Mirrorclad`, `DA_Class_ResonanceBlade` in the editor. Leave false on all 8 others. Enemies always have `bCanParry = false`.
 
 **API changes (Blueprint must update):**
 - `OpenParryWindow()` → `OpenParryWindow(float RawAttackDamage)` — now takes the attack damage upfront (stored as `PendingRawAttackDamage` for use at sequence completion)
 - `AttemptParry(float)` — **REMOVED**. Replaced by `SubmitQTEInput(EVQTEPromptButton)` which the input system calls once per player button press
 - New query functions: `GetQTESequence()` (returns current 3-prompt array), `GetQTECurrentStep()` (returns -1 when inactive)
+- `SetCanParry(bool)` — call once at class assignment from `AVProtagonist::CompleteCharacterCreation()` and `AVCompanion::InitFromData()`, passing `ClassDataAsset->bCanParry`
+- `CanParry()` — Blueprint reads this to show/hide QTE prompt icons in the reaction UI
 
 **New delegates:**
-- `OnParryWindowOpened(TArray<EVQTEPromptButton> Sequence)` — now carries the full sequence so UI can display all 3 icons upfront
-- `FOnQTEStepCompleted(int32 CompletedStepIndex)` — fires after each correct press; UI lights up the completed step
+- `OnParryWindowOpened(EVQTEPromptButton FirstButton)` — fires with the FIRST button only; subsequent buttons delivered one at a time via `OnQTEStepCompleted`
+- `FOnQTEStepCompleted(int32 CompletedStepIndex, EVQTEPromptButton NextButton, bool bIsLastStep)` — fires after each correct press; UI fades out current icon and fades in next
 - `FOnQTEStepFailed` — fires before state clears on wrong button; UI plays a failure flash
 
-**Flow:** Enemy calls `OpenParryWindow(damage)` → sequence generated → `OnParryWindowOpened` broadcast → player presses 3 correct buttons via `SubmitQTEInput()` → `CompleteQTESequence()` fires `OnPerfectParry`. Wrong button or step timeout → `FailQTESequence()` fires `OnParryWindowClosed`.
+**Flow:** Enemy calls `OpenParryWindow(damage)` → class gate checked (`bCanParry`) → if false, silently returns and hit resolves via `ProcessIncomingDamage()` → if true, sequence generated → `OnParryWindowOpened(FirstButton)` broadcast → player presses 3 correct buttons via `SubmitQTEInput()` → `CompleteQTESequence()` fires `OnPerfectParry`. Wrong button or step timeout → `FailQTESequence()` fires `OnParryWindowClosed`.
 
 IMPORTANT — `GenerateQTESequence()` picks each button fully randomly (allows repeats). This prevents the player from memorising fixed patterns.
 
 IMPORTANT — `PendingRawAttackDamage` is set when the enemy commits the attack. By the time all 3 buttons are pressed the original call stack is gone — storing it at open time is the only valid approach.
 
-IMPORTANT — Blueprint `SubmitQTEInput()` should be wired to all four face button inputs while `IsParryWindowOpen()` is true. Pressing a face button outside a parry window is a no-op.
+IMPORTANT — Blueprint `SubmitQTEInput()` should be wired to all four face button inputs while `IsParryWindowOpen()` is true AND `CanParry()` is true. Pressing a face button outside a parry window is a no-op.
+
+IMPORTANT — Reaction UI: read `CanParry()` at character page open time to decide whether to show QTE prompt slots or only the Guard/Dodge options. Non-parry classes should not see the parry icon at all.
 
 ---
 

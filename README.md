@@ -175,9 +175,10 @@ cd valdruun
 | 47 | Overworld Encounter Zone | ✅ Complete |
 | 48 | Data Asset Population | ✅ Complete |
 | 49 | Damage Calculation & Elemental Table | ✅ Complete |
-| 50 | Skill Effect Executor | ⏳ Pending |
+| 49 Patch | QTE Parry System (3-step sequence; class-gated: Ruinedge / Mirrorclad / Resonance Blade only) | ✅ Complete |
+| 50 | Skill Effect Executor | ✅ Complete |
 | 51 | Party Buff Stack Manager | ⏳ Pending |
-| 52 | Half-Race Passive Manager | ⏳ Pending |
+| 52 | Half-Race Passive Manager | ✅ Complete |
 | 53 | Resonance Magic System | ⏳ Pending |
 | 54 | Rumor Board & Personal Quests | ⏳ Pending |
 | 55 | UI Remaining Systems | ⏳ Pending |
@@ -218,7 +219,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 50 — Skill Effect Executor (next planned phase)
+1. Phase 51 — Party Buff Stack Manager (next planned phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes
