@@ -60,7 +60,7 @@ system. This contradicts the fast-paced action design goal.
 - 8 races, each with a half-race variant
 - 11 playable classes with 8-skill trees each (Tiers 1–5)
 - 13 weapons each with 5-node skill trees
-- Active party: protagonist + max 2 companions (3 total)
+- Active party: protagonist + max 3 companions (4 total)
 
 ### World
 - 9 kingdoms, each with distinct elemental identity

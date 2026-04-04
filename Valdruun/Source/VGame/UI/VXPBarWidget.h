@@ -79,11 +79,9 @@ struct FVCharacterXPData
     float EndNormalizedXP = 0.0f;
 
     /**
-     * True = active party member — received 100% of combat XP.
-     * False = benched companion — received BenchXPMultiplier (50%) of combat XP.
-     *
-     * VCombatRewardsWidget separates bars into two display groups based on this flag,
-     * shown sequentially: active party first, then benched companions.
+     * True = active party member. False = benched companion.
+     * Both groups receive BenchXPMultiplier (100%) of combat XP — the flag is used
+     * only to separate bars into two display groups (active first, then benched).
      */
     UPROPERTY(BlueprintReadWrite, Category = "XP Data")
     bool bIsActive = true;

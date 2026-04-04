@@ -24,7 +24,7 @@ class UVLevelUpWidget;
  *
  *   Protagonist:        BaseXP  (100% — always active)
  *   Active companions:  BaseXP  (100% — via VCompanionManager::GrantXPToAll)
- *   Benched companions: BaseXP × ValdruunConstants::BenchXPMultiplier (50%)
+ *   Benched companions: BaseXP × ValdruunConstants::BenchXPMultiplier (100% — same as active)
  *
  * ──────────────────────────────────────────────────────────────────────────
  * CHARACTER REGISTRY
@@ -120,7 +120,7 @@ public:
      * Distributes BaseXP to:
      *   • Protagonist  — BaseXP (100%, always active)
      *   • Active companions  — BaseXP (100%, via VCompanionManager::GrantXPToAll)
-     *   • Benched companions — BaseXP × BenchXPMultiplier (50%)
+     *   • Benched companions — BaseXP × BenchXPMultiplier (100%, same as active)
      *
      * If any character levels up, a FVLevelUpResult is queued and VLevelUpWidget
      * will display it. The protagonist's result is processed first.

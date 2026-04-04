@@ -210,7 +210,7 @@ Lv 15: 22,500 cumulative | Lv 20: 50,000 cumulative | Lv 25: 92,000 cumulative |
 
 XP Distribution:
 Active party members: 100% XP
-Benched companions: 50% XP (prevents irrecoverable level gaps)
+Benched companions: 100% XP (same as active — free party swapping, no grind)
 
 XP Sources:
 - Combat (primary): scales with enemy tier
@@ -259,10 +259,10 @@ Classes use letter grades (S/A/B/C/D) for growth rate in HP, MP, ATK, DEF, SPD, 
 
 ### 6.1 Party Rules
 
-Active party: 3 characters maximum (protagonist + 2 companions)
+Active party: 4 characters maximum (protagonist + 3 companions)
 Full roster: 8 recruitable companions
 Swapping: any inn, any time, no penalty to approval or progression
-Benched companions: 50% XP, appear at next inn with brief acknowledgment dialogue
+Benched companions: 100% XP (full rate — eliminates grind when swapping companions in), appear at next inn with brief acknowledgment dialogue
 
 ### 6.2 Companion Approval
 
@@ -616,7 +616,7 @@ The complete C++ build sequence for Valdruun. Each phase depends on all prior ph
 | 33 | Post-Combat Reward | VBattleRewardScreen (XP fanfare, Level Up overlay, SP popup, item list) | Planned |
 | 34 | Memory Stones | VMemoryStoneActor, VMemoryStoneWidget (31 collectibles, lore log) | Planned |
 | 35 | Resonance Discs | VResonanceDiscActor (12 Vethran collectibles, Resonance Magic breadcrumbs) | Planned |
-| 36 | Party Swap Widget | VPartySwapWidget (bench/active swap, active-party max 2 validation) | Planned |
+| 36 | Party Swap Widget | VPartySwapWidget (bench/active swap, active-party max 3 validation) | Planned |
 | 37 | Crafting Widget | VCraftingWidget (recipe browser, discipline gate, ingredient checker) | Planned |
 | 38 | Shop Widget | VShopWidget (buy/sell interface, standing tier indicator, gold balance) | Planned |
 | 39 | Campfire & Approval UI | VCampfireWidget, VApprovalToastWidget (scene overlay, tier-change notification) | Planned |

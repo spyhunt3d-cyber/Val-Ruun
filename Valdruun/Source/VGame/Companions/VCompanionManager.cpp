@@ -109,7 +109,7 @@ bool UVCompanionManager::AddToParty(FName CompanionID)
         return false;
     }
 
-    // Enforce the max 2 companion party limit (not counting the protagonist).
+    // Enforce the max 3 companion party limit (not counting the protagonist).
     if (IsPartyFull())
     {
         UE_LOG(LogTemp, Log,
@@ -243,9 +243,9 @@ void UVCompanionManager::GrantXPToAll(float BaseXP)
         OnCompanionXPGranted.Broadcast(CompanionID, BaseXP);
     }
 
-    // Benched companions receive BenchXPMultiplier (0.5) of the base amount.
-    // This keeps benched companions viable without giving them equal progression
-    // to active party members. GDD § 5.1: "Benched companions: 50% XP."
+    // Benched companions receive BenchXPMultiplier (1.0) of the base amount —
+    // the same as active party members. This means any companion can be swapped in
+    // at any time without a level gap penalty. GDD § 5.1 (updated): bench XP = 100%.
     const float BenchXP = BaseXP * ValdruunConstants::BenchXPMultiplier;
 
     for (const FName& CompanionID : RecruitedCompanions)

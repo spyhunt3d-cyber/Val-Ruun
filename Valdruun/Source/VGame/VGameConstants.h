@@ -234,8 +234,8 @@ namespace ValdruunConstants
     /** Class Mastery stat bonus at Level 20 (additive %) */
     constexpr float ClassMasteryStatBonus = 0.15f;
 
-    /** XP multiplier for benched companions */
-    constexpr float BenchXPMultiplier = 0.5f;
+    /** XP multiplier for benched companions — 1.0 (100%) so any companion can be swapped in freely */
+    constexpr float BenchXPMultiplier = 1.0f;
 
     /** Primal Surge (Wildheart): stat bonus when below this HP % */
     constexpr float PrimalSurgeTriggerHPPercent = 0.30f;
@@ -281,8 +281,8 @@ namespace ValdruunConstants
     // COMPANION SYSTEM
     // =========================================================
 
-    /** Maximum companions in active party (not counting protagonist) */
-    constexpr int32 MaxActiveCompanions = 2;
+    /** Maximum companions in active party (not counting protagonist). Party = protagonist + 3. */
+    constexpr int32 MaxActiveCompanions = 3;
 
     /** Total recruitable companions */
     constexpr int32 TotalCompanions = 8;
@@ -836,7 +836,7 @@ namespace ValdruunConstants
     /**
      * How many history positions separate each trail slot.
      * Slot 0 (CompanionSlot0) reads index 55 (≈0.9s behind at 60fps).
-     * Slot 1 (CompanionSlot1) reads index 110, PetSlot0 = 165, PetSlot1 = 220.
+     * Slot 1 (CompanionSlot1) reads index 110, Slot 2 = 165, PetSlot0 = 220, PetSlot1 = 275.
      * Higher spacing = larger visual gap between characters in the line.
      */
     constexpr int32 TrailSlotIndexSpacing = 55;
@@ -848,6 +848,7 @@ namespace ValdruunConstants
      */
     constexpr float CompanionSlot0LateralOffset = -55.0f;  // Companion 1 — slightly left
     constexpr float CompanionSlot1LateralOffset =  55.0f;  // Companion 2 — slightly right
+    constexpr float CompanionSlot2LateralOffset =   0.0f;  // Companion 3 — centered behind the first two
     constexpr float PetSlot0LateralOffset        =  35.0f;  // Kenai — right of Companion 1
     constexpr float PetSlot1LateralOffset        = -35.0f;  // Diesel — left of Companion 2
 
@@ -1485,11 +1486,11 @@ namespace ValdruunConstants
     constexpr int32 FormationWidgetZOrder = 45;
 
     /**
-     * Maximum number of party members in a formation (protagonist + 2 companions).
+     * Maximum number of party members in a formation (protagonist + 3 companions).
      * Determines how many formation slots the grid holds.
-     * Matches MaxActiveCompanions (2) + 1 for the protagonist.
+     * Matches MaxActiveCompanions (3) + 1 for the protagonist.
      */
-    constexpr int32 FormationPartySize = 3;
+    constexpr int32 FormationPartySize = 4;
 
     /**
      * Number of battlefield rows shown in the formation grid (Vanguard / Mid / Rearguard).

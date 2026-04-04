@@ -385,8 +385,8 @@ Classes: Ruinedge, Mirrorclad, Gravewarden, Loomcaster, Nullhunter, Spiritcaller
 8 companions recruited across chapters 0–5:
 Keth (Firstaria, Tutorial) / Seriva Thal (Tidegate, Ch. 2) / Brother Voss (Irongate, Ch. 2) / Sylara (Dawnmere, Ch. 3) / Cassin (Duskfall, Ch. 3) / Talvara Ash (Scorchwall, Ch. 4) / Essa Windcall (Cloudfall, Ch. 4) / Davan (Fraterna, Ch. 5)
 
-Active party: protagonist + max 2 companions (3 total)
-Bench XP: 50%
+Active party: protagonist + max 3 companions (4 total)
+Bench XP: 100% (full XP — any companion can be swapped in without level penalty)
 Approval system: invisible, behavioral indicators, 4 threshold stages
 Campfire scenes: 28 total across all companion pairs
 

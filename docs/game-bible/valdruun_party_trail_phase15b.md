@@ -229,8 +229,8 @@ private:
     // Cached weak pointer to the protagonist actor.
     TWeakObjectPtr<AVProtagonist> CachedProtagonist;
 
-    // Slot → Companion actor mapping (max 2 companion slots)
-    TWeakObjectPtr<AVCompanion> CompanionSlots[2]; // Index 0 and 1
+    // Slot → Companion actor mapping (max 3 companion slots)
+    TWeakObjectPtr<AVCompanion> CompanionSlots[3]; // Index 0, 1, and 2
 
     // Slot → Pet actor mapping (max 2 pet slots)
     TWeakObjectPtr<AVPetCompanionActor> PetSlots[2]; // Index 0 and 1

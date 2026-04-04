@@ -51,9 +51,9 @@ void UVCombatRewardsWidget::ShowRewardsScreen(const FVBattleStats& Stats,
     CachedStats       = Stats;
     CachedLootResults = LootResults;
 
-    // Separate XP data into active (100% XP) and benched (BenchXPMultiplier = 50%) groups.
+    // Separate XP data into active and benched groups (both receive 100% XP via BenchXPMultiplier).
     // The battle manager Blueprint marks bIsActive based on whether the character was
-    // in the three-person active party (protagonist + up to 2 companions).
+    // in the four-person active party (protagonist + up to 3 companions).
     ActiveXPData.Empty();
     BenchXPData.Empty();
     for (const FVCharacterXPData& CharData : XPData)

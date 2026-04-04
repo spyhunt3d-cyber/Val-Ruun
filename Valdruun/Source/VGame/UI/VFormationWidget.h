@@ -384,7 +384,7 @@ private:
      * Returns the index in PendingFormation for the given party column,
      * or INDEX_NONE if that column has no entry (party has fewer members).
      *
-     * @param Column  The party column (0 = protagonist, 1–2 = companions).
+     * @param Column  The party column (0 = protagonist, 1–3 = companions).
      */
     int32 GetEntryIndexForColumn(int32 Column) const;
 
@@ -401,8 +401,8 @@ private:
 
     /**
      * The formation as it currently stands during the screen session.
-     * Entries are in party slot order: index 0 = protagonist, 1 = companion1, 2 = companion2.
-     * Max FormationPartySize (3) entries.
+     * Entries are in party slot order: index 0 = protagonist, 1 = companion1, 2 = companion2, 3 = companion3.
+     * Max FormationPartySize (4) entries.
      * Written to characters only when ConfirmFormation() or SkipFormation() is called.
      */
     TArray<FVFormationEntry> PendingFormation;

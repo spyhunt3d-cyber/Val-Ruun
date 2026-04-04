@@ -174,7 +174,7 @@ void UVExperienceManager::GrantXP(float BaseXP, EVXPSourceType SourceType)
     // ── Step 2: Distribute XP to all companions via VCompanionManager ─────
     // VCompanionManager::GrantXPToAll handles the active / bench split:
     //   Active  → BaseXP (100%)
-    //   Benched → BaseXP × BenchXPMultiplier (50%)
+    //   Benched → BaseXP × BenchXPMultiplier (100% — same as active, no penalty for swapping)
     // The broadcast of OnCompanionXPGranted then triggers HandleCompanionXPGranted()
     // which calls GiveXPToCharacter() on each registered companion actor.
     UVCompanionManager* CompMgr = GetGameInstance()

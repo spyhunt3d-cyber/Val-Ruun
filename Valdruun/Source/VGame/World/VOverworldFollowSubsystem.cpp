@@ -42,6 +42,7 @@ void UVOverworldFollowSubsystem::Initialize(FSubsystemCollectionBase& Collection
     // Clear slot assignments  -  no followers are wired up at init time.
     CompanionSlots[0].Reset();
     CompanionSlots[1].Reset();
+    CompanionSlots[2].Reset();
     PetSlots[0].Reset();
     PetSlots[1].Reset();
 
@@ -55,6 +56,7 @@ void UVOverworldFollowSubsystem::Deinitialize()
     PositionHistory.Empty();
     CompanionSlots[0].Reset();
     CompanionSlots[1].Reset();
+    CompanionSlots[2].Reset();
     PetSlots[0].Reset();
     PetSlots[1].Reset();
 
@@ -161,6 +163,7 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
     // Clear existing slot assignments first.
     CompanionSlots[0].Reset();
     CompanionSlots[1].Reset();
+    CompanionSlots[2].Reset();
 
     UWorld* World = GetWorld();
     if (!World)
@@ -171,7 +174,7 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
     }
 
     // Get the current active party order from VCompanionManager.
-    // The party order (slot 0 vs slot 1) is determined by the order companions are in
+    // The party order (slot 0 / 1 / 2) is determined by the order companions are in
     // the ActiveParty array.
     UVCompanionManager* CompMgr = GetGameInstance()
         ? GetGameInstance()->GetSubsystem<UVCompanionManager>()
@@ -186,11 +189,11 @@ void UVOverworldFollowSubsystem::RefreshCompanionSlots()
 
     TArray<FName> ActiveParty = CompMgr->GetActiveParty();
 
-    // For each companion in the active party (max 2), find the corresponding world actor.
+    // For each companion in the active party (max 3), find the corresponding world actor.
     int32 SlotsFilled = 0;
     for (const FName& CompanionID : ActiveParty)
     {
-        if (SlotsFilled >= 2)
+        if (SlotsFilled >= 3)
         {
             break;
         }
@@ -256,6 +259,10 @@ AVCompanion* UVOverworldFollowSubsystem::GetCompanionInSlot(EVTrailSlot Slot) co
     {
         return CompanionSlots[1].Get();
     }
+    if (Slot == EVTrailSlot::CompanionSlot2)
+    {
+        return CompanionSlots[2].Get();
+    }
 
     UE_LOG(LogOverworldTrail, Warning,
         TEXT("UVOverworldFollowSubsystem::GetCompanionInSlot  -  Slot %d is not a companion slot."),
@@ -302,6 +309,7 @@ float UVOverworldFollowSubsystem::GetDefaultLateralOffsetForSlot(EVTrailSlot Slo
     {
     case EVTrailSlot::CompanionSlot0: return ValdruunConstants::CompanionSlot0LateralOffset;
     case EVTrailSlot::CompanionSlot1: return ValdruunConstants::CompanionSlot1LateralOffset;
+    case EVTrailSlot::CompanionSlot2: return ValdruunConstants::CompanionSlot2LateralOffset;
     case EVTrailSlot::PetSlot0:       return ValdruunConstants::PetSlot0LateralOffset;
     case EVTrailSlot::PetSlot1:       return ValdruunConstants::PetSlot1LateralOffset;
     default:

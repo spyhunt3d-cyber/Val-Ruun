@@ -647,8 +647,9 @@ enum class EVPetState : uint8
  * Slot breadcrumb index = (slot ordinal + 1) × ValdruunConstants::TrailSlotIndexSpacing:
  *   CompanionSlot0 = index 55  (≈0.9s lag at 60fps)
  *   CompanionSlot1 = index 110 (≈1.8s lag)
- *   PetSlot0       = index 165 (≈2.8s lag) — Kenai
- *   PetSlot1       = index 220 (≈3.7s lag) — Diesel
+ *   CompanionSlot2 = index 165 (≈2.8s lag)
+ *   PetSlot0       = index 220 (≈3.7s lag) — Kenai
+ *   PetSlot1       = index 275 (≈4.6s lag) — Diesel
  *
  * See VOverworldFollowSubsystem for usage.
  */
@@ -657,6 +658,7 @@ enum class EVTrailSlot : uint8
 {
     CompanionSlot0  UMETA(DisplayName = "Companion Slot 0"),  // First companion in party
     CompanionSlot1  UMETA(DisplayName = "Companion Slot 1"),  // Second companion in party
+    CompanionSlot2  UMETA(DisplayName = "Companion Slot 2"),  // Third companion in party
     PetSlot0        UMETA(DisplayName = "Pet Slot 0"),         // Kenai (or first active pet)
     PetSlot1        UMETA(DisplayName = "Pet Slot 1")          // Diesel (or second active pet)
 };

@@ -25,8 +25,9 @@ class AVPetCompanionActor;
  *
  *   CompanionSlot0 → index 55  (≈0.9s behind at 60fps)
  *   CompanionSlot1 → index 110 (≈1.8s behind)
- *   PetSlot0       → index 165 (≈2.8s behind) — Kenai
- *   PetSlot1       → index 220 (≈3.7s behind) — Diesel
+ *   CompanionSlot2 → index 165 (≈2.8s behind)
+ *   PetSlot0       → index 220 (≈3.7s behind) — Kenai
+ *   PetSlot1       → index 275 (≈4.6s behind) — Diesel
  *
  * This means on a curve, the protagonist leads, then Companion 1 follows the curve,
  * then Companion 2, then Kenai, then Diesel — a natural single-file party trail.
@@ -119,7 +120,7 @@ public:
 
     /**
      * Scans the world for active AVCompanion actors (those in VCompanionManager's
-     * ActiveParty) and assigns them to CompanionSlots[0] and [1] in party order.
+     * ActiveParty) and assigns them to CompanionSlots[0], [1], and [2] in party order.
      * Called by VCompanionManager whenever the active party changes.
      */
     void RefreshCompanionSlots();
@@ -134,7 +135,7 @@ public:
     /**
      * Returns the AVCompanion currently assigned to the given companion slot.
      * Returns nullptr if the slot is empty or the actor has been destroyed.
-     * Only valid for EVTrailSlot::CompanionSlot0 and CompanionSlot1.
+     * Only valid for EVTrailSlot::CompanionSlot0, CompanionSlot1, and CompanionSlot2.
      */
     AVCompanion* GetCompanionInSlot(EVTrailSlot Slot) const;
 
@@ -164,7 +165,7 @@ private:
     /**
      * Maximum entries in PositionHistory.
      * PartyTrailHistorySeconds (5.0s) × 60fps = 300 frames of history.
-     * The deepest slot (PetSlot1 = index 220) needs at least 221 entries.
+     * The deepest slot (PetSlot1 = index 275) needs at least 276 entries.
      */
     int32 MaxHistorySize = 300;
 
@@ -177,11 +178,11 @@ private:
     TWeakObjectPtr<AVProtagonist> CachedProtagonist;
 
     /**
-     * Currently assigned companion actors (max 2).
-     * Index 0 = CompanionSlot0, Index 1 = CompanionSlot1.
+     * Currently assigned companion actors (max 3).
+     * Index 0 = CompanionSlot0, Index 1 = CompanionSlot1, Index 2 = CompanionSlot2.
      * Set by RefreshCompanionSlots(). Weak pointers — companions may be destroyed.
      */
-    TWeakObjectPtr<AVCompanion> CompanionSlots[2];
+    TWeakObjectPtr<AVCompanion> CompanionSlots[3];
 
     /**
      * Currently assigned pet actors (max 2).
@@ -207,8 +208,8 @@ private:
     /**
      * Returns the default lateral offset (in cm, perpendicular to movement direction)
      * for the given trail slot. These are the constants from VGameConstants.h:
-     *   CompanionSlot0 = -55 (left)   CompanionSlot1 = +55 (right)
-     *   PetSlot0 = +35 (right)         PetSlot1 = -35 (left)
+     *   CompanionSlot0 = -55 (left)   CompanionSlot1 = +55 (right)   CompanionSlot2 = 0 (center)
+     *   PetSlot0 = +35 (right)        PetSlot1 = -35 (left)
      */
     float GetDefaultLateralOffsetForSlot(EVTrailSlot Slot) const;
 
