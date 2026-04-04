@@ -26,8 +26,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCompanionXPGranted, FName, Compa
  *
  * PARTY STRUCTURE (GDD § 12)
  * ───────────────────────────
- * The active party is: protagonist + max 2 companions (3 total in combat).
- * This system manages only the 2 companion slots — the protagonist is handled
+ * The active party is: protagonist + max 3 companions (4 total in combat).
+ * This system manages only the 3 companion slots — the protagonist is handled
  * by VProtagonist and is always in the party.
  *
  * ROSTER
@@ -38,10 +38,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCompanionXPGranted, FName, Compa
  *
  * BENCH XP (GDD § 5.1)
  * ──────────────────────
- * Benched companions receive BenchXPMultiplier (0.5) of the base XP earned.
- * This prevents irrecoverable level gaps from companions the player doesn't use.
- * GrantXPToAll() handles distribution — callers pass the base XP amount,
- * and this system applies the 0.5 multiplier to benched companions automatically.
+ * Benched companions receive BenchXPMultiplier (1.0) of the base XP earned — the
+ * same as active party members. This ensures any companion can be swapped in without
+ * penalty, keeping all roster options viable at all times.
+ * GrantXPToAll() handles distribution — callers pass the base XP amount.
  *
  * PERSISTENCE
  * ────────────
@@ -105,9 +105,9 @@ public:
     // ─────────────────────────────────────────────────────────────────────
 
     /**
-     * Add a companion to the active party (max 2 companions, not counting protagonist).
+     * Add a companion to the active party (max 3 companions, not counting protagonist).
      * Companion must already be recruited. No-op if already in party.
-     * Fails if the party is full (2 companions already active).
+     * Fails if the party is full (3 companions already active).
      * Broadcasts OnPartyChanged on success.
      *
      * @param CompanionID  The companion to add to the active party.
@@ -143,7 +143,7 @@ public:
     bool IsOnBench(FName CompanionID) const;
 
     /**
-     * Returns the active party companion IDs (max 2 entries).
+     * Returns the active party companion IDs (max 3 entries).
      * Does NOT include the protagonist — VProtagonist is always party lead.
      */
     UFUNCTION(BlueprintPure, Category = "Companions")
@@ -178,13 +178,13 @@ public:
     UVCompanionDisplayData* GetCompanionDisplayData(FName CompanionID) const;
 
     /**
-     * Returns true if the active party is at max capacity (2 companions).
+     * Returns true if the active party is at max capacity (3 companions).
      */
     UFUNCTION(BlueprintPure, Category = "Companions")
     bool IsPartyFull() const;
 
     /**
-     * Returns how many companions are currently in the active party (0, 1, or 2).
+     * Returns how many companions are currently in the active party (0, 1, 2, or 3).
      */
     UFUNCTION(BlueprintPure, Category = "Companions")
     int32 GetActivePartyCount() const;
@@ -218,14 +218,13 @@ public:
     /**
      * Distribute XP to all recruited companions after combat or a quest reward.
      *
-     * Active companions receive BaseXP (100% share).
-     * Benched companions receive BaseXP * BenchXPMultiplier (50%).
-     * This prevents irrecoverable level gaps when companions are rotated.
+     * All companions — active and benched — receive BaseXP * BenchXPMultiplier (100%).
+     * This ensures any companion can be freely swapped in without a level disadvantage.
      *
      * Callers (VCombatComponent for combat XP, VQuestManager for quest XP) pass
-     * the base amount. This system handles the split. Actual stat application is
-     * handled by each companion's VCharacterStats component — this function
-     * broadcasts the amounts so those components can respond.
+     * the base amount. Actual stat application is handled by each companion's
+     * VCharacterStats component — this function broadcasts the amounts so those
+     * components can respond.
      *
      * @param BaseXP  The full XP amount active companions receive.
      */
@@ -321,7 +320,7 @@ private:
     TSet<FName> RecruitedCompanions;
 
     /**
-     * Companions currently in the active party (max MaxActiveCompanions = 2).
+     * Companions currently in the active party (max MaxActiveCompanions = 3).
      * Order matters for portrait display — index 0 is the "primary" companion slot.
      * Does NOT contain the protagonist — they are always implicitly party lead.
      */

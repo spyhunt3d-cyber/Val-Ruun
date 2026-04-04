@@ -55,7 +55,7 @@ enum class EVRewardsSection : uint8
     XPActive      UMETA(DisplayName = "Active Party XP Bars"),
 
     /**
-     * Animated XP bars for benched companions (BenchXPMultiplier = 50% rate).
+     * Animated XP bars for benched companions (BenchXPMultiplier = 100% — same as active).
      * Skipped if no benched companions exist in the party roster.
      */
     XPBench       UMETA(DisplayName = "Benched Companion XP Bars"),
@@ -368,7 +368,7 @@ protected:
     /**
      * Fired when the XPBench section starts — Blueprint builds the bench bars.
      * Same pattern as OnActiveXPBarsReady. Blueprint should show a
-     * "50% XP rate" label on the bench panel header (GDD § 5.1: bench = BenchXPMultiplier).
+     * "100% XP rate" label on the bench panel header (GDD § 5.1 updated: bench = BenchXPMultiplier = 1.0).
      *
      * @param BenchData  XP snapshots for benched companions only (bIsActive = false).
      */

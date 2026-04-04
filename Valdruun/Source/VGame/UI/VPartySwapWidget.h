@@ -255,7 +255,7 @@ private:
     TArray<FName> OriginalActiveParty;
 
     /**
-     * The proposed active party the player is building (max MaxActiveCompanions = 2).
+     * The proposed active party the player is building (max MaxActiveCompanions = 3).
      * Not applied until ConfirmSwap() is called.
      */
     UPROPERTY()

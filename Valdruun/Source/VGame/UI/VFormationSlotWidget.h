@@ -17,11 +17,11 @@ class UTexture2D;
  * FVFormationEntry
  *
  * Represents one party member's current formation assignment.
- * VFormationWidget owns a TArray of these (max FormationPartySize = 3).
+ * VFormationWidget owns a TArray of these (max FormationPartySize = 4).
  * Passed to VFormationSlotWidget::SetOccupant() so each grid cell knows
  * what to display.
  *
- * Column is the party slot index (0 = protagonist, 1 = companion 1, 2 = companion 2).
+ * Column is the party slot index (0 = protagonist, 1 = companion 1, 2 = companion 2, 3 = companion 3).
  * Row is the battlefield row this character is currently assigned to.
  *
  * Phase 32 — Battle Formation Screen
@@ -81,7 +81,7 @@ struct FVFormationEntry
  * Represents one cell in the 3×3 battle formation grid.
  * Each cell maps to a specific (Row, Column) coordinate:
  *   Row    — EVBattleRow (Vanguard / Mid / Rearguard)
- *   Column — Party slot index (0=protagonist, 1=companion1, 2=companion2)
+ *   Column — Party slot index (0=protagonist, 1=companion1, 2=companion2, 3=companion3)
  *
  * A slot is either "occupied" (a character is assigned to this row+column)
  * or "empty" (no one here — Blueprint shows an empty placeholder card).
@@ -124,7 +124,7 @@ public:
      * VFormationWidget's initial setup (OnFormationScreenOpened).
      *
      * @param InRow     The battlefield row (Vanguard / Mid / Rearguard).
-     * @param InColumn  The party slot column index (0 = protagonist, 1–2 = companions).
+     * @param InColumn  The party slot column index (0 = protagonist, 1–3 = companions).
      */
     UFUNCTION(BlueprintCallable, Category = "Formation Slot")
     void InitializeSlot(EVBattleRow InRow, int32 InColumn);
