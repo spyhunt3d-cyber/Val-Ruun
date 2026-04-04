@@ -96,104 +96,130 @@ float UVGuardParrySystem::ProcessIncomingDamage(float RawDamage) const
 
 
 // =============================================================================
-// PARRY
+// PARRY — QTE SEQUENCE
 // =============================================================================
 
-void UVGuardParrySystem::OpenParryWindow()
+void UVGuardParrySystem::OpenParryWindow(float RawAttackDamage)
 {
     if (!GetWorld())
     {
         return;
     }
 
-    // Record the moment the window opened for timing validation in AttemptParry.
-    bParryWindowOpen    = true;
-    ParryWindowOpenTime = GetWorld()->GetTimeSeconds();
-
-    OnParryWindowOpened.Broadcast();
-
-    // Schedule the automatic window close.  If AttemptParry() succeeds first
-    // it will cancel this timer via CloseParryWindow().
-    GetWorld()->GetTimerManager().SetTimer(
-        ParryWindowTimerHandle,
-        this,
-        &UVGuardParrySystem::CloseParryWindow,
-        ValdruunConstants::ParryTimingWindowSeconds,
-        false /* no loop */);
-}
-
-bool UVGuardParrySystem::AttemptParry(float RawAttackDamage)
-{
-    // Parry uses the same Reaction Action slot as Guard.
-    if (CombatComponent.IsValid() && !CombatComponent->CanUseReactionAction())
-    {
-        UE_LOG(LogTemp, Warning,
-            TEXT("VGuardParrySystem::AttemptParry — Reaction Action already spent on [%s]."),
-            *GetOwner()->GetName());
-        return false;
-    }
-
-    // Verify the timing window is still open.
-    if (!bParryWindowOpen)
-    {
-        return false;
-    }
-
-    // Verify the input arrived within ParryTimingWindowSeconds (0.3s) of the window open.
-    if (GetWorld())
-    {
-        const float TimeSinceOpen = GetWorld()->GetTimeSeconds() - ParryWindowOpenTime;
-        if (TimeSinceOpen > ValdruunConstants::ParryTimingWindowSeconds)
-        {
-            // Input came too late — the window visually appeared to be open but timing
-            // already exceeded the acceptable window.  Close and reject.
-            CloseParryWindow();
-            return false;
-        }
-    }
-
-    // ── Successful parry ─────────────────────────────────────────────────────
-
-    // Cancel the automatic close timer — we're closing it manually right now.
-    if (GetWorld())
-    {
-        GetWorld()->GetTimerManager().ClearTimer(ParryWindowTimerHandle);
-    }
-
-    bParryWindowOpen = false;
-
-    // Consume the Reaction Action.
-    if (CombatComponent.IsValid())
-    {
-        CombatComponent->UseReactionAction();
-    }
-
-    // Compute the reflected damage (50% of raw incoming damage).
-    // This hits the attacker as unblockable damage — the caller is responsible
-    // for applying it to the attacker character.
-    // Source: GDD § 3.1 — "Perfect parry: return 50% damage to attacker"
-    const float ReturnDamage = RawAttackDamage * ValdruunConstants::ParryReturnDamagePercent;
-
-    // Grant the Burst Bar fill for a perfect parry.
-    // Source: VGameConstants::ParryBurstGrantAmount (= 20.0)
-    if (BurstSystem.IsValid())
-    {
-        BurstSystem->AddBurstCharge(ValdruunConstants::ParryBurstGrantAmount);
-    }
-
-    // Broadcast to all listeners — Mirrorclad class handler copies the attacker's buff here.
-    OnPerfectParry.Broadcast(ReturnDamage);
-
-    return true;
-}
-
-void UVGuardParrySystem::CloseParryWindow()
-{
+    // Don't open a second window if one is already active.
+    // (Shouldn't happen in well-authored combat, but guard against it.)
     if (bParryWindowOpen)
     {
-        bParryWindowOpen = false;
-        OnParryWindowClosed.Broadcast();
+        UE_LOG(LogTemp, Warning,
+            TEXT("VGuardParrySystem::OpenParryWindow — window already open on [%s]. Ignoring."),
+            *GetOwner()->GetName());
+        return;
     }
+
+    // Store the attacker's damage so we can compute the 50% return hit later.
+    // By the time the player completes all 3 steps, this value is the only
+    // reference we have to the original attack.
+    PendingRawAttackDamage = RawAttackDamage;
+
+    // Build a fresh random sequence and reset the step counter.
+    QTESequence    = GenerateQTESequence();
+    QTECurrentStep = 0;
+    bParryWindowOpen = true;
+
+    // Tell the UI which button to show FIRST.  Subsequent buttons are revealed
+    // one at a time via OnQTEStepCompleted after each correct press.
+    OnParryWindowOpened.Broadcast(QTESequence[0]);
+
+    // Start the per-step timer.  If the player doesn't press step 0 in time,
+    // FailQTESequence() fires automatically.
+    GetWorld()->GetTimerManager().SetTimer(
+        QTEStepTimerHandle,
+        this,
+        &UVGuardParrySystem::FailQTESequence,
+        ValdruunConstants::QTEParryStepWindowSeconds,
+        false /* no loop — each correct press resets this timer */);
+}
+
+void UVGuardParrySystem::SubmitQTEInput(EVQTEPromptButton PressedButton)
+{
+    // Ignore presses when no sequence is active (window already closed or never opened).
+    if (!bParryWindowOpen)
+    {
+        return;
+    }
+
+    // Sanity-check the step index — should never be out of range while active.
+    if (QTECurrentStep >= QTESequence.Num())
+    {
+        UE_LOG(LogTemp, Error,
+            TEXT("VGuardParrySystem::SubmitQTEInput — QTECurrentStep (%d) out of range on [%s]."),
+            QTECurrentStep, *GetOwner()->GetName());
+        FailQTESequence();
+        return;
+    }
+
+    // Check if the player pressed the correct button for this step.
+    const EVQTEPromptButton ExpectedButton = QTESequence[QTECurrentStep];
+
+    if (PressedButton != ExpectedButton)
+    {
+        // Wrong button — broadcast the failure event so UI can show a flash,
+        // then clean up the sequence.
+        OnQTEStepFailed.Broadcast();
+        FailQTESequence();
+        return;
+    }
+
+    // ── Correct button pressed ────────────────────────────────────────────────
+
+    // Cancel the current step timer — the player beat it.
+    GetWorld()->GetTimerManager().ClearTimer(QTEStepTimerHandle);
+
+    // Capture the completed step index before incrementing.
+    const int32 JustCompletedStep = QTECurrentStep;
+    QTECurrentStep++;
+
+    const bool bIsLastStep = (QTECurrentStep >= ValdruunConstants::QTEParrySequenceLength);
+
+    // Determine the next button to show.  On the last step this is a placeholder
+    // (ButtonA) — Blueprint must check bIsLastStep and ignore it when true.
+    const EVQTEPromptButton NextButton = bIsLastStep
+        ? EVQTEPromptButton::ButtonA
+        : QTESequence[QTECurrentStep];
+
+    // Tell the UI: fade out the current icon.
+    //   If !bIsLastStep: after fade-out, fade in NextButton.
+    //   If bIsLastStep:  after fade-out, wait for OnPerfectParry to play the success flash.
+    OnQTEStepCompleted.Broadcast(JustCompletedStep, NextButton, bIsLastStep);
+
+    if (bIsLastStep)
+    {
+        // All 3 buttons were pressed in order — perfect parry!
+        CompleteQTESequence();
+    }
+    else
+    {
+        // More steps remain — restart the per-step timer for the next button.
+        GetWorld()->GetTimerManager().SetTimer(
+            QTEStepTimerHandle,
+            this,
+            &UVGuardParrySystem::FailQTESequence,
+            ValdruunConstants::QTEParryStepWindowSeconds,
+            false);
+    }
+}
+
+TArray<EVQTEPromptButton> UVGuardParrySystem::GetQTESequence() const
+{
+    // Returns the active sequence, or an empty array if no window is open.
+    return bParryWindowOpen ? QTESequence : TArray<EVQTEPromptButton>();
+}
+
+int32 UVGuardParrySystem::GetQTECurrentStep() const
+{
+    // Returns -1 when no sequence is running so Blueprint can distinguish
+    // "step 0 pending" from "no sequence active".
+    return bParryWindowOpen ? QTECurrentStep : -1;
 }
 
 
@@ -239,4 +265,104 @@ bool UVGuardParrySystem::IsGuarding() const
 bool UVGuardParrySystem::IsParryWindowOpen() const
 {
     return bParryWindowOpen;
+}
+
+
+// =============================================================================
+// INTERNAL
+// =============================================================================
+
+TArray<EVQTEPromptButton> UVGuardParrySystem::GenerateQTESequence() const
+{
+    // Build a QTEParrySequenceLength (3) sequence of random face buttons.
+    // Each slot picks independently from the 4 button values (0–3).
+    // Fully random — no deduplication — so the same button can appear twice.
+    // This intentionally prevents the player from memorising predictable patterns.
+    TArray<EVQTEPromptButton> NewSequence;
+    NewSequence.Reserve(ValdruunConstants::QTEParrySequenceLength);
+
+    const int32 ButtonCount = 4; // matches the 4 values in EVQTEPromptButton
+    for (int32 i = 0; i < ValdruunConstants::QTEParrySequenceLength; ++i)
+    {
+        const int32 RandomIndex = FMath::RandRange(0, ButtonCount - 1);
+        NewSequence.Add(static_cast<EVQTEPromptButton>(RandomIndex));
+    }
+
+    return NewSequence;
+}
+
+void UVGuardParrySystem::CompleteQTESequence()
+{
+    // Clear all QTE state first so no stale data persists if broadcasts trigger
+    // other code that inspects this component.
+    bParryWindowOpen       = false;
+    QTECurrentStep         = 0;
+    QTESequence.Empty();
+
+    // Perfect parry consumes the Reaction Action.
+    if (CombatComponent.IsValid() && !CombatComponent->CanUseReactionAction())
+    {
+        // Edge case: the Reaction Action was somehow already spent (e.g. the player
+        // also activated a Guard mid-sequence).  Log and skip — the parry visual
+        // already fired so we still reward the player with return damage and burst.
+        UE_LOG(LogTemp, Warning,
+            TEXT("VGuardParrySystem::CompleteQTESequence — Reaction Action already spent on [%s]. "
+                 "Granting parry rewards anyway (player completed the QTE)."),
+            *GetOwner()->GetName());
+    }
+    else if (CombatComponent.IsValid())
+    {
+        CombatComponent->UseReactionAction();
+    }
+
+    // Compute the reflected damage (50% of the attacker's raw damage).
+    // This unblockable hit is applied to the attacker — the caller who receives
+    // OnPerfectParry is responsible for routing it to the right character.
+    // Source: GDD § 3.1 — "Perfect parry: return 50% damage to attacker"
+    const float ReturnDamage = PendingRawAttackDamage * ValdruunConstants::ParryReturnDamagePercent;
+    PendingRawAttackDamage   = 0.0f;
+
+    // Grant the Burst Bar fill for a perfect parry.
+    // Source: VGameConstants::ParryBurstGrantAmount (= 20.0)
+    if (BurstSystem.IsValid())
+    {
+        BurstSystem->AddBurstCharge(ValdruunConstants::ParryBurstGrantAmount);
+    }
+
+    // Broadcast to all listeners.
+    // Mirrorclad class handler copies the attacker's buff here.
+    // VHUD plays the "PARRY!" flash here.
+    OnPerfectParry.Broadcast(ReturnDamage);
+}
+
+void UVGuardParrySystem::FailQTESequence()
+{
+    // This is called by both:
+    //   - the step timer expiring (player too slow)
+    //   - SubmitQTEInput() receiving a wrong button
+    // Both cases share the same cleanup logic.
+
+    if (!bParryWindowOpen)
+    {
+        // Already cleaned up (can happen if timer fires right as a button press
+        // is being processed — safe to ignore).
+        return;
+    }
+
+    // Clear the timer so it doesn't double-fire after a wrong-button failure.
+    if (GetWorld())
+    {
+        GetWorld()->GetTimerManager().ClearTimer(QTEStepTimerHandle);
+    }
+
+    // Clear all QTE state.
+    bParryWindowOpen       = false;
+    QTECurrentStep         = 0;
+    QTESequence.Empty();
+    PendingRawAttackDamage = 0.0f;
+
+    // Notify the UI that the parry window is closed.
+    // The hit will now resolve through ProcessIncomingDamage() —
+    // Guard will mitigate it if bIsGuarding is true, otherwise full damage lands.
+    OnParryWindowClosed.Broadcast();
 }

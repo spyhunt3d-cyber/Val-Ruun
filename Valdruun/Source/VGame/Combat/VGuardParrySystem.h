@@ -22,7 +22,7 @@ class UVBurstSystem;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnGuardActivated);
 
 /**
- * Fires when a perfect Parry is executed (input within ParryTimingWindowSeconds).
+ * Fires when a perfect Parry is executed (all QTE steps completed successfully).
  * Receives the raw damage amount that was reflected back at the attacker.
  *
  * Bindings:
@@ -40,15 +40,47 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDodgeExecuted);
 
 /**
  * Fires when the parry timing window opens (attack animation begins on enemy).
- * Input system uses this as the start of the ParryTimingWindowSeconds window.
+ * Carries only the FIRST button the player must press — one prompt at a time.
+ * After each correct press, OnQTEStepCompleted delivers the next button to show.
+ * UI fades in this first icon; subsequent icons appear via OnQTEStepCompleted.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowOpened);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnParryWindowOpened, EVQTEPromptButton, FirstButton);
 
 /**
- * Fires when the parry timing window closes without a successful parry input.
+ * Fires when the parry timing window closes without a successful completion.
  * VHUD dims the parry prompt to indicate the window has passed.
  */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
+
+/**
+ * Fires each time the player presses the CORRECT next button in the QTE sequence.
+ *
+ * Payloads:
+ *   CompletedStepIndex — 0-based index of the step just completed (0, 1, or 2).
+ *                        UI uses this to animate the current icon out (fade out).
+ *   NextButton         — The next button the player must press.
+ *                        Only meaningful when bIsLastStep is false.
+ *                        When bIsLastStep is true this is ButtonA as a placeholder — ignore it.
+ *   bIsLastStep        — True when CompletedStepIndex was the final step (index 2).
+ *                        When true: do NOT fade in a next button — wait for OnPerfectParry
+ *                        to play the success flash instead.
+ *
+ * Blueprint pattern:
+ *   OnQTEStepCompleted → fade out current icon
+ *   if !bIsLastStep    → after fade-out, fade in NextButton icon
+ *   if bIsLastStep     → after fade-out, OnPerfectParry will fire — play success anim there
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnQTEStepCompleted,
+    int32,             CompletedStepIndex,
+    EVQTEPromptButton, NextButton,
+    bool,              bIsLastStep);
+
+/**
+ * Fires when the player presses the WRONG button during the QTE sequence.
+ * Fires before the sequence is cleaned up so UI can animate a failure state.
+ * VHUD shows a brief "MISS!" flash on the parry prompt.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnQTEStepFailed);
 
 
 // =============================================================================
@@ -74,16 +106,18 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
  *           Call ProcessIncomingDamage(RawDamage) to get the reduced value.
  *           Call DeactivateGuard() after the hit resolves.
  *
- * PARRY
+ * PARRY — QTE SEQUENCE
  *   Cost:   1 Reaction Action (same slot as Guard)
- *   Window: ParryTimingWindowSeconds (0.3s) after OpenParryWindow() is called.
+ *   Input:  3-button Quick Time Event sequence displayed on screen.
+ *           Each button must be pressed within QTEParryStepWindowSeconds (0.5s).
  *   Effect: Negates ALL incoming damage for this hit.
  *           Returns 50% of the raw damage to the attacker as unblockable damage.
  *           Grants ParryBurstGrantAmount (20) Burst Bar fill.
  *           Triggers class-specific perfect-parry effects via OnPerfectParry.
- *   Usage:  Call OpenParryWindow() when the enemy attack animation commits.
- *           Call AttemptParry() on player reaction input.
- *           Returns true if the parry succeeded (input was within the window).
+ *   Usage:  Enemy calls OpenParryWindow(RawAttackDamage) when its attack commits.
+ *           Input system calls SubmitQTEInput(Button) for each player button press.
+ *           All 3 correct buttons within time = perfect parry.
+ *           Wrong button or step timeout = sequence fails (falls to Guard or full hit).
  *
  * DODGE
  *   Cost:   1 QUICK Action (NOT the Reaction Action slot — GDD § 3.1)
@@ -92,6 +126,31 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
  *   Usage:  Call AttemptDodge() on player reaction input.
  *           Returns true if the Quick Action was available (uses it on success).
  *
+ * QTE PARRY FLOW (one prompt at a time):
+ * ──────────────────────────────────────────────────────────────────────────
+ *  Enemy attack commits  →  OpenParryWindow(damage) called
+ *    Sequence generated  →  OnParryWindowOpened(FirstButton) broadcast
+ *                            UI fades in button 0 icon only
+ *    Per-step timer set (0.5s)
+ *
+ *  Player presses correct button (step 0)
+ *    →  OnQTEStepCompleted(0, NextButton, bIsLastStep=false)
+ *       UI fades out current icon, then fades in NextButton
+ *    Per-step timer reset (0.5s)
+ *
+ *  Player presses correct button (step 1)
+ *    →  OnQTEStepCompleted(1, NextButton, bIsLastStep=false)
+ *       UI fades out current icon, then fades in NextButton
+ *    Per-step timer reset
+ *
+ *  Player presses correct button (step 2 — last)
+ *    →  OnQTEStepCompleted(2, placeholder, bIsLastStep=true)
+ *       UI fades out last icon — no next icon to show
+ *    →  OnPerfectParry(ReturnDamage) — UI plays success flash
+ *
+ *  If any step: wrong button  →  OnQTEStepFailed → OnParryWindowClosed broadcast
+ *  If any step: timer expires →  OnParryWindowClosed broadcast
+ *
  * NOTE ON MIRRORCLAD INTERACTION:
  * The Mirrorclad class-specific effect ("copies attacker buff on perfect parry")
  * is NOT implemented here.  VGuardParrySystem broadcasts OnPerfectParry and the
@@ -99,9 +158,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
  * class logic out of the generic defensive system.
  *
  * GDD reference:  § 3.1 — Reaction Action Economy
- * Constants:      VGameConstants.h (GuardDamageReduction, ParryTimingWindowSeconds,
- *                 ParryReturnDamagePercent, ParryBurstGrantAmount)
- * Architecture:   ARCHITECTURE.md § 2 — VGuardParrySystem spec
+ * Constants:      VGameConstants.h (GuardDamageReduction, QTEParrySequenceLength,
+ *                 QTEParryStepWindowSeconds, ParryReturnDamagePercent, ParryBurstGrantAmount)
  */
 UCLASS(ClassGroup = "Combat", meta = (BlueprintSpawnableComponent))
 class VGAME_API UVGuardParrySystem : public UActorComponent
@@ -130,7 +188,7 @@ protected:
     FOnGuardActivated OnGuardActivated;
 
     /**
-     * Fires on a successful perfect parry.
+     * Fires on a successful perfect parry (all 3 QTE steps completed).
      * Payload = ReturnDamage (the unblockable damage sent back to the attacker).
      * Mirrorclad class handler binds here to copy the attacker's active buff.
      */
@@ -141,13 +199,33 @@ protected:
     UPROPERTY(BlueprintAssignable, Category = "Combat|Guard Parry")
     FOnDodgeExecuted OnDodgeExecuted;
 
-    /** Fires when the parry timing window opens.  Input system listens. */
+    /**
+     * Fires when the QTE parry window opens.
+     * Payload = the FIRST button only (one prompt at a time).
+     * Subsequent buttons are delivered via OnQTEStepCompleted after each correct press.
+     * UI should fade in only this first icon — do NOT show steps 1 and 2 yet.
+     */
     UPROPERTY(BlueprintAssignable, Category = "Combat|Guard Parry")
     FOnParryWindowOpened OnParryWindowOpened;
 
-    /** Fires when the parry timing window closes without a parry. */
+    /** Fires when the parry window closes without success (timeout or wrong button). */
     UPROPERTY(BlueprintAssignable, Category = "Combat|Guard Parry")
     FOnParryWindowClosed OnParryWindowClosed;
+
+    /**
+     * Fires after each correct button press in the QTE sequence.
+     * Payload = 0-based index of the step just completed (0, 1, or 2).
+     * UI uses this to animate a step icon as "done" and highlight the next one.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Combat|Guard Parry")
+    FOnQTEStepCompleted OnQTEStepCompleted;
+
+    /**
+     * Fires when the player presses the wrong button during the QTE sequence.
+     * Fires before the sequence state is cleared — lets UI animate a failure flash.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Combat|Guard Parry")
+    FOnQTEStepFailed OnQTEStepFailed;
 
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -163,19 +241,35 @@ protected:
     bool bIsGuarding = false;
 
     /**
-     * True while the parry timing window is open.
-     * Set by OpenParryWindow(), cleared when the window timer expires
-     * or when AttemptParry() is called.
+     * True while the QTE parry sequence is active (player has not yet completed
+     * or failed the 3-step sequence).
+     * Set by OpenParryWindow(), cleared by CompleteQTESequence() or FailQTESequence().
      */
     UPROPERTY(BlueprintReadOnly, Category = "Combat|Guard Parry")
     bool bParryWindowOpen = false;
 
     /**
-     * Timestamp when OpenParryWindow() was called.
-     * Used to check whether an AttemptParry() input fell within
-     * ParryTimingWindowSeconds (0.3s) of the window opening.
+     * The randomly generated 3-button sequence for the current QTE parry.
+     * Populated in OpenParryWindow() via GenerateQTESequence().
+     * Cleared when the sequence succeeds or fails.
      */
-    float ParryWindowOpenTime = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category = "Combat|Guard Parry")
+    TArray<EVQTEPromptButton> QTESequence;
+
+    /**
+     * The index of the next button the player must press (0 = first, 2 = last).
+     * Incremented by SubmitQTEInput() on each correct press.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Combat|Guard Parry")
+    int32 QTECurrentStep = 0;
+
+    /**
+     * The raw attack damage stored when OpenParryWindow() is called.
+     * Needed at sequence-completion time to compute the 50% return damage.
+     * The caller's damage value is long out of scope by the time all 3 buttons
+     * are pressed, so it must be cached here.
+     */
+    float PendingRawAttackDamage = 0.0f;
 
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -213,7 +307,7 @@ public:
      *   1. bIsGuarding  → return RawDamage × (1 − GuardDamageReduction)   [−30%]
      *   2. No defense   → return RawDamage unchanged
      *
-     * Note: Parry and Dodge are resolved by AttemptParry() / AttemptDodge()
+     * Note: Parry and Dodge are resolved by SubmitQTEInput() / AttemptDodge()
      * BEFORE this function is called.  If either succeeded, this function should
      * not be called for that hit (zero damage flows through without processing).
      *
@@ -225,49 +319,73 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────────
-    // PARRY FUNCTIONS
+    // PARRY FUNCTIONS — QTE SEQUENCE
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Open the parry timing window when an enemy attack animation commits.
+     * Open the QTE parry window when an enemy attack animation commits.
      *
-     * Sets bParryWindowOpen = true and records the current time.
-     * Broadcasts OnParryWindowOpened so the input system can display the prompt.
-     * Schedules CloseParryWindow() for ParryTimingWindowSeconds (0.3s) later
-     * via a timer — if AttemptParry() is not called before then, the window closes.
+     * Generates a random 3-button sequence (QTESequence) and stores RawAttackDamage
+     * so the return-hit amount can be calculated when the sequence completes.
+     * Sets bParryWindowOpen = true and resets QTECurrentStep to 0.
+     * Broadcasts OnParryWindowOpened(Sequence) — the UI shows all 3 prompt icons.
+     * Starts the per-step timer (QTEParryStepWindowSeconds = 0.5s) for step 0.
+     *
+     * The sequence fails automatically if:
+     *   - The per-step timer expires before a correct button is pressed.
+     *   - SubmitQTEInput() receives a wrong button.
+     *
+     * @param RawAttackDamage  The incoming damage that would have landed (pre-guard).
+     *                         Stored for use in CompleteQTESequence() to compute
+     *                         the 50% return hit on the attacker.
      *
      * Call this from the enemy's attack animation notify at the "commitment" frame
      * (typically a few frames before impact).
      */
     UFUNCTION(BlueprintCallable, Category = "Combat|Guard Parry")
-    void OpenParryWindow();
+    void OpenParryWindow(float RawAttackDamage);
 
     /**
-     * Attempt a parry on player reaction input.
+     * Submit one button press from the player during an active QTE parry sequence.
      *
-     * Consumes the Reaction Action via VCombatComponent::UseReactionAction().
-     * Checks that bParryWindowOpen is true (the window is still active).
-     * Verifies that GetWorld()->GetTimeSeconds() is within ParryTimingWindowSeconds
-     * of ParryWindowOpenTime.
+     * Called by the input system (VPlayerController or Blueprint) whenever the
+     * player presses one of the four face buttons while bParryWindowOpen is true.
      *
-     * On SUCCESS (window open, timing valid):
-     *   Clears bParryWindowOpen.
-     *   Computes ReturnDamage = RawAttackDamage × ParryReturnDamagePercent (50%).
-     *   Grants ParryBurstGrantAmount (20) to the Burst Bar via VBurstSystem.
-     *   Broadcasts OnPerfectParry(ReturnDamage) — listeners apply the return hit
-     *   to the ATTACKER and handle class effects (e.g. Mirrorclad buff copy).
-     *   Returns true.
+     * If PressedButton matches QTESequence[QTECurrentStep]:
+     *   Increments QTECurrentStep.
+     *   Broadcasts OnQTEStepCompleted(CompletedIndex).
+     *   If this was the last step (QTECurrentStep == QTEParrySequenceLength):
+     *     Calls CompleteQTESequence() → perfect parry fires.
+     *   Else:
+     *     Resets the per-step timer for the next step.
      *
-     * On FAILURE (window closed, bad timing, or Reaction Action already spent):
-     *   Falls back to Guard if bIsGuarding.  Otherwise the hit lands unmitigated.
-     *   Returns false.
+     * If PressedButton does NOT match (wrong button):
+     *   Broadcasts OnQTEStepFailed.
+     *   Calls FailQTESequence() — clears state, broadcasts OnParryWindowClosed.
      *
-     * @param RawAttackDamage  The incoming damage that would have landed (pre-guard).
-     *                         Used to calculate the 50% return damage on success.
-     * @return                 True if the parry succeeded.
+     * Safe no-op if bParryWindowOpen is false (player pressed button too late).
+     *
+     * @param PressedButton  The EVQTEPromptButton the player just pressed.
      */
     UFUNCTION(BlueprintCallable, Category = "Combat|Guard Parry")
-    bool AttemptParry(float RawAttackDamage);
+    void SubmitQTEInput(EVQTEPromptButton PressedButton);
+
+    /**
+     * Read-only access to the current QTE sequence for this parry window.
+     * Returns an empty array if no parry window is open.
+     * Blueprint can call this to manually rebuild the UI if needed (e.g. after
+     * a panel is opened mid-sequence), though OnParryWindowOpened is the primary path.
+     */
+    UFUNCTION(BlueprintPure, Category = "Combat|Guard Parry")
+    TArray<EVQTEPromptButton> GetQTESequence() const;
+
+    /**
+     * Returns the index of the next button step the player must press (0–2).
+     * Returns -1 if no QTE sequence is active.
+     * UI uses this to know which step icon to highlight.
+     */
+    UFUNCTION(BlueprintPure, Category = "Combat|Guard Parry")
+    int32 GetQTECurrentStep() const;
 
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -303,7 +421,7 @@ public:
     UFUNCTION(BlueprintPure, Category = "Combat|Guard Parry")
     bool IsGuarding() const;
 
-    /** Returns true if the parry timing window is currently open. */
+    /** Returns true if a QTE parry sequence is currently active. */
     UFUNCTION(BlueprintPure, Category = "Combat|Guard Parry")
     bool IsParryWindowOpen() const;
 
@@ -315,11 +433,30 @@ private:
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Called by a timer set in OpenParryWindow() when the window expires.
-     * Clears bParryWindowOpen and broadcasts OnParryWindowClosed if the window
-     * had not already been closed by a successful AttemptParry().
+     * Generate a random 3-button QTE sequence from the 4 possible EVQTEPromptButton values.
+     * No two consecutive buttons in the sequence are guaranteed to be different — the
+     * sequence is purely random, which prevents the player from memorising patterns.
+     * Called inside OpenParryWindow().
+     *
+     * @return  A TArray of QTEParrySequenceLength (3) EVQTEPromptButton values.
      */
-    void CloseParryWindow();
+    TArray<EVQTEPromptButton> GenerateQTESequence() const;
+
+    /**
+     * Called when the player successfully presses all three buttons in order.
+     * Consumes the Reaction Action, computes return damage (50% of stored damage),
+     * fills the Burst Bar (ParryBurstGrantAmount = 20), and broadcasts OnPerfectParry.
+     * Clears all QTE state.
+     */
+    void CompleteQTESequence();
+
+    /**
+     * Called when the player presses a wrong button OR the per-step timer fires.
+     * Clears all QTE state (bParryWindowOpen, QTESequence, QTECurrentStep).
+     * Broadcasts OnParryWindowClosed.
+     * The hit lands normally — ProcessIncomingDamage() will apply guard if active.
+     */
+    void FailQTESequence();
 
     /** Cached reference to the owner's VCombatComponent.  Set in BeginPlay(). */
     UPROPERTY()
@@ -329,6 +466,6 @@ private:
     UPROPERTY()
     TWeakObjectPtr<UVBurstSystem> BurstSystem;
 
-    /** Timer handle for the parry window expiry callback. */
-    FTimerHandle ParryWindowTimerHandle;
+    /** Timer handle for the per-step QTE expiry callback. */
+    FTimerHandle QTEStepTimerHandle;
 };
