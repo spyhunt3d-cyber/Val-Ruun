@@ -117,6 +117,26 @@ public:
 
 
 	// ─────────────────────────────────────────────────────────────────────
+	// COMBAT CAPABILITIES
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Whether characters of this class can execute a Parry (QTE sequence).
+	 *
+	 * Parry-capable classes: Ruinedge, Mirrorclad, Resonance Blade.
+	 * All other classes can only Guard (damage reduction) or Dodge (Quick Action).
+	 *
+	 * This flag is read once when a character's class is assigned and cached on
+	 * UVGuardParrySystem via SetCanParry().  Enemies always have this false —
+	 * VGuardParrySystem is attached to enemies for Guard only.
+	 *
+	 * GDD reference: § 3.1 — Reaction Action Economy
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat Capabilities")
+	bool bCanParry = false;
+
+
+	// ─────────────────────────────────────────────────────────────────────
 	// WEAPONS
 	// ─────────────────────────────────────────────────────────────────────
 

@@ -50,6 +50,23 @@ void UVGuardParrySystem::BeginPlay()
 
 
 // =============================================================================
+// CLASS CAPABILITY
+// =============================================================================
+
+void UVGuardParrySystem::SetCanParry(bool bInCanParry)
+{
+    // Record the class-granted parry permission.
+    // Called once at class assignment time — not per-frame.
+    bCanParry = bInCanParry;
+}
+
+bool UVGuardParrySystem::CanParry() const
+{
+    return bCanParry;
+}
+
+
+// =============================================================================
 // GUARD
 // =============================================================================
 
@@ -103,6 +120,19 @@ void UVGuardParrySystem::OpenParryWindow(float RawAttackDamage)
 {
     if (!GetWorld())
     {
+        return;
+    }
+
+    // Only parry-capable classes (Ruinedge, Mirrorclad, Resonance Blade) can
+    // execute this reaction.  All other classes fall through to Guard or full
+    // damage — the caller must not assume OpenParryWindow() always activates.
+    // SetCanParry() is called once at class assignment; this check is free.
+    if (!bCanParry)
+    {
+        UE_LOG(LogTemp, Log,
+            TEXT("VGuardParrySystem::OpenParryWindow — [%s] class cannot parry. "
+                 "Hit will resolve through ProcessIncomingDamage instead."),
+            *GetOwner()->GetName());
         return;
     }
 

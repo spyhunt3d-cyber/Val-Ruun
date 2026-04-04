@@ -233,6 +233,21 @@ protected:
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
+     * Whether the owning character's class permits the Parry (QTE) reaction.
+     *
+     * Parry-capable classes: Ruinedge, Mirrorclad, Resonance Blade.
+     * Defaults false — must be set to true via SetCanParry() when the character's
+     * class is assigned during character creation or companion recruitment.
+     *
+     * When false, OpenParryWindow() is a no-op and the hit resolves through
+     * ProcessIncomingDamage() instead (Guard mitigates if active, full damage
+     * otherwise).  Dodge (AttemptDodge) is unaffected — it is always available
+     * regardless of class.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Combat|Guard Parry")
+    bool bCanParry = false;
+
+    /**
      * True while this character is actively holding a Guard.
      * Set by ActivateGuard(), cleared by DeactivateGuard().
      * ProcessIncomingDamage() checks this to apply the 30% reduction.
@@ -270,6 +285,36 @@ protected:
      * are pressed, so it must be cached here.
      */
     float PendingRawAttackDamage = 0.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CLASS CAPABILITY
+    // ─────────────────────────────────────────────────────────────────────────
+
+public:
+
+    /**
+     * Set whether the owning character's class permits the Parry (QTE) reaction.
+     *
+     * Call this once when a character's class is assigned — from
+     * AVProtagonist::CompleteCharacterCreation() or AVCompanion::InitFromData().
+     * Pass in UVClassBase::bCanParry from the chosen class DataAsset.
+     *
+     * TRUE  → Ruinedge, Mirrorclad, Resonance Blade
+     * FALSE → all other classes (Guard and Dodge still work normally)
+     *
+     * @param bInCanParry  True if the class permits Parry.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Combat|Guard Parry")
+    void SetCanParry(bool bInCanParry);
+
+    /**
+     * Returns true if the owning character's class permits Parry.
+     * Blueprint reads this to decide whether to wire up QTE input or
+     * show only the Guard/Dodge icons in the reaction UI.
+     */
+    UFUNCTION(BlueprintPure, Category = "Combat|Guard Parry")
+    bool CanParry() const;
 
 
     // ─────────────────────────────────────────────────────────────────────────
