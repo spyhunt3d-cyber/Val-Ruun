@@ -1161,3 +1161,33 @@ struct FVActiveBuff
     UPROPERTY(BlueprintReadOnly, Category = "Buff")
     bool bIsDebuff = false;
 };
+
+
+// =============================================================================
+// QTE PARRY (Phase 49 extension — QTE Parry System)
+// =============================================================================
+
+/**
+ * EVQTEPromptButton
+ *
+ * The four button types used in the QTE parry sequence.
+ * Maps to face buttons: A/B/X/Y (Xbox) or Cross/Circle/Square/Triangle (PlayStation).
+ * The game generates a random 3-button sequence from these four values each time
+ * an enemy attack commits and the parry window opens.
+ *
+ * Blueprint UI: display as coloured icons matching the platform's controller face buttons.
+ *   ButtonA = Blue  (Cross / A)
+ *   ButtonB = Red   (Circle / B)
+ *   ButtonC = Pink  (Square / X)
+ *   ButtonD = Yellow(Triangle / Y)
+ *
+ * GDD reference: § 3.1 — Parry (QTE variant)
+ */
+UENUM(BlueprintType)
+enum class EVQTEPromptButton : uint8
+{
+    ButtonA  UMETA(DisplayName = "Button A"),  // Cross / A  — Blue
+    ButtonB  UMETA(DisplayName = "Button B"),  // Circle / B — Red
+    ButtonC  UMETA(DisplayName = "Button C"),  // Square / X — Pink
+    ButtonD  UMETA(DisplayName = "Button D")   // Triangle/Y — Yellow
+};

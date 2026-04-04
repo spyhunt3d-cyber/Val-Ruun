@@ -35,6 +35,35 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 49 Patch — QTE Parry System
+
+**Modified files:**
+- `VTypes.h` — added `EVQTEPromptButton` enum (4 values: ButtonA/B/C/D, maps to face buttons)
+- `VGameConstants.h` — added `QTEParrySequenceLength` (3) and `QTEParryStepWindowSeconds` (0.5f)
+- `VGuardParrySystem.h/.cpp` — replaced single-button parry with 3-step QTE sequence
+
+**Design change:** The original parry was a single `AttemptParry(float)` call within a 0.3s window. This patch replaces it with a QTE sequence of 3 randomly generated button prompts, each with a 0.5s per-step window. Effects on success are identical (0 damage, 50% return, +20 Burst).
+
+**API changes (Blueprint must update):**
+- `OpenParryWindow()` → `OpenParryWindow(float RawAttackDamage)` — now takes the attack damage upfront (stored as `PendingRawAttackDamage` for use at sequence completion)
+- `AttemptParry(float)` — **REMOVED**. Replaced by `SubmitQTEInput(EVQTEPromptButton)` which the input system calls once per player button press
+- New query functions: `GetQTESequence()` (returns current 3-prompt array), `GetQTECurrentStep()` (returns -1 when inactive)
+
+**New delegates:**
+- `OnParryWindowOpened(TArray<EVQTEPromptButton> Sequence)` — now carries the full sequence so UI can display all 3 icons upfront
+- `FOnQTEStepCompleted(int32 CompletedStepIndex)` — fires after each correct press; UI lights up the completed step
+- `FOnQTEStepFailed` — fires before state clears on wrong button; UI plays a failure flash
+
+**Flow:** Enemy calls `OpenParryWindow(damage)` → sequence generated → `OnParryWindowOpened` broadcast → player presses 3 correct buttons via `SubmitQTEInput()` → `CompleteQTESequence()` fires `OnPerfectParry`. Wrong button or step timeout → `FailQTESequence()` fires `OnParryWindowClosed`.
+
+IMPORTANT — `GenerateQTESequence()` picks each button fully randomly (allows repeats). This prevents the player from memorising fixed patterns.
+
+IMPORTANT — `PendingRawAttackDamage` is set when the enemy commits the attack. By the time all 3 buttons are pressed the original call stack is gone — storing it at open time is the only valid approach.
+
+IMPORTANT — Blueprint `SubmitQTEInput()` should be wired to all four face button inputs while `IsParryWindowOpen()` is true. Pressing a face button outside a parry window is a no-op.
+
+---
+
 ### Phase 41 — New Game Plus Manager
 
 **New files:** `Source/Valdruun/Progression/VNewGamePlusManager.h/.cpp`

@@ -1979,4 +1979,27 @@ namespace ValdruunConstants
      */
     constexpr float ParryBurstGrantAmount = 20.0f;
 
+
+    // =========================================================
+    // COMBAT — QTE Parry Sequence (Phase 49 extension)
+    // =========================================================
+
+    /**
+     * Number of button prompts in a single QTE parry sequence.
+     * The player must press all QTEParrySequenceLength buttons in order,
+     * each within QTEParryStepWindowSeconds, to land a perfect parry.
+     * Value: 3 — chosen to be fast enough to stay exciting during combat
+     * but complex enough that it can't be mashed blindly.
+     */
+    constexpr int32 QTEParrySequenceLength = 3;
+
+    /**
+     * Time allowed (in seconds) for the player to press each individual
+     * button in the QTE parry sequence.
+     * If the player does not press the correct button within this window,
+     * the sequence fails immediately (falls through to guard or full damage).
+     * Value: 0.5s — tight enough to require focus, forgiving enough for 30 fps.
+     */
+    constexpr float QTEParryStepWindowSeconds = 0.5f;
+
 } // namespace ValdruunConstants
