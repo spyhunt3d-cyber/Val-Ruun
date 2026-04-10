@@ -160,11 +160,25 @@ FVDamageResult UVDamageCalculator::CalculateDamage(const FVDamageParams& Params)
 
     // ── Step 5: Defense reduction (soft cap formula) ──────────────────────────
 
-    // Formula: DEF / (DEF + 100)
-    // At DEF = 100 → 50% reduction.  At DEF = 200 → 66.7%.  Never reaches 100%.
-    // The "(1 - DefenseReduction)" term is what multiplies BaseDamage.
-    // Source: GDD § 3.1 — "Defense Reduction = DEF / (DEF + 100)"
-    Result.DefenseReduction = DefensiveStat / (DefensiveStat + 100.0f);
+    // True Damage skips this step entirely — Resonance Magic bypasses all DEF/RES.
+    // bIsTrueDamage is set by Resonance-based skills (VethranBolt, ResonanceLock,
+    // VethranCascade) and the Null Pulse weave reaction. When true, DefenseReduction
+    // is left at 0.0 so (1 - DefenseReduction) = 1.0, meaning no defense applies.
+    // Source: GDD Phase 53 — Resonance Magic / True Damage mechanic.
+    if (Params.bIsTrueDamage)
+    {
+        // True Damage: defense is ignored. Reduction factor stays at 0.0.
+        Result.DefenseReduction = 0.0f;
+        Result.bWasTrueDamage   = true;
+    }
+    else
+    {
+        // Standard formula: DEF / (DEF + 100)
+        // At DEF = 100 → 50% reduction.  At DEF = 200 → 66.7%.  Never reaches 100%.
+        // The "(1 - DefenseReduction)" term is what multiplies BaseDamage.
+        // Source: GDD § 3.1 — "Defense Reduction = DEF / (DEF + 100)"
+        Result.DefenseReduction = DefensiveStat / (DefensiveStat + 100.0f);
+    }
 
     // ── Step 6: Stagger modifier ──────────────────────────────────────────────
 

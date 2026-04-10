@@ -95,6 +95,23 @@ struct VGAME_API FVDamageParams
     bool bIsStaggered = false;
 
     /**
+     * True if this hit deals True Damage — the DefenseReduction step is skipped
+     * entirely. FinalDamage ignores all DEF and RES on the defender.
+     *
+     * Set by Resonance-based skills (Nullhunter VethranBolt, ResonanceLock,
+     * VethranCascade) and the Loomcaster Null Pulse weave reaction (Light + Shadow).
+     * Resonance Magic is the only system in Valdruun that deals True Damage —
+     * it is the direct counter to Null corruption and bypasses all natural defense.
+     *
+     * Callers use UVResonanceMagicSystem::MakeResonanceDamageParams() to obtain
+     * a pre-populated FVDamageParams with this flag already set.
+     *
+     * GDD reference: Phase 53 — Resonance Magic System
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Damage")
+    bool bIsTrueDamage = false;
+
+    /**
      * True if this is a physical hit; false if magic.
      * Physical uses AttackerStats.ATK and DefenderStats.DEF.
      * Magic   uses AttackerStats.MAG and DefenderStats.RES.
@@ -201,6 +218,15 @@ struct VGAME_API FVDamageResult
     /** True if the hit was a critical (CritMultiplier == 1.5). */
     UPROPERTY(BlueprintReadOnly, Category = "Damage Result")
     bool bWasCritical = false;
+
+    /**
+     * True if the DefenseReduction step was skipped (True Damage hit).
+     * Blueprint combat HUD reads this to display "RESONANCE" instead of
+     * a standard damage number, and to play the resonance-chord audio sting.
+     * Only set when FVDamageParams::bIsTrueDamage was true on input.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Damage Result")
+    bool bWasTrueDamage = false;
 };
 
 

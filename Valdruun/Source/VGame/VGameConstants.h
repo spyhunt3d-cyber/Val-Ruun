@@ -1834,6 +1834,93 @@ namespace ValdruunConstants
 
 
     // =========================================================
+    // RESONANCE MAGIC SYSTEM (Phase 53)
+    // =========================================================
+
+    /**
+     * Passive: fraction by which a Resonance Disc in the player's inventory
+     * reduces the NullriftStack accumulation rate.
+     * Formula: AccumulationMultiplier = 1.0 - ResonanceDiscNullriftStackReduction
+     * = 0.80 (20% fewer stacks per aura pulse).
+     * In Riftborn-heavy zones (Stage 2+) this is a meaningful defensive passive.
+     */
+    constexpr float ResonanceDiscNullriftStackReduction = 0.20f;
+
+    /**
+     * Radius in centimetres at which a Resonance Disc begins to pulse when
+     * near a Null Anchor. Beyond this radius, CurrentPulseIntensity = 0.0.
+     * Inside this radius, intensity scales linearly to 1.0 at distance 0.
+     */
+    constexpr float ResonanceDiscAnchorPulseRadius = 1500.0f;
+
+    /**
+     * Inner radius at which the disc's proximity pulse triggers a minimap
+     * reveal for the nearest Null Anchor (adds/refreshes the anchor's map pin).
+     * Must be less than ResonanceDiscAnchorPulseRadius.
+     */
+    constexpr float ResonanceDiscMinimapRevealRadius = 600.0f;
+
+    /**
+     * How much each Resonance Disc beyond the first immediately cleanses the
+     * anchor's zone via VLeyLineSubsystem::CleanseZone.
+     * Additive per extra disc. 0.10 = one full stage of extra cleansing per disc.
+     * Base weakening (50% output rate reduction) is handled by AnchorWeakenedOutputMultiplier.
+     */
+    constexpr float ResonanceDiscExtraCleansePerDisc = 0.10f;
+
+    /**
+     * Minimum number of Resonance Discs in inventory required to use
+     * VethranCascade (Nullhunter Tier-4 skill). All discs are consumed on use.
+     * The tradeoff: combat burst power vs. anchor-weakening resources.
+     */
+    constexpr int32 VethranCascadeMinDiscCount = 2;
+
+    /**
+     * Damage skill multiplier contributed by each Resonance Disc in VethranCascade.
+     * Total SkillMultiplier = DiscCount × VethranCascadeMultiplierPerDisc.
+     * With 2 discs = 4.0x, 3 discs = 6.0x — a powerful burst that spends all
+     * disc inventory. Combined with True Damage, this bypasses all defense.
+     */
+    constexpr float VethranCascadeMultiplierPerDisc = 2.0f;
+
+    /**
+     * How many combat turns ResonanceLock's elemental silence lasts.
+     * During silence, the affected character cannot use elemental skills
+     * (skills with AttackElement != EVElementType::None).
+     */
+    constexpr int32 ResonanceLockSilenceDuration = 2;
+
+    /**
+     * How often (in seconds of real time) VResonanceDiscComponent checks
+     * the distance to nearby Null Anchors. Lower = more responsive but more
+     * UGameplayStatics::GetAllActorsOfClass calls per second.
+     * 0.25s gives 4 checks per second — responsive without being expensive.
+     */
+    constexpr float ResonanceDiscProximityCheckInterval = 0.25f;
+
+    /**
+     * Pulse beat interval (seconds) when the disc is at the outer edge of
+     * ResonanceDiscAnchorPulseRadius (intensity ≈ 0.0, barely pulsing).
+     * The pulse is slow and subtle — a quiet background cue.
+     */
+    constexpr float ResonanceDiscPulseIntervalFar = 2.5f;
+
+    /**
+     * Pulse beat interval (seconds) when the disc is very close to a Null Anchor
+     * (intensity ≈ 1.0, fully resonating). The pulse is rapid and urgent —
+     * a clear "you are right on top of something important" signal.
+     */
+    constexpr float ResonanceDiscPulseIntervalClose = 0.25f;
+
+    /**
+     * Nullrift level (0.0–1.0) above which the disc's ley-line glow activates
+     * in the current zone. Matched to NullriftMisfireThreshold (Stage 1 onset)
+     * so the two systems become active at the same corruption level.
+     */
+    constexpr float ResonanceDiscLeyLineGlowThreshold = 0.25f;
+
+
+    // =========================================================
     // CASCADE FINALE SYSTEM (Phase 40)
     // =========================================================
 
@@ -2002,5 +2089,189 @@ namespace ValdruunConstants
      * Value: 0.5s — tight enough to require focus, forgiving enough for 30 fps.
      */
     constexpr float QTEParryStepWindowSeconds = 0.5f;
+
+
+    // =========================================================
+    // RUMOR BOARD (Phase 54 — GDD § 18)
+    // =========================================================
+
+    /**
+     * Maximum number of rumor entries displayed on each city's board at one time.
+     * GDD § 18: "3 rotating rumors per city."
+     * Boards are refilled by designers after each chapter transition.
+     */
+    constexpr int32 RumorBoardSlotCount = 3;
+
+    /**
+     * How many rumors on the same Topic the player must read to unlock a
+     * Hidden Quest Chain for that topic.
+     * GDD § 18: "collect 3 rumors on same topic → unlock Hidden Quest Chain."
+     */
+    constexpr int32 RumorTopicUnlockThreshold = 3;
+
+
+    // =========================================================
+    // PERSONAL QUEST TRACKER (Phase 54 — GDD § 12)
+    // =========================================================
+
+    /**
+     * Approval threshold at which a companion's personal quest may unlock.
+     * Mirrors ApprovalThresholdOpen (31) — set as the data-asset field default.
+     * Most companion quests use ApprovalThresholdTrusted (61) in their DataAsset;
+     * this constant is the editor default for UVPersonalQuestData::MinApprovalToUnlock.
+     *
+     * GDD § 12: "personal quests become available at Trusted (61+)."
+     * The data-asset field is designer-overridable per companion.
+     */
+    constexpr int32 PersonalQuestDefaultMinApproval = 31;
+
+    /**
+     * Approval points granted when a companion's personal quest stage is completed.
+     * Added to ModifyApproval() alongside any per-stage override in the DataAsset.
+     * A non-zero base reward ensures even low-approval companions gain a small bump
+     * for story engagement, which matches the GDD "approval: behavioral indicators" doc.
+     */
+    constexpr int32 PersonalQuestStageBaseApprovalReward = 5;
+
+
+    // =========================================================
+    // UI — DAMAGE NUMBERS (Phase 55)
+    // =========================================================
+
+    /**
+     * How long (in seconds) a floating damage number takes to complete its
+     * upward float and full fade animation before the widget is returned to pool.
+     * GDD design: number is fully visible for ~0.3s then fades over the rest.
+     * 1.5s total keeps the number readable without cluttering the screen.
+     */
+    constexpr float DamageNumberFloatDuration = 1.5f;
+
+    /**
+     * Vertical distance (in screen pixels) the damage number travels upward
+     * over its full DamageNumberFloatDuration lifecycle.
+     * 80px provides enough separation that stacked numbers don't overlap.
+     */
+    constexpr float DamageNumberFloatPixels = 80.0f;
+
+    /**
+     * Scale multiplier applied to CRIT damage numbers to make them visually
+     * distinct from normal hit numbers.
+     * 1.4 = 40% larger — noticeable but not jarring at small sizes.
+     */
+    constexpr float DamageNumberCritScaleMultiplier = 1.4f;
+
+
+    // =========================================================
+    // UI — STATUS TOOLTIP (Phase 55)
+    // =========================================================
+
+    /**
+     * Delay (in seconds) after the cursor enters a status effect icon before
+     * the tooltip widget becomes visible. Prevents flicker when the cursor
+     * passes quickly over multiple icons.
+     * 0.5s is the UE/game UI convention for intentional-hover gating.
+     */
+    constexpr float StatusTooltipHoverDelaySeconds = 0.5f;
+
+
+    // =========================================================
+    // UI — NOTIFICATION SYSTEM (Phase 55)
+    // =========================================================
+
+    /**
+     * How long (in seconds) each notification toast stays visible before
+     * automatically dismissing and showing the next queued entry.
+     * 4.0s gives the player time to read a short one-line message without
+     * pausing gameplay. Matches AchievementNotificationDisplaySeconds (also 4s).
+     */
+    constexpr float NotificationAutoDismissSeconds = 4.0f;
+
+    /**
+     * Maximum number of notifications that can be queued at one time.
+     * If the queue is full, the oldest pending notification is discarded
+     * to prevent unbounded memory growth during long cutscenes.
+     */
+    constexpr int32 NotificationQueueMaxSize = 12;
+
+
+    // =========================================================
+    // OBJECT POOL SYSTEM (Phase 56)
+    // =========================================================
+
+    /**
+     * Number of VDamageNumberWidget actors pre-warmed in the object pool at level load.
+     * 20 covers the worst-case frame where a full 4v4 battle all crit simultaneously.
+     * If the pool is exhausted a new actor is spawned at runtime (no crash, just slower).
+     */
+    constexpr int32 ObjectPoolDamageNumberCount = 20;
+
+    /**
+     * Number of AVLootPickupActor instances pre-warmed in the pool.
+     * 30 covers a full dungeon floor clear (typically 10-15 enemies × 2 pickups max).
+     */
+    constexpr int32 ObjectPoolLootPickupCount = 30;
+
+    /**
+     * Number of generic particle-effect actors (Niagara FX actors) pre-warmed.
+     * 15 handles simultaneous skill VFX for a full 4v4 encounter.
+     */
+    constexpr int32 ObjectPoolParticleEffectCount = 15;
+
+    /**
+     * World position (Z offset) used to park pooled actors while they are inactive.
+     * Placing actors 50,000 units below the play area prevents accidental
+     * overlap with any geometry while keeping them in-world for fast reactivation.
+     */
+    constexpr float ObjectPoolParkOffsetZ = -50000.0f;
+
+
+    // =========================================================
+    // PERFORMANCE PROFILER (Phase 56)
+    // =========================================================
+
+    /**
+     * Budget (in milliseconds) for all combat system processing per frame.
+     * VPerformanceProfiler logs a warning if CombatSystemTickMs exceeds this.
+     * 2 ms leaves headroom for a 30fps (33ms) frame budget.
+     */
+    constexpr float PerfBudgetCombatMs = 2.0f;
+
+    /**
+     * Budget (in milliseconds) for NPC schedule updates per frame.
+     * NPC schedule uses throttled per-NPC polling, so 1 ms should be comfortable.
+     */
+    constexpr float PerfBudgetNpcScheduleMs = 1.0f;
+
+    /**
+     * Budget (in milliseconds) for VSpawnManager tick processing per frame.
+     * Spawn processing is low-frequency; 0.5 ms is conservative.
+     */
+    constexpr float PerfBudgetSpawnManagerMs = 0.5f;
+
+    /**
+     * How many game frames elapse between performance budget checks.
+     * Checking every 60 frames (≈ 2s at 30fps) avoids profiler overhead
+     * while still catching sustained budget violations quickly.
+     */
+    constexpr int32 PerfBudgetCheckIntervalFrames = 60;
+
+
+    // =========================================================
+    // SHADOW MATERIAL CONTROLLER (Phase 56)
+    // =========================================================
+
+    /**
+     * Duration (in seconds) over which EyeLightIntensity fades back to zero
+     * after a PulseEyeLights() call completes.
+     * Matches ShadowMoteFadeDuration so eye fades feel consistent with mote fades.
+     */
+    constexpr float ShadowEyePulseFadeDuration = 0.3f;
+
+    /**
+     * Tick interval (in seconds) for the VShadowMaterialController tick during
+     * shadow resolve. Every tick advances DissolveProgress by DeltaTime / ResolveDuration.
+     * Matches the ShadowResolutionDuration (0.4s) — component self-disables after resolve.
+     */
+    constexpr float ShadowControllerTickInterval = 0.016f; // ~60fps
 
 } // namespace ValdruunConstants
