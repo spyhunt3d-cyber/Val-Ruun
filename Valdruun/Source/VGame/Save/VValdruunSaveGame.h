@@ -680,6 +680,36 @@ struct FVCodexSaveData
 
 
 /**
+ * FVTutorialSaveData
+ *
+ * Persists the player's tutorial progress across sessions (Phase 62).
+ * Stored as TArray<FName> because USaveGame cannot serialize TSet<FName>.
+ * VTutorialManager rebuilds its internal TSets from these arrays on load.
+ */
+USTRUCT(BlueprintType)
+struct FVTutorialSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * IDs of all Tier 1 and Tier 2 tutorials that have been shown this playthrough.
+     * Prevents hints from re-triggering on every session.
+     * VTutorialManager converts this to a TSet<FName> for O(1) lookup at runtime.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Tutorial")
+    TArray<FName> ShownHintIDs;
+
+    /**
+     * IDs of all Tier 3 Tutorial Log entries that have been unlocked.
+     * Unlocked entries become readable in the Tutorial Log (pause menu).
+     * VTutorialManager converts this to a TSet<FName> for O(1) lookup at runtime.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Tutorial")
+    TArray<FName> UnlockedLogEntryIDs;
+};
+
+
+/**
  * FVNewGamePlusSaveData
  *
  * Tracks whether the current save is a New Game+ run and which NG+-exclusive
@@ -1120,5 +1150,23 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "NewGamePlus")
     FVNewGamePlusSaveData NGPlusData;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // TUTORIAL PROGRESS (Phase 62)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Tier 1/2 hints that have been shown and Tier 3 log entries that have
+     * been unlocked this playthrough.
+     *
+     * Populated by VTutorialManager::SaveToSaveGame() before writing.
+     * Restored into VTutorialManager via LoadFromSaveGame() on load.
+     * VSaveManager must call both as part of its save/load flow.
+     *
+     * VTutorialManager::ResetAllProgress() clears these on NG+ start.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Tutorial")
+    FVTutorialSaveData TutorialData;
 
 }; // UVValdruunSaveGame

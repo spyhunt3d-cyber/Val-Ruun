@@ -35,6 +35,105 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 62 — Tutorial System
+
+**New files:**
+- `Source/VGame/UI/VTutorialData.h`
+- `Source/VGame/UI/VTutorialManager.h/.cpp`
+- `Source/VGame/UI/VTutorialWidget.h/.cpp`
+- `Source/VGame/UI/VTutorialHighlightWidget.h/.cpp`
+- `Source/VGame/UI/VTutorialLogWidget.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 62 constants block added
+- `Save/VValdruunSaveGame.h` — `FVTutorialSaveData` struct + `TutorialData` field on `UVValdruunSaveGame`
+
+**No VTypes.h additions. No Build.cs changes.**
+
+**VGameConstants.h additions (Phase 62):**
+- `TutorialWidgetZOrder` (150) — toast pop-up Z-order
+- `TutorialHighlightWidgetZOrder` (145) — highlight ring overlay Z-order
+- `TutorialLogWidgetZOrder` (55) — Tutorial Log full-screen Z-order
+- `TutorialHintAutoDismissSeconds` (5.0f) — default auto-dismiss duration for Tier 2 hints
+- `TutorialQueueMaxSize` (4) — max pending queue depth before drops
+- `TutorialTier1Count` (5), `TutorialTier2Count` (15), `TutorialTier3Count` (17) — count constants for validation
+
+**VValdruunSaveGame.h additions:**
+- `FVTutorialSaveData` USTRUCT: `ShownHintIDs TArray<FName>` + `UnlockedLogEntryIDs TArray<FName>` — stored as TArray (TSet not serializable in USaveGame)
+- `FVTutorialSaveData TutorialData` field on `UVValdruunSaveGame`
+
+#### Three-Tier Tutorial Architecture
+
+**Tier 1 — Forced (5 entries):**
+IDs: `Tutorial_Movement`, `Tutorial_Interact`, `Tutorial_DialogueChoice`, `Tutorial_CombatStart`, `Tutorial_ItemPickup`
+- Must be dismissed by the player (game does not pause)
+- Never auto-dismiss regardless of AutoDismissSeconds
+- Called directly from Blueprint at specific gameplay moments
+
+**Tier 2 — Contextual (15 entries):**
+IDs: `Hint_BreakSystem`, `Hint_BurstBar`, `Hint_StatusEffect`, `Hint_ChainReaction`, `Hint_InCombatSkillMenu`, `Hint_SecondWeaponSlot`, `Hint_DungeonEntry`, `Hint_WaystoneCharge`, `Hint_InnRest`, `Hint_CraftingBench`, `Hint_GuildPost`, `Hint_NullriftWarning`, `Hint_CompanionApproval`, `Hint_CampfireScene`, `Hint_EquipmentScreen`
+- Fire once per playthrough; subsequent calls are no-ops
+- Auto-dismiss after AutoDismissSeconds (default 5.0s) unless HoldCurrentHint() called
+- On The Woven Path (Easy): all Tier 2 hints show automatically via IsWovenPathDifficulty()
+- HoldCurrentHint() pauses the timer; player must press dismiss button to close
+
+**Tier 3 — Tutorial Log (17 entries, Elder Bram's voice):**
+IDs: `Log_ATBSystem`, `Log_BreakMechanic`, `Log_BurstPhase`, `Log_StatusEffects`, `Log_ChainReactions` (Combat), `Log_LeyLines`, `Log_Nullrift`, `Log_DayNightCycle` (World), `Log_GuildSystem`, `Log_Crafting` (Economy), `Log_ClassSystem`, `Log_Companions`, `Log_ApprovalSystem` (Characters), `Log_ShadowProtagonist`, `Log_TheCascade` (Story), `Log_DifficultySettings`, `Log_AccessibilityOptions` (Accessibility)
+- Never shown as toast — only accessible from pause menu Tutorial Log
+- UnlockLogEntry() called automatically by VTutorialManager event handlers
+- VoiceLineID field plays Elder Bram voice line in detail panel via Blueprint → VAudioManager
+- "New" badge shown on newly-unlocked entries; cleared by MarkEntryRead()
+
+#### UVTutorialData (UDataAsset — UI/VTutorialData.h)
+- Fields: TutorialID (FName), Tier (EVTutorialTier), Category (EVTutorialCategory), Title, BodyText, ElderBramCitation (FText), VoiceLineID (FName), AutoDismissSeconds (float, default 5.0f)
+- Create one DataAsset per tutorial entry: `DA_Tutorial_<TutorialID>`
+- Register all assets at startup via `UVTutorialManager::RegisterAllTutorials()`
+
+#### UVTutorialManager (UGameInstanceSubsystem — UI/VTutorialManager.h/.cpp)
+- `TryFireTutorial(FName)` — main entry point: looks up registry, checks ShownHintIDs, marks seen, broadcasts `OnTutorialTriggered`; Tier 3 IDs route to `UnlockLogEntry()`
+- `UnlockLogEntry(FName)` — adds to UnlockedLogEntryIDs, broadcasts `OnLogEntryUnlocked`; idempotent
+- `RegisterTutorial/RegisterAllTutorials` — must be called at startup from Blueprint before any TryFireTutorial calls
+- `SaveToSaveGame/LoadFromSaveGame` — serializes TSet↔TArray; VSaveManager must call both
+- `ResetAllProgress()` — called by VNewGamePlusManager; clears all sets
+- `GetUnlockedLogEntries(EVTutorialCategory)` — returns filtered array for VTutorialLogWidget
+- Bound delegates: `OnCombatStarted` (→ Tutorial_CombatStart + Log_ATBSystem/BreakMechanic/StatusEffects), `OnItemPickedUp` (→ Tutorial_ItemPickup), `OnLevelUp` (Lv5 → Hint_SecondWeaponSlot + Log_ClassSystem; Lv10 → Log_Companions), `OnCompanionRecruited` (→ Hint_CompanionApproval + Log_Companions/ApprovalSystem), `OnZoneTransitioned` (city → Hint_WaystoneCharge + Log_LeyLines/DayNightCycle/GuildSystem), `OnNullriftLevelChanged` (≥0.5 → Hint_NullriftWarning + Log_Nullrift), `OnBurstPhaseStarted` (→ Hint_BurstBar + Log_BurstPhase), `OnQuestCompleted` (Quest_ElderBramsSecret → Log_ShadowProtagonist/TheCascade/DifficultySettings/AccessibilityOptions)
+
+#### UVTutorialWidget (Abstract UUserWidget — UI/VTutorialWidget.h/.cpp)
+- `ShowTutorial(UVTutorialData*)` — if idle: BeginShow; if showing: queue (max TutorialQueueMaxSize=4)
+- `Dismiss()` — fires OnTutorialDismissed; dequeues next pending entry
+- `HoldCurrentHint()` — pauses auto-dismiss timer; player must then manually dismiss
+- `GetAutoDismissProgress()` — [0.0–1.0] countdown normalized; Blueprint drives a progress bar
+- NativeTick only runs while bIsShowing AND bAutoDissmissActive (idle overhead zero)
+- BlueprintImplementableEvents: `OnTutorialShown(Data, bAutoDissmiss)`, `OnTutorialDismissed()`
+
+#### UVTutorialHighlightWidget (Abstract UUserWidget — UI/VTutorialHighlightWidget.h/.cpp)
+- Optional companion to the toast — draws a ring over a UI element at screen-space position
+- `ShowHighlight(FVector2D ScreenPosition, FText HintText)` → fires `OnHighlightShown`
+- `NotifyHighlightAcknowledged()` → fires `OnHighlightAcknowledged` + `OnHighlightCleared`
+- `ClearHighlight()` → fires `OnHighlightCleared` (forced cancel)
+- Not every tutorial uses this; Blueprint decides whether to call ShowHighlight per entry
+
+#### UVTutorialLogWidget (Abstract UUserWidget — UI/VTutorialLogWidget.h/.cpp)
+- `PopulateLog(EVTutorialCategory)` → calls VTutorialManager::GetUnlockedLogEntries → fires `OnLogPopulated(Entries, TotalUnlocked)`
+- `SetSearchText(FText)` → case-insensitive title+body filter, re-calls PopulateLog
+- `NotifyEntrySelected(FName)` → fires `OnEntrySelected(FVLogEntryDisplay)` + calls MarkEntryRead
+- `NotifyVoiceRequested()` → fires `OnVoicePlaybackRequested(VoiceLineID)` → Blueprint routes to VAudioManager
+- `FVLogEntryDisplay` USTRUCT: TutorialID, Title, BodyText, ElderBramCitation, VoiceLineID, Category, bIsNew
+- `NewEntrySinceLastOpen TSet<FName>` — built on first PopulateLog() call; entries removed by MarkEntryRead
+- `GetEntryCountForCategory(EVTutorialCategory)` — Blueprint uses for category chip badges
+
+IMPORTANT — DataAsset registration: All 37 tutorial DataAssets must be registered via `RegisterAllTutorials()` before any TryFireTutorial() call. Do this in the GameMode or a Blueprint DataRegistry BeginPlay — before gameplay starts.
+
+IMPORTANT — VSettingsSaveGame.h does NOT exist. Tutorial persistence uses `FVTutorialSaveData` on `UVValdruunSaveGame`, not a separate save file.
+
+IMPORTANT — Tier 3 entries are never toasted. TryFireTutorial() on a Tier 3 ID silently routes to UnlockLogEntry(). Blueprint should NOT call ShowTutorial(widget) for Tier 3 entries — only the log widget shows them.
+
+IMPORTANT — Tutorial_CombatStart Tier 1 fires inside HandleCombatStarted() automatically. Blueprint does NOT need to call TryFireTutorial("Tutorial_CombatStart") manually — doing so would be redundant (no harm, just redundant since ShownHintIDs guards against double-fire).
+
+IMPORTANT — Blueprint setup: Create BP_VTutorialWidget (child of Abstract UVTutorialWidget, ZOrder TutorialWidgetZOrder=150). Bind to VTutorialManager::OnTutorialTriggered and call ShowTutorial(Data) from the handler. Implement OnTutorialShown to animate the toast card in and populate Title/Body text widgets. Wire the dismiss button to call Dismiss(). Create BP_VTutorialHighlightWidget (ZOrder=145) — optional; only add it when a tutorial entry is pointing at a specific UI element. Create BP_VTutorialLogWidget (ZOrder=55) accessible from the pause menu. Wire category filter chips to call PopulateLog(Category). Wire the search field text change to SetSearchText(). Wire row selection to NotifyEntrySelected. Wire the voice button to NotifyVoiceRequested. Call MarkAllEntriesRead() on widget close.
+
+---
+
 ### Phase 52 — Half-Race Passive Manager
 
 **New files:** `Source/VGame/Characters/VHalfRaceComponent.h/.cpp`
