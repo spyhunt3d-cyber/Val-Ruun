@@ -2504,4 +2504,81 @@ namespace ValdruunConstants
      */
     constexpr float CreditsFadeOutSeconds = 1.5f;
 
+
+    // =========================================================
+    // COMBAT UTILITY SYSTEMS (Phase 64)
+    // =========================================================
+
+    // ── VEscapeSystem ──────────────────────────────────────────
+
+    /**
+     * Base escape probability before SPD modifier is applied.
+     * 0.30 = 30% chance when the party and enemies have equal SPD.
+     */
+    constexpr float EscapeBaseChance = 0.30f;
+
+    /**
+     * Minimum escape chance regardless of the SPD penalty.
+     * Always gives the player at least a 5% chance — never a hard lock.
+     */
+    constexpr float EscapeChanceMin = 0.05f;
+
+    /**
+     * Maximum escape chance regardless of SPD advantage.
+     * Capped at 90% so there is always some tension (not a guaranteed escape).
+     */
+    constexpr float EscapeChanceMax = 0.90f;
+
+    /**
+     * Divisor applied to the SPD delta (partyAvgSPD - enemyAvgSPD) to produce
+     * the escape chance bonus/penalty. A delta of +100 SPD → +1.0 bonus, which
+     * pushes the chance toward EscapeChanceMax. A delta of -100 SPD → -1.0 penalty.
+     * Keeps the SPD modifier meaningful but not game-breaking at extreme SPD gaps.
+     */
+    constexpr int32 EscapeSPDNormalizationDivisor = 100;
+
+
+    // ── VItemCombatUse ─────────────────────────────────────────
+
+    /**
+     * Fraction of MaxHP restored by a Hearthvial (30%).
+     * Matches the in-game item description "Restores 30% HP".
+     */
+    constexpr float HearthvialHPPercent = 0.30f;
+
+    /**
+     * Fraction of MaxHP restored by a Greater Hearthvial (70%).
+     */
+    constexpr float GreaterHearthvialHPPercent = 0.70f;
+
+    /**
+     * Flat MP restored by a Spiritdraft.
+     * 40 MP at average Lv10–20 recovers roughly 2 standard spells.
+     */
+    constexpr int32 SpiritdraftMPRestore = 40;
+
+    /**
+     * Fraction of MaxHP at which Revive Dust restores the target (25%).
+     * Low enough to feel like a recovery from a near-death moment,
+     * high enough to survive the next hit.
+     */
+    constexpr float ReviveDustHPPercent = 0.25f;
+
+    /**
+     * Number of turns Nullward Tonic suppresses new NullriftStack applications.
+     * 3 turns = roughly one full rotation of the enemy turn queue.
+     */
+    constexpr int32 NullwardTonicSuppressTurns = 3;
+
+    /**
+     * SPD bonus added by the Elixir of Haste buff (flat additive).
+     * +20 SPD is noticeable without being overwhelming.
+     */
+    constexpr int32 ElixirOfHasteSPDBonus = 20;
+
+    /**
+     * Duration of the Elixir of Haste buff in turns.
+     */
+    constexpr int32 ElixirOfHasteDurationTurns = 3;
+
 } // namespace ValdruunConstants
