@@ -1193,3 +1193,39 @@ enum class EVQTEPromptButton : uint8
     ButtonC  UMETA(DisplayName = "Button C"),  // Square / X — Pink
     ButtonD  UMETA(DisplayName = "Button D")   // Triangle/Y — Yellow
 };
+
+
+// =============================================================================
+// PHASE 59 — BLUEPRINT EVENT HOOK LIBRARY
+// =============================================================================
+
+/**
+ * EVTraversalPathType
+ *
+ * The type of overworld traversal the party is currently performing.
+ * Passed to TriggerTraversalStarted() in VBlueprintEventLibrary and stored
+ * as transient state on UVGameEventDispatcher (no save entry needed — state
+ * resets naturally on zone transition or zone load).
+ *
+ * Used by Blueprint animation controllers and VBlueprintQueryLibrary::IsTraversing().
+ *
+ * Phase 59 — Blueprint Event Hook Library
+ */
+UENUM(BlueprintType)
+enum class EVTraversalPathType : uint8
+{
+    /** Normal overworld walking — standard character animation. */
+    Standard   UMETA(DisplayName = "Standard"),
+
+    /** Vertical traversal: cliffs, ladders, rope sections.
+     *  Animation controller switches to climbing state. */
+    Climbing   UMETA(DisplayName = "Climbing"),
+
+    /** Submerged movement — reduced speed, breath meter active.
+     *  VBlueprintQueryLibrary::IsUnderwater() returns true while this is active. */
+    Underwater UMETA(DisplayName = "Underwater"),
+
+    /** Aerial traversal via late-game mounts or wing-gliding sections.
+     *  Only reachable in specific Aethori skybound zones. */
+    Aerial     UMETA(DisplayName = "Aerial")
+};

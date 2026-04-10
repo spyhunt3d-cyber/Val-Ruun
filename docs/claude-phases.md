@@ -349,6 +349,83 @@ IMPORTANT — Blueprint setup: Create BP_VEquipmentWidget (child of Abstract UVE
 
 ---
 
+### Phase 59 — Blueprint Event Hook Library
+
+**New files:**
+- `Source/VGame/Core/VGameEventDispatcher.h/.cpp`
+- `Source/VGame/Core/VBlueprintEventLibrary.h/.cpp`
+- `Source/VGame/Core/VBlueprintQueryLibrary.h/.cpp`
+
+**Modified files:** `VTypes.h` — `EVTraversalPathType` enum added (Phase 59 section)
+
+**VTypes.h additions (Phase 59):**
+- `EVTraversalPathType` (4 values: Standard/Climbing/Underwater/Aerial) — owned by VGameEventDispatcher to track overworld traversal state; query functions read from dispatcher fields
+
+**No VGameConstants.h additions. No Build.cs changes. No save data additions** — traversal state is transient (not saved); the dispatcher is a live subsystem.
+
+#### UVGameEventDispatcher (UGameInstanceSubsystem — Core/VGameEventDispatcher.h/.cpp)
+
+The central Blueprint event hub. Binds to 7 existing subsystem delegates in Initialize() and re-broadcasts through 20 unified DYNAMIC_MULTICAST delegates.
+
+**20 delegates (grouped):**
+- Combat (6): `OnCombatStarted(FName FirstEnemy, bool bIsBoss)`, `OnCombatEnded(bool bVictory, int32 Gold, int32 XP)`, `OnTurnBegan(FName Character, bool bIsPlayer)`, `OnBurstPhaseStarted(FName)`, `OnBurstPhaseEnded(FName)`, `OnCharacterDied(FName, bool bIsPartyMember)`
+- Progression (5): `OnLevelUp(FName, int32 NewLevel)`, `OnSkillUnlocked(FName Character, FName NodeID)`, `OnQuestCompleted(FName QuestID)`, `OnCompanionRecruited(FName)`, `OnApprovalChanged(FName, EVApprovalTier Old, EVApprovalTier New)`
+- World (4): `OnZoneTransitioned(FName NewZone, FName PrevZone)`, `OnChapterAnnounced(int32)`, `OnAnchorDestroyed(FName AnchorID)`, `OnNullriftLevelChanged(FName Zone, float Level)`
+- Economy (3): `OnGoldChanged(int32 NewTotal, int32 Delta)`, `OnUnveiledMarksChanged(int32 NewTotal, int32 Delta)`, `OnItemPickedUp(FName ItemID, int32 Quantity)`
+- Misc (2): `OnShadowResolved(FName CharName)`, `OnSevenfoldNoteTriggered(int32 NoteIndex)`, `OnDayChanged(int32 NewDay)` (total 20 including OnDayChanged)
+
+**Traversal state:** `bIsTraversing`, `bIsUnderwater`, `CurrentTraversalType` — transient UPROPERTY fields, never saved. Cleared automatically by BroadcastCombatStarted() and HandleZoneTransitioned().
+
+**Subsystem bindings in Initialize() (7 total):**
+VCurrencyManager → OnGoldChanged + OnUnveiledMarksChanged; VQuestManager → OnQuestCompleted; VCompanionManager → OnCompanionRecruited; VApprovalSystem → OnApprovalTierChanged; VLeyLineSubsystem → OnNullriftLevelChanged; VNullAnchorManager → OnAnchorStateChanged (only re-broadcasts on Destroyed state); VZoneManager → OnZoneTransitioned
+
+**Critical handler signature — must not change:**
+`HandleNullriftLevelChanged(FName ZoneID, float NewLevel, EVNullriftStage NewStage)` — the NewStage parameter is discarded; VLeyLineSubsystem::FOnNullriftLevelChanged has 3 params, not 2. Blueprint that needs stage must bind to VLeyLineSubsystem directly.
+
+#### UVBlueprintEventLibrary (UBlueprintFunctionLibrary — Core/VBlueprintEventLibrary.h/.cpp)
+
+27 static BlueprintCallable trigger functions. All use `meta=(WorldContext="WorldContextObject")`. Each function finds UVGameEventDispatcher and calls the appropriate Broadcast* method.
+
+**Group 1 — Combat (6):** TriggerCombatStarted, TriggerCombatEnded, TriggerTurnBegan, TriggerBurstPhaseStarted, TriggerBurstPhaseEnded, TriggerCharacterDied
+
+**Group 2 — Progression (6):** TriggerLevelUp, TriggerSkillUnlocked, TriggerQuestCompleted (validates quest state before re-broadcasting), TriggerCompanionRecruited (calls VCompanionManager::RecruitCompanion first), TriggerApprovalChanged (calls VApprovalSystem::ModifyApproval), TriggerShadowResolved (casts player pawn to AVProtagonist, calls ResolveFromShadow())
+
+**Group 3 — World (6):** TriggerZoneTransitioned (calls VZoneManager::TransitionToZone), TriggerChapterAnnounced, TriggerAnchorDestroyed (calls VNullAnchorManager::SetAnchorState(Destroyed)), TriggerNullriftLevelChanged, TriggerTraversalStarted (sets dispatcher state), TriggerTraversalCompleted (clears dispatcher state)
+
+**Group 4 — Economy (3):** TriggerGoldGained (calls VCurrencyManager::AddGold), TriggerUnveiledMarksGained (calls VCurrencyManager::AddUnveiledMarks), TriggerItemPickedUp (notify only — does NOT add to inventory; caller must use VInventoryComponent::AddItem separately)
+
+**Group 5 — Misc (6):** TriggerSevenfoldNote (calls VSevenfoldTracker::NotifyMotifAppearance + broadcasts each note index), TriggerDayChanged, TriggerUnderwaterEntered (sets bIsUnderwater=true), TriggerUnderwaterExited (clears bIsUnderwater only — bIsTraversing unchanged), TriggerCutsceneStarted (log only — VCinematicManager owns cutscene events), TriggerCutsceneEnded (log only)
+
+#### UVBlueprintQueryLibrary (UBlueprintFunctionLibrary — Core/VBlueprintQueryLibrary.h/.cpp)
+
+~30 static BlueprintPure query functions. Read-only, no side effects. All return safe defaults on failure.
+
+**Combat (3):** IsInCombat (reads VGameFlowManager::GetCurrentFlowState() == Combat), GetCurrentTurnCharacterName (NAME_None — requires BP_BattleManager hookup), IsPlayerTurn (false — requires BP_BattleManager hookup)
+
+**World (10):** GetCurrentZoneID, IsCurrentZoneSafe, GetCurrentKingdom (reads VZoneManager::GetCurrentZoneData()->Kingdom), GetTimeOfDay, GetCurrentTimeZone, GetCurrentDayNumber, IsTraversing (reads dispatcher->bIsTraversing), IsUnderwater (reads dispatcher->bIsUnderwater), GetNullriftLevel, GetAnchorState
+
+**Protagonist (7):** GetProtagonistLevel, GetProtagonistName (converts FString CharacterName to FName), GetProtagonistClass, GetProtagonistRace, GetAvailableSkillPoints, IsSkillUnlocked (takes UVSkillTree* param — cannot look up from static context; Blueprint callers pass it from Character Page), IsProtagonistRevealed (returns !P->bIsShadow)
+
+**Economy (4):** GetPlayerGold, CanAfford, GetUnveiledMarks, GetUnveiledRank
+
+**Companions (4):** IsCompanionRecruited, IsCompanionInParty, GetCompanionApproval, GetCompanionApprovalTier
+
+**Quests/Story (4):** IsQuestComplete, GetQuestFlag, GetCurrentChapterIndex (reads VZoneManager::GetCurrentChapter() — authoritative source), GetCityStanding
+
+**World Resources (4):** GetWaystoneCharges, GetMemoryStoneCount, IsNewGamePlus, IsTrueEndingUnlocked
+
+IMPORTANT — GetCurrentTurnCharacterName and IsPlayerTurn return NAME_None/false with a VeryVerbose log. Blueprint battle managers must call TriggerTurnBegan (VBlueprintEventLibrary) to push this data — there is no global "current turn owner" accessible from a static function without a BP_BattleManager reference.
+
+IMPORTANT — IsSkillUnlocked takes `UVSkillTree*` as an explicit parameter rather than looking it up. Blueprint Character Page and Skill Tree widgets already hold the tree reference — pass it directly. Returns false with a warning if null is passed.
+
+IMPORTANT — VGameEventDispatcher holds traversal state because no existing subsystem owns it. bIsTraversing/bIsUnderwater are transient (not persisted in save data). On load, they default to false — correct, because save/load always happens outside traversal.
+
+IMPORTANT — HandleAnchorStateChanged only re-broadcasts OnAnchorDestroyed when NewState == EVAnchorState::Destroyed. Blueprint that needs PartiallyWeakened or other anchor states must bind to VNullAnchorManager::OnAnchorStateChanged directly.
+
+IMPORTANT — Blueprint setup: Create BP_VGameEventDispatcher (child of UVGameEventDispatcher) — no designer properties needed; GameInstanceSubsystem auto-registers. All Blueprint listeners bind to this dispatcher's 20 delegates instead of binding to each individual subsystem. This is the primary intent of the system — one binding target for the entire event surface.
+
+---
+
 ### Phase 70 — Character Page and Progression Display
 
 **New files:**
