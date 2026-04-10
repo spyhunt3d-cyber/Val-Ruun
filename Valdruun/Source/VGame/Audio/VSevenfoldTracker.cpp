@@ -143,6 +143,12 @@ TArray<int32> UVSevenfoldTracker::GetNotesForScene(EVMotifScene Scene) const
             // Note 7 (index 6) plays early and out of sequence  -  signals True Ending path.
             return { 0, 1, 2, 3, 6 };
 
+        case EVMotifScene::FinaleAnnouncement:
+            // Phase 57: Finale chapter announcement — notes 1–6 only (indices 0–5).
+            // Note 7 (index 6) is deliberately absent — it is withheld until the True Ending.
+            // Blueprint plays these 6 notes as the 9 kingdom symbols converge inward on the card.
+            return { 0, 1, 2, 3, 4, 5 };
+
         case EVMotifScene::NewGamePlus:
             // GDD: "NG+ start: notes 1–7, pause before 7"
             // All 7 notes  -  Blueprint handles the 0.5s pause before index 6.
