@@ -349,6 +349,53 @@ IMPORTANT — Blueprint setup: Create BP_VEquipmentWidget (child of Abstract UVE
 
 ---
 
+### Phase 61 — NPC Navigation System
+
+**New files:**
+- `Source/VGame/NPC/VNPCNavigationComponent.h/.cpp`
+- `Source/VGame/NPC/VNPCScheduleExecutor.h/.cpp`
+
+**No VTypes.h additions. No VGameConstants.h additions. No Build.cs changes. No save data additions** — navigation state is transient; schedule positions rebuild from VTimeSubsystem on every zone load.
+
+#### UVNPCNavigationComponent (UActorComponent — NPC/VNPCNavigationComponent.h/.cpp)
+- Attach to AVNPCCharacter. `BeginPlay()` caches owner, sets CharacterMovement::MaxWalkSpeed from WalkSpeed (150 cm/s default), and enables bUseRVOAvoidance.
+- `MoveToSchedulePosition(FVScheduleSlot)` — looks up destination actor by Slot.LocationTag via GetAllActorsWithTag(); checks nav path via UNavigationSystemV1::FindPathSync(); falls back to teleport on nav failure with a designer warning; calls BeginMove() if path found.
+- `PauseNavigation()` — stops movement (StopMovementImmediately), sets bIsPaused, preserves PendingDestination so ResumeNavigation() can restart. Called by AVNPCCharacter::Interact() at dialogue start.
+- `ResumeNavigation()` — calls BeginMove(PendingDestination) if bIsPaused and destination is valid. Called from Blueprint or VDialogueManager::OnDialogueEnded.
+- `StopNavigation()` — full stop: clears bIsMoving, bIsPaused, PendingDestination, disables Tick.
+- `BeginMove(FVector)` — calls UAIBlueprintHelperLibrary::SimpleMoveToLocation, enables TickComponent, calls SetWalkingAnimation(true).
+- `TickComponent` — enabled only while bIsMoving; checks 2D distance to PendingDestination; calls OnArrived() when distance ≤ ArrivalTolerance (60 cm default). Uses flat XY distance to handle uneven terrain.
+- `OnArrived()` — snaps NPC to exact destination, disables Tick, calls SetWalkingAnimation(false), broadcasts OnMoveCompleted(LocationTag).
+- `SetWalkingAnimation(bool)` — writes MovementSpeed to UVAnimationStateComponent (WalkSpeed or 0.0f); graceful no-op if component absent (not all NPC types use Spine).
+- `FindLocationForTag(FName, FVector&)` — GetAllActorsWithTag(); uses first match; warns if multiple actors share the same tag.
+- `HasNavPathTo(FVector)` — UNavigationSystemV1::FindPathSync(); returns false if no NavSys or no NavData.
+- `OnMoveCompleted` DYNAMIC_MULTICAST_DELEGATE — fired on arrival; VNPCScheduleExecutor and Blueprint can bind.
+
+**Settings:** `WalkSpeed` (150 cm/s), `ArrivalTolerance` (60 cm) — both EditAnywhere so designers can tune per-NPC.
+
+IMPORTANT — NavMesh requirement: Every city/zone level must have a RecastNavMesh volume covering all NPC path areas. If no path is found, the NPC teleports directly and a Warning is logged so the designer knows to fix the NavMesh. NPCs never get permanently stuck.
+
+IMPORTANT — Collision setup: NPC capsule collision vs. Player channel should be set to Overlap (not Block) in Blueprint so NPCs never physically block the player. bUseRVOAvoidance handles NPC-to-NPC avoidance automatically.
+
+IMPORTANT — Tick is disabled at rest: Tick is enabled by BeginMove() and disabled by OnArrived() or StopNavigation(). Zero overhead while NPC is stationary.
+
+#### UVNPCScheduleExecutor (UObject — NPC/VNPCScheduleExecutor.h/.cpp)
+- `Initialize(UObject* WorldContext, FName ZoneID)` — binds to VTimeSubsystem::OnTimezoneChanged; calls RefreshAllNPCs(CurrentZone) immediately so NPCs spawn at correct positions mid-day.
+- `Shutdown()` — removes delegate binding, clears all state.
+- `RefreshAllNPCs(EVTimeZone)` — gets TArray<AVNPCCharacter*> from VNPCManager::GetNPCsInCity(ManagedZoneID); calls DispatchScheduleToNPC() for each valid NPC.
+- `RefreshSingleNPC(AVNPCCharacter*, EVTimeZone)` — for NPCs spawned after Initialize() that missed the last zone event.
+- `HandleTimezoneChanged(OldZone, NewZone)` — calls RefreshAllNPCs(NewZone).
+- `DispatchScheduleToNPC(NPC, Zone)` — reads NPC->NPCDataAsset->Schedule->GetSlotForZone(Zone); if slot found: calls VNPCNavigationComponent::MoveToSchedulePosition(Slot). Calls ApplyNightVisibility() first.
+- `ApplyNightVisibility(NPC, bNight)` — EVNPCType::Generic NPCs: SetActorHiddenInGame(bNight) + SetActorEnableCollision(!bNight). All other types (KeyNPC, Shopkeeper, etc.) stay visible and navigate to indoor Night slot.
+
+IMPORTANT — One executor per zone: Level Blueprint or VZoneManager creates one UVNPCScheduleExecutor per populated city/zone, calls Initialize(WorldContext, ZoneID), and calls Shutdown() on zone unload.
+
+IMPORTANT — ManagedZoneID vs HomeCity: VNPCManager::GetNPCsInCity() filters by NPC->HomeCity. ManagedZoneID should match the city ID used in VAllZonesData.h / VCityIDs namespace. Dungeon zones with no NPC population return an empty array — RefreshAllNPCs is a no-op.
+
+IMPORTANT — Blueprint setup: Create BP_VNPCNavigationComponent (child of UVNPCNavigationComponent). In BP_VNPCCharacter's BeginPlay, call Interact → PauseNavigation; bind VDialogueManager::OnDialogueEnded to ResumeNavigation. In Level Blueprint, create UVNPCScheduleExecutor, call Initialize(self, ZoneID). On Level EndPlay, call Shutdown().
+
+---
+
 ### Phase 60 — Animation State Driver
 
 **New files:**
