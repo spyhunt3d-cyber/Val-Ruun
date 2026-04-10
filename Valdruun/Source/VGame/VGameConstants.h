@@ -2442,4 +2442,66 @@ namespace ValdruunConstants
      */
     constexpr int32 TutorialTier3Count = 17;
 
+    // =========================================================
+    // LOADING SCREEN & CREDITS (Phase 63)
+    // =========================================================
+
+    /**
+     * Z-order for the loading screen widget (VLoadingScreenWidget).
+     * Highest Z-order in the game — must cover everything including the tutorial toast
+     * (150) and chapter announcement (110).
+     */
+    constexpr int32 LoadingScreenWidgetZOrder = 200;
+
+    /**
+     * Z-order for the credits widget (VCreditsWidget).
+     * Same tier as the loading screen — both are full-game covers that supersede all other UI.
+     */
+    constexpr int32 CreditsWidgetZOrder = 200;
+
+    /**
+     * Minimum number of seconds the loading screen must be shown, even if the async
+     * level stream completes almost instantly. Prevents a screen flash on fast SSDs.
+     * 1.5 seconds is enough to read the destination zone name and see the tip.
+     */
+    constexpr float LoadingScreenMinDisplaySeconds = 1.5f;
+
+    /**
+     * How often the gameplay tip on the loading screen rotates to the next entry (seconds).
+     * 6 seconds gives the player time to read a full tip before it changes.
+     */
+    constexpr float LoadingScreenTipIntervalSeconds = 6.0f;
+
+    /**
+     * Total number of gameplay tips in the loading screen pool.
+     * Must match the array size in VLoadingScreenWidget::GetTipPool().
+     */
+    constexpr int32 LoadingScreenTipCount = 15;
+
+    /**
+     * Total scroll duration of the credits in seconds (~3 minutes at comfortable reading pace).
+     * Blueprint drives the scroll offset using GetScrollProgress() which normalizes
+     * elapsed time against this constant.
+     */
+    constexpr float CreditsScrollDurationSeconds = 180.0f;
+
+    /**
+     * How long the player must hold any button to skip the credits scroll (seconds).
+     * 3 seconds prevents accidental skips while still being accessible.
+     * Skip is only possible during the Scrolling phase.
+     */
+    constexpr float CreditsSkipHoldSeconds = 3.0f;
+
+    /**
+     * Duration of the initial fade-in from black at the start of the credits (seconds).
+     * The screen reveals from black to the first credits line over this duration.
+     */
+    constexpr float CreditsFadeInSeconds = 1.5f;
+
+    /**
+     * Duration of the fade-to-black at the end of the credits before returning
+     * to the main menu (seconds).
+     */
+    constexpr float CreditsFadeOutSeconds = 1.5f;
+
 } // namespace ValdruunConstants

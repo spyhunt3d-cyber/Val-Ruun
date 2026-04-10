@@ -35,6 +35,81 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 63 — Loading Screen & Credits
+
+**New files:**
+- `Source/VGame/UI/VLoadingScreenWidget.h/.cpp`
+- `Source/VGame/UI/VCreditsWidget.h/.cpp`
+- `Source/VGame/UI/VCreditsData.h`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 63 constants block added
+
+**No VTypes.h additions. No Build.cs changes. No save data additions.**
+
+**VGameConstants.h additions (Phase 63):**
+- `LoadingScreenWidgetZOrder` (200) — highest Z-order, covers all UI
+- `CreditsWidgetZOrder` (200) — same tier as loading screen
+- `LoadingScreenMinDisplaySeconds` (1.5f) — prevents screen flash on fast SSDs
+- `LoadingScreenTipIntervalSeconds` (6.0f) — tip rotation speed
+- `LoadingScreenTipCount` (15) — total tips in pool
+- `CreditsScrollDurationSeconds` (180.0f) — ~3 minutes scroll
+- `CreditsSkipHoldSeconds` (3.0f) — hold-to-skip threshold (Scrolling phase only)
+- `CreditsFadeInSeconds` (1.5f) — initial fade from black
+- `CreditsFadeOutSeconds` (1.5f) — final fade to black before main menu
+
+#### UVCreditsData (UDataAsset — UI/VCreditsData.h)
+- `FVCreditsSection` USTRUCT: `SectionTitle (FText)`, `Names TArray<FText>`
+- `CreditsSections TArray<FVCreditsSection>` — editable in editor
+- Create one asset: `DA_CreditsData` — assign to `BP_VCreditsWidget::CreditsDataAsset`
+- Suggested section order: Story, Characters, World Design, Systems, Music, Special Thanks
+
+#### UVLoadingScreenWidget (Abstract UUserWidget — UI/VLoadingScreenWidget.h/.cpp)
+- `BeginLoad(FText ZoneName, UVKingdomDisplayData*)` — starts minimum display timer + tip rotation; picks starting tip from zone name hash so different destinations feel distinct
+- `NotifyLoadComplete()` — sets bLoadComplete; if bMinTimeElapsed already true, fires OnLoadReadyToClose immediately; otherwise waits
+- **Two-flag pattern:** `bLoadComplete` AND `bMinTimeElapsed` must both be true before `OnLoadReadyToClose` fires — prevents screen flash on SSDs where load finishes before first frame
+- `GetLoadProgressNormalized()` — [0.0–0.9] during load (time-based), 1.0 only when both flags true
+- `GetCurrentTip()` — current tip from 15-entry pool
+- Tip pool: 15 entries (Break system, benched XP, inn charges, Voidtracker, difficulty, campfire, Resonance Discs, Tidesoul, approval, Woven Faith, Fettlewick, Hunter's Mark, Forbidden Techniques, Break bosses, Keth tracking)
+- NativeTick: advances ElapsedTime and TipTimer; rotates tip every LoadingScreenTipIntervalSeconds (6s)
+- BlueprintImplementableEvents: `OnLoadReadyToClose()`, `OnTipChanged(NewTip)`
+
+#### EVCreditsPhase (defined in VCreditsWidget.h)
+6 values: Idle, FadeIn, Scrolling, PostCreditScene, FadeOut, Complete
+
+#### UVCreditsWidget (Abstract UUserWidget — UI/VCreditsWidget.h/.cpp)
+- `BeginCredits(bool bTrueEnding)` — guard against re-entry; triggers VSevenfoldTracker::NotifyMotifAppearance (FinaleAnnouncement for standard, TrueEnding for true); fires OnCreditsStarted; starts FadeIn
+- `NotifySkipInputHeld(DeltaTime)` — accumulates hold time; fires skip (→FadeOut) at CreditsSkipHoldSeconds only during Scrolling phase; Blueprint calls this from input binding
+- `NotifySkipInputReleased()` — resets hold accumulator (must hold continuously)
+- `TriggerTrueEndingNote7()` — called by Blueprint at the green root beat in PostCreditScene; guarded by bNote7Triggered; logs for designer timing confirmation
+- `NotifyNewGamePlusConfirmed()` / `NotifyPostCreditSceneComplete()` — both advance to FadeOut from PostCreditScene
+- `GetCurrentBackgroundColor()` — during Scrolling: Standard = HSV cycle through 9 kingdom colors (one per ~20s); True Ending = black→warm gold (#C8A84B) lerp; Blueprint binds this every tick
+- `GetScrollProgress()` — [0,1] PhaseTimer/CreditsScrollDurationSeconds during Scrolling, 1.0 after
+- `GetSkipHoldProgress()` — [0,1] skip accumulator / threshold; Blueprint drives skip indicator fill bar
+
+**Standard Ending flow:** FadeIn → Scrolling → FadeOut → Complete → Blueprint calls VGameFlowManager::OnCreditsComplete()
+**True Ending flow:** FadeIn → Scrolling → PostCreditScene (Blueprint-driven scene) → FadeOut → Complete
+
+**Post-Credits Scene beats (Blueprint implements; C++ manages phase):**
+1. Elder Bram at his desk
+2. Resonance Disc glowing clean
+3. His laugh — voice line `VL_Bram_PostCredits_Laugh`
+4. Green root appears → Blueprint calls `TriggerTrueEndingNote7()`
+5. Final title card: "VALDRUUN"
+6. NG+ prompt: "Begin New Journey?" → Blueprint calls `NotifyNewGamePlusConfirmed()` or `NotifyPostCreditSceneComplete()`
+
+**Sevenfold Motif usage:**
+- Standard: `EVMotifScene::FinaleAnnouncement` (notes 1–6; note 7 withheld)
+- True Ending: `EVMotifScene::TrueEnding` (notes 1–6 at start; note 7 is a Blueprint-only audio trigger at the green root beat — not fired by VSevenfoldTracker)
+
+IMPORTANT — Note 7 in True Ending: `TriggerTrueEndingNote7()` logs a message and sets the guard flag but does NOT call VSevenfoldTracker. The tracker's TrueEnding scene already marks notes 1–6. Note 7's actual audio must be triggered by Blueprint via VAudioManager at the exact green root beat — C++ cannot time this precisely enough.
+
+IMPORTANT — Kingdom colors: 9 placeholder `FLinearColor` values are defined in `GetKingdomColors()`. Brenden should update these once the final kingdom brand palette is locked in the art direction document.
+
+IMPORTANT — Blueprint setup: Create `BP_VLoadingScreenWidget` (child of Abstract UVLoadingScreenWidget, ZOrder LoadingScreenWidgetZOrder=200). In `OnLoadReadyToClose`, play a fade-out animation then call `RemoveFromParent()`. Bind the tip text widget to `GetCurrentTip()` in `OnTipChanged`. Bind the progress bar to `GetLoadProgressNormalized()` each tick. Create `BP_VCreditsWidget` (ZOrder CreditsWidgetZOrder=200). Assign `DA_CreditsData` to CreditsDataAsset. Implement `OnCreditsStarted(bTrueEnding)` to build the scroll list from `CreditsDataAsset->CreditsSections`. Bind background panel color to `GetCurrentBackgroundColor()` each tick. Bind scroll panel offset to `GetScrollProgress()`. Wire skip input binding to `NotifySkipInputHeld/Released`. Implement `OnPostCreditSceneBegin` to play the 5-beat scene sequence. Implement `OnCreditsComplete` to call `VGameFlowManager::OnCreditsComplete()`.
+
+---
+
 ### Phase 62 — Tutorial System
 
 **New files:**

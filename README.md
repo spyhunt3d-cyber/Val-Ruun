@@ -189,7 +189,7 @@ cd valdruun
 | 60 | Animation State Driver ⭐ | ✅ Complete |
 | 61 | NPC Navigation System | ✅ Complete |
 | 62 | Tutorial System | ✅ Complete |
-| 63 | Loading Screen & Credits | ⏳ Pending |
+| 63 | Loading Screen & Credits | ✅ Complete |
 | 64 | Combat Utility Systems | ⏳ Pending |
 | 65 | Settings & DataTable Integration ⭐ | ⏳ Pending |
 | 66 | Music Crossfade & Fettlewick Scheduler | ⏳ Pending |
@@ -206,12 +206,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~404 |
-| Total lines of C++ | ~131,900 |
+| C++ source files | ~409 |
+| Total lines of C++ | ~133,300 |
 | Game subsystems (UGameInstanceSubsystem) | 37 |
 | Actor components | 14 |
-| Data asset types (UDataAsset) | 40 |
-| UUserWidget screens | 47 |
+| Data asset types (UDataAsset) | 41 |
+| UUserWidget screens | 49 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
