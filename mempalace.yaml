@@ -1,0 +1,14 @@
+wing: valdruun
+rooms:
+- name: documentation
+  description: Files from docs/
+- name: content
+  description: Files from Content/
+- name: configuration
+  description: Files from Config/
+- name: valdruun
+  description: Files from Valdruun/
+- name: frontend
+  description: Files from UI/
+- name: general
+  description: Files that don't fit other rooms
