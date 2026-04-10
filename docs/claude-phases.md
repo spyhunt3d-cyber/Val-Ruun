@@ -190,6 +190,78 @@ IMPORTANT — Blueprint setup: Create BP_VNewGamePlusManager (child of UVNewGame
 
 ---
 
+### Phase 57 — Chapter Announcement System
+
+**New files:**
+- `Source/VGame/UI/VChapterAnnouncementWidget.h/.cpp`
+- `Source/VGame/UI/VPrologueCardWidget.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 57 constants block added
+- `Audio/VSevenfoldTracker.h` — `EVMotifScene::FinaleAnnouncement` added to enum
+- `Audio/VSevenfoldTracker.cpp` — `GetNotesForScene()` case for FinaleAnnouncement
+
+**VGameConstants.h additions (Phase 57):**
+- `ChapterAnnouncementWidgetZOrder` (110) — supersedes ZoneTransitionWidgetZOrder (100) as highest Z
+- `PrologueCardWidgetZOrder` (110) — same Z-order tier
+- `ChapterAnnouncementFadeToBlackSeconds` (0.5f), `ChapterAnnouncementIconFadeInSeconds` (0.5f), `ChapterAnnouncementNumberFadeInSeconds` (0.3f), `ChapterAnnouncementTitleFadeInSeconds` (0.4f), `ChapterAnnouncementSubtitleFadeInSeconds` (0.3f)
+- `ChapterAnnouncementHoldSeconds` (2.0f), `ChapterAnnouncementFadeFromBlackSeconds` (0.5f)
+- `ChapterAnnouncementSkipHoldSeconds` (2.0f) — hold-to-skip threshold (repeat visits only)
+- `ChapterAnnouncementMusicDuckFadeSeconds` (0.3f)
+- VPrologueCardWidget reuses ChapterAnnouncement* constants — no separate Prologue-only durations
+
+**VSevenfoldTracker additions:**
+- `EVMotifScene::FinaleAnnouncement` — returns `{0,1,2,3,4,5}` (notes 1–6). Note 7 (index 6) deliberately absent — withheld for True Ending only. Called from VChapterAnnouncementWidget::TickHold() when ChapterIndex == 9.
+
+**No VTypes.h additions. No Build.cs changes. No save data additions.**
+
+#### EVAnnouncementPhase (defined in VChapterAnnouncementWidget.h)
+9 states: Idle, FadeToBlack, IconFadeIn, NumberFadeIn, TitleFadeIn, SubtitleFadeIn, Hold, FadeFromBlack, Complete
+
+#### FVChapterKingdomIconSet USTRUCT (defined in VChapterAnnouncementWidget.h)
+Wrapper struct: `TArray<TObjectPtr<UVKingdomDisplayData>> Kingdoms`
+Needed because UE5 UPROPERTY does not support `TArray<TArray<>>`. ChapterIconSets is a `TArray<FVChapterKingdomIconSet>` with 10 entries (one per chapter, assigned in editor).
+
+#### UVChapterAnnouncementWidget (Abstract UUserWidget — UI/VChapterAnnouncementWidget.h/.cpp)
+- Binds to `VChapterStateMachine::OnChapterTransitionBegin` (step 2 of 9 in the chapter transition pipeline). The save, zone unlock, and spawn refresh run in the background while the card plays — the widget is purely cosmetic.
+- `BeginAnnouncement(UVChapterData* Chapter, bool bIsFirstVisit)` — guard against double-trigger (logs warning, returns early). First-visit: skip disabled. Repeat-visit: skip unlocked after SkipHoldSeconds.
+- `NotifySkipInputHeld(float DeltaTime)` / `NotifySkipInputReleased()` — Blueprint calls these from the skip input action binding. Skip only fires during Hold phase.
+- `SkipToFadeOut()` — forces all alphas to 1.0, fires hold events if they haven't fired, jumps to FadeFromBlack.
+- `DuckAllMusic()` — calls `FadeOutLayer()` on all 4 EVMusicLayerIndex values with ChapterAnnouncementMusicDuckFadeSeconds. Called once when FadeToBlack completes. Music restore is Blueprint's job inside `OnAnnouncementComplete()` via `VAudioManager::SetCurrentKingdom()`.
+- Per-element alpha floats: `OverlayAlpha`, `IconAlpha`, `NumberAlpha`, `TitleAlpha`, `SubtitleAlpha`. All BlueprintPure getters. Blueprint binds these to individual widget render opacities every tick.
+- `GetCurrentKingdomIconSet()` — returns `ChapterIconSets[ChapterIndex].Kingdoms` (empty for Chapter 7 — Archon Hunt has no single kingdom; Blueprint handles composite Archon seal).
+- `GetChapterTextColor()` — returns PrimaryColor from the first kingdom in the set, fallback FLinearColor::White (used for Chapter 7 and any misconfigured entries).
+- `ShouldShowContent()` — true from IconFadeIn through FadeFromBlack (hides in Idle, FadeToBlack, Complete).
+- `ShouldShowSkipIndicator()` — true only during Hold when `!bIsFirstVisit && !bSkipAvailable` (counts up) or `bSkipAvailable` (counts down).
+- Chapter number strings: "Prologue", "Chapter One" through "Chapter Eight", "Finale" — static helper, hardcoded NSLOCTEXT in .cpp.
+- Chapter subtitle strings: 10 hardcoded NSLOCTEXT lines per GDD § 17 (e.g., Prologue: "A town. A rope. Fourteen years of counting." — Finale: "Nine points. One answer. No guarantees.").
+- Hold phase fires `EVMotifScene::FinaleAnnouncement` via VSevenfoldTracker when ChapterIndex == 9. Guard: `bHoldEventsHaveFired` prevents double-fire on fast-skip path.
+- BlueprintImplementableEvents: `OnPhaseChanged(EVAnnouncementPhase)`, `OnScreenFullyBlack()`, `OnHoldPhaseBegin()`, `OnAnnouncementComplete()`
+
+#### UVPrologueCardWidget (Abstract UUserWidget — UI/VPrologueCardWidget.h/.cpp)
+- Triggered explicitly by the opening cinematic Blueprint when the scene resolves to the Hearthpost exterior. NOT bound to OnChapterTransitionBegin — that handles all other chapters via VChapterAnnouncementWidget.
+- 4-phase sequence (Idle → FadeToBlack → TextFadeIn → Hold → FadeOut → Complete), total ≈ 3.5s.
+- No skip. No subtitle. No kingdom icon. The card always plays in full.
+- Two fixed display lines: "Prologue" and "The Hearthpost" — hardcoded NSLOCTEXT, not sourced from any DataAsset.
+- Both text lines share one `TextAlpha` — they reveal together (no stagger).
+- `ShouldShowText()` — true from TextFadeIn through FadeOut; text lingers as the world reveals during FadeOut.
+- BlueprintImplementableEvents: `OnPhaseChanged(EVPrologueCardPhase)`, `OnCardComplete()` — Blueprint must call `RemoveFromParent()` in OnCardComplete before starting Elder Bram dialogue.
+- Phase timing reuses ChapterAnnouncement* constants: FadeToBlack=0.5s, TextFadeIn=0.5s (IconFadeInSeconds), Hold=2.0s, FadeOut=0.5s.
+
+IMPORTANT — VChapterAnnouncementWidget binds to OnChapterTransitionBegin (step 2). Chapters 1–9 all go through this path. The Prologue (chapter 0) does NOT — the cinematic Blueprint handles it directly with VPrologueCardWidget.
+
+IMPORTANT — Chapter 7 (Archon Hunt) has no single kingdom identity. `ChapterIconSets[7].Kingdoms` is left empty by the designer. Blueprint detects an empty array from `GetCurrentKingdomIconSet()` and renders a composite Archon seal icon instead. The text color falls back to white.
+
+IMPORTANT — Music duck is one-way from C++. `DuckAllMusic()` fades all 4 layers out over 0.3s. The music does not auto-restore — Blueprint must call `VAudioManager::SetCurrentKingdom(NewKingdomTag)` inside `OnAnnouncementComplete()` to reload the correct kingdom track. If AudioManager is not found, a warning is logged and the announcement continues without ducking (no crash).
+
+IMPORTANT — Skip system: `bSkipAvailable` is only set to true when `bIsFirstVisit == false`. The input binding should call NotifySkipInputHeld/Released regardless — the system gates skip activation internally.
+
+IMPORTANT — bHoldEventsHaveFired guard: TickHold fires the Sevenfold Motif (Finale only) exactly once. SkipToFadeOut also fires it if the skip happens before TickHold runs. Both paths check and set this flag.
+
+IMPORTANT — Blueprint setup: Create BP_VChapterAnnouncementWidget (child of Abstract UVChapterAnnouncementWidget, ZOrder ChapterAnnouncementWidgetZOrder=110). Assign ChapterIconSets array (10 entries) in defaults. Bind to VChapterStateMachine::OnChapterTransitionBegin in the Level Blueprint or Game Mode Blueprint — call `BeginAnnouncement(ChapterData, bIsFirstVisit)` from the delegate. In OnAnnouncementComplete, call RemoveFromParent(), restore music via VAudioManager::SetCurrentKingdom(), and allow gameplay to resume. Create BP_VPrologueCardWidget (child of Abstract UVPrologueCardWidget, same Z=110). Opening cinematic Blueprint creates and adds it, calls BeginCard(). Implements OnCardComplete to RemoveFromParent and start Bram dialogue.
+
+---
+
 ### Phase 70 — Character Page and Progression Display
 
 **New files:**

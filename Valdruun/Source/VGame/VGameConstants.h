@@ -2257,6 +2257,81 @@ namespace ValdruunConstants
 
 
     // =========================================================
+    // CHAPTER ANNOUNCEMENT WIDGET (Phase 57)
+    // =========================================================
+
+    /**
+     * Z-order for VChapterAnnouncementWidget.
+     * Must sit above every other overlay: ZoneTransitionWidgetZOrder (100),
+     * CharacterPageWidgetZOrder (60), CombatRewardsWidgetZOrder (35).
+     */
+    constexpr int32 ChapterAnnouncementWidgetZOrder = 110;
+
+    /**
+     * Z-order for VPrologueCardWidget.
+     * Same layer as the chapter announcement — both are exclusive full-screen overlays
+     * and never shown simultaneously.
+     */
+    constexpr int32 PrologueCardWidgetZOrder = 110;
+
+    /**
+     * Phase 1 duration: full-screen black overlay fades IN from transparent (seconds).
+     * Gameplay freezes visually during this phase while the world is concealed.
+     */
+    constexpr float ChapterAnnouncementFadeToBlackSeconds = 0.5f;
+
+    /**
+     * Phase 2 duration: kingdom element icon or chapter symbol fades IN (seconds).
+     * For Finale: all 9 kingdom symbols begin converging during this phase.
+     */
+    constexpr float ChapterAnnouncementIconFadeInSeconds = 0.5f;
+
+    /**
+     * Phase 3 duration: chapter number text fades in (seconds).
+     * Text reads "Prologue", "Chapter One", "Chapter Two", ... "Finale".
+     */
+    constexpr float ChapterAnnouncementNumberFadeInSeconds = 0.3f;
+
+    /**
+     * Phase 4 duration: chapter title fades in beneath the number (seconds).
+     * e.g. "The Road Between", "The Depths Beneath".
+     */
+    constexpr float ChapterAnnouncementTitleFadeInSeconds = 0.4f;
+
+    /**
+     * Phase 5 duration: chapter subtitle (flavour line) fades in beneath the title (seconds).
+     * e.g. "The road east is longer than it looks."
+     */
+    constexpr float ChapterAnnouncementSubtitleFadeInSeconds = 0.3f;
+
+    /**
+     * Phase 6 duration: all elements held fully visible (seconds).
+     * Sevenfold Motif fires on the first tick of this phase for the Finale chapter.
+     */
+    constexpr float ChapterAnnouncementHoldSeconds = 2.0f;
+
+    /**
+     * Phase 7 duration: full-screen overlay fades OUT back to gameplay (seconds).
+     * Text and icon remain visible during this phase so they linger as the world reveals.
+     */
+    constexpr float ChapterAnnouncementFadeFromBlackSeconds = 0.5f;
+
+    /**
+     * How long the player must continuously hold any input to skip the card (seconds).
+     * Only honoured on repeat visits (bIsFirstVisit == false).
+     * GDD: "Hold any button 2 seconds to skip on repeat visits."
+     */
+    constexpr float ChapterAnnouncementSkipHoldSeconds = 2.0f;
+
+    /**
+     * Music duck fade duration when the chapter announcement begins (seconds).
+     * VAudioManager::FadeOutLayer is called for all 4 music layers with this duration
+     * so the score falls near-silence while the card is displayed.
+     */
+    constexpr float ChapterAnnouncementMusicDuckFadeSeconds = 0.3f;
+
+
+    // =========================================================
     // SHADOW MATERIAL CONTROLLER (Phase 56)
     // =========================================================
 

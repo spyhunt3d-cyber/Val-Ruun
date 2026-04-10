@@ -64,6 +64,17 @@ enum class EVMotifScene : uint8
     NewGamePlus         UMETA(DisplayName = "New Game+ Start"),
 
     /**
+     * Finale chapter announcement — notes 1–6 (indices 0, 1, 2, 3, 4, 5).
+     * Fires during the Hold phase of the Finale chapter announcement card as the
+     * nine kingdom symbols converge inward. Note 7 (index 6) is deliberately
+     * withheld — it plays ONLY in the True Ending.
+     *
+     * Called by UVChapterAnnouncementWidget when ChapterIndex == 9 (Finale).
+     * Phase 57 — Chapter Announcement System.
+     */
+    FinaleAnnouncement  UMETA(DisplayName = "Finale Announcement"),
+
+    /**
      * True Ending — all 7 notes in full (indices 0–6).
      * The only time the Sevenfold Motif is heard complete and uninterrupted.
      * Gated by VGameFlowManager::IsTrueEndingEligible().
@@ -211,12 +222,13 @@ public:
      * UI or debug tools can query which notes a scene will reveal.
      *
      * GDD note assignments per scene:
-     *   OpeningCinematic  → {0, 1}         (notes 1, 2)
-     *   BramRevelation    → {0, 1, 2}      (notes 1, 2, 3)
-     *   FirstArchonDefeat → {0, 1, 2, 3}   (notes 1-4)
-     *   KaelEmberDrop     → {0, 1, 2, 3, 6}(notes 1-4 and 7, out of order)
-     *   NewGamePlus       → {0,1,2,3,4,5,6}(all 7, but note 7 plays after a pause)
-     *   TrueEnding        → {0,1,2,3,4,5,6}(all 7, complete sequence)
+     *   OpeningCinematic    → {0, 1}           (notes 1, 2)
+     *   BramRevelation      → {0, 1, 2}        (notes 1, 2, 3)
+     *   FirstArchonDefeat   → {0, 1, 2, 3}     (notes 1-4)
+     *   KaelEmberDrop       → {0, 1, 2, 3, 6}  (notes 1-4 and 7, out of order)
+     *   FinaleAnnouncement  → {0, 1, 2, 3, 4, 5}(notes 1-6; note 7 withheld — True Ending only)
+     *   NewGamePlus         → {0,1,2,3,4,5,6}  (all 7, note 7 plays after a pause)
+     *   TrueEnding          → {0,1,2,3,4,5,6}  (all 7, complete sequence)
      *
      * @param Scene  The motif scene to query.
      * @return       Array of 0-based note indices that play in this scene.
