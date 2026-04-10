@@ -35,6 +35,84 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 64 — Combat Utility Systems
+
+**New files:**
+- `Source/VGame/Combat/VEscapeSystem.h/.cpp`
+- `Source/VGame/Combat/VItemCombatUse.h/.cpp`
+- `Source/VGame/Combat/VTurnTiebreaker.h` (header-only static utility — no .cpp)
+- `Source/VGame/Combat/VNullShieldVisualComponent.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 64 constants block added (escape, item use)
+
+**No VTypes.h additions. No Build.cs changes. No save data additions.**
+
+**VGameConstants.h additions (Phase 64):**
+- `EscapeBaseChance` (0.30f), `EscapeChanceMin` (0.05f), `EscapeChanceMax` (0.90f), `EscapeSPDNormalizationDivisor` (100)
+- `HearthvialHPPercent` (0.30f), `GreaterHearthvialHPPercent` (0.70f), `SpiritdraftMPRestore` (40)
+- `ReviveDustHPPercent` (0.25f), `NullwardTonicSuppressTurns` (3)
+- `ElixirOfHasteSPDBonus` (20), `ElixirOfHasteDurationTurns` (3)
+
+#### UVEscapeSystem (UObject — Combat/VEscapeSystem.h/.cpp)
+- One instance per combat encounter, owned by the battle manager.
+- `InitializeCombatants(PartyMembers, Enemies, WorldContext)` — caches combatants; `bIsBossEncounter` via `Cast<AVBossCharacter>()` at init time.
+- `AttemptEscape(Inventory)` → `FVEscapeResult`:
+  1. Boss → `bBlockedByBoss=true`, no retaliation
+  2. SmokeBomb → `HasItem(VItemIDs::SmokeBomb, 1)` → consume + `bUsedSmokeBomb=true`
+  3. SPD roll → `EscapeBaseChance + (partyAvgSPD - enemyAvgSPD) / 100`, clamped [5%,90%]; fail → `FreeAttackEnemyIndex` = random living enemy
+- `GetEscapeChance()` — tooltip display ("Est. escape chance: XX%"), 0.0 for boss.
+- `FVEscapeResult` USTRUCT: `bEscapeSucceeded, bUsedSmokeBomb, bBlockedByBoss, EscapeChanceRolled, FreeAttackEnemyIndex (-1 = no retaliation)`.
+
+#### UVItemCombatUse (UObject — Combat/VItemCombatUse.h/.cpp)
+- Stateless; one instance per battle manager.
+- `UseItemInCombat(ItemData, Target, Inventory)` → `EVItemUseResult`.
+- Routes by `ItemData->ItemID` to 10 private Apply* methods:
+  - `Hearthvial` → `Heal(MaxHP * 0.30)`
+  - `GreaterHearthvial` → `Heal(MaxHP * 0.70)`
+  - `Spiritdraft` → `BaseStats.CurrentMP += 40` (clamped to MaxMP)
+  - `ReviveDust` → requires dead target; `Revive(MaxHP * 0.25)`
+  - `AntidoteSalve` → `RemoveEffect(Poison/Bleed/Burn)`
+  - `Clearstone` → `RemoveEffect(Stun/Dizzy/Blind)`
+  - `NullwardTonic` → `SuppressNullriftStacking(3 turns)`
+  - `NullAntidote` → `RemoveNullriftStacks(NullriftMaxStacks)`
+  - `ElixirOfHaste` → `AddBuff(SPD, +20, flat, 3 turns)`
+  - `BurstTonic` → `BurstSystem->AddBurstCharge(100.0f)`
+- SmokeBomb handled by VEscapeSystem, not here.
+- `IsItemUsableInCombat(ItemData)` — static check for combat item menu filter.
+- `EVItemUseResult`: Success / UnknownItem / InvalidTarget / ItemNotInInventory / ConsumeFailed.
+
+#### VTurnTiebreaker (plain C++ static class — Combat/VTurnTiebreaker.h, header-only)
+- NOT a UObject. No instances. All methods `static inline`.
+- `ResolveTie(A, B)` → int32 (negative=A first, positive=B first):
+  1. Party member (AVProtagonist or AVCompanion cast) beats enemy
+  2. Protagonist beats companions
+  3. Lower `PartySlotIndex` wins (companion vs companion)
+  4. Lower `SpawnIndex` wins (enemy vs enemy)
+- Fully deterministic — reads properties set once at spawn/party-build time.
+
+#### UVNullShieldVisualComponent (UActorComponent — Combat/VNullShieldVisualComponent.h/.cpp)
+- Attach to AVEnemyCharacter. Tick disabled; updated on demand.
+- `BeginPlay()` — caches `UVBreakSystem`; binds `OnStaggerApplied` → `HandleStaggerApplied()`; calls `RefreshGemStates()`.
+- `RefreshGemStates()` — rebuilds `GemStates` from `VBreakSystem->ShieldLayers`; detects broken layer (Num() drop); fires `OnGemShattered(element, 0)`; fires `OnGemStatesUpdated(GemStates)`.
+- `TriggerStaggerPulse()` — sets `bStaggerPulse=true` + `GemColor=#FF1A1A` on all gems; fires `OnStaggerPulseTriggered()`.
+- `ClearStaggerPulse()` — restores `GemColor` to `ElementBaseColor`.
+- `FVShieldGemState` USTRUCT: ElementType, Shape, GemColor, ElementBaseColor, bPlayShatterAnimation, bStaggerPulse, LayerIndex.
+- `EVNullShieldGemShape` (8 values): Pentagon(Ice)/Triangle(Fire)/Wave(Water)/Square(Earth)/Circle(Air)/StarEight(Light)/StarFour(Shadow)/DiamondHollow(Null).
+- `GetElementColor(Element)` / `GetElementShape(Element)` — static BlueprintPure.
+
+**Element colors:** Ice=#A8D4F0, Fire=#E87030, Water=#3090A8, Earth=#906030, Air=#D8E8F0, Light=#F0D848, Shadow=#4A2870, Null=#E4E0E0
+
+IMPORTANT — `SuppressNullriftStacking()` on VStatusEffectManager: must be added to VStatusEffectManager if not present. Signature: `void SuppressNullriftStacking(int32 TurnCount)`. Prevents `AddNullriftStack()` from adding stacks for TurnCount turns.
+
+IMPORTANT — `AddBuff(EVBuffStatTarget, float, bool, int32, FString)` on AVBaseCharacter: must match the signature used by VSkillEffectBuff (Phase 50). Align if different.
+
+IMPORTANT — `PartySlotIndex` on AVCompanion and `SpawnIndex` on AVEnemyCharacter: must be set by the battle manager at combat start for VTurnTiebreaker to work. Add as `int32 PartySlotIndex = 0` / `int32 SpawnIndex = 0` if not present.
+
+IMPORTANT — Blueprint must call `RefreshGemStates()` after the stagger-pulse animation finishes so the gem row empties. `HandleStaggerApplied()` fires `TriggerStaggerPulse()` but does NOT auto-call `RefreshGemStates()` — the gems need to exist briefly for the shatter VFX.
+
+---
+
 ### Phase 63 — Loading Screen & Credits
 
 **New files:**

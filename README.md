@@ -190,7 +190,7 @@ cd valdruun
 | 61 | NPC Navigation System | ✅ Complete |
 | 62 | Tutorial System | ✅ Complete |
 | 63 | Loading Screen & Credits | ✅ Complete |
-| 64 | Combat Utility Systems | ⏳ Pending |
+| 64 | Combat Utility Systems | ✅ Complete |
 | 65 | Settings & DataTable Integration ⭐ | ⏳ Pending |
 | 66 | Music Crossfade & Fettlewick Scheduler | ⏳ Pending |
 | 67 | Pause, Game Over & First Boot | ⏳ Pending |
@@ -206,8 +206,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~409 |
-| Total lines of C++ | ~133,300 |
+| C++ source files | ~416 |
+| Total lines of C++ | ~135,000 |
 | Game subsystems (UGameInstanceSubsystem) | 37 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 41 |
