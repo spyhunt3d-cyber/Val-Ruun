@@ -2385,4 +2385,61 @@ namespace ValdruunConstants
      */
     constexpr float RunSpeedThreshold = 350.0f;
 
+    // =========================================================
+    // TUTORIAL SYSTEM (Phase 62)
+    // =========================================================
+
+    /**
+     * Z-order for the tutorial toast pop-up widget (VTutorialWidget).
+     * Above everything except the chapter announcement (110) and highlight overlay (195).
+     * Ensures the toast is always visible over combat HUD and menus.
+     */
+    constexpr int32 TutorialWidgetZOrder = 150;
+
+    /**
+     * Z-order for the tutorial highlight overlay widget (VTutorialHighlightWidget).
+     * Below the toast pop-up (150) but above all other UI so the ring
+     * draws over the element being highlighted without obscuring the hint text.
+     */
+    constexpr int32 TutorialHighlightWidgetZOrder = 145;
+
+    /**
+     * Z-order for the Tutorial Log full-screen widget (VTutorialLogWidget).
+     * Below the character page (60) so the log opens underneath modal screens.
+     * Sits at the standard full-screen menu tier.
+     */
+    constexpr int32 TutorialLogWidgetZOrder = 55;
+
+    /**
+     * How many seconds a Tier 2 contextual hint stays on screen before auto-dismissing.
+     * Used as the default value for UVTutorialData::AutoDismissSeconds.
+     * Individual entries can override this per-asset.
+     */
+    constexpr float TutorialHintAutoDismissSeconds = 5.0f;
+
+    /**
+     * Maximum number of tutorials allowed in the pending queue at one time.
+     * If more tutorials arrive while the queue is full, they are dropped with a log.
+     * 4 is generous — normal gameplay rarely queues more than 2 simultaneously.
+     */
+    constexpr int32 TutorialQueueMaxSize = 4;
+
+    /**
+     * Total number of Tier 1 forced tutorial entries.
+     * Used for validation and editor tooling.
+     */
+    constexpr int32 TutorialTier1Count = 5;
+
+    /**
+     * Total number of Tier 2 contextual hint entries.
+     * Used for validation and editor tooling.
+     */
+    constexpr int32 TutorialTier2Count = 15;
+
+    /**
+     * Total number of Tier 3 Tutorial Log entries (voiced by Elder Bram).
+     * Used for validation and editor tooling.
+     */
+    constexpr int32 TutorialTier3Count = 17;
+
 } // namespace ValdruunConstants
