@@ -2349,4 +2349,22 @@ namespace ValdruunConstants
      */
     constexpr float ShadowControllerTickInterval = 0.016f; // ~60fps
 
+    // =========================================================
+    // EQUIPMENT SYSTEM (Phase 58)
+    // =========================================================
+
+    /**
+     * Z-order for the equipment screen widget.
+     * Below the chapter announcement (110) and zone transition (100),
+     * above the standard HUD (10–20 range).
+     */
+    constexpr int32 EquipmentWidgetZOrder = 50;
+
+    /**
+     * The stat comparison delta threshold below which a stat is considered
+     * "no change" and colored white in VEquipmentWidget.
+     * Prevents noise from floating-point rounding (e.g. 0.0001 showing as green).
+     */
+    constexpr float EquipmentStatDeltaThreshold = 0.01f;
+
 } // namespace ValdruunConstants

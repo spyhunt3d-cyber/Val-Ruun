@@ -262,6 +262,93 @@ IMPORTANT — Blueprint setup: Create BP_VChapterAnnouncementWidget (child of Ab
 
 ---
 
+### Phase 58 — Equipment System
+
+**New files:**
+- `Source/VGame/Items/VEquipmentSlot.h`
+- `Source/VGame/Items/VEquipmentComponent.h/.cpp`
+- `Source/VGame/Items/VStatRecalculationSystem.h/.cpp`
+- `Source/VGame/UI/VEquipmentWidget.h/.cpp`
+
+**Modified files:** `VGameConstants.h` — Phase 58 constants block added
+
+**VGameConstants.h additions (Phase 58):**
+- `EquipmentWidgetZOrder` (50) — below character page (60) and chapter announcements (110)
+- `EquipmentStatDeltaThreshold` (0.01f) — minimum delta to show a stat comparison row (prevents noise from float rounding)
+
+**No VTypes.h additions. No Build.cs changes. No save data additions** (save-safe setters on VEquipmentComponent handle load restoration without new save fields).
+
+#### EVEquipmentSlot (defined in VEquipmentSlot.h)
+4 values: `PrimaryWeapon / SecondaryWeapon / Armor / Accessory`
+
+#### FVEquipmentStatBonuses USTRUCT (defined in VEquipmentSlot.h)
+- `ATKBonus` (float) — **live in Phase 58**; summed from PrimaryWeapon->ATKBonus + SecondaryWeapon->ATKBonus
+- `DEFBonus / MAGBonus / RESBonus / SPDBonus / MaxHPBonus` — all 0.0f stubs; VArmorData does not exist yet. These fields are present so the pipeline is wired correctly — they will go live when VArmorData is created.
+
+#### UVEquipmentComponent (UActorComponent — Items/VEquipmentComponent.h/.cpp)
+- Attach to AVBaseCharacter. BeginPlay caches owner via `Cast<AVBaseCharacter>(GetOwner())`.
+- `EquipWeapon(UVWeaponData*, EVEquipmentSlot)` — validates slot is a weapon slot + not locked; returns old weapon to inventory via `VInventoryComponent::AddItem(FName, 1)`; stores new weapon; calls TriggerStatRecalculation(); broadcasts OnEquipmentChanged.
+- `Equip(UVItemData*, EVEquipmentSlot)` — same pipeline for Armor/Accessory slots.
+- `Unequip(EVEquipmentSlot)` — returns current item/weapon to inventory; clears slot; triggers stat recalc + broadcasts.
+- `IsSlotLocked(EVEquipmentSlot)` — returns true for SecondaryWeapon when `OwnerCharacter->BaseStats.Level < ValdruunConstants::SecondWeaponSlotLevel` (5). All other slots are always unlocked.
+- `GetAggregateStatBonuses()` — sums ATKBonus from both weapon slots only. DEF/MAG/RES/SPD/MaxHP bonus fields are 0.0f stubs.
+- `SetEquippedWeaponDirect(UVWeaponData*, EVEquipmentSlot)` / `SetEquippedItemDirect(UVItemData*, EVEquipmentSlot)` — bypass the full pipeline (no inventory return, no stat recalc, no broadcast). Called by VSaveManager only during load restoration. Never call from gameplay code.
+- `OnEquipmentChanged` delegate — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnEquipmentChanged, EVEquipmentSlot, Slot, bool, bEquipped)`. Blueprint/VEquipmentWidget binds to this for automatic slot icon refresh.
+
+**Equip pipeline order (must not change):**
+1. Guard: slot type must match item type (weapon slot ↔ weapon, armor/accessory ↔ item)
+2. Guard: slot must not be locked (SecondaryWeapon Level 5 gate)
+3. Return old item to inventory (if slot occupied)
+4. Store new item in slot
+5. Call VSkillEffectExecutor::NotifyWeaponChanged() stub (no-op until Phase 59 hookup)
+6. TriggerStatRecalculation() — `GI->GetSubsystem<UVStatRecalculationSystem>()->RecalculateAll(OwnerCharacter)`
+7. Broadcast OnEquipmentChanged
+
+#### UVStatRecalculationSystem (UGameInstanceSubsystem — Items/VStatRecalculationSystem.h/.cpp)
+- `RecalculateAll(AVBaseCharacter*)` — runs all 5 stages in order, returns FVCharacterStats, broadcasts OnStatsRecalculated.
+- `RecalculateAfterEquipChange(AVBaseCharacter*)` — alias for RecalculateAll(); exists to make call sites at VEquipmentComponent more readable.
+- `RecalculateDifficulty(AVBaseCharacter*)` — applies only Stage 5 (difficulty HP scaling) on top of Character->BaseStats. Used when only difficulty changed, not the full modifier stack.
+- `OnStatsRecalculated` delegate — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStatsRecalculated, AVBaseCharacter*, Character, FVCharacterStats, FinalStats)`. VEquipmentWidget and stat sheet listen to avoid per-frame polling.
+
+**Pipeline stages (order must not change):**
+1. `Stage_GetBaseStats` — copies Character->BaseStats directly (raw unmodified numbers, not GetStatWithModifiers)
+2. `Stage_ApplyEquipmentBonuses` — reads VEquipmentComponent::GetAggregateStatBonuses(); clamps CurrentHP to new MaxHP
+3. `Stage_ApplyBuffModifiers` — per stat: `Stat *= (1.0 + GetTotalStatModifier()); Stat += GetTotalFlatBonus(); Stat = Max(0, Stat)`. MaxHP floor is 1.0 not 0.
+4. `Stage_ApplyRacialModifiers` — FindComponentByClass<UVHalfRaceComponent>(); no-op for companions and enemies (component absent)
+5. `Stage_ApplyDifficultyHP` — `MaxHP *= DifficultySystem->GetPartyHPMultiplier()` (Easy=1.30, Normal=1.00, Hard=0.80); clamped to min 1.0
+
+IMPORTANT — RecalculateAll() does NOT write back to BaseStats. BaseStats are the authoritative raw numbers managed by VExperienceManager/LevelUp. The pipeline returns a FVCharacterStats with live values and broadcasts it — callers decide what to do with the result. GetStatWithModifiers() on VBaseCharacter is the existing per-frame read path and is not replaced by this system.
+
+#### FVStatComparisonRow USTRUCT (defined in VEquipmentWidget.h)
+- `StatLabel` (FText), `CurrentValue` (float), `NewValue` (float), `Delta` (float, NewValue−CurrentValue), `DeltaColor` (FLinearColor)
+- DeltaColor assignment: `Delta > 0.01f` → green (0.2, 0.9, 0.2); `Delta < -0.01f` → red (0.9, 0.2, 0.2); else → White
+
+#### UVEquipmentWidget (Abstract UUserWidget — UI/VEquipmentWidget.h/.cpp)
+- `OpenForCharacter(AVBaseCharacter*)` — caches character + VEquipmentComponent (TWeakObjectPtr for GC safety); fires OnSlotsRefreshed().
+- `Close()` — fires OnWidgetClosed(), clears cached refs, calls RemoveFromParent().
+- `NotifySlotSelected(EVEquipmentSlot)` — checks IsSlotLocked(); if locked fires OnLockedSlotClicked(); if valid: sets ActiveSlot, calls BuildFilteredInventory(), fires OnInventoryFiltered().
+- `NotifyItemHovered(UVWeaponData*, UVItemData*)` — computes comparison rows (weapon: BuildWeaponComparisonRows; item: BuildItemComparisonRows); fires OnStatComparisonReady(). Fires even if Rows is empty — Blueprint shows "No stat changes" fallback.
+- `NotifyEquipConfirmed(UVWeaponData*, UVItemData*)` — calls EquipWeapon() or Equip() on component; on success: OnSlotsRefreshed() + OnStatComparisonCleared(); on failure: OnEquipFailed(Reason).
+- `BuildFilteredInventory()` — **defers to Blueprint**. Resolving FName→UVWeaponData* DataAssets requires VDataRegistry, which is only safe to call from Blueprint EventGraph at runtime. C++ logs an explanation and fires OnInventoryFiltered with empty arrays. Blueprint must call GetAllItems() on VInventoryComponent and resolve via UVDataRegistry weapon lookup.
+- `BuildWeaponComparisonRows()` — simulates swapping hovered weapon into ActiveSlot: subtracts current slot's ATKBonus from aggregate, adds hovered weapon's ATKBonus, computes delta vs current ATK. Only adds a row if `|delta| > 0.01f`.
+- `BuildItemComparisonRows()` — always returns empty TArray. VItemData has no stat bonus fields; Phase 58 stub until VArmorData exists.
+
+IMPORTANT — VArmorData does not exist. FVEquipmentStatBonuses::DEFBonus and all non-ATK fields are permanent 0.0f stubs until a future patch creates VArmorData. BuildItemComparisonRows() always returns empty, and Blueprint should show "No stat changes" for all armor/accessory hovers.
+
+IMPORTANT — BuildFilteredInventory() is a Blueprint delegation boundary. The C++ method fires OnInventoryFiltered with two empty arrays and logs a message explaining that Blueprint must populate them via VDataRegistry. This is the correct architecture — VDataRegistry DataAsset lookups require the async object loading pipeline available in Blueprint.
+
+IMPORTANT — Phase 59 hookup stubs required:
+1. VBuffStackManager::ApplyBuff() and TickBuffs() should call RecalculateAll()
+2. VDifficultySubsystem::SetDifficulty() should call RecalculateAll() for all active party members
+3. VHalfRaceComponent::ActivateSecondaryPassive() should call RecalculateAll()
+4. VSkillEffectExecutor should call VEquipmentComponent::NotifyWeaponChanged() when weapon skill trees need updating
+
+IMPORTANT — Save/load pattern: VSaveManager calls SetEquippedWeaponDirect() / SetEquippedItemDirect() when restoring save data. These bypass the full equip pipeline intentionally — no inventory return, no stat recalc. After all slots are restored, VSaveManager should call RecalculateAll() once to rebuild live stats from the restored state.
+
+IMPORTANT — Blueprint setup: Create BP_VEquipmentWidget (child of Abstract UVEquipmentWidget, ZOrder EquipmentWidgetZOrder=50). Bind four slot buttons to call NotifySlotSelected(Slot). Bind inventory item hover/unhover to NotifyItemHovered/NotifyItemUnhovered. Bind equip confirm button to NotifyEquipConfirmed. Implement OnSlotsRefreshed to re-query GetEquippedWeapon/GetEquippedItem for all 4 slots. Implement OnInventoryFiltered to populate the item list panel using VDataRegistry lookups from the VInventoryComponent::GetAllItems() result. Implement OnStatComparisonReady to show the comparison panel. Implement OnLockedSlotClicked to show "Requires Level 5" tooltip.
+
+---
+
 ### Phase 70 — Character Page and Progression Display
 
 **New files:**
