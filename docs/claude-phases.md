@@ -349,6 +349,95 @@ IMPORTANT — Blueprint setup: Create BP_VEquipmentWidget (child of Abstract UVE
 
 ---
 
+### Phase 60 — Animation State Driver
+
+**New files:**
+- `Source/VGame/Characters/VAnimationStateData.h`
+
+**Modified files:**
+- `Source/VGame/Characters/VAnimationStateComponent.h/.cpp` — fully expanded from Phase 33 Patch B stub
+- `VGameConstants.h` — Phase 60 constants block added (`WalkSpeedThreshold`, `RunSpeedThreshold`)
+
+**VGameConstants.h additions (Phase 60):**
+- `WalkSpeedThreshold` (10.0f) — minimum cm/s for Walk state (filters standing jitter)
+- `RunSpeedThreshold` (350.0f) — minimum cm/s for Run state (Walk is between the two thresholds)
+
+**No VTypes.h additions. No Build.cs changes. No save data additions** — animation state is transient; component fields default-initialize every session.
+
+**Phase 33 Patch B code preserved:** Constructor (`PrimaryComponentTick.bCanEverTick = false`), BeginPlay speed-manager binding, EndPlay unbind, SetSpineComponent, SetTimeScaleOverride, ApplySpeedManagerTimeScale, HandleGameSpeedChanged, ApplyTimeScale, OnTimeScaleChanged BlueprintImplementableEvent — all unchanged.
+
+#### EVAnimationState (defined in VAnimationStateData.h)
+
+31 values split into 4 groups:
+
+**Ground (13):** Idle, Walk, Run, CombatStance, Attack, CastSpell, TakeDamage, Stagger, Guard, Death, Victory, Interact, Sleep
+
+**Burst Phase (3):** BurstPhaseEntry (one-shot, entry flash), BurstPhaseActive (looping burst idle), BurstPhaseExit (one-shot, exit animation)
+
+**Underwater (8):** SwimIdle, SwimMove, SwimCombat, SwimAttack, SwimCast, SwimHit, WaterEntry, WaterExit
+
+**Traversal (8):** ClimbUp, ClimbDown, RopeCross, WindFloat, LiftRide, RootClimb, IceLedge, ShadowDescend, TraversalIdle
+
+#### UVAnimationStateComponent (Phase 60 additions to existing component)
+
+**New fields (all BlueprintReadOnly except bIsGuarding and MovementSpeed which are BlueprintReadWrite):**
+- `EVAnimationState CurrentState` — resolved looping state, updated by UpdateFromCharacter()
+- `EVWeaponType EquippedWeaponType` — read from VEquipmentComponent::GetEquippedWeapon(PrimaryWeapon)
+- `bool bIsStaggered`, `bIsBursting`, `bIsGuarding`, `bIsDead`, `bIsShadow`, `bIsUnderwater`, `bIsTraversing`
+- `EVTraversalPathType CurrentTraversalType` — from VGameEventDispatcher
+- `float MovementSpeed` — Blueprint writes from ACharacter::GetVelocity().Size() each frame
+- `float HPPercent` — CurrentHP/MaxHP from BaseStats
+- `EVStatusEffect MostRecentStatus` — last non-Stagger active effect (for Track 2 overlay)
+- `TObjectPtr<UVSpineEventSoundMap> SpineEventSoundMap` — assign per character in BP defaults
+- `FName CurrentSurface` — Blueprint writes from LineTrace physical material tag on movement
+
+**State update pipeline (UpdateFromCharacter):**
+1. bIsDead ← !CachedOwner->IsAlive()
+2. HPPercent ← CurrentHP / MaxHP
+3. bIsBursting ← BurstSystem->bIsBurstPhaseActive
+4. bIsStaggered / MostRecentStatus ← scan StatusEffectManager->ActiveEffects by Type
+5. bIsShadow ← Cast<AVProtagonist>->bIsShadow (false for companions/enemies)
+6. EquippedWeaponType ← VEquipmentComponent::GetEquippedWeapon(PrimaryWeapon)->WeaponType
+7. bIsTraversing, bIsUnderwater, CurrentTraversalType ← VGameEventDispatcher fields
+8. DetermineCurrentState() → if state changed: OnAnimationStateChanged() + SetAnimation(0, name, loop=true)
+
+**DetermineCurrentState() priority (from the spec in VAnimationStateData.h):**
+1. Death (bIsDead)
+2. BurstPhaseActive (bIsBursting) — Entry/Exit are one-shots; Blueprint triggers them on transitions
+3. SwimMove or SwimIdle (bIsUnderwater, by MovementSpeed vs WalkSpeedThreshold)
+4. Traversal — Climbing→ClimbUp, Aerial→WindFloat, Standard→TraversalIdle
+5. Stagger (bIsStaggered)
+6. Guard (bIsGuarding)
+7. Run (speed > RunSpeedThreshold), Walk (speed > WalkSpeedThreshold), else Idle
+
+**GetAnimationNameForState() special cases:**
+- Attack → `"attack_" + GetWeaponTypeSuffix(EquippedWeaponType)` (e.g. "attack_longsword")
+- SwimAttack → `"swim_attack_" + GetWeaponTypeSuffix(EquippedWeaponType)`
+- Idle when bIsShadow → `"shadow_idle"`; Walk when bIsShadow → `"shadow_walk"`
+- WindFloat when IsOwnerGaleborn() → `"wind_float_fast"` (Galeborn secondary passive active at Lv15)
+- All other states → fixed lowercase strings (e.g. "burst_loop", "swim_idle", "climb_up")
+
+**GetWeaponTypeSuffix() static** — switch over all 16 EVWeaponType values → lowercase FString suffix. EVWeaponType::None → "unarmed".
+
+**NotifySpineEvent(EventName, SurfaceName):** Finds entry in SpineEventSoundMap; picks sound via PickSoundForSurface() if SurfaceName != NAME_None, else PickRandomSound(); gets pitch via GetRandomizedPitch(); calls UGameplayStatics::SpawnSoundAtLocation at owner's world position with entry's AttenuationAsset.
+
+**IsOwnerGaleborn() private:** Casts CachedOwner to AVProtagonist → finds UVHalfRaceComponent → checks IsInitialized() guard → returns (GetSecondaryRace() == Galeborn && IsSecondaryPassiveActive()). Always false for companions and enemies.
+
+IMPORTANT — One-shot animation states (Attack, CastSpell, TakeDamage, BurstPhaseEntry, BurstPhaseExit, WaterEntry, WaterExit, Victory, etc.) are NOT resolved by DetermineCurrentState(). They are triggered directly by Blueprint calling SetAnimation() at the moment of the event. DetermineCurrentState() only resolves persistent looping states that UpdateFromCharacter() can observe from component fields.
+
+IMPORTANT — Three Spine tracks:
+- Track 0: body animations (idle, walk, attack, death) — looping; driven by UpdateFromCharacter()
+- Track 1: hit reaction overlays (one-shot blend) — Blueprint calls SetAnimation(1, "hit_react", false) on damage
+- Track 2: status effect overlays (poison shimmer, frozen glow, etc.) — Blueprint drives from MostRecentStatus
+
+IMPORTANT — bIsGuarding is BlueprintReadWrite: Guard is activated by the player holding a button input, not by a C++ delegate. Blueprint writes this field from its input binding. DetermineCurrentState() reads it.
+
+IMPORTANT — MovementSpeed is BlueprintReadWrite: character velocity changes every frame from ACharacter::GetVelocity().Size(). Blueprint writes this from the character's velocity magnitude each frame — more efficient than C++ polling per update call.
+
+IMPORTANT — Blueprint setup: Create BP_VAnimationStateComponent (child of UVAnimationStateComponent). In BeginPlay, call SetSpineComponent(YourSpineSkeletonComponent). Implement OnSetAnimation to call USpineSkeletonAnimationComponent::SetAnimation(Track, AnimName, bLoop). Implement OnTimeScaleChanged to call USpineSkeletonComponent::SetTimeScale(NewTimeScale). Wire USpineSkeletonComponent::OnAnimationEvent to a custom function that calls NotifySpineEvent(EventName, CurrentSurface). Each frame, write MovementSpeed from GetVelocity().Size(). Call UpdateFromCharacter() at: turn start, burst activated/deactivated, status applied/cleared, damage taken, zone/traversal transitions.
+
+---
+
 ### Phase 59 — Blueprint Event Hook Library
 
 **New files:**
