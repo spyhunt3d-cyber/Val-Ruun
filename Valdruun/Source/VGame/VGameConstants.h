@@ -2367,4 +2367,22 @@ namespace ValdruunConstants
      */
     constexpr float EquipmentStatDeltaThreshold = 0.01f;
 
+    // =========================================================
+    // ANIMATION STATE DRIVER (Phase 60)
+    // =========================================================
+
+    /**
+     * Minimum movement speed (cm/s) to enter the Walk animation state.
+     * Below this threshold the character is considered stationary (Idle).
+     * A small non-zero value filters out physics jitter on standing characters.
+     */
+    constexpr float WalkSpeedThreshold = 10.0f;
+
+    /**
+     * Minimum movement speed (cm/s) to enter the Run animation state.
+     * Between WalkSpeedThreshold and RunSpeedThreshold = Walk.
+     * Above RunSpeedThreshold = Run.
+     */
+    constexpr float RunSpeedThreshold = 350.0f;
+
 } // namespace ValdruunConstants

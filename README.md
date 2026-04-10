@@ -186,7 +186,7 @@ cd valdruun
 | 57 | Chapter Announcement System | ✅ Complete |
 | 58 | Equipment System | ✅ Complete |
 | 59 | Blueprint Event Hook Library ⭐ | ✅ Complete |
-| 60 | Animation State Driver ⭐ | ⏳ Pending |
+| 60 | Animation State Driver ⭐ | ✅ Complete |
 | 61 | NPC Navigation System | ⏳ Pending |
 | 62 | Tutorial System | ⏳ Pending |
 | 63 | Loading Screen & Credits | ⏳ Pending |
@@ -206,8 +206,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~393 |
-| Total lines of C++ | ~128,500 |
+| C++ source files | ~395 |
+| Total lines of C++ | ~129,200 |
 | Game subsystems (UGameInstanceSubsystem) | 36 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 39 |
