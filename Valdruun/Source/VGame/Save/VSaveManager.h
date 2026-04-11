@@ -21,10 +21,25 @@ namespace VSaveSlots
     const FString Manual2  = TEXT("SaveSlot_2");     // Manual save slot 3
     const FString AutoSave = TEXT("SaveSlot_Auto");  // Auto-save (always overwritten)
 
+    /**
+     * Persistent settings slot — stores the first-boot completion flag and
+     * accessibility preferences (text size, subtitles, colorblind mode).
+     *
+     * This slot is SEPARATE from the 4 gameplay save slots. It survives
+     * even if the player deletes all manual and auto-save files, so the
+     * first-boot pre-screen never incorrectly re-appears after a save deletion.
+     *
+     * Written by VFirstBootManager only. Never shown in the save/load UI.
+     * Never deleted by VSaveManager::DeleteSlot().
+     *
+     * Phase 67 — Game Over Screen & First Boot
+     */
+    const FString Settings = TEXT("SaveSlot_Settings");
+
     /** User index for all save operations. Always 0 in Valdruun. */
     constexpr int32 UserIndex = 0;
 
-    /** Total save slot count (3 manual + 1 auto). */
+    /** Total gameplay save slot count (3 manual + 1 auto). Does not include Settings slot. */
     constexpr int32 TotalSlots = 4;
 }
 

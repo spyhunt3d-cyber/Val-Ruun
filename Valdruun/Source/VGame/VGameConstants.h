@@ -2630,4 +2630,40 @@ namespace ValdruunConstants
      */
     constexpr int32 SoftLockGoldFloor = 50;
 
+
+    // =========================================================
+    // GAME OVER & FIRST BOOT (Phase 67)
+    // =========================================================
+
+    /**
+     * Seconds after the Game Over screen appears before the "Try Again" and
+     * "Return to Last Save" buttons become visible and interactive.
+     * The 2-second delay lets the Nullrift particle field settle and prevents
+     * accidental immediate button presses from the party-wipe moment.
+     * GDD reference: § 14 — Game Over Screen
+     */
+    constexpr float GameOverOptionsDelaySeconds = 2.0f;
+
+    /**
+     * Duration of the fade-in when VGameOverWidget first appears.
+     * Short: the screen fades from gameplay to full dark quickly to avoid
+     * the player seeing an awkward mid-wipe freeze frame.
+     * Reused for the fade-out for visual symmetry.
+     */
+    constexpr float GameOverFadeInSeconds = 0.6f;
+
+    /**
+     * Z-order for VGameOverWidget.
+     * Must cover all gameplay HUD elements. Matches the loading screen (200)
+     * so it sits at the top of the visible widget stack on death.
+     */
+    constexpr int32 GameOverWidgetZOrder = 200;
+
+    /**
+     * Z-order for VAccessibilityPreScreenWidget.
+     * Shown before the main menu on first launch — must be the highest Z-order
+     * in the entire game to cover even the engine's default startup screen.
+     */
+    constexpr int32 AccessibilityPreScreenWidgetZOrder = 300;
+
 } // namespace ValdruunConstants
