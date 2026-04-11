@@ -1229,3 +1229,104 @@ enum class EVTraversalPathType : uint8
      *  Only reachable in specific Aethori skybound zones. */
     Aerial     UMETA(DisplayName = "Aerial")
 };
+
+
+// =============================================================================
+// PHASE 68 — BUTTON PROMPTS & INVENTORY SORT
+// =============================================================================
+
+/**
+ * EVInputDeviceType
+ *
+ * The three supported input device families in Valdruun.
+ * AVValdruunPlayerController detects the current device by overriding InputKey()
+ * and broadcasts OnInputDeviceChanged whenever the active family switches.
+ *
+ * VButtonPromptWidget subscribes to that delegate and swaps its icon from
+ * the correct FVButtonIconSet inside UVButtonPromptLibrary.
+ *
+ * PlayStation vs Xbox is not detectable at the UE5 key level — the
+ * bIsPlayStationPlatform bool on AVValdruunPlayerController is the authoring-time
+ * gate that selects between the two gamepad icon sets.
+ *
+ * Phase 68 — Button Prompt System
+ */
+UENUM(BlueprintType)
+enum class EVInputDeviceType : uint8
+{
+    /** Keyboard and mouse input (WASD, Space, E, mouse buttons). */
+    KeyboardMouse      UMETA(DisplayName = "Keyboard / Mouse"),
+
+    /** Xbox gamepad input (A, B, X, Y, LB, RB, LT, RT, etc.). */
+    XboxGamepad        UMETA(DisplayName = "Xbox Gamepad"),
+
+    /** PlayStation gamepad input (Cross, Circle, Square, Triangle, L1, R1, etc.). */
+    PlayStationGamepad UMETA(DisplayName = "PlayStation Gamepad")
+};
+
+/**
+ * EVInventorySortMode
+ *
+ * The five sort modes available in VInventoryWidget.
+ * C++ handles Default (flat array) and ByQuantityDescending (pure count sort).
+ * ByType, ByNameAscending, and ByValueDescending require DataAsset lookups
+ * via UVDataRegistry and are delegated to Blueprint (Phase 58 pattern).
+ *
+ * VInventoryWidget::NotifySortModeChanged() stores this and calls RefreshDisplay()
+ * so Blueprint can read CurrentSortMode inside PopulateItemGrid and apply
+ * the correct sort strategy.
+ *
+ * Phase 68 — Inventory Sort
+ */
+UENUM(BlueprintType)
+enum class EVInventorySortMode : uint8
+{
+    /** No sort applied — flat TMap iteration order (hash-based, not deterministic). */
+    Default              UMETA(DisplayName = "Default (Acquisition Order)"),
+
+    /** Sort by EVItemType (Consumable, KeyItem, Material, etc.).
+     *  Requires DataAsset lookup — Blueprint resolves via UVDataRegistry. */
+    ByType               UMETA(DisplayName = "By Type"),
+
+    /** Sort alphabetically by UVItemData::DisplayName (A–Z).
+     *  Requires DataAsset lookup — Blueprint resolves via UVDataRegistry. */
+    ByNameAscending      UMETA(DisplayName = "By Name (A–Z)"),
+
+    /** Sort by UVItemData::GoldValue, highest first.
+     *  Requires DataAsset lookup — Blueprint resolves via UVDataRegistry. */
+    ByValueDescending    UMETA(DisplayName = "By Value (High–Low)"),
+
+    /** Sort by stack count, highest first.
+     *  Pure C++ — no DataAsset lookup. Use GetItemsSortedByQuantity(true). */
+    ByQuantityDescending UMETA(DisplayName = "By Quantity (High–Low)")
+};
+
+/**
+ * FVItemEntry
+ *
+ * A Blueprint-friendly flat item row used by VInventoryComponent's sort API.
+ * Replaces TPair<FName, int32> for Blueprint-accessible iteration and sort.
+ *
+ * VInventoryComponent::GetAllItemsAsArray() flattens the internal TMap
+ * into a TArray<FVItemEntry>, which Blueprint can iterate and sort.
+ *
+ * Defined in VTypes.h (not VInventoryComponent.h) so VInventoryWidget can
+ * include it without introducing a circular dependency.
+ *
+ * Phase 68 — Inventory Sort
+ */
+USTRUCT(BlueprintType)
+struct FVItemEntry
+{
+    GENERATED_BODY()
+
+    /** The item's canonical identifier — matches UVItemData::ItemID. */
+    UPROPERTY(BlueprintReadOnly, Category = "Inventory")
+    FName ItemID;
+
+    /** How many of this item the player currently holds. */
+    UPROPERTY(BlueprintReadOnly, Category = "Inventory")
+    int32 Count = 0;
+};
+
+// Note: EVTraversalPathType's closing brace is in the block above (after Aerial).

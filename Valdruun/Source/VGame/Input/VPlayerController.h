@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "Input/VInputConfig.h"           // UVInputConfig, EVInputContext
+#include "VTypes.h"                       // EVInputDeviceType (Phase 68)
 #include "VPlayerController.generated.h"
 
 // Forward declarations — full headers in .cpp.
@@ -31,6 +32,12 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVSwitchRow, bool, bForward);
 /** Fired each frame (Triggered) while the cutscene skip is being held.
     HoldProgress is 0.0–1.0 (progress toward the 3-second threshold). */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVSkipHoldProgress, float, HoldProgress);
+
+/** Fired when the last-used input device family changes (KB/Mouse ↔ Gamepad).
+ *  VButtonPromptWidget binds to this to swap icons instantaneously.
+ *  Phase 68 — Button Prompt System */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputDeviceChanged,
+    EVInputDeviceType, NewDevice);
 
 
 /**
@@ -86,6 +93,18 @@ public:
      */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
     TObjectPtr<UVInputConfig> InputConfig;
+
+    /**
+     * True when building for PlayStation; VButtonPromptWidget will use the
+     * PlayStationGamepadIcons set from UVButtonPromptLibrary instead of XboxGamepadIcons.
+     * Set this in BP_VPlayerController class defaults per platform build target.
+     * FKey::IsGamepadKey() does not distinguish Xbox from PS at the UE5 key level —
+     * this bool is the authoring-time gate.
+     *
+     * Phase 68 — Button Prompt System
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input Device")
+    bool bIsPlayStationPlatform = false;
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -147,6 +166,16 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Input Context")
     bool IsMenuContextActive() const;
+
+    /**
+     * Returns the last detected input device type (KeyboardMouse, XboxGamepad,
+     * or PlayStationGamepad). VButtonPromptWidget reads this on NativeConstruct
+     * to set its initial icon before any device-change event has fired.
+     *
+     * Phase 68 — Button Prompt System
+     */
+    UFUNCTION(BlueprintPure, Category = "Input Device")
+    EVInputDeviceType GetCurrentInputDevice() const;
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -284,6 +313,22 @@ public:
     FOnVSimpleAction OnSkipCutsceneCanceled;
 
 
+    // ─────────────────────────────────────────────────────────────────────
+    // DELEGATES — INPUT DEVICE (Phase 68)
+    // VButtonPromptWidget instances bind to this to swap icons on device change.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Fires whenever the last-used input device changes (KB/Mouse ↔ Gamepad).
+     * VButtonPromptWidget binds AddDynamic in NativeConstruct and
+     * RemoveDynamic in NativeDestruct. Swap is instantaneous — no animation.
+     *
+     * Phase 68 — Button Prompt System
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Input Events | Device")
+    FOnInputDeviceChanged OnInputDeviceChanged;
+
+
 protected:
 
     // ─────────────────────────────────────────────────────────────────────
@@ -295,6 +340,17 @@ protected:
      * Sets up the initial input context (Exploration) if no context is active.
      */
     virtual void BeginPlay() override;
+
+    /**
+     * Override to detect keyboard vs gamepad input device changes.
+     * Called by UE5 for every key/button event before Enhanced Input processes it.
+     * Calls SetInputDevice() which broadcasts OnInputDeviceChanged if the device
+     * family changed. Always calls and returns Super::InputKey() so Enhanced Input
+     * continues to process the event normally.
+     *
+     * Phase 68 — Button Prompt System
+     */
+    virtual bool InputKey(const FInputKeyParams& Params) override;
 
     /**
      * Called every frame (tick is enabled in the constructor).
@@ -340,6 +396,27 @@ private:
      * True from ETriggerEvent::Started until ETriggerEvent::Completed or Canceled.
      */
     bool bSkipHoldInProgress = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // INPUT DEVICE TRACKING (Phase 68)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The last detected input device family. Defaults to KeyboardMouse.
+     * Updated by SetInputDevice() when InputKey() detects a device switch.
+     * Not a UPROPERTY — only exposed via GetCurrentInputDevice() and the delegate.
+     */
+    EVInputDeviceType CurrentInputDevice = EVInputDeviceType::KeyboardMouse;
+
+    /**
+     * Sets the current input device and broadcasts OnInputDeviceChanged if
+     * the device actually changed. The redundancy guard prevents firing the
+     * delegate on every single key press of the same device type.
+     *
+     * @param NewDevice  The device family detected from the latest InputKey event.
+     */
+    void SetInputDevice(EVInputDeviceType NewDevice);
 
     /**
      * How many seconds the player has been holding Skip so far.

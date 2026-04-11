@@ -136,3 +136,21 @@ void UVInventoryWidget::TryUnequipWeapon(int32 SlotIndex)
     // Refresh so the cleared slot is reflected immediately.
     RefreshDisplay();
 }
+
+
+// =============================================================================
+// SORT MODE
+// =============================================================================
+
+void UVInventoryWidget::NotifySortModeChanged(EVInventorySortMode NewMode)
+{
+    // Store the new sort mode so Blueprint can read it in PopulateItemGrid().
+    // Always call RefreshDisplay() immediately so the grid re-renders in the
+    // new order on the same frame as the button press.
+    CurrentSortMode = NewMode;
+    RefreshDisplay();
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVInventoryWidget::NotifySortModeChanged  -  Sort mode changed to %d."),
+        static_cast<int32>(NewMode));
+}
