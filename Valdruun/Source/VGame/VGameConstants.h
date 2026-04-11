@@ -2583,6 +2583,38 @@ namespace ValdruunConstants
 
 
     // =========================================================
+    // MUSIC CROSSFADE (Phase 66)
+    // =========================================================
+
+    /**
+     * Default fade-out duration when leaving a kingdom's music.
+     * Layers fade out over this period before the new kingdom's music begins.
+     * 1.0s feels natural for zone transitions during exploration.
+     */
+    constexpr float MusicCrossfadeDefaultFadeOutSeconds = 1.0f;
+
+    /**
+     * Default fade-in duration when entering a new kingdom's music.
+     * Begins after the fade-out completes (sequential, not simultaneous).
+     * Slightly longer than fade-out for a softer arrival feel.
+     */
+    constexpr float MusicCrossfadeDefaultFadeInSeconds = 1.2f;
+
+    /**
+     * Fade duration used for "instant" transitions (cutscene starts, boss music).
+     * Not truly 0.0s — a brief ramp avoids the click artifact from a hard stop.
+     * Called InstantTransition because it feels immediate to the player.
+     */
+    constexpr float MusicCrossfadeInstantFadeSeconds = 0.15f;
+
+    /**
+     * How many items Fettlewick shows from his full inventory per chapter.
+     * A subset of FettlewickInventoryIDs is rotated each chapter so repeat
+     * visits feel different. The full pool is assigned on BP_Fettlewick.
+     */
+    constexpr int32 FettlewickInventorySubsetSize = 6;
+
+    // =========================================================
     // SOFT LOCK PREVENTION (Phase 65)
     // =========================================================
 

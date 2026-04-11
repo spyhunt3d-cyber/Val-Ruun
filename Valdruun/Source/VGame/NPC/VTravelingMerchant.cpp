@@ -10,6 +10,9 @@
 // Economy constants  -  FettlewickPricePremium (1.20x).
 #include "VGameConstants.h"
 
+// Scheduler subsystem  -  registers this actor as the authoritative Fettlewick source.
+#include "NPC/VFettlewickScheduler.h"
+
 // UE5 helpers.
 #include "Engine/GameInstance.h"
 
@@ -66,6 +69,17 @@ void AVTravelingMerchant::BeginPlay()
                  "Assign the VShopkeeperComponent reference in BP_Fettlewick::BeginPlay."));
     }
 
+    // Register with VFettlewickScheduler so quest/achievement systems can
+    // query Fettlewick's city without holding an actor reference.
+    UGameInstance* GIForScheduler = GetGameInstance();
+    UVFettlewickScheduler* Scheduler = GIForScheduler
+        ? GIForScheduler->GetSubsystem<UVFettlewickScheduler>()
+        : nullptr;
+    if (Scheduler)
+    {
+        Scheduler->RegisterMerchant(this);
+    }
+
     UE_LOG(LogTemp, Log,
         TEXT("AVTravelingMerchant::BeginPlay  -  Fettlewick initialized. "
              "Current city this chapter: '%s'."),
@@ -81,6 +95,15 @@ void AVTravelingMerchant::EndPlay(const EEndPlayReason::Type EndPlayReason)
     {
         FlowMgr->OnChapterTransition.RemoveDynamic(
             this, &AVTravelingMerchant::HandleChapterTransition);
+    }
+
+    // Unregister from the scheduler so it knows no merchant is active.
+    UVFettlewickScheduler* Scheduler = GI
+        ? GI->GetSubsystem<UVFettlewickScheduler>()
+        : nullptr;
+    if (Scheduler)
+    {
+        Scheduler->UnregisterMerchant();
     }
 
     Super::EndPlay(EndPlayReason);
