@@ -35,6 +35,132 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 68 — Button Prompt System & Inventory Sort
+
+**New files:**
+- `Source/VGame/UI/VButtonPromptLibrary.h/.cpp`
+- `Source/VGame/UI/VButtonPromptWidget.h/.cpp`
+
+**Modified files:**
+- `VTypes.h` — Phase 68 block added: `EVInputDeviceType`, `EVInventorySortMode`, `FVItemEntry`
+- `Input/VPlayerController.h/.cpp` — device detection + `OnInputDeviceChanged` delegate added
+- `Items/VInventoryComponent.h/.cpp` — `GetAllItemsAsArray()` + `GetItemsSortedByQuantity()` added
+- `UI/VInventoryWidget.h/.cpp` — `NotifySortModeChanged()` + `CurrentSortMode` added
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 68):**
+- `EVInputDeviceType` (3 values: KeyboardMouse/XboxGamepad/PlayStationGamepad)
+- `EVInventorySortMode` (5 values: Default/ByType/ByNameAscending/ByValueDescending/ByQuantityDescending)
+- `FVItemEntry` USTRUCT: `ItemID (FName)`, `Count (int32)` — placed here (not in VInventoryComponent.h) to avoid circular dependency with VInventoryWidget
+
+#### FOnInputDeviceChanged (VPlayerController.h)
+`DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam` — fires when the player's active input device family changes. `VButtonPromptWidget` binds via `AddDynamic` on NativeConstruct; must unbind in NativeDestruct to prevent dangling pointers.
+
+#### AVValdruunPlayerController additions (Input/VPlayerController.h/.cpp)
+- `bIsPlayStationPlatform` (EditDefaultsOnly bool, default false) — set per platform build in BP_VPlayerController to select PS vs Xbox icon sets. `FKey::IsGamepadKey()` cannot distinguish the two families at runtime.
+- `GetCurrentInputDevice()` — BlueprintPure; returns `CurrentInputDevice`
+- `OnInputDeviceChanged` — BlueprintAssignable delegate
+- `InputKey(const FInputKeyParams& Params)` override — fires before Enhanced Input; `Params.Key.IsGamepadKey()` detects gamepad family; `Super::InputKey()` always called and returned
+- `SetInputDevice(NewDevice)` — private; redundancy guard prevents broadcast on every key press of same device
+
+#### UVButtonPromptLibrary (UDataAsset — UI/VButtonPromptLibrary.h/.cpp)
+- `FVButtonIconSet` USTRUCT: `TMap<FName, TObjectPtr<UTexture2D>> ActionIcons`
+- Three icon set fields: `KeyboardMouseIcons`, `XboxGamepadIcons`, `PlayStationGamepadIcons`
+- `GetIcon(EVInputDeviceType, FName)` — switch on device type → `FindRef(ActionName).Get()`; logs Warning if null so designers know missing icons
+- Create one asset: `DA_ButtonPromptLibrary` — assign to `BP_VButtonPromptWidget::PromptLibrary` class defaults
+
+#### UVButtonPromptWidget (Abstract UUserWidget — UI/VButtonPromptWidget.h/.cpp)
+- Inline widget placed inside any HUD/menu wherever a button prompt is needed
+- `ActionName (FName)` + `PromptLibrary (TObjectPtr<UVButtonPromptLibrary>)` — EditAnywhere; set per-instance or in BP_VButtonPromptWidget class defaults
+- `GetCurrentDevice()` BlueprintPure — Blueprint reads this for label text ("Press A" vs "Press Cross")
+- `OnIconUpdated(UTexture2D* NewIcon, EVInputDeviceType NewDeviceType)` BlueprintImplementableEvent — Blueprint sets Image brush; `NewIcon` may be nullptr (show text fallback)
+- `NativeConstruct`: finds VPC → caches device → `AddDynamic(HandleDeviceChanged)` → `RefreshIcon()`
+- `NativeDestruct`: removes delegate binding (prevents dangling pointer crash)
+- `HandleDeviceChanged` must have `UFUNCTION()` — required for dynamic delegate binding (without it the AddDynamic compiles but silently never fires)
+
+IMPORTANT — `HandleDeviceChanged` requires `UFUNCTION()` macro on the private method declaration. This is the only way UE4/5 dynamic delegates can locate the function via reflection at runtime.
+
+IMPORTANT — `RefreshIcon()` fires `OnIconUpdated(nullptr, CachedDevice)` on guard failure (null library or None ActionName) so Blueprint can show a text fallback rather than an invisible prompt.
+
+IMPORTANT — Blueprint setup: Create `BP_VButtonPromptWidget` (child of Abstract UVButtonPromptWidget). In class defaults, assign `DA_ButtonPromptLibrary` to PromptLibrary. Set ActionName per-instance in each UMG layout. Implement `OnIconUpdated` to set the Image widget's Brush texture; show a text fallback ("Press A") when `NewIcon` is nullptr.
+
+#### VInventoryComponent additions (Items/VInventoryComponent.h/.cpp)
+- `GetAllItemsAsArray()` — flattens `ItemStacks TMap` into `TArray<FVItemEntry>`; TMap iteration is hash-order (non-deterministic); use for sorts that require DataAsset lookups in Blueprint
+- `GetItemsSortedByQuantity(bool bDescending)` — calls `GetAllItemsAsArray()` then `TArray::Sort` with a lambda capturing `bDescending` **by value** (not reference — the lambda must not hold a dangling reference after the stack frame is reused)
+
+#### VInventoryWidget additions (UI/VInventoryWidget.h/.cpp)
+- `NotifySortModeChanged(EVInventorySortMode NewMode)` — sets `CurrentSortMode` then immediately calls `RefreshDisplay()` so `PopulateItemGrid` fires with the new sort applied
+- `CurrentSortMode` (BlueprintReadOnly, default Default) — Blueprint reads inside `PopulateItemGrid` to choose its sort strategy: `ByQuantityDescending` → call `GetItemsSortedByQuantity(true)` on CachedInventory; other modes → `GetAllItemsAsArray()` + Blueprint VDataRegistry sort
+
+IMPORTANT — Blueprint sort delegation: `ByType`, `ByNameAscending`, `ByValueDescending` modes require DataAsset field lookups (type enum, localized name, gold value) that only exist on `UVItemData` DataAssets. C++ avoids a DataRegistry dependency by delegating these three modes to Blueprint. Only `ByQuantityDescending` is fully handled in C++.
+
+---
+
+### Phase 67 — Game Over Screen & First Boot Sequence
+
+**New files:**
+- `Source/VGame/UI/VGameOverWidget.h/.cpp`
+- `Source/VGame/Core/VFirstBootManager.h/.cpp`
+- `Source/VGame/UI/VAccessibilityPreScreenWidget.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 67 constants block added
+- `Save/VSaveManager.h` — `VSaveSlots::Settings` slot name added
+
+**No VTypes.h additions. No Build.cs changes. No save data struct additions** — first-boot flags stored in existing `DecisionFlags TMap<FName, int32>` on `UVValdruunSaveGame` using `"Settings_"` prefixed keys.
+
+**VGameConstants.h additions (Phase 67):**
+- `GameOverOptionsDelaySeconds` (2.0f) — seconds before "Try Again"/"Return to Last Save" buttons appear
+- `GameOverFadeInSeconds` (0.6f) — fade-in duration; reused for fade-out symmetry
+- `GameOverWidgetZOrder` (200) — same tier as loading screen; covers all HUD
+- `AccessibilityPreScreenWidgetZOrder` (300) — highest Z-order in the game; shown before main menu
+
+#### EVGameOverPhase (defined in VGameOverWidget.h)
+6 values: `Idle / FadeIn / Hold / OptionsVisible / FadingOut / Complete`
+
+#### UVGameOverWidget (Abstract UUserWidget — UI/VGameOverWidget.h/.cpp)
+- Shown on party wipe. On Easy difficulty (bAutoRevive=true): early return, widget does nothing.
+- `HandleGameOverTriggered(bool bAutoRevive)` — entry point; bind to `VGameFlowManager::OnGameOverTriggered`.
+- `NotifyTryAgainPressed()` / `NotifyReturnToLastSavePressed()` — Blueprint button bindings; both guarded by `bChoiceMade` to prevent double-fire.
+- Phase flow: FadeIn (0.6s) → Hold (2.0s) → OptionsVisible (waits for input) → FadingOut (0.6s) → Complete.
+- `ExecutePlayerChoice()` fires at end of FadingOut — calls `VGameFlowManager::NotifyGameOverRetry()` or `NotifyGameOverReturnToInn()` based on which button was pressed.
+- `GetOverlayAlpha()` — 0→1 during FadeIn, 1.0 during Hold/Options, 1→0 during FadingOut; Blueprint binds root widget opacity.
+- `GetHoldProgress()` — 0→1 during Hold; available for Blueprint title-text reveal effects.
+- One BlueprintImplementableEvent: `OnPhaseChanged(NewPhase)` — handles all visual responses.
+
+IMPORTANT — `bChoiceMade` guard: UMG button events can fire multiple times due to input buffering. `bChoiceMade=true` is set on the first press and blocks any subsequent call. Never reset it while the widget is active.
+
+IMPORTANT — `ExecutePlayerChoice()` fires BEFORE `SetPhase(Complete)` in `TickFadingOut()`. Blueprint's `OnPhaseChanged(Complete)` calls `RemoveFromParent()` — the widget must not be destroyed before the VGameFlowManager call fires.
+
+IMPORTANT — Blueprint setup: In VHUD, bind `HandleGameOverTriggered` to `VGameFlowManager::OnGameOverTriggered`. On `OnPhaseChanged(Complete)`, call `RemoveFromParent()`. On `OnPhaseChanged(Hold)`, fire the Nullrift ambient audio via VAudioManager and begin fading in the "The Unveiled Fall" title text. On `OnPhaseChanged(OptionsVisible)`, fade-in the two option buttons and enable their hit tests.
+
+#### UVFirstBootManager (UGameInstanceSubsystem — Core/VFirstBootManager.h/.cpp)
+- Loads `VSaveSlots::Settings` (`"SaveSlot_Settings"`) in `Initialize()` to detect first launch.
+- `IsFirstBoot()` — returns true if no settings save was found; false after settings confirmed.
+- `CanSkipOpeningCinematic()` — returns false until `NotifyOpeningCinematicComplete()` is called and written.
+- `NotifyAccessibilitySettingsConfirmed(TextSize, bSubtitles, ColorblindMode)` — writes settings save immediately (so they survive a quit before the cinematic), sets `bIsFirstBoot=false`, fires `OnFirstBootSequenceBegin`.
+- `NotifyOpeningCinematicComplete()` — sets `bOpeningCinematicComplete=true`, re-loads existing settings save to preserve them, writes updated save, fires `OnFirstBootSequenceComplete`. No-op on repeat launches.
+- Flags stored in `DecisionFlags` map: `"Settings_FirstBootComplete"` (0=not complete, 1=complete) and `"Settings_CinematicComplete"`.
+
+**Why separate save slot:** If the player deletes all gameplay saves, the first-boot flag must survive. `VSaveSlots::Settings` is never shown in the save/load UI and never deleted by VSaveManager.
+
+**Quit-between-steps behavior:** After step 2 (settings confirm), `bIsFirstBoot=false` is written. The pre-screen will not re-appear. But `bOpeningCinematicComplete` remains false, so the cinematic still plays without skip on the next launch. Graceful fallback — no data is lost.
+
+IMPORTANT — Blueprint setup: In the main menu level's BeginPlay, call `IsFirstBoot()`. If true, create and add `BP_VAccessibilityPreScreenWidget`. Bind to `OnFirstBootSequenceBegin` to proceed to main menu after confirm. Bind to `OnFirstBootSequenceComplete` for post-cinematic flow. In the opening cinematic Blueprint, read `CanSkipOpeningCinematic()` to show/hide the skip input prompt; when the cinematic ends, call `NotifyOpeningCinematicComplete()`.
+
+#### UVAccessibilityPreScreenWidget (Abstract UUserWidget — UI/VAccessibilityPreScreenWidget.h/.cpp)
+- Shown once before the main menu on first launch. No cancel/back button — player must confirm.
+- Exposes: `NotifyTextSizeChanged(EVTextSize)`, `NotifySubtitleToggled(bool)`, `NotifyColorblindModeChanged(EVColorblindMode)` — each fires `OnSettingChanged()` for a live preview.
+- `NotifyConfirmPressed()` — calls `VFirstBootManager::NotifyAccessibilitySettingsConfirmed()` then fires `OnConfirmed()`.
+- Default selections: `EVTextSize::Normal`, `bSubtitlesEnabled=true`, `EVColorblindMode::None` — all accessibility-friendly defaults.
+- `OnSettingChanged()` BlueprintImplementableEvent for live preview (e.g. re-read `GetTextSizeMultiplier()` from `VValdruunGameInstance` to update all visible text widgets immediately).
+- `OnConfirmed()` BlueprintImplementableEvent — Blueprint removes the widget and loads the main menu.
+
+IMPORTANT — Blueprint setup: Create `BP_VAccessibilityPreScreenWidget` (child of Abstract class, ZOrder `AccessibilityPreScreenWidgetZOrder`=300). Wire the three selectors to the three `Notify*` functions. Implement `OnSettingChanged` to apply live preview. Implement `OnConfirmed` to remove the widget and load the main menu level. No save call needed in Blueprint — `NotifyConfirmPressed` handles all persistence via `VFirstBootManager`.
+
+---
+
 ### Phase 66 — Music Crossfade & Fettlewick Scheduler
 
 **New files:**

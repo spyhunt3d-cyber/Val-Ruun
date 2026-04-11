@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "VTypes.h"                       // EVInventorySortMode, FVItemEntry (Phase 68)
 #include "VInventoryWidget.generated.h"
 
 // Forward declarations — full headers in the .cpp.
@@ -144,6 +145,41 @@ public:
     // ─────────────────────────────────────────────────────────────────────
     // CACHED STATE (read by Blueprint)
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Called when the player changes the inventory sort mode (e.g. by pressing
+     * a sort-cycle button in BP_VInventoryWidget).
+     * Updates CurrentSortMode and calls RefreshDisplay() so PopulateItemGrid
+     * fires immediately with the new sort applied.
+     * Blueprint reads CurrentSortMode inside PopulateItemGrid to decide whether
+     * to call GetItemsSortedByQuantity() or GetAllItemsAsArray() + DataRegistry sort.
+     *
+     * @param NewMode  The sort mode the player selected.
+     *
+     * Phase 68 — Inventory Sort
+     */
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    void NotifySortModeChanged(EVInventorySortMode NewMode);
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // CACHED STATE (read by Blueprint)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * The active sort mode for the item grid.
+     * Default = Default (flat array, hash-based TMap iteration order).
+     * Blueprint reads this in PopulateItemGrid to choose its sort strategy:
+     *   ByQuantityDescending → call GetItemsSortedByQuantity(true) on CachedInventory
+     *   Other modes          → call GetAllItemsAsArray() + Blueprint VDataRegistry sort
+     *
+     * BlueprintReadOnly — only C++ sets this via NotifySortModeChanged()
+     * so that RefreshDisplay() is always called alongside the mode change.
+     *
+     * Phase 68 — Inventory Sort
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Inventory")
+    EVInventorySortMode CurrentSortMode = EVInventorySortMode::Default;
 
     /**
      * The inventory component this widget is currently displaying.

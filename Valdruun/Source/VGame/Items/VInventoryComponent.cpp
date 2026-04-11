@@ -125,6 +125,40 @@ TMap<FName, int32> UVInventoryComponent::GetAllItems() const
     return ItemStacks;
 }
 
+TArray<FVItemEntry> UVInventoryComponent::GetAllItemsAsArray() const
+{
+    // Flatten the TMap into a Blueprint-iterable array of FVItemEntry structs.
+    // TMap iteration order is hash-based and not deterministic — if the caller
+    // needs a predictable order, use GetItemsSortedByQuantity() or apply a
+    // Blueprint sort using UVDataRegistry for type/name/value comparisons.
+    TArray<FVItemEntry> Result;
+    Result.Reserve(ItemStacks.Num());
+
+    for (const TPair<FName, int32>& Pair : ItemStacks)
+    {
+        FVItemEntry Entry;
+        Entry.ItemID = Pair.Key;
+        Entry.Count  = Pair.Value;
+        Result.Add(Entry);
+    }
+
+    return Result;
+}
+
+TArray<FVItemEntry> UVInventoryComponent::GetItemsSortedByQuantity(bool bDescending) const
+{
+    // Start from the flat array and sort in-place by Count.
+    // Captures bDescending by value — the lambda must not capture by reference
+    // because TArray::Sort's internal implementation may execute the comparator
+    // after this stack frame has been reused.
+    TArray<FVItemEntry> Result = GetAllItemsAsArray();
+    Result.Sort([bDescending](const FVItemEntry& A, const FVItemEntry& B)
+    {
+        return bDescending ? (A.Count > B.Count) : (A.Count < B.Count);
+    });
+    return Result;
+}
+
 
 // =============================================================================
 // EQUIPPED WEAPONS
