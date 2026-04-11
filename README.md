@@ -192,7 +192,7 @@ cd valdruun
 | 63 | Loading Screen & Credits | ✅ Complete |
 | 64 | Combat Utility Systems | ✅ Complete |
 | 65 | Settings & DataTable Integration ⭐ | ✅ Complete |
-| 66 | Music Crossfade & Fettlewick Scheduler | ⏳ Pending |
+| 66 | Music Crossfade & Fettlewick Scheduler | ✅ Complete |
 | 67 | Pause, Game Over & First Boot | ⏳ Pending |
 | 68 | Button Prompts & Inventory Sort | ⏳ Pending |
 | 69 | Quest HUD, Subtitle Sync & Platform Hooks | ⏳ Pending |
@@ -206,8 +206,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~420 |
-| Total lines of C++ | ~136,000 |
+| C++ source files | ~426 |
+| Total lines of C++ | ~136,800 |
 | Game subsystems (UGameInstanceSubsystem) | 39 |
 | Actor components | 14 |
 | Data asset types (UDataAsset) | 41 |

@@ -35,6 +35,86 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 66 — Music Crossfade & Fettlewick Scheduler
+
+**New files:**
+- `Source/VGame/Audio/VMusicCrossfadeManager.h/.cpp`
+- `Source/VGame/NPC/VFettlewickScheduler.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 66 constants block added
+- `NPC/VTravelingMerchant.cpp` — added `RegisterMerchant(this)` in BeginPlay + `UnregisterMerchant()` in EndPlay
+
+**No VTypes.h additions. No Build.cs changes. No save data additions** — crossfade state is transient; Fettlewick city/seed state rebuilds from chapter index on every session.
+
+**VGameConstants.h additions (Phase 66):**
+- `MusicCrossfadeDefaultFadeOutSeconds` (1.0f) — default fade-out duration for `BeginKingdomCrossfade`
+- `MusicCrossfadeDefaultFadeInSeconds` (1.2f) — default fade-in duration for `BeginKingdomCrossfade`
+- `MusicCrossfadeInstantFadeSeconds` (0.15f) — "instant" transition duration (both in and out); used by `BeginInstantTransition` and `AbortCrossfade`
+- `FettlewickInventorySubsetSize` (6) — items shown per chapter in Fettlewick's rotating shop
+
+#### UVMusicCrossfadeManager (UGameInstanceSubsystem — Audio/VMusicCrossfadeManager.h/.cpp)
+
+Wraps `UVAudioManager` to provide click-free, timer-sequenced music transitions between kingdoms.
+
+**WHY THIS EXISTS:** `VAudioManager::SetCurrentKingdom()` calls `ConfigureLayerComponent()` which calls `Stop()` before setting the new `SoundBase` asset — producing an audible click at the kingdom boundary. This class sequences the transition as: Fade OUT all layers → Timer fires → Switch assets (inaudible at volume 0) → Fade IN Layer 1 ambient.
+
+**EVCrossfadeState** (3 values): `Idle / FadingOut / FadingIn`
+
+**API:**
+- `BeginKingdomCrossfade(KingdomID, FadeOutSecs=1.0, FadeInSecs=1.2)` — queues a crossfade; if one is already in FadingOut phase, only replaces `PendingKingdomID` (no timer restart)
+- `BeginInstantTransition(KingdomID)` — calls `BeginKingdomCrossfade` with `MusicCrossfadeInstantFadeSeconds` (0.15s) both ways; for cutscenes
+- `FadeToSilence(FadeOutSecs=1.0)` — fades all 4 layers to zero, sets `PendingKingdomID = NAME_None`; no new music starts after timer fires
+- `AbortCrossfade()` — clears the timer; snaps Layer1 back to full volume (fast 0.15s fade-in); Layers 2–4 are combat-gated and not auto-restored
+
+**Queries:** `GetCrossfadeState()`, `IsCrossfadeInProgress()`, `GetPendingKingdomID()`
+
+**BlueprintImplementableEvents:** `OnCrossfadeStarted(FromKingdom, ToKingdom)`, `OnCrossfadeComplete(NewKingdom)` — for UI updates (kingdom indicators, visual border effects)
+
+**Internal pipeline:**
+- `StartFadeOut(FadeOutSecs, FadeInSecs)` — calls `FadeOutLayer()` on all 4 `EVMusicLayerIndex` values simultaneously; caches `StoredFadeInSeconds`; sets `FadeOutTimerHandle`
+- `OnFadeOutTimerFired()` — calls `CachedAudioManager->SetCurrentKingdom(PendingKingdomID)` (inaudible because layers are at volume 0); then `FadeInLayer(Layer1_Ambient, StoredFadeInSeconds)`; only Layer 1 fades in — Layers 2–4 are re-activated by VAudioManager's combat notify functions when combat begins
+- Fallback: if `GetWorld()` returns null in `StartFadeOut`, `OnFadeOutTimerFired()` is called immediately (no stuck state)
+
+IMPORTANT — Blueprint setup: Replace all `VAudioManager::SetCurrentKingdom()` calls in Blueprint with `VMusicCrossfadeManager::BeginKingdomCrossfade(KingdomID)`. Keep direct VAudioManager calls only for boss music (`StartArchonBattleMusic()`, `ResumeAdaptiveMusic()`). `VChapterAnnouncementWidget::OnAnnouncementComplete()` should call `BeginKingdomCrossfade()` instead of `SetCurrentKingdom()`.
+
+IMPORTANT — `SafeFadeOut` floor (0.05s): Both `StartFadeOut` and `FadeToSilence` clamp the fade duration to at minimum 0.05s. This prevents passing 0.0 to `UAudioComponent::FadeOut`, which can produce undefined behaviour on some audio backends.
+
+IMPORTANT — Layer 1 only on fade-in: `OnFadeOutTimerFired()` calls `FadeInLayer(Layer1_Ambient, ...)` only. It does NOT restore Layers 2–4. These are combat-gated — their activation is managed by `VAudioManager::NotifyCombatStarted()`, `NotifyFirstBreak()`, `NotifyBurstPhaseStarted()`. Do not add Layer 2–4 fade-in here.
+
+#### UVFettlewickScheduler (UGameInstanceSubsystem — NPC/VFettlewickScheduler.h/.cpp)
+
+Global query API for Fettlewick's current city and per-chapter inventory state.
+
+**WHY THIS EXISTS:** `AVTravelingMerchant` handles per-actor logic (shop stock, dialogue, schedule). Quest/achievement/rumor systems need to query "where is Fettlewick?" without holding an actor reference that could be GC'd across level boundaries. The scheduler bridges this gap.
+
+**Binding strategy:** VFettlewickScheduler binds to `VChapterStateMachine::OnChapterTransitionBegin` directly — the same event source AVTravelingMerchant uses (via VGameFlowManager). It does NOT attempt to bind to `OnFettlewickArrived/Departed` on the actor because those are `BlueprintImplementableEvent` (not multicast delegates). The scheduler fires its own `OnFettlewickArrived/Departed` BlueprintImplementableEvents independently.
+
+**Registration:**
+- `AVTravelingMerchant::BeginPlay()` calls `VFettlewickScheduler::RegisterMerchant(this)` — syncs initial city state
+- `AVTravelingMerchant::EndPlay()` calls `UnregisterMerchant()` — clears cached ref and city
+- Two simultaneous Fettlewick actors: last RegisterMerchant() wins; a Warning is logged (content error)
+
+**Queries (BlueprintPure):**
+- `GetCurrentCityID()` — FName of city Fettlewick is in; NAME_None if not present
+- `IsInCity(FName)` — convenience wrapper
+- `IsFettlewickActive()` — delegates to `CachedMerchant->IsActiveThisChapter()`; false if no actor
+- `GetLastActiveChapter()` — chapter index when Fettlewick was last seen; -1 if never seen this session
+- `GetInventorySubsetSeed()` — deterministic int32 seed for 6-item inventory shuffle; same chapter always same subset
+- `HasPlayerVisitedThisChapter()` — true after `NotifyPlayerVisited()` called; Blueprint calls this from VShopWidget open event
+
+**Inventory seed formula:** `(ChapterIndex * 7919) ^ 0xDEADBEEF` — 7919 is prime (spreads chapter indices apart), XOR prevents seed = 0 at Chapter 0. Blueprint uses this seed in its own shuffle to select `FettlewickInventorySubsetSize` (6) items from `FettlewickInventoryIDs`.
+
+**HandleChapterTransition(OldChapterIndex, UVChapterData*):** Gets new chapter index from `VChapterStateMachine::GetCurrentChapterIndex()`; fires `OnFettlewickDeparted(PreviousCity)` if was in a city; reads `CachedMerchant->GetCityForChapter(NewChapter)` for new city; fires `OnFettlewickArrived(NewCity)` if present; resets `bPlayerVisitedThisChapter`; calls `RefreshInventorySeed()`.
+
+IMPORTANT — Blueprint setup: Create `BP_VFettlewickScheduler` (child of UVFettlewickScheduler). Implement `OnFettlewickArrived(CityID)` to show a minimap Fettlewick marker and optionally fire a rumor board hint. Implement `OnFettlewickDeparted(CityID)` to remove the marker. In BP_VShopWidget (when opened for Fettlewick): call `GetInventorySubsetSeed()`, use it to shuffle `AVTravelingMerchant::FettlewickInventoryIDs` and take the first 6 items; call `NotifyPlayerVisited()` to mark the chapter as visited.
+
+IMPORTANT — `CurrentChapterIndex` defaults to 0: The scheduler initialises at chapter 0 (Prologue). If `RegisterMerchant()` fires before the first chapter transition event, it reads `GetCityForChapter(0)` which returns NAME_None (Fettlewick not present in Prologue). This is correct.
+
+IMPORTANT — VChapterStateMachine delegate signature: `FOnChapterTransitionBegin` has two params: `(int32 OldChapterIndex, UVChapterData* NewChapterData)`. `HandleChapterTransition` signature matches this exactly. It reads the actual new index via `VChapterStateMachine::GetCurrentChapterIndex()` rather than computing `OldChapterIndex + 1` to stay consistent with the authoritative state machine.
+
+---
+
 ### Phase 65 — Settings & DataTable Integration
 
 **New files:**
