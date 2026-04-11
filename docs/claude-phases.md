@@ -35,6 +35,57 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 65 — Settings & DataTable Integration
+
+**New files:**
+- `Source/VGame/World/VSoftLockManager.h/.cpp`
+- `Source/VGame/Data/VDataTableRegistry.h/.cpp`
+
+**Modified files:**
+- `VGameConstants.h` — Phase 65 constants block added (`SoftLockGoldFloor`)
+
+**No VTypes.h additions. No Build.cs changes. No save data additions** — gold floor is enforced at runtime; dungeon exemption state is transient.
+
+**VGameConstants.h additions (Phase 65):**
+- `SoftLockGoldFloor` (50) — minimum gold after any non-dungeon combat; matches `InnCostHamlet`
+
+#### UVSoftLockManager (UGameInstanceSubsystem — World/VSoftLockManager.h/.cpp)
+- Invisible background safety net. No UI indicator. The player never knows this system fired.
+- `Initialize()` — binds to `VLootManager::OnLootGranted` and `VZoneManager::OnZoneTransitioned`; calls `RefreshDungeonState()` immediately to set the correct exemption flag for the starting zone.
+- `HandleLootGranted(FVLootResult)` — post-drop check: if `bCurrentZoneIsDungeon`, return immediately; else read `VCurrencyManager::GetGold()` after the drop; if still < `SoftLockGoldFloor`, call `EnforceGoldFloor(CurrentGold)`.
+- `EnforceGoldFloor(CurrentGold)` — injects exactly `SoftLockGoldFloor - CurrentGold` gold via `AddGold(Deficit)`. Never injects more than necessary. Logs at `LogTemp, Log`.
+- `HandleZoneTransitioned(NewZone, PrevZone)` — calls `RefreshDungeonState()` on every zone change.
+- `RefreshDungeonState()` — reads `VZoneManager::GetCurrentZoneData()->bIsDungeon`; caches result in `bCurrentZoneIsDungeon`. Safe no-op if zone data is null (pre-game, main menu).
+- `IsCurrentZoneExempt()` BlueprintPure — exposes `bCurrentZoneIsDungeon` for debug tools.
+- `GetGoldFloor()` BlueprintPure — returns `SoftLockGoldFloor` (50).
+
+**Design decisions:**
+- Post-drop check (not pre-check): VLootManager adds gold before broadcasting. Checking post-drop is simpler and handles multiple kills per turn naturally — if the first kill brought gold above the floor, no injection is needed for subsequent kills.
+- Dungeon exemption uses `bIsDungeon` on `UVZoneData`, not `ZoneType`, for consistency with Phase 37 time-pause logic.
+- 1.0× gold is always injected (never more) — this is a survival guarantee, not a reward.
+
+#### UVDataTableRegistry (UGameInstanceSubsystem — Data/VDataTableRegistry.h/.cpp)
+- Separate from `VDataRegistry` (Phase 48, UDataAsset-based structural definitions). This registry handles balance-tunable spreadsheet data that designers need to tweak without recompiling.
+- Three row structs (all extend `FTableRowBase`):
+  - `FVXPCurveRow`: `XPToNextLevel (int32)`, `CumulativeXP (int32)` — row names `"Level_1"` through `"Level_50"`
+  - `FVGoldMultiplierRow`: `GoldMultiplier (float)` — row names `"WovenPath" / "Unveiled" / "Nullborn"`
+  - `FVShopPriceRow`: `PriceMultiplier (float)` — row names `"WovenPath" / "Unveiled" / "Nullborn"`
+- Three `EditDefaultsOnly` table fields on the subsystem: `XPCurveTable`, `GoldMultiplierTable`, `ShopPriceTable` — assigned in Blueprint subclass defaults.
+- `Initialize()` — validates all three tables; logs `Warning` for each null assignment with instructions on where to create the DataTable assets.
+- `GetXPForLevel(Level)` / `GetCumulativeXPAtLevel(Level)` / `GetXPCurveRow(Level, OutRow)` — XP lookups; return 0/false on null table or missing row.
+- `GetGoldMultiplier(Difficulty)` / `GetShopPriceMultiplier(Difficulty)` — difficulty-keyed economy lookups; return 1.0f on null table or missing row.
+- `LevelToRowName(Level)` static — builds `"Level_N"` FName.
+- `DifficultyToRowName(Difficulty)` static — maps `EVDifficulty` enum to `"WovenPath" / "Unveiled" / "Nullborn"` FName; logs Warning and defaults to `"Unveiled"` for unknown values.
+- All getters fail safe (return 0 or 1.0) — systems using this registry remain functional even before tables are populated.
+
+IMPORTANT — Blueprint setup: Create `BP_VDataTableRegistry` (child of `UVDataTableRegistry`). In the class defaults, assign `XPCurveTable → DT_XPCurve`, `GoldMultiplierTable → DT_GoldMultiplier`, `ShopPriceTable → DT_ShopPrice`. Create the three DataTable assets in `Content/Data/Balance/` using the matching row struct types. Row names must match the naming convention exactly (`"Level_1"` format for XP, difficulty name strings for economy tables).
+
+IMPORTANT — VExperienceManager hookup: `VExperienceManager` currently has hardcoded XP thresholds. When Brenden is ready to make XP balance designer-editable, `VExperienceManager::GetXPToNextLevel(Level)` should call `GI->GetSubsystem<UVDataTableRegistry>()->GetXPForLevel(Level)`. Until that hookup is made, VDataTableRegistry's XP table is unused but available.
+
+IMPORTANT — VLootManager / VShopWidget hookup: Same pattern for economy multipliers. `VLootManager::RollGold()` can multiply its result by `GetGoldMultiplier(CurrentDifficulty)`. `VShopWidget` can multiply displayed prices by `GetShopPriceMultiplier(CurrentDifficulty)`. Neither hookup is required for Phase 65 — the registry is infrastructure; hookups happen as each system is revised.
+
+---
+
 ### Phase 64 — Combat Utility Systems
 
 **New files:**
