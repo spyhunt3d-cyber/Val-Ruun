@@ -440,6 +440,61 @@ void UVQuestManager::FinalizeQuestCompletion(int32 QuestIndex)
     CompletedQuests.Add(QuestID);
     ActiveQuests.RemoveAt(QuestIndex);
 
+    // If the completing quest was being tracked, clear the tracker so the HUD
+    // strip doesn't linger showing a quest the player no longer has active.
+    if (TrackedQuestID == QuestID)
+    {
+        SetTrackedQuest(NAME_None);
+    }
+
     // Broadcast completion AFTER flag writes so listeners see the updated flag state.
     OnQuestCompleted.Broadcast(QuestID);
+}
+
+
+// =============================================================================
+// TRACKED QUEST
+// =============================================================================
+
+void UVQuestManager::SetTrackedQuest(FName QuestID)
+{
+    // No-op if the tracked quest is already this ID.
+    if (TrackedQuestID == QuestID)
+    {
+        return;
+    }
+
+    // Guard: if a non-None QuestID is given, it must be currently active.
+    if (!QuestID.IsNone() && !IsQuestActive(QuestID))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVQuestManager::SetTrackedQuest — QuestID '%s' is not active. "
+                 "Clearing tracked quest instead."),
+            *QuestID.ToString());
+        QuestID = NAME_None;
+    }
+
+    TrackedQuestID = QuestID;
+    OnTrackedQuestChanged.Broadcast(TrackedQuestID);
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVQuestManager: Tracked quest changed to '%s'."),
+        *TrackedQuestID.ToString());
+}
+
+FName UVQuestManager::GetTrackedQuestID() const
+{
+    return TrackedQuestID;
+}
+
+FVQuestInstance UVQuestManager::GetTrackedQuestInstance() const
+{
+    if (TrackedQuestID.IsNone())
+    {
+        // No quest tracked — return an invalid default instance.
+        // Caller checks IsValid() before using the result.
+        return FVQuestInstance{};
+    }
+
+    return GetActiveQuestInstance(TrackedQuestID);
 }

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "VTypes.h"
+#include "Core/VHotbarSaveData.h"
 #include "VValdruunSaveGame.generated.h"
 
 
@@ -1168,5 +1169,18 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Tutorial")
     FVTutorialSaveData TutorialData;
+
+    /**
+     * Hotbar slot assignments — Phase 71.
+     *
+     * Persisted to VSaveSlots::Settings alongside first-boot and
+     * accessibility flags. VHotbarComponent::SaveToSaveGame() writes this;
+     * LoadFromSaveGame() reads it.
+     *
+     * Saved immediately on any slot assignment change so the player's
+     * hotbar layout survives crashes and unexpected session ends.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FVHotbarSaveData HotbarData;
 
 }; // UVValdruunSaveGame

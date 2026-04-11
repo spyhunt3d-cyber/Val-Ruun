@@ -195,8 +195,9 @@ cd valdruun
 | 66 | Music Crossfade & Fettlewick Scheduler | ✅ Complete |
 | 67 | Game Over Screen & First Boot | ✅ Complete |
 | 68 | Button Prompts & Inventory Sort | ✅ Complete |
-| 69 | Quest HUD, Subtitle Sync & Platform Hooks | ⏳ Pending |
+| 69 | Quest HUD, Subtitle Sync & Platform Hooks | ✅ Complete |
 | 70 | Character Page & Progression Display | ✅ Complete |
+| 71 | Hotbar & Control Layout | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -206,21 +207,21 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~436 |
-| Total lines of C++ | ~138,000 |
-| Game subsystems (UGameInstanceSubsystem) | 39 |
-| Actor components | 14 |
+| C++ source files | ~460 |
+| Total lines of C++ | ~142,000 |
+| Game subsystems (UGameInstanceSubsystem) | 40 |
+| Actor components | 15 |
 | Data asset types (UDataAsset) | 42 |
-| UUserWidget screens | 50 |
-| Save structs | 14 |
+| UUserWidget screens | 58 |
+| Save structs | 15 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
 ---
 
 ## Next Steps
 
-1. Phase 53 — Resonance Magic System (next planned phase)
-2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
+1. Phase 72 — (next planned phase)
+2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_VHotbarWidget, BP_VRadialMenuWidget, BP_VWeaponSwapWidget, BP_VKeybindMenuWidget, BP_LevelUpWidget, BP_DialogueWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes
 5. First playable prototype: combat encounter in Firstaria

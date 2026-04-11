@@ -35,6 +35,75 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+
+**New files:**
+- `Source/VGame/UI/VQuestTrackerWidget.h/.cpp`
+- `Source/VGame/UI/VSubtitleWidget.h/.cpp`
+- `Source/VGame/Core/VPlatformManager.h/.cpp`
+
+**Modified files:**
+- `VTypes.h` — Phase 69 block added: `EVPlatformType`
+- `VGameConstants.h` — Phase 69 constants block added
+- `Quests/VQuestManager.h/.cpp` — `SetTrackedQuest`, `GetTrackedQuestID`, `GetTrackedQuestInstance`, `OnTrackedQuestChanged` delegate, `TrackedQuestID` private field; `FinalizeQuestCompletion` clears tracker on quest completion
+- `VGame.Build.cs` — `"OnlineSubsystem"` and `"OnlineSubsystemUtils"` added to PublicDependencyModuleNames
+
+**VTypes.h additions (Phase 69):**
+- `EVPlatformType` (4 values: PC/Xbox/PlayStation/Unknown)
+
+**VGameConstants.h additions (Phase 69):**
+- `QuestTrackerWidgetZOrder` (40), `SubtitleWidgetZOrder` (45)
+- `SubtitleAutoDismissSeconds` (5.0f), `SubtitleFadeInSeconds` (0.2f), `SubtitleFadeOutSeconds` (0.4f)
+- `QuestTrackerMaxObjectiveChars` (80)
+- `PlatformCloudSavePrefix` (constexpr char[] = "ValdruunSave_")
+
+#### UVQuestTrackerWidget (Abstract UUserWidget — UI/VQuestTrackerWidget.h/.cpp)
+- Persistent top-right exploration overlay showing tracked quest name + first incomplete objective.
+- **3-bool auto-hide gate:** `bCombatActive || bCutsceneActive || bMenuOpen` — all three must be false + a quest must be tracked. `RefreshVisibility()` compares `ShouldBeVisible()` to `bWasVisible` and fires `OnVisibilityChanged(bool)` only when state changes.
+- Binds `VQuestManager::OnTrackedQuestChanged/OnObjectiveCompleted/OnQuestCompleted`, `VGameEventDispatcher::OnCombatStarted/OnCombatEnded`, `VCinematicManager::OnCinematicStarted/OnCinematicEnded` in NativeConstruct; all unbound in NativeDestruct.
+- `CycleTrackedQuest()` — advances to next in `GetAllActiveQuests()` via `IndexOfByPredicate` lambda, wraps with `(idx + 1) % Num()`.
+- `NotifyMenuStateChanged(bool)` — called by VHUD Blueprint (VPlayerController fires no delegate on input context changes; VHUD is the authority for "a menu is open").
+- `GetCurrentObjectiveText()` — iterates `ObjectiveIDs` in order, finds first not in `CompletedObjectiveIDs`, reads `ObjectiveDescriptions[i]` (parallel array — NOT a TMap), truncates at 80 chars + U+2026.
+- `GetTrackedQuestTitle()` — reads `Inst.QuestData->DisplayName` (NOT `QuestTitle` — that field doesn't exist).
+- Auto-tracks first active quest on NativeConstruct if none tracked.
+- BlueprintImplementableEvents: `OnTrackerContentChanged()`, `OnVisibilityChanged(bool bNowVisible)`
+
+**VQuestData field name corrections (IMPORTANT):**
+- The field is `DisplayName FText` (not `QuestTitle`).
+- Objectives use parallel arrays: `ObjectiveIDs TArray<FName>` + `ObjectiveDescriptions TArray<FText>`. There is NO `TMap<FName, FText>` for objectives. Index-based lookup with `IsValidIndex(i)` guard required.
+
+#### UVSubtitleWidget (Abstract UUserWidget — UI/VSubtitleWidget.h/.cpp)
+- Persistent lower-third accessibility subtitle bar. Coexists with VDialogueWidget simultaneously (intentional: subtitle bar uses large scalable text; dialogue box is styled).
+- Binds `VDialogueManager::OnNodeDisplayed/OnDialogueEnded`, `VCinematicManager::OnCinematicEnded`.
+- `ShowSubtitle(Text, SpeakerTag, Duration)`: Duration=0 → SubtitleAutoDismissSeconds; Duration<0 → indefinite (caller must call ClearSubtitle).
+- `ClearSubtitle()`: bReducedVFX=true → hard-cut (bIsShowing=false immediately); otherwise sets bFadingOut=true and fires OnSubtitleCleared for Blueprint fade animation.
+- `NativeTick` guard: `if (!bIsShowing) { return; }` — zero overhead at rest.
+- `GetSubtitleOpacity()`: fade-in/hold/fade-out curve; bReducedVFX returns 1.0/0.0 (hard cut).
+- `GetTextSizeMultiplier()`: returns 1.0f with TODO comment — wires to VValdruunGameInstance settings when Phase 67 hookup is complete.
+- `HandleDialogueNodeDisplayed()` reads `GetCurrentNode()->DialogueText` + `GetSpeakerData(SpeakerID)->DisplayName`, calls `ShowSubtitle(..., -1.0f)` (indefinite — dialogue has no fixed timing).
+- BlueprintImplementableEvents: `OnSubtitleShown(Text, SpeakerTag, bReducedVFX)`, `OnSubtitleCleared(bReducedVFX)`
+
+#### UVPlatformManager (UGameInstanceSubsystem — Core/VPlatformManager.h/.cpp)
+- Wraps IOnlineSubsystem for rich presence, cloud saves, and achievement routing.
+- **Header isolation:** IOnlineSubsystem and all OSS interface headers are included ONLY in the .cpp. The .h forward-declares nothing from OSS to keep compile times fast.
+- `DetectPlatformType()` in Initialize(): reads `IOnlineSubsystem::GetSubsystemName()` → "PS5"/"PS4"=PlayStation, "LIVE"=Xbox, "Steam"=PC+service, "NULL"=PC no service, null=PC no service.
+- All operations null-check `IOnlineSubsystem::Get()` — graceful no-op in PIE, editor, builds without SDK.
+- `SaveToCloud/LoadFromCloud`: async via `IOnlineUserCloudPtr::WriteUserFile/ReadUserFile`; slot index cached in `PendingCloudSlotIndex`; result broadcast via `OnCloudSaveComplete/OnCloudLoadComplete`.
+- `SlotIndexToCloudFilename(SlotIndex)`: valid range [0,3]; returns "ValdruunSave_Invalid" with Warning for out-of-range.
+- `UpdateRichPresence()`: formats "Zone — Quest" (capped at 125+ellipsis chars); fire-and-forget lambda delegate (non-fatal on failure).
+- `UnlockPlatformAchievement()`: `WriteAchievements` with `Progress=100.0` (universal unlock signal for PS5/Xbox/Steam).
+- `FOnCloudSaveComplete` / `FOnCloudLoadComplete`: DYNAMIC MULTICAST delegates (BlueprintAssignable) — VSaveManager and Blueprint can bind.
+
+IMPORTANT — `FinalizeQuestCompletion` guard: When a tracked quest completes, `SetTrackedQuest(NAME_None)` is called inside FinalizeQuestCompletion, which then broadcasts OnTrackedQuestChanged. VQuestTrackerWidget::HandleTrackedQuestChanged fires automatically — no separate handler needed for quest completion hiding.
+
+IMPORTANT — Blueprint setup for VQuestTrackerWidget: Create BP_VQuestTrackerWidget (child of Abstract class, ZOrder QuestTrackerWidgetZOrder=40). Wire cycle-quest input binding to CycleTrackedQuest(). VHUD Blueprint must call NotifyMenuStateChanged(bool) when menus open/close. Implement OnTrackerContentChanged to refresh TextBlock bindings from GetTrackedQuestTitle() and GetCurrentObjectiveText(). Implement OnVisibilityChanged to play slide-in/slide-out animations.
+
+IMPORTANT — Blueprint setup for VSubtitleWidget: Create BP_VSubtitleWidget (child of Abstract class, ZOrder SubtitleWidgetZOrder=45). Implement OnSubtitleShown to animate panel in and set text/speaker widgets. Implement OnSubtitleCleared to animate panel out. For cinematic beats, Blueprint calls ShowSubtitle() directly from VCinematicManager::OnCinematicBeatCompleted with the caption stored on the beat panel. Auto-clear happens via HandleCinematicEnded.
+
+IMPORTANT — Blueprint setup for VPlatformManager: Create BP_VPlatformManager (child of UVPlatformManager) — no designer properties needed; UGameInstanceSubsystem auto-discovers. VSaveManager calls SaveToCloud/LoadFromCloud when cloud sync is enabled; bind OnCloudSaveComplete/OnCloudLoadComplete from VSaveManager Blueprint. Call UpdateRichPresence from VGameEventDispatcher::OnZoneTransitioned delegate. VAchievementManager calls UnlockPlatformAchievement from its OnAchievementUnlocked handler.
+
+---
+
 ### Phase 68 — Button Prompt System & Inventory Sort
 
 **New files:**
@@ -1174,6 +1243,139 @@ IMPORTANT — VBuffStackManager missing: The positive buff section in VActiveBuf
 IMPORTANT — FullMasteryStat persistence: FVCharacterStats::FullMasteryStat (EVCharacterStatID) must be read and written by VSaveManager. If the save system doesn't yet handle this field, it will silently default to None on load. Add it to the FVCharacterStats save serialization when updating VSaveManager.
 
 IMPORTANT — Blueprint setup: Create BP_VCharacterPageWidget (child of Abstract UVCharacterPageWidget, ZOrder CharacterPageWidgetZOrder=60). Implement OnCharacterPageReady to create and nest the four sub-widgets, then call all four Assign* functions. Implement OnTabChanged to animate tab switch and show/hide correct panel. Create BP_VStatSheetWidget, BP_VStatBreakdownWidget, BP_VLandmarkProgressWidget, BP_VActiveBuffPanelWidget, BP_VSkillTreePreviewWidget as children of their respective Abstract base classes.
+
+---
+
+### Phase 71 — Hotbar & Control Layout
+
+**New files:**
+- `Source/VGame/Core/VHotbarSaveData.h` (header-only)
+- `Source/VGame/UI/VHotbarComponent.h/.cpp`
+- `Source/VGame/UI/VHotbarWidget.h/.cpp`
+- `Source/VGame/UI/VHotbarSlotWidget.h/.cpp`
+- `Source/VGame/UI/VWeaponSwapWidget.h/.cpp`
+- `Source/VGame/UI/VRadialMenuWidget.h/.cpp`
+- `Source/VGame/UI/VKeybindMenuWidget.h/.cpp`
+- `Source/VGame/UI/VControllerLayoutWidget.h/.cpp`
+- `Source/VGame/UI/VKeyboardLayoutWidget.h/.cpp`
+
+**Modified files:**
+- `VTypes.h` — Phase 71 block added: `EVHotbarSlotType`, `EVKeybindCategory`
+- `VGameConstants.h` — Phase 71 constants block added
+- `Save/VValdruunSaveGame.h` — `FVHotbarSaveData HotbarData` field + `#include "Core/VHotbarSaveData.h"`
+
+**No Build.cs changes.**
+
+**VTypes.h additions (Phase 71):**
+- `EVHotbarSlotType` (4 values: Empty/Skill/Item/Weapon)
+- `EVKeybindCategory` (3 values: Exploration/Combat/Menu)
+
+**VGameConstants.h additions (Phase 71):**
+- `HotbarSlotCount` (8), `HotbarSkillSlotStart` (0), `HotbarItemSlotStart` (4), `HotbarWeaponSlot1Index` (6), `HotbarWeaponSlot2Index` (7)
+- `WeaponSwapWidgetFadeSeconds` (1.5f), `RadialMenuTimeScaleFactor` (0.2f)
+- Z-orders: `HotbarWidgetZOrder` (10), `WeaponSwapWidgetZOrder` (15), `RadialMenuWidgetZOrder` (50), `KeybindMenuWidgetZOrder` (60), `ControllerLayoutWidgetZOrder` (60), `KeyboardLayoutWidgetZOrder` (60)
+
+**VValdruunSaveGame.h additions:**
+- `FVHotbarSaveData HotbarData` — persists the 8-slot hotbar state (SlotType + SlotID per slot) to the Settings save slot
+
+#### FVHotbarSlotData / FVHotbarSaveData (Core/VHotbarSaveData.h, header-only)
+- `FVHotbarSlotData` USTRUCT: `EVHotbarSlotType SlotType`, `FName SlotID`
+- `FVHotbarSaveData` USTRUCT: `TArray<FVHotbarSlotData> HotbarSlots`
+- Placed in Core/ (not Items/ or UI/) to avoid circular dependency when VValdruunSaveGame.h includes it
+
+#### UVHotbarComponent (UActorComponent — UI/VHotbarComponent.h/.cpp)
+- Attach to AVProtagonist only. BeginPlay caches owner as `AVBaseCharacter`.
+- **8-slot layout:** 0–3 = skill slots, 4–5 = item slots, 6 = primary weapon (EVHotbarSlotType::Weapon, always SlotID="PrimaryWeapon"), 7 = secondary weapon (locked until SecondWeaponSlotLevel=5)
+- `AssignSkill(int32, FName)` — slot 0–3 only; guards HotbarItemSlotStart boundary
+- `AssignItem(int32, FName)` — slot 4–5 only; guards HotbarItemSlotStart and HotbarWeaponSlot1Index
+- `ClearSlot(int32)` — blocked for slots 6/7 (weapon slots immutable); logs Warning on attempt
+- `UseSlot(int32)` — Skill slots: broadcast `OnHotbarSlotUsed` only; battle manager Blueprint resolves the skill ID. Item slots in combat: find `UVItemCombatUse` component via FindComponentByClass and broadcast. Item slots in exploration: call `VInventoryComponent::ConsumeItem()` then broadcast. Weapon slots: blocked during `bIsInCombatTurn`; calls `VEquipmentComponent::EquipWeapon()` in exploration.
+- `IsSlotLocked(int32)` — only slot 7 when Level < SecondWeaponSlotLevel; all others always unlocked
+- `SetCombatTurnActive(bool)` — Blueprint battle manager calls to block weapon swaps during a combat turn
+- `SaveToSaveGame(FVHotbarSaveData&)` / `LoadFromSaveGame(const FVHotbarSaveData&)` — called by `PersistHotbarNow()` and VSaveManager
+- `PersistHotbarNow()` — private; `UGameplayStatics::LoadGameFromSlot(VSaveSlots::Settings, 0)`; create new save if null; calls SaveToSaveGame; calls SaveGameToSlot. Safe to call from any slot mutation function.
+- `LoadFromSaveGame()` re-asserts weapon slot types after populating from save to prevent corrupt saves from overwriting slots 6/7
+- `OnHotbarSlotChanged` / `OnHotbarSlotUsed` — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam`; BlueprintAssignable
+
+IMPORTANT — UseSlot delegate-only pattern for skills: `UseSlot()` on a Skill slot only broadcasts `OnHotbarSlotUsed(SlotIndex)`. It does NOT call any VCombatComponent or VSkillEffectExecutor function directly. The Blueprint battle manager reads `GetSlot(SlotIndex).SlotID` and routes the skill use. This keeps VHotbarComponent free of VCombatComponent dependency.
+
+IMPORTANT — VItemCombatUse is a UObject. If `FindComponentByClass<UVItemCombatUse>()` returns null, a VeryVerbose log is emitted and `OnHotbarSlotUsed` is still broadcast so Blueprint can handle item use as a fallback.
+
+IMPORTANT — PersistHotbarNow writes on every slot mutation: This is intentional. The Settings slot is lightweight (first-boot flags + hotbar) — write cost is negligible and ensures hotbar changes survive a crash without a separate save prompt.
+
+IMPORTANT — Blueprint setup: Create BP_VHotbarComponent (child of UVHotbarComponent, ClassGroup="Valdruun"). Attach to BP_VProtagonist. In BeginPlay, call VSaveManager::LoadGame → call VHotbarComponent::LoadFromSaveGame with the loaded save's HotbarData. Bind OnHotbarSlotChanged to the HUD widget's HandleSlotChanged. Wire input actions 1–6 and the radial confirm to UseSlot(). Wire weapon swap action to UseSlot(6) in exploration, blocked in combat via SetCombatTurnActive().
+
+#### UVHotbarWidget (Abstract UUserWidget — UI/VHotbarWidget.h/.cpp)
+- Persistent exploration HUD bar. Binds both VHotbarComponent delegates in NativeConstruct; unbinds in NativeDestruct.
+- `OpenForProtagonist(AVProtagonist*)` — unbinds previous component, caches new TWeakObjectPtr<UVHotbarComponent>, binds both delegates, fires OnSlotsRefreshed.
+- `NotifyMenuStateChanged(bool)` / `NotifyCutsceneStateChanged(bool)` — Blueprint VHUD calls these to control auto-hide; `RefreshVisibility()` gates on `!bMenuOpen && !bCutsceneActive`.
+- `GetSlotData(int32)` — BlueprintPure; Blueprint reads per-slot data each tick for icon/quantity display.
+- BlueprintImplementableEvents: `OnSlotsRefreshed()`, `OnSlotChanged(int32)`, `OnSlotUsed(int32)`, `OnVisibilityChanged(bool bNowVisible)`
+- UFUNCTION handlers: `HandleSlotChanged(int32)` and `HandleSlotUsed(int32)` — both must have UFUNCTION() for AddDynamic to work.
+
+#### UVHotbarSlotWidget (Abstract UUserWidget — UI/VHotbarSlotWidget.h/.cpp)
+- Inline per-slot widget. `InitSlot(UVHotbarComponent*, int32)` — caches refs, calls RefreshDisplay().
+- `RefreshDisplay()` — reads GetSlot + IsSlotLocked, fires OnSlotDisplayReady with all display data.
+- Stub query functions (return 0/false for now; linked when skill system is wired): `GetMPCostForSlot()`, `GetItemQuantityForSlot()`, `IsCooldownActive()`, `GetCooldownProgress()`
+- BlueprintImplementableEvent: `OnSlotDisplayReady(FVHotbarSlot, bIsLocked, bIsCooldown, Quantity, MPCost)`
+- BlueprintImplementableEvent: `OnSlotActivated()` — Blueprint plays slot-use flash animation
+
+#### UVWeaponSwapWidget (Abstract UUserWidget — UI/VWeaponSwapWidget.h/.cpp)
+- Short-lived crossfade overlay shown on weapon swap. Handles re-triggering mid-fade: FadeElapsed resets and OnWeaponSwapShown re-fires with the new weapon IDs.
+- `ShowWeaponSwap(FName OldWeaponID, FName NewWeaponID)` — entry point; Blueprint calls from VHotbarComponent::OnHotbarSlotUsed for weapon slots.
+- `GetFadeProgress()` — normalized [0,1] over WeaponSwapWidgetFadeSeconds (1.5s); 0 when not fading.
+- `IsFading()` — BlueprintPure; for Blueprint to guard re-entry if desired.
+- NativeTick zero-overhead guard: `if (!bIsShowing) return;`
+- `bIsShowing` is set to false BEFORE `OnWeaponSwapFadeComplete()` fires so `GetFadeProgress()` returns 1.0 exactly on the final frame.
+- BlueprintImplementableEvents: `OnWeaponSwapShown(OldWeaponID, NewWeaponID)`, `OnWeaponSwapFadeComplete()`
+
+IMPORTANT — NativeTick zero-overhead pattern: Same as VSubtitleWidget (Phase 69) and VWeatherSystem (Phase 10). The `if (!bIsShowing) return;` guard at the top of NativeTick means no per-frame C++ cost while the widget is idle. Blueprint derives all fade values from GetFadeProgress() each frame only while the widget is visible.
+
+#### FVRadialSector / UVRadialMenuWidget (UI/VRadialMenuWidget.h/.cpp)
+- `FVRadialSector` USTRUCT: SectorIndex (0–7), SlotType, SlotID, DisplayLabel, bIsActive
+- 8-sector radial quick-select opened by holding LB/L1 or Alt. Sectors 0–3=skills, 4–5=items, 6=weapon swap, 7=cancel.
+- `OpenRadial(UVHotbarComponent*)` — builds FVRadialSector array from hotbar state; bIsOpen=true; HighlightedSectorIndex=-1; fires OnRadialOpened(Sectors).
+- `NotifyAnalogInput(FVector2D)` — calls ComputeSectorFromInput; fires OnSectorHighlighted only on sector change.
+- `NotifyConfirmInput()` — calls CloseRadial(true).
+- `CloseRadial(bool bConfirmed)` — ConfirmedSector = bConfirmed ? HighlightedSectorIndex : -1; fires OnRadialClosed(ConfirmedSector, bConfirmed).
+- `ComputeSectorFromInput(FVector2D)` — magnitude < RadialDeadZone (0.3f) → sector 7 (cancel); else `FMath::Atan2(-StickInput.X, StickInput.Y)` converts to degrees [0,360), `int32((angle + 22.5f) / 45.0f) % 8` maps to 8 sectors starting at 12 o'clock.
+- `static constexpr float RadialDeadZone = 0.3f`
+- NativeTick override present but no per-frame logic (analog pushed via NotifyAnalogInput each frame from Blueprint)
+- BlueprintImplementableEvents: `OnRadialOpened(TArray<FVRadialSector>)`, `OnSectorHighlighted(int32)`, `OnRadialClosed(int32 SelectedSector, bool bConfirmed)`
+
+TIME DILATION NOTE — Blueprint must call `UGameplayStatics::SetGlobalTimeDilation(GetWorld(), RadialMenuTimeScaleFactor)` BEFORE calling OpenRadial(). C++ does NOT set time dilation — the World context is guaranteed in Blueprint but not in UUserWidget::NativeTick. Blueprint also restores it in the OnRadialClosed handler. The constant `RadialMenuTimeScaleFactor = 0.2f` is defined in VGameConstants.h for Blueprint reference.
+
+#### FVKeybindRow / UVKeybindMenuWidget (UI/VKeybindMenuWidget.h/.cpp)
+- `FVKeybindRow` USTRUCT: ActionName (FName), DisplayName, Category, PrimaryKey (FText), SecondaryKey (FText), bIsPrimaryDefault, bIsSecondaryDefault
+- NativeConstruct deep-copies `DefaultBindings` into `CurrentBindings` and clears all pending state.
+- `GetBindingsForCategory(EVKeybindCategory)` — Blueprint calls for populating the visible list.
+- `NotifyRebindRequested(FName, bool bIsPrimary)` — sets PendingActionName, bPendingIsPrimary, bWaitingForKey=true, fires `OnWaitingForKey(ActionName, bIsPrimary)`.
+- `NotifyNewKeyPressed(FText NewKey)` — scans CurrentBindings for conflicts (skips the pending row); no conflict → apply + fire `OnBindingApplied`; conflict → cache PendingConflictKey + fire `OnConflictDetected(ConflictingAction, bConflictingIsPrimary)`.
+- `NotifyConflictResolved(bool bReplace)` — if bReplace: clears conflicting row's key first, then applies new key; fires `OnBindingApplied` for both rows if replaced; else just `CancelPendingRebind()`.
+- `NotifyResetAllToDefault()` — calls CancelPendingRebind first, then `CurrentBindings = DefaultBindings`; fires `OnAllBindingsReset()`.
+- `CancelPendingRebind()` — clears all pending state + fires `OnRebindCancelled()`.
+- `EditDefaultsOnly TArray<FVKeybindRow> DefaultBindings` — designer populates in BP class defaults.
+
+IMPORTANT — UEnhancedInputUserSettings rebind delegation: C++ handles all conflict detection and CurrentBindings state. After OnBindingApplied fires, Blueprint calls `UEnhancedInputUserSettings::MapPlayerKey()` or equivalent API to actually apply the rebind to the Enhanced Input system. C++ never touches UEnhancedInputUserSettings directly.
+
+IMPORTANT — Controller bindings are NOT remappable via VKeybindMenuWidget. VControllerLayoutWidget is a read-only display only. VKeybindMenuWidget applies to keyboard/mouse only.
+
+#### FVControllerButtonMapping / UVControllerLayoutWidget (UI/VControllerLayoutWidget.h/.cpp)
+- `FVControllerButtonMapping` USTRUCT: XboxLabel (FText), PSLabel (FText), ActionDescription (FText), Category (EVKeybindCategory)
+- `GetControllerMappings()` — returns TArray of 12 hardcoded entries matching GDD spec: A/Cross (Confirm), B/Circle (Cancel), X/Square (QuickAction), Y/Triangle (OpenMenu), LB/L1 (SwitchRowBack), RB/R1 (SwitchRowForward), LT/L2 (ReactionAction), RT/R2 (TriggerBurst), L3/L3 (SwapWeapon), R3/R3 (TargetLock), Start/Options (PauseMenu), Select/Touchpad (OpenMap).
+- `PopulateMappings()` BlueprintCallable — calls GetControllerMappings and fires `OnMappingsReady(Mappings)`.
+- `GetButtonLabel(FText Xbox, FText PS)` — returns Xbox or PS label based on `bIsXboxLayout`.
+- `bIsXboxLayout` (EditAnywhere, default true) — designer sets per-platform in BP defaults.
+- `NotifyAnalogSensitivityChanged(float)` / `NotifyDeadZoneChanged(float)` / `NotifyTriggerThresholdChanged(float)` — fire corresponding OnSensitivityChanged BlueprintImplementableEvent.
+- `AnalogSensitivity` (1.0f), `AnalogDeadZone` (0.2f), `TriggerThreshold` (0.5f) — all BlueprintReadOnly.
+
+#### FVKeyboardBindingDisplay / UVKeyboardLayoutWidget (UI/VKeyboardLayoutWidget.h/.cpp)
+- `FVKeyboardBindingDisplay` USTRUCT: KeyName (FText), ActionDescription (FText), Category (EVKeybindCategory)
+- `PopulateLayout()` BlueprintCallable — builds ~40 hardcoded entries in 3 groups using KB_TEXT macro (wraps NSLOCTEXT "VKeyboardLayout" namespace).
+- Exploration (16): WASD, E (Interact), Esc (Menu/Pause), I (Inventory), M (World Map), K (Skill Tree), Tab (Swap Weapon), 1–6 (Hotbar)
+- Combat (14): J (Primary), K (Reaction), L (Quick), Space (Burst), W/S (Switch Row), Tab (Target Lock), Enter (Confirm), Backspace (Cancel), 1–6 (Hotbar)
+- Menu (8): Arrow/WASD (Navigate), Enter (Confirm), Esc/Backspace (Cancel), Q/E (Tab Left/Right)
+- `OnLayoutReady(TArray<FVKeyboardBindingDisplay>)` BlueprintImplementableEvent — Blueprint populates the category panels.
 
 ---
 

@@ -2666,4 +2666,112 @@ namespace ValdruunConstants
      */
     constexpr int32 AccessibilityPreScreenWidgetZOrder = 300;
 
+
+    // =========================================================
+    // QUEST HUD, SUBTITLE SYNC & PLATFORM HOOKS (Phase 69)
+    // =========================================================
+
+    /**
+     * Z-order for VQuestTrackerWidget.
+     * Sits above the world but below all status/combat UI, ensuring the
+     * quest strip is always readable during exploration without intruding
+     * on combat overlays.
+     */
+    constexpr int32 QuestTrackerWidgetZOrder = 40;
+
+    /**
+     * Z-order for VSubtitleWidget.
+     * Placed just above the quest tracker so subtitles remain visible
+     * when both widgets are active simultaneously.
+     */
+    constexpr int32 SubtitleWidgetZOrder = 45;
+
+    /**
+     * Fallback display duration (seconds) for VSubtitleWidget when
+     * the caller passes Duration = 0.0. Used for in-world voice lines
+     * that do not carry explicit timing data.
+     */
+    constexpr float SubtitleAutoDismissSeconds = 5.0f;
+
+    /**
+     * Duration of the subtitle panel fade-in animation.
+     * Kept intentionally short (0.2s) so the text appears almost
+     * instantly — subtitle legibility takes priority over fade aesthetics.
+     */
+    constexpr float SubtitleFadeInSeconds = 0.2f;
+
+    /**
+     * Duration of the subtitle panel fade-out animation.
+     * Slightly longer than fade-in (0.4s) so the line lingers just long
+     * enough for slow readers to finish it before it disappears.
+     */
+    constexpr float SubtitleFadeOutSeconds = 0.4f;
+
+    /**
+     * Maximum character length of the objective text shown in the
+     * VQuestTrackerWidget strip. Text longer than this is truncated
+     * with a horizontal ellipsis ("…") to prevent HUD overflow.
+     * Matches a 16:9 top-right strip at medium font size (roughly 80 chars).
+     */
+    constexpr int32 QuestTrackerMaxObjectiveChars = 80;
+
+    /**
+     * Prefix prepended to the save slot index when naming cloud save files
+     * in IOnlineUserCloud. Results in filenames such as "ValdruunSave_0",
+     * "ValdruunSave_1", etc. Stored as a plain char array because
+     * constexpr FStringView requires a different include chain.
+     */
+    constexpr char PlatformCloudSavePrefix[] = "ValdruunSave_";
+
+    // ── Phase 71 — Hotbar & Control Layout ────────────────────────────────────
+
+    /** Total number of hotbar slots. Slots 0–3 = skills, 4–5 = items, 6–7 = weapons. */
+    constexpr int32 HotbarSlotCount = 8;
+
+    /** First slot index usable for skill assignments (inclusive). */
+    constexpr int32 HotbarSkillSlotStart = 0;
+
+    /** First slot index usable for item assignments (inclusive). */
+    constexpr int32 HotbarItemSlotStart = 4;
+
+    /** Slot index of the primary weapon mirror (always EVHotbarSlotType::Weapon). */
+    constexpr int32 HotbarWeaponSlot1Index = 6;
+
+    /**
+     * Slot index of the secondary weapon mirror.
+     * Locked until protagonist reaches SecondWeaponSlotLevel (5).
+     */
+    constexpr int32 HotbarWeaponSlot2Index = 7;
+
+    /**
+     * Duration in seconds of the weapon-swap overlay fade-out.
+     * The old weapon icon is visible for this long before the widget removes itself.
+     */
+    constexpr float WeaponSwapWidgetFadeSeconds = 1.5f;
+
+    /**
+     * Global time dilation factor applied while the radial menu is open.
+     * Blueprint calls UGameplayStatics::SetGlobalTimeDilation with this value.
+     * C++ does NOT set time dilation — this constant is provided for Blueprint reference.
+     */
+    constexpr float RadialMenuTimeScaleFactor = 0.2f;
+
+    /** Z-order for the persistent hotbar widget (bottom HUD strip). */
+    constexpr int32 HotbarWidgetZOrder = 10;
+
+    /** Z-order for the weapon swap overlay (above hotbar, below menus). */
+    constexpr int32 WeaponSwapWidgetZOrder = 15;
+
+    /** Z-order for the radial quick-select overlay. */
+    constexpr int32 RadialMenuWidgetZOrder = 50;
+
+    /** Z-order for the keybind remapping screen. */
+    constexpr int32 KeybindMenuWidgetZOrder = 60;
+
+    /** Z-order for the controller layout reference screen. */
+    constexpr int32 ControllerLayoutWidgetZOrder = 60;
+
+    /** Z-order for the keyboard layout overview screen. */
+    constexpr int32 KeyboardLayoutWidgetZOrder = 60;
+
 } // namespace ValdruunConstants

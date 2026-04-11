@@ -1330,3 +1330,79 @@ struct FVItemEntry
 };
 
 // Note: EVTraversalPathType's closing brace is in the block above (after Aerial).
+
+
+// =========================================================
+// PHASE 69 — QUEST HUD, SUBTITLE SYNC & PLATFORM HOOKS
+// =========================================================
+
+/**
+ * EVPlatformType
+ *
+ * The hardware/storefront platform the game is running on.
+ * Detected once at startup by UVPlatformManager::DetectPlatformType()
+ * via IOnlineSubsystem::GetSubsystemName().
+ *
+ * Used by VPlatformManager to route:
+ *   • Rich presence strings
+ *   • Cloud save operations
+ *   • Achievement / trophy unlock calls
+ *
+ * Phase 69 — Platform Hooks
+ */
+UENUM(BlueprintType)
+enum class EVPlatformType : uint8
+{
+    /** PC build — Steam subsystem or NULL subsystem (no platform service). */
+    PC           UMETA(DisplayName = "PC"),
+
+    /** Xbox build — IOnlineSubsystem name "LIVE". */
+    Xbox         UMETA(DisplayName = "Xbox"),
+
+    /** PlayStation build — IOnlineSubsystem name "PS5" or "PS4". */
+    PlayStation  UMETA(DisplayName = "PlayStation"),
+
+    /** Subsystem not detected or unrecognised name. */
+    Unknown      UMETA(DisplayName = "Unknown")
+};
+
+// ── Phase 71 — Hotbar & Control Layout ────────────────────────────────────
+
+/**
+ * EVHotbarSlotType
+ *
+ * The type of content assigned to a hotbar slot.
+ *   Empty   — slot has no assignment
+ *   Skill   — assigned to a skill node ID (slots 0–3)
+ *   Item    — assigned to a consumable item ID (slots 4–5)
+ *   Weapon  — slot mirrors the equipped weapon (slots 6–7, always Weapon type)
+ *
+ * Phase 71 — Hotbar & Control Layout
+ */
+UENUM(BlueprintType)
+enum class EVHotbarSlotType : uint8
+{
+    Empty   UMETA(DisplayName = "Empty"),
+    Skill   UMETA(DisplayName = "Skill"),
+    Item    UMETA(DisplayName = "Item"),
+    Weapon  UMETA(DisplayName = "Weapon"),
+};
+
+/**
+ * EVKeybindCategory
+ *
+ * Groups keybindings by gameplay context for display in the
+ * VKeybindMenuWidget and VKeyboardLayoutWidget sub-tabs.
+ *   Exploration — overworld navigation, interaction, fast travel
+ *   Combat      — turn actions, target selection, burst phase
+ *   Menu        — UI navigation, confirm/cancel, tab switching
+ *
+ * Phase 71 — Hotbar & Control Layout
+ */
+UENUM(BlueprintType)
+enum class EVKeybindCategory : uint8
+{
+    Exploration UMETA(DisplayName = "Exploration"),
+    Combat      UMETA(DisplayName = "Combat"),
+    Menu        UMETA(DisplayName = "Menu"),
+};

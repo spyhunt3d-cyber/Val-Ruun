@@ -17,6 +17,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestCompleted, FName, QuestID);
 // Broadcast when a decision flag changes value (e.g. major story choice made).
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDecisionFlagChanged, FName, FlagName, int32, NewValue);
 
+// Broadcast when SetTrackedQuest changes the actively pinned quest.
+// VQuestTrackerWidget binds this to refresh its displayed objective.
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTrackedQuestChanged, FName, NewTrackedQuestID);
+
 
 /**
  * FVQuestInstance
@@ -211,6 +215,32 @@ public:
     TArray<FName> GetAllCompletedQuestIDs() const;
 
     /**
+     * Pin a quest to the HUD tracker overlay (VQuestTrackerWidget).
+     * Pass NAME_None to clear the tracked quest (tracker shows nothing).
+     * No-op if QuestID is already tracked.
+     * If QuestID is not currently active, clears the tracked quest and logs
+     * a Warning so designers know they attempted to track a non-active quest.
+     * Broadcasts OnTrackedQuestChanged on every change.
+     *
+     * @param QuestID  The quest to pin. NAME_None to clear.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Quests")
+    void SetTrackedQuest(FName QuestID);
+
+    /** Returns the ID of the currently tracked quest, or NAME_None if none. */
+    UFUNCTION(BlueprintPure, Category = "Quests")
+    FName GetTrackedQuestID() const;
+
+    /**
+     * Returns the runtime instance of the tracked quest.
+     * Returns an invalid instance (IsValid() == false) if no quest is tracked
+     * or the tracked quest is no longer active.
+     * VQuestTrackerWidget calls this to read the current objective text.
+     */
+    UFUNCTION(BlueprintPure, Category = "Quests")
+    FVQuestInstance GetTrackedQuestInstance() const;
+
+    /**
      * Returns true if the given objective has been completed in the active quest.
      *
      * @param QuestID     The quest.
@@ -362,6 +392,13 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Decision Flags")
     FOnDecisionFlagChanged OnDecisionFlagChanged;
 
+    /**
+     * Broadcast when the tracked quest changes (including cleared to NAME_None).
+     * VQuestTrackerWidget binds to this to refresh its displayed objective text.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Quests")
+    FOnTrackedQuestChanged OnTrackedQuestChanged;
+
 
 private:
 
@@ -394,6 +431,14 @@ private:
      */
     UPROPERTY()
     TSet<FName> FirstCityVisits;
+
+    /**
+     * The quest currently pinned to the HUD tracker.
+     * NAME_None when no quest is tracked (widget shows nothing).
+     * Changed only via SetTrackedQuest() to ensure the delegate fires.
+     */
+    UPROPERTY()
+    FName TrackedQuestID = NAME_None;
 
     /**
      * Find the index of an active quest instance by QuestID.

@@ -34,6 +34,10 @@ public class VGame : ModuleRules
 
 			// Cinematics (required for ULevelSequence UPROPERTYs)
 			"LevelSequence",
+
+			// Platform services — rich presence, cloud saves, achievement routing (Phase 69)
+			"OnlineSubsystem",
+			"OnlineSubsystemUtils",
 		});
 
 		// Note: Save system (USaveGame, UGameplayStatics::SaveGameToSlot) is part of Engine module above.
