@@ -2581,4 +2581,21 @@ namespace ValdruunConstants
      */
     constexpr int32 ElixirOfHasteDurationTurns = 3;
 
+
+    // =========================================================
+    // SOFT LOCK PREVENTION (Phase 65)
+    // =========================================================
+
+    /**
+     * Minimum gold the player must have after every combat in a non-dungeon zone.
+     * Matches InnCostHamlet (50) — the cheapest inn rest in the game.
+     * If the player's gold falls below this after a kill, VSoftLockManager
+     * injects the deficit automatically so the player can always rest.
+     *
+     * This is the universal floor regardless of zone type (hamlet vs capital)
+     * because fast travel between zones is always available.
+     * Dungeon zones are exempt — see VSoftLockManager::HandleLootGranted().
+     */
+    constexpr int32 SoftLockGoldFloor = 50;
+
 } // namespace ValdruunConstants
