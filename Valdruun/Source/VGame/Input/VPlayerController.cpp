@@ -300,6 +300,58 @@ EVInputContext AVValdruunPlayerController::GetCurrentInputContext() const
     return CurrentContext;
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INPUT DEVICE DETECTION  (Phase 68 — Button Prompt System)
+// ─────────────────────────────────────────────────────────────────────────────
+
+EVInputDeviceType AVValdruunPlayerController::GetCurrentInputDevice() const
+{
+    // Returns the cached device family so VButtonPromptWidget can read the
+    // initial state on NativeConstruct before any device-change event fires.
+    return CurrentInputDevice;
+}
+
+void AVValdruunPlayerController::SetInputDevice(EVInputDeviceType NewDevice)
+{
+    // Guard: only broadcast if the device family actually changed.
+    // InputKey() fires on EVERY key event — without this guard, the
+    // OnInputDeviceChanged delegate would fire on every single key press,
+    // causing all VButtonPromptWidgets to re-query their library redundantly.
+    if (NewDevice == CurrentInputDevice) { return; }
+
+    CurrentInputDevice = NewDevice;
+    OnInputDeviceChanged.Broadcast(CurrentInputDevice);
+}
+
+bool AVValdruunPlayerController::InputKey(const FInputKeyParams& Params)
+{
+    // Detect which input device family this key event belongs to and update
+    // all VButtonPromptWidgets via the OnInputDeviceChanged delegate.
+    if (Params.Key.IsGamepadKey())
+    {
+        // Both Xbox and PlayStation gamepad keys report IsGamepadKey() == true.
+        // Distinguish between them using the platform build flag — there is no
+        // UE5 API to detect Xbox vs PS at the key level without platform SDKs.
+        const EVInputDeviceType GamepadType = bIsPlayStationPlatform
+            ? EVInputDeviceType::PlayStationGamepad
+            : EVInputDeviceType::XboxGamepad;
+        SetInputDevice(GamepadType);
+    }
+    else
+    {
+        // Any non-gamepad key (keyboard keys, mouse buttons) counts as
+        // keyboard/mouse input. Mouse movement axes do not come through
+        // InputKey, but digital mouse buttons do.
+        SetInputDevice(EVInputDeviceType::KeyboardMouse);
+    }
+
+    // ALWAYS call and return Super::InputKey() — Enhanced Input processes
+    // the actual action binding inside Super. Returning before Super would
+    // silently break ALL player input (movement, combat, menus, cutscenes).
+    return Super::InputKey(Params);
+}
+
 bool AVValdruunPlayerController::IsMenuContextActive() const
 {
     return bMenuContextActive;

@@ -5,6 +5,7 @@
 #include "VItemData.h"
 #include "VWeaponData.h"
 #include "VGameConstants.h"
+#include "VTypes.h"                       // FVItemEntry (Phase 68)
 #include "VInventoryComponent.generated.h"
 
 // Broadcast when the item stack count for any item changes.
@@ -119,6 +120,32 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Inventory")
     TMap<FName, int32> GetAllItems() const;
+
+    /**
+     * Returns all item stacks as a flat array of FVItemEntry structs.
+     * Use this in Blueprint when you need to iterate or sort items —
+     * TMap iteration order is hash-dependent and not deterministic across runs.
+     *
+     * For sort modes that require DataAsset data (type, name, value),
+     * Blueprint resolves each entry's ItemID via UVDataRegistry.
+     * For quantity sort, use GetItemsSortedByQuantity() instead.
+     *
+     * Phase 68 — Inventory Sort
+     */
+    UFUNCTION(BlueprintPure, Category = "Inventory")
+    TArray<FVItemEntry> GetAllItemsAsArray() const;
+
+    /**
+     * Returns all item stacks sorted by quantity (stack count).
+     * Pure C++ — no DataAsset lookup needed.
+     * Use this for EVInventorySortMode::ByQuantityDescending in VInventoryWidget.
+     *
+     * @param bDescending  True = highest count first (default); False = lowest first.
+     *
+     * Phase 68 — Inventory Sort
+     */
+    UFUNCTION(BlueprintPure, Category = "Inventory")
+    TArray<FVItemEntry> GetItemsSortedByQuantity(bool bDescending = true) const;
 
 
     // ─────────────────────────────────────────────────────────────────────

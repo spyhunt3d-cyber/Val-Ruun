@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 70 (Character Page & Progression Display)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 70 (Character Page & Progression Display)
 
-**Next task:** Phase 67
+**Next task:** Phase 69
 
-Total: ~426 source files, ~136,800 lines of C++ (estimate after Phase 66).
+Total: ~436 source files, ~138,000 lines of C++ (estimate after Phase 68).
 
 @docs/claude-phases.md
 
@@ -258,7 +258,13 @@ Valdruun/Source/VGame/World/VOverworldPathWidget.h/.cpp
 Valdruun/Source/VGame/World/VOverworldFollowSubsystem.h/.cpp
 Valdruun/Source/VGame/Audio/VMusicCrossfadeManager.h/.cpp
 Valdruun/Source/VGame/NPC/VFettlewickScheduler.h/.cpp
+
+Valdruun/Source/VGame/UI/VGameOverWidget.h/.cpp
+Valdruun/Source/VGame/Core/VFirstBootManager.h/.cpp
+Valdruun/Source/VGame/UI/VAccessibilityPreScreenWidget.h/.cpp
 Valdruun/Source/VGame/World/VSoftLockManager.h/.cpp
+Valdruun/Source/VGame/UI/VButtonPromptLibrary.h/.cpp
+Valdruun/Source/VGame/UI/VButtonPromptWidget.h/.cpp
 
 Valdruun/Source/VGame/Quests/VQuestData.h
 Valdruun/Source/VGame/Quests/VQuestManager.h/.cpp
