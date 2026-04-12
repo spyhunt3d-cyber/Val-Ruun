@@ -2666,4 +2666,111 @@ namespace ValdruunConstants
      */
     constexpr int32 AccessibilityPreScreenWidgetZOrder = 300;
 
+
+    // =========================================================
+    // PHASE 72 — ZONE INTELLIGENCE & TACTICAL ADVISORY
+    // =========================================================
+
+    /**
+     * Hover delay before VZoneTooltipWidget appears on world map hover (seconds).
+     * Short enough to feel responsive; long enough to avoid popups on incidental cursor movement.
+     */
+    constexpr float ZoneTooltipHoverDelaySeconds = 0.4f;
+
+    /**
+     * Seconds before VCombatAdvisoryWidget auto-dismisses if the player has not pinned it.
+     * Five seconds gives time to read one short advisory line without blocking the view.
+     */
+    constexpr float CombatAdvisoryAutoDismissSeconds = 5.0f;
+
+    /**
+     * Z-order for VZoneTooltipWidget (compact hover popup on world map).
+     * Above the map panel (75) but below major overlays.
+     */
+    constexpr int32 ZoneTooltipWidgetZOrder = 80;
+
+    /**
+     * Z-order for VZoneBiomeInfoPanel (right-panel zone detail on world map).
+     * Below the tooltip so the tooltip draws on top when both are visible.
+     */
+    constexpr int32 ZoneBiomePanelZOrder = 75;
+
+    /**
+     * Z-order for VCompanionRecommendationWidget (inn rest advisory card).
+     * Same tier as VEquipmentWidget (50) — this is a secondary full-screen panel.
+     * Phase 72 sets it at 60 to sit above the character page.
+     */
+    constexpr int32 CompanionRecommendationWidgetZOrder = 60;
+
+    /**
+     * Z-order for VCombatAdvisoryWidget (bottom-left during combat).
+     * Must be above the battlefield (0–10) but below the full HUD (50+).
+     * Kept low so it does not obscure skill menus.
+     */
+    constexpr int32 CombatAdvisoryWidgetZOrder = 20;
+
+    /**
+     * Z-order for the dungeon-entry advisory overlay.
+     * Matches ChapterAnnouncementWidgetZOrder (110) — this is a momentary full-screen card.
+     */
+    constexpr int32 DungeonEntryAdvisoryWidgetZOrder = 110;
+
+    /**
+     * Display duration of the first-room dungeon-entry advisory overlay (seconds).
+     * Two seconds: brief but sufficient for the player to read one line of intel.
+     */
+    constexpr float DungeonEntryAdvisoryDurationSeconds = 2.0f;
+
+    /**
+     * Maximum number of companions returned by GetRecommendedCompanions().
+     * The top 3 by score are returned, sorted descending.
+     */
+    constexpr int32 TacticalAdvisoryTopN = 3;
+
+    /**
+     * Maximum enemies shown in VZoneBiomeInfoPanel Section 4 (Bestiary Preview).
+     * Keeps the panel compact — designers populate KnownEnemyIDs up to this limit.
+     */
+    constexpr int32 ZoneBiomeBestiaryPreviewCount = 4;
+
+    /**
+     * Companion scoring: class elemental affinity match bonus.
+     * Awarded when the companion's class primary element is in ThreatData->RecommendedElements.
+     */
+    constexpr int32 AdvisoryScoreClassAffinity = 3;
+
+    /**
+     * Companion scoring: weapon elemental match bonus.
+     * Awarded when the companion's equipped weapon type has an elemental match to RecommendedElements.
+     * (Phase 72 stub — weapon element lookup requires VEquipmentComponent; deferred to BP.)
+     */
+    constexpr int32 AdvisoryScoreWeaponMatch = 2;
+
+    /**
+     * Companion scoring: racial passive relevance bonus.
+     * Awarded when the companion's racial passive provides a resistance relevant to this zone.
+     * (Phase 72 stub — racial passive lookup requires VHalfRaceComponent; deferred to BP.)
+     */
+    constexpr int32 AdvisoryScoreRacialPassive = 1;
+
+    /**
+     * Companion scoring: penalty for elemental weakness to zone enemies.
+     * Deducted when the companion's class primary element is in ThreatData->AvoidElements.
+     */
+    constexpr int32 AdvisoryScoreWeaknessPenalty = -1;
+
+    /**
+     * Companion scoring: penalty for being benched (not in active party).
+     * Benched companions are still recommended but ranked lower than active party members
+     * with the same raw element score.
+     */
+    constexpr int32 AdvisoryScoreBenchPenalty = -2;
+
+    /**
+     * Cassin approval threshold for Full briefing quality (value 31).
+     * Matches ApprovalThresholdOpen in VGameConstants.h — same design value by intent.
+     * Cassin approval >= BriefingQualityFullThreshold → EVBriefingQuality::Full.
+     */
+    constexpr int32 BriefingQualityFullThreshold = 31;
+
 } // namespace ValdruunConstants

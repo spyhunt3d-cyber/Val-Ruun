@@ -3,7 +3,8 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "VTypes.h"
-#include "UI/VCompanionCardWidget.h"    // EVCompanionCardState
+#include "UI/VCompanionCardWidget.h"                 // EVCompanionCardState
+#include "Companions/VTacticalAdvisorSystem.h"       // FVCompanionRecommendation — Phase 72
 #include "VPartySwapWidget.generated.h"
 
 // Forward declarations — full headers in .cpp only.
@@ -240,6 +241,62 @@ public:
     UFUNCTION(BlueprintImplementableEvent, Category = "Party Swap")
     void OnSwapCancelled();
 
+    // ─────────────────────────────────────────────────────────────────────
+    // ZONE INTELLIGENCE CONTEXT — Phase 72
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Provides the party swap screen with zone context so it can display
+     * per-companion suitability badges (recommended / manageable / rough match)
+     * alongside each companion card.
+     *
+     * Must be called BEFORE OpenSwapScreen() so card suitability data is
+     * available during card creation.
+     *
+     * The zone context is the current zone at inn rest time — VInnRestSequenceWidget
+     * calls this during the StepShowCompanionSwap step, passing the zone where
+     * the player is currently resting.
+     *
+     * If ZoneID is None or VTacticalAdvisorSystem has no data for the zone
+     * (safe city, hub area), suitability badges are hidden — Blueprint checks
+     * GetAdvisoryZoneID().IsNone() and hides the badge layer accordingly.
+     *
+     * Phase 72 — Zone Intelligence party recommendations.
+     *
+     * @param ZoneID  The zone to use for companion suitability lookups.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Party Swap")
+    void SetZoneAdvisoryContext(FName ZoneID);
+
+    /**
+     * Returns the zone ID that was last set by SetZoneAdvisoryContext().
+     * Blueprint reads this in OnSwapScreenOpened to know whether to render
+     * suitability badges on companion cards (none = no zone intel available).
+     */
+    UFUNCTION(BlueprintPure, Category = "Party Swap")
+    FName GetAdvisoryZoneID() const { return AdvisoryZoneID; }
+
+    /**
+     * Fired when SetZoneAdvisoryContext() is called with a valid zone that has
+     * VZoneThreatData assigned. Blueprint uses this to update a "Recommended for
+     * this zone" banner at the top of the party swap screen before it opens.
+     *
+     * @param ZoneID              The zone the advisory context was set for.
+     * @param Recommendations     Up to 3 companion IDs recommended for this zone
+     *                            (from VTacticalAdvisorSystem::GetRecommendedCompanions).
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Party Swap")
+    void OnAdvisoryContextSet(FName ZoneID,
+                              const TArray<FVCompanionRecommendation>& Recommendations);
+
+    /**
+     * Fired when SetZoneAdvisoryContext() is called but no VZoneThreatData
+     * exists for the given zone (safe city, neutral hub).
+     * Blueprint hides the advisory banner when this event fires.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Party Swap")
+    void OnAdvisoryContextUnavailable();
+
 
 private:
 
@@ -274,6 +331,16 @@ private:
      */
     UPROPERTY()
     FName SelectedCompanionID;
+
+    /**
+     * The zone set by SetZoneAdvisoryContext() for companion suitability badges.
+     * NAME_None when no advisory context has been provided (safe city, no threat data).
+     * Blueprint reads via GetAdvisoryZoneID() to decide whether to show the badge layer.
+     *
+     * Phase 72 — Zone Intelligence party recommendations.
+     */
+    UPROPERTY()
+    FName AdvisoryZoneID = NAME_None;
 
     // ─────────────────────────────────────────────────────────────────────
     // CARD REGISTRY

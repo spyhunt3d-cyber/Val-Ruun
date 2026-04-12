@@ -1,5 +1,6 @@
 #include "VWorldMapWidget.h"
 #include "World/VWaystoneSubsystem.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — zone intelligence
 #include "Kismet/GameplayStatics.h"
 
 
@@ -41,6 +42,13 @@ void UVWorldMapWidget::NativeConstruct()
     // Sync cached charge values for the initial charge display.
     CachedCurrentCharges = Subsystem->GetCurrentCharges();
     CachedMaxCharges     = Subsystem->GetMaxCharges();
+
+    // Phase 72 — cache the tactical advisor subsystem.
+    TacticalAdvisor = GameInstance->GetSubsystem<UVTacticalAdvisorSystem>();
+    if (!TacticalAdvisor.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("UVWorldMapWidget::NativeConstruct — VTacticalAdvisorSystem not found. Zone intelligence features disabled."));
+    }
 
     // Build the initial beacon pin layout.
     PopulateBeaconPins();
@@ -146,4 +154,61 @@ void UVWorldMapWidget::HandleChargesChanged(int32 NewCharges, int32 MaxCharges)
     CachedMaxCharges     = MaxCharges;
 
     UpdateChargeDisplay();
+}
+
+
+// =============================================================================
+// ZONE INTELLIGENCE — Phase 72
+// =============================================================================
+
+void UVWorldMapWidget::NotifyZoneHovered(FName ZoneID)
+{
+    if (ZoneID.IsNone())
+    {
+        return;
+    }
+
+    // Blueprint starts the hover delay timer and shows the tooltip after
+    // ZoneTooltipHoverDelaySeconds (0.4s). C++ just signals the event.
+    OnZoneHovered(ZoneID);
+}
+
+void UVWorldMapWidget::NotifyZoneSelected(FName ZoneID)
+{
+    if (ZoneID.IsNone())
+    {
+        return;
+    }
+
+    // Signal Blueprint to open the VZoneBiomeInfoPanel for this zone.
+    OnZoneSelected(ZoneID);
+}
+
+void UVWorldMapWidget::NotifyZoneDeselected()
+{
+    // Signal Blueprint to clear the tooltip and close the biome panel.
+    OnZoneDeselected();
+}
+
+void UVWorldMapWidget::ToggleElementOverlay(bool bEnable)
+{
+    if (bElementOverlayActive == bEnable)
+    {
+        return;   // No change — avoid a spurious color refresh.
+    }
+
+    bElementOverlayActive = bEnable;
+
+    // Signal Blueprint to re-tint all zone pin widgets.
+    OnElementOverlayToggled(bEnable);
+}
+
+FLinearColor UVWorldMapWidget::GetZoneElementColor(FName ZoneID) const
+{
+    if (!TacticalAdvisor.IsValid() || ZoneID.IsNone())
+    {
+        return FLinearColor::White;
+    }
+
+    return TacticalAdvisor->GetZoneElementColor(ZoneID);
 }

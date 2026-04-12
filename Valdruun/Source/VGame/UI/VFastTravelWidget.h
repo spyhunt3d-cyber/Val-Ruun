@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "VTypes.h"   // EVThreatLevel, EVElementType, EVPartyMatchState (Phase 72)
 #include "VFastTravelWidget.generated.h"
 
 // Forward declarations — full headers in VFastTravelWidget.cpp.
@@ -11,6 +12,7 @@ class UVQuestManager;
 class UVMapRevealManager;
 class UVZoneData;
 class UVFastTravelDestinationWidget;
+class UVTacticalAdvisorSystem;   // Phase 72 — threat level + element overlay per entry
 
 
 // =============================================================================
@@ -82,6 +84,33 @@ struct FVFastTravelEntry
      */
     UPROPERTY(BlueprintReadOnly, Category = "Fast Travel")
     FText UnavailableReason;
+
+    // ── Phase 72 — Zone Intelligence ──────────────────────────────────────
+
+    /**
+     * Overall danger rating for this zone from its VZoneThreatData asset.
+     * Blueprint uses this to show a colored threat dot on the list row
+     * (green = Low, yellow = Medium, red = High, purple = Boss).
+     * Defaults to Low for safe zones with no ThreatData.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Fast Travel")
+    EVThreatLevel ThreatLevel = EVThreatLevel::Low;
+
+    /**
+     * The dominant enemy element in this zone — used to tint the row accent
+     * when the element overlay mode is active on the fast travel screen.
+     * EVElementType::None for safe zones.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Fast Travel")
+    EVElementType DominantElement = EVElementType::None;
+
+    /**
+     * How well the current party is suited for this zone.
+     * Blueprint shows a badge (green/yellow/red) on each row.
+     * Defaults to WellSuited for safe zones with no ThreatData.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Fast Travel")
+    EVPartyMatchState PartyMatchState = EVPartyMatchState::WellSuited;
 };
 
 
@@ -385,4 +414,7 @@ private:
 
     /** Map reveal manager — Seraphveil lock state per region. */
     TWeakObjectPtr<UVMapRevealManager> CachedMapRevealManager;
+
+    /** Tactical advisor — threat level and party match state per entry. Phase 72. */
+    TWeakObjectPtr<UVTacticalAdvisorSystem> CachedAdvisor;
 };

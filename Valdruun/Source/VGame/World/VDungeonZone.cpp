@@ -74,6 +74,31 @@ void AVDungeonZone::BeginPlay()
 // GAMEPLAY EVENTS
 // =============================================================================
 
+void AVDungeonZone::NotifyFirstRoomEntered()
+{
+    // Single-fire guard — only broadcast on the very first call this session.
+    // The player can walk back through Zone 0 multiple times (backtracking, missed loot);
+    // the advisory should only appear once at dungeon entrance.
+    if (bFirstRoomEntered)
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVDungeonZone [%s]: NotifyFirstRoomEntered  -  Already fired this session. Ignoring."),
+            *GetName());
+        return;
+    }
+
+    bFirstRoomEntered = true;
+
+    UE_LOG(LogTemp, Log,
+        TEXT("AVDungeonZone [%s]: First room entered  -  DungeonID='%s', ZoneIndex=%d. "
+             "Broadcasting OnFirstRoomEntered for tactical advisory."),
+        *GetName(), *DungeonID.ToString(), ZoneIndex);
+
+    // VHUD binds to this delegate and calls ShowCombatAdvisory(DungeonID).
+    // The advisory presents zone threat level and party match state for this dungeon.
+    OnFirstRoomEntered.Broadcast(DungeonID);
+}
+
 void AVDungeonZone::NotifyBeaconActivated(FName BeaconTag)
 {
     // Validate that this beacon belongs to this zone.

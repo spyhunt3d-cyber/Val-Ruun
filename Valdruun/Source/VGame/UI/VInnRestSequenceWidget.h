@@ -14,6 +14,7 @@ class UVNotificationSystem;
 class UVRumorBoard;
 class UVCompanionManager;
 class UVConfirmationDialogWidget;
+class UVTacticalAdvisorSystem;   // Phase 72 — zone advisory at end of inn rest
 
 
 /**
@@ -69,7 +70,18 @@ enum class EInnRestStep : uint8
     ShowCompanionSwap       UMETA(DisplayName = "Show Companion Swap"),
 
     /**
-     * Step 11: Show manual save offer.
+     * Step 11: Show the tactical advisory panel for the next destination zone.
+     * Reads VTacticalAdvisorSystem for the current zone's threat data and
+     * fires OnShowTacticalAdvisory(ZoneID). *Async* — waits for the player
+     * to dismiss the panel (NotifyTacticalAdvisoryDismissed).
+     * Skipped automatically if the current zone has no ThreatData (city/safe zone).
+     *
+     * Phase 72 — Companion Tactical Advisory
+     */
+    ShowTacticalAdvisory    UMETA(DisplayName = "Show Tactical Advisory"),
+
+    /**
+     * Step 12: Show manual save offer.
      * *Async* — waits for player to accept or decline.
      */
     ShowSaveOffer           UMETA(DisplayName = "Show Save Offer"),
@@ -199,7 +211,16 @@ public:
     void NotifyCompanionSwapComplete();
 
     /**
-     * Step 11 completion — player accepted or declined the save offer.
+     * Step 11 completion — tactical advisory panel was dismissed by the player.
+     * Advances to Step 12 (ShowSaveOffer).
+     * Blueprint calls this when the advisory widget fires its dismiss event.
+     * Phase 72.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Inn Rest")
+    void NotifyTacticalAdvisoryDismissed();
+
+    /**
+     * Step 12 completion — player accepted or declined the save offer.
      * Advances to Complete.
      * Blueprint calls this when the save dialog closes (accept or skip).
      */
@@ -255,6 +276,18 @@ public:
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Inn Rest")
     void OnShowCompanionSwap();
+
+    /**
+     * Step 11: Show the tactical advisory for the current zone.
+     * Blueprint opens VZoneBiomeInfoPanel or a lightweight advisory widget for
+     * the given ZoneID. Must call NotifyTacticalAdvisoryDismissed() when dismissed.
+     * Only fired when the zone has combat ThreatData.
+     *
+     * @param ZoneID  Current zone the player is resting in.
+     * Phase 72.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Inn Rest")
+    void OnShowTacticalAdvisory(FName ZoneID);
 
     /**
      * Step 11: Show the save offer dialog (one-button prompt: "Save game? Yes / Not now").
@@ -370,7 +403,16 @@ private:
     void StepShowCompanionSwap();
 
     /**
-     * Step 11: Fire OnShowSaveOffer.
+     * Step 11: Query VTacticalAdvisorSystem for the current zone.
+     * If the zone has ThreatData, fires OnShowTacticalAdvisory(ZoneID).
+     * Async — waits for NotifyTacticalAdvisoryDismissed().
+     * If the zone has no ThreatData (city/safe zone), calls AdvanceStep() immediately.
+     * Phase 72.
+     */
+    void StepShowTacticalAdvisory();
+
+    /**
+     * Step 12: Fire OnShowSaveOffer.
      * Async — waits for NotifySaveOfferComplete().
      */
     void StepShowSaveOffer();

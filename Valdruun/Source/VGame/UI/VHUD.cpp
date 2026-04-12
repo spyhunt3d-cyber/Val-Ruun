@@ -3,6 +3,8 @@
 #include "VCombatComponent.h"
 #include "VMomentumGauge.h"
 #include "Core/VGameSpeedManager.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — combat advisory
+#include "World/VDifficultySubsystem.h"           // Phase 72 — Nullborn gate
 #include "Engine/GameInstance.h"
 
 
@@ -273,6 +275,99 @@ void AVHUD::HandleMomentumChanged(float NewValue, float MaxValue)
     }
 
     CachedMomentumPercent = NewValue / MaxValue;
+}
+
+
+// =============================================================================
+// COMBAT ADVISORY — Phase 72
+// =============================================================================
+
+void AVHUD::ShowCombatAdvisory(FName ZoneID)
+{
+    // Guard: don't stack advisories.
+    if (bAdvisoryShowing)
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVHUD::ShowCombatAdvisory  -  Advisory already showing. Ignoring new request for zone '%s'."),
+            *ZoneID.ToString());
+        return;
+    }
+
+    if (ZoneID.IsNone())
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVHUD::ShowCombatAdvisory  -  ZoneID is None. Skipping advisory."));
+        return;
+    }
+
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    // ── Nullborn gate ─────────────────────────────────────────────────────
+    // On Nullborn (Hard) difficulty the advisory is suppressed — players at
+    // that difficulty level are expected to know zone threats from memory.
+    UVDifficultySubsystem* DiffSys = GI->GetSubsystem<UVDifficultySubsystem>();
+    if (DiffSys && DiffSys->GetCurrentDifficulty() == EVDifficulty::Nullborn)
+    {
+        UE_LOG(LogTemp, Log,
+            TEXT("AVHUD::ShowCombatAdvisory  -  Nullborn difficulty active. "
+                 "Advisory suppressed for zone '%s'."),
+            *ZoneID.ToString());
+        return;
+    }
+
+    // ── Fetch advisory from VTacticalAdvisorSystem ────────────────────────
+    UVTacticalAdvisorSystem* Advisor = GI->GetSubsystem<UVTacticalAdvisorSystem>();
+    if (!Advisor)
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVHUD::ShowCombatAdvisory  -  VTacticalAdvisorSystem not found. "
+                 "Advisory skipped for zone '%s'."),
+            *ZoneID.ToString());
+        return;
+    }
+
+    // If the zone has no ThreatData (safe city, hub area), skip silently.
+    if (!Advisor->GetZoneThreatData(ZoneID))
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("AVHUD::ShowCombatAdvisory  -  No ThreatData for zone '%s'. "
+                 "Advisory skipped (safe zone)."),
+            *ZoneID.ToString());
+        return;
+    }
+
+    const FVCombatAdvisory Advisory = Advisor->BuildCombatAdvisory(ZoneID);
+
+    bAdvisoryShowing = true;
+
+    UE_LOG(LogTemp, Log,
+        TEXT("AVHUD: Showing combat advisory for zone '%s'. "
+             "Threat=%d, PartyMatch=%d."),
+        *ZoneID.ToString(),
+        static_cast<int32>(Advisory.ThreatLevel),
+        static_cast<int32>(Advisory.PartyMatchState));
+
+    // Notify Blueprint to create/populate and animate in the VCombatAdvisoryWidget.
+    OnShowCombatAdvisory(Advisory);
+}
+
+void AVHUD::DismissCombatAdvisory()
+{
+    if (!bAdvisoryShowing)
+    {
+        return;
+    }
+
+    bAdvisoryShowing = false;
+
+    UE_LOG(LogTemp, Verbose, TEXT("AVHUD: Combat advisory dismissed."));
+
+    // Notify Blueprint to animate the VCombatAdvisoryWidget out.
+    OnDismissCombatAdvisory();
 }
 
 

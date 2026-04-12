@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "VTypes.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // FVCombatAdvisory — Phase 72
 #include "VHUD.generated.h"
 
 // Forward declarations — full headers in VHUD.cpp to keep compile times fast.
@@ -235,6 +236,63 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // COMBAT ADVISORY — Phase 72
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Show the Zone Intelligence combat advisory for the given zone.
+     * Pulls a FVCombatAdvisory from VTacticalAdvisorSystem and fires
+     * OnShowCombatAdvisory(Advisory) so Blueprint can animate in the
+     * VCombatAdvisoryWidget at the start of dungeon Zone 0.
+     *
+     * NULLBORN GATE: On Nullborn (Hard) difficulty, this function is a no-op.
+     * The advisory is aimed at Normal/Easy players — Nullborn players are
+     * expected to know zone threats from prior experience. Blueprint callers
+     * (AVDungeonZone::OnFirstRoomEntered handler) do NOT need to check
+     * difficulty themselves; the gate is enforced here.
+     *
+     * If ZoneID is None, VTacticalAdvisorSystem is unavailable, or the zone
+     * has no ThreatData (safe city, hub area), the call is silently skipped.
+     *
+     * Phase 72 — Zone Intelligence tactical advisory.
+     *
+     * @param ZoneID  The dungeon zone to generate an advisory for.
+     *                Typically the DungeonID broadcast by AVDungeonZone::OnFirstRoomEntered.
+     */
+    UFUNCTION(BlueprintCallable, Category = "HUD|Advisory")
+    void ShowCombatAdvisory(FName ZoneID);
+
+    /**
+     * Dismiss the active combat advisory (if any).
+     * Called from Blueprint when the player presses the dismiss/close button
+     * on the VCombatAdvisoryWidget, or when the auto-dismiss timer fires.
+     *
+     * No-op if no advisory is currently showing.
+     * Fires OnDismissCombatAdvisory() so Blueprint can animate the widget out.
+     *
+     * Phase 72 — Zone Intelligence tactical advisory.
+     */
+    UFUNCTION(BlueprintCallable, Category = "HUD|Advisory")
+    void DismissCombatAdvisory();
+
+    /**
+     * Fired when a combat advisory is ready to display.
+     * Blueprint creates or populates a VCombatAdvisoryWidget and animates it in.
+     *
+     * @param Advisory  The combat advisory data (threat, elements, party match, briefing).
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "HUD|Advisory")
+    void OnShowCombatAdvisory(const FVCombatAdvisory& Advisory);
+
+    /**
+     * Fired when DismissCombatAdvisory() is called.
+     * Blueprint animates the VCombatAdvisoryWidget out and removes it.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "HUD|Advisory")
+    void OnDismissCombatAdvisory();
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // GAME SPEED TOGGLE (Phase 33 Patch B)
     // ─────────────────────────────────────────────────────────────────────
 
@@ -328,6 +386,15 @@ private:
     // ─────────────────────────────────────────────────────────────────────
     // DELEGATE HANDLERS (bound in SetCombatContext)
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * True while a combat advisory is showing.
+     * Guards DismissCombatAdvisory() from being a no-op when nothing is displayed,
+     * and prevents ShowCombatAdvisory() from stacking a second advisory on top.
+     *
+     * Phase 72 — Zone Intelligence tactical advisory.
+     */
+    bool bAdvisoryShowing = false;
 
     /**
      * Called when any combatant's turn begins (bound to VCombatComponent::OnTurnBegun).

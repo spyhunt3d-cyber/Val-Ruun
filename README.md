@@ -197,6 +197,21 @@ cd valdruun
 | 68 | Button Prompts & Inventory Sort | ✅ Complete |
 | 69 | Quest HUD, Subtitle Sync & Platform Hooks | ✅ Complete |
 | 70 | Character Page & Progression Display | ✅ Complete |
+| 71 | Hotbar & Control Layout System | ✅ Complete |
+| 72 | Companion Tactical Advisory & Zone Intelligence | ✅ Complete |
+| 73 | Enemy Skill System & Archon AI | ⏳ Planned |
+| 74 | Combat Banter & World Reactivity | ⏳ Planned |
+| 75 | Target Lock, AOE Preview & Interrupts | ⏳ Planned |
+| 76 | Ambient Audio & World Audio Systems | ⏳ Planned |
+| 77 | Crafting UI & Equipment Enhancement | ⏳ Planned |
+| 78 | Companion Relationships & Party Reactions | ⏳ Planned |
+| 79 | Underwater Movement & Tidestone System | ⏳ Planned |
+| 80 | Guided Traversal System | ⏳ Planned |
+| 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ⏳ Planned |
+| 82 | Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects | ⏳ Planned |
+| 83 | Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions | ⏳ Planned |
+| 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ⏳ Planned |
+| 85 | Cutscene Gallery, Sound Test, Post-Game Stats, Colorblind Test, Follow Formation, Puzzle Hints & Loot Despawn | ⏳ Planned |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -206,12 +221,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~436 |
-| Total lines of C++ | ~138,000 |
-| Game subsystems (UGameInstanceSubsystem) | 39 |
+| C++ source files | ~447 |
+| Total lines of C++ | ~141,500 |
+| Game subsystems (UGameInstanceSubsystem) | 40 |
 | Actor components | 14 |
-| Data asset types (UDataAsset) | 42 |
-| UUserWidget screens | 50 |
+| Data asset types (UDataAsset) | 43 |
+| UUserWidget screens | 54 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
