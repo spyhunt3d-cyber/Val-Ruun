@@ -4,6 +4,7 @@
 #include "World/VZoneData.h"
 #include "World/VMapRevealManager.h"
 #include "Quests/VQuestManager.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — threat + party match per entry
 #include "Engine/Texture2D.h"
 
 
@@ -30,6 +31,7 @@ void UVFastTravelWidget::NativeConstruct()
     CachedZoneManager       = GI->GetSubsystem<UVZoneManager>();
     CachedQuestManager      = GI->GetSubsystem<UVQuestManager>();
     CachedMapRevealManager  = GI->GetSubsystem<UVMapRevealManager>();
+    CachedAdvisor           = GI->GetSubsystem<UVTacticalAdvisorSystem>();   // Phase 72
 
     if (!CachedWaystoneSubsystem.IsValid())
     {
@@ -280,6 +282,26 @@ void UVFastTravelWidget::BuildDestinationList()
             Entry.bIsUnavailable   = true;
             Entry.UnavailableReason = FText::FromString(
                 TEXT("No Waystone charges remaining"));
+        }
+
+        // ── Phase 72: Zone intelligence fields ────────────────────────────
+        // Populate threat level, dominant element, and party match state from
+        // VTacticalAdvisorSystem. These are purely informational — they don't
+        // affect availability or whether the row can be selected.
+        if (CachedAdvisor.IsValid())
+        {
+            const UVZoneThreatData* ThreatData = CachedAdvisor->GetZoneThreatData(BeaconID);
+            if (ThreatData)
+            {
+                Entry.ThreatLevel = ThreatData->ThreatLevel;
+                // Use the first dominant enemy element as the "dominant element"
+                // for the row accent color. Fallback to None if empty.
+                if (ThreatData->DominantEnemyElements.Num() > 0)
+                {
+                    Entry.DominantElement = ThreatData->DominantEnemyElements[0];
+                }
+            }
+            Entry.PartyMatchState = CachedAdvisor->GetPartyMatchState(BeaconID);
         }
 
         CachedDestinations.Add(Entry);

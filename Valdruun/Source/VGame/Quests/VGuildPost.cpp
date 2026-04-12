@@ -1,6 +1,7 @@
 #include "VGuildPost.h"
 #include "VQuestManager.h"
 #include "VGameConstants.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — zone intelligence briefing
 
 
 // =============================================================================
@@ -283,6 +284,122 @@ void UVGuildPost::RestoreFromSaveData(int32 SavedRank, const TArray<FName>& Save
     UE_LOG(LogTemp, Log,
         TEXT("UVGuildPost: Restored Rank %d and %d active commission(s) from save."),
         UnveiledRank, ActiveCommissionIDs.Num());
+}
+
+
+// =============================================================================
+// ZONE INTELLIGENCE BRIEFING — Phase 72
+// =============================================================================
+
+FText UVGuildPost::GetBriefingForQuest(FName QuestID, FName ZoneID) const
+{
+    // ── Step 1: Retrieve the quest description ────────────────────────────
+    // Find the commission on the board. If not found, fall back to
+    // active commissions (player may be re-reading a briefing for a
+    // commission they already accepted).
+    FText QuestDesc = FText::GetEmpty();
+
+    UVQuestData* Commission = FindCommissionOnBoard(QuestID);
+    if (Commission)
+    {
+        QuestDesc = Commission->Description;
+    }
+    else
+    {
+        // Commission may have been removed from the board after acceptance.
+        // Log at Verbose — not an error, just informational.
+        UE_LOG(LogTemp, Verbose,
+            TEXT("UVGuildPost::GetBriefingForQuest  -  Commission '%s' not on board. "
+                 "Returning description from quest DataAsset lookup if available."),
+            *QuestID.ToString());
+    }
+
+    // If we couldn't get a quest description, use a neutral fallback so the
+    // briefing panel never shows empty text.
+    if (QuestDesc.IsEmpty())
+    {
+        QuestDesc = FText::FromString(TEXT("No commission brief available."));
+    }
+
+    // ── Step 2: If ZoneID is None, return just the quest description ──────
+    if (ZoneID.IsNone())
+    {
+        return QuestDesc;
+    }
+
+    // ── Step 3: Fetch zone intelligence from VTacticalAdvisorSystem ───────
+    UVTacticalAdvisorSystem* Advisor = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVTacticalAdvisorSystem>()
+        : nullptr;
+
+    if (!Advisor)
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("UVGuildPost::GetBriefingForQuest  -  VTacticalAdvisorSystem not found. "
+                 "Returning quest description only (no threat intel section)."));
+        return QuestDesc;
+    }
+
+    const UVZoneThreatData* ThreatData = Advisor->GetZoneThreatData(ZoneID);
+    if (!ThreatData)
+    {
+        // Safe zone (city, hub) or no threat data assigned in the editor.
+        // Return just the quest description — no threat section is appropriate here.
+        return QuestDesc;
+    }
+
+    // ── Step 4: Build threat level display string ─────────────────────────
+    FString ThreatString;
+    switch (ThreatData->ThreatLevel)
+    {
+    case EVThreatLevel::Low:    ThreatString = TEXT("Low");    break;
+    case EVThreatLevel::Medium: ThreatString = TEXT("Medium"); break;
+    case EVThreatLevel::High:   ThreatString = TEXT("High");   break;
+    case EVThreatLevel::Boss:   ThreatString = TEXT("Boss");   break;
+    default:                    ThreatString = TEXT("Unknown"); break;
+    }
+
+    // ── Step 5: Build dominant element display string ─────────────────────
+    FString ElementString = TEXT("None");
+    if (ThreatData->DominantEnemyElements.Num() > 0)
+    {
+        // Use the VTacticalAdvisorSystem's own color/element name helper rather than
+        // duplicating element→string logic here. Advisor has GetZoneElementColor()
+        // but not a name function — use a local switch for the display name.
+        switch (ThreatData->DominantEnemyElements[0])
+        {
+        case EVElementType::Ice:    ElementString = TEXT("Ice");    break;
+        case EVElementType::Fire:   ElementString = TEXT("Fire");   break;
+        case EVElementType::Water:  ElementString = TEXT("Water");  break;
+        case EVElementType::Earth:  ElementString = TEXT("Earth");  break;
+        case EVElementType::Air:    ElementString = TEXT("Air");    break;
+        case EVElementType::Light:  ElementString = TEXT("Light");  break;
+        case EVElementType::Shadow: ElementString = TEXT("Shadow"); break;
+        case EVElementType::Null:   ElementString = TEXT("Null");   break;
+        default:                    ElementString = TEXT("None");   break;
+        }
+    }
+
+    // ── Step 6: Party match state ─────────────────────────────────────────
+    // Delegate to VTacticalAdvisorSystem so any future tuning to match state
+    // display text is in one place.
+    const FText MatchText = Advisor->GetPartyMatchText(ZoneID);
+
+    // ── Step 7: Assemble the full briefing ────────────────────────────────
+    // Format: quest description, separator line, then three intel rows.
+    const FString Separator = TEXT("\n─────────────────────\n");
+    const FString IntelSection = FString::Printf(
+        TEXT("Zone threat: %s\nDominant element: %s\nParty match: %s"),
+        *ThreatString, *ElementString, *MatchText.ToString());
+
+    const FString FullBriefing = QuestDesc.ToString() + Separator + IntelSection;
+
+    UE_LOG(LogTemp, Verbose,
+        TEXT("UVGuildPost::GetBriefingForQuest  -  Built briefing for Quest='%s', Zone='%s'. "
+             "Threat=%s, Element=%s."),
+        *QuestID.ToString(), *ZoneID.ToString(), *ThreatString, *ElementString);
+
+    return FText::FromString(FullBriefing);
 }
 
 

@@ -6,6 +6,7 @@
 
 // Forward declarations — full headers in the .cpp.
 class UVWaystoneSubsystem;
+class UVTacticalAdvisorSystem;   // Phase 72 — zone intelligence queries
 
 
 /**
@@ -144,6 +145,83 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "World Map")
     TWeakObjectPtr<UVWaystoneSubsystem> WaystoneSubsystem;
 
+
+    // ─────────────────────────────────────────────────────────────────────
+    // ZONE INTELLIGENCE — Phase 72
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Called by Blueprint when the player's cursor enters a zone node area.
+     * Starts the tooltip hover timer; after ZoneTooltipHoverDelaySeconds (0.4s)
+     * Blueprint should call ShowTooltip on the VZoneTooltipWidget.
+     *
+     * C++ fires OnZoneHovered(ZoneID) so Blueprint can start the delay animation.
+     *
+     * @param ZoneID  The zone the cursor entered.
+     */
+    UFUNCTION(BlueprintCallable, Category = "World Map|Intelligence")
+    void NotifyZoneHovered(FName ZoneID);
+
+    /**
+     * Called by Blueprint when the player clicks a zone node.
+     * Fires OnZoneSelected(ZoneID) — Blueprint opens the VZoneBiomeInfoPanel.
+     *
+     * @param ZoneID  The zone that was clicked.
+     */
+    UFUNCTION(BlueprintCallable, Category = "World Map|Intelligence")
+    void NotifyZoneSelected(FName ZoneID);
+
+    /**
+     * Called by Blueprint when the cursor leaves a zone node or the player
+     * clicks away. Fires OnZoneDeselected() — Blueprint clears tooltip and
+     * closes the biome panel.
+     */
+    UFUNCTION(BlueprintCallable, Category = "World Map|Intelligence")
+    void NotifyZoneDeselected();
+
+    /**
+     * Toggle the element color overlay on zone nodes. When enabled, each zone
+     * node is tinted by its dominant enemy element color (from VTacticalAdvisorSystem).
+     * Fires OnElementOverlayToggled(bEnable) — Blueprint updates all zone pin colors.
+     *
+     * @param bEnable  True to show element tints, false to show default zone colors.
+     */
+    UFUNCTION(BlueprintCallable, Category = "World Map|Intelligence")
+    void ToggleElementOverlay(bool bEnable);
+
+    /**
+     * Returns the element overlay color for a zone.
+     * Used by Blueprint in the zone pin widget when element overlay is active.
+     * Returns white (FLinearColor::White) if the zone has no ThreatData.
+     *
+     * @param ZoneID  The zone to query.
+     * @return        The FLinearColor representing the dominant enemy element.
+     */
+    UFUNCTION(BlueprintPure, Category = "World Map|Intelligence")
+    FLinearColor GetZoneElementColor(FName ZoneID) const;
+
+    /** True while the element color overlay is active. */
+    UFUNCTION(BlueprintPure, Category = "World Map|Intelligence")
+    bool IsElementOverlayActive() const { return bElementOverlayActive; }
+
+    // ── Phase 72 BIEs ─────────────────────────────────────────────────────
+
+    /** Blueprint starts the tooltip hover delay animation. */
+    UFUNCTION(BlueprintImplementableEvent, Category = "World Map|Intelligence")
+    void OnZoneHovered(FName ZoneID);
+
+    /** Blueprint opens the VZoneBiomeInfoPanel for this zone. */
+    UFUNCTION(BlueprintImplementableEvent, Category = "World Map|Intelligence")
+    void OnZoneSelected(FName ZoneID);
+
+    /** Blueprint clears tooltip and closes the biome panel. */
+    UFUNCTION(BlueprintImplementableEvent, Category = "World Map|Intelligence")
+    void OnZoneDeselected();
+
+    /** Blueprint refreshes all zone pin colors based on the new overlay state. */
+    UFUNCTION(BlueprintImplementableEvent, Category = "World Map|Intelligence")
+    void OnElementOverlayToggled(bool bEnabled);
+
     /**
      * Current Waystone charges remaining.
      * Updated by HandleChargesChanged() when the subsystem fires OnWaystoneChargesChanged.
@@ -183,6 +261,16 @@ protected:
 
 
 private:
+
+    // ─────────────────────────────────────────────────────────────────────
+    // PHASE 72 — PRIVATE STATE
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** Cached tactical advisor subsystem. Populated in NativeConstruct(). */
+    TWeakObjectPtr<UVTacticalAdvisorSystem> TacticalAdvisor;
+
+    /** True while the element color overlay is shown on zone nodes. */
+    bool bElementOverlayActive = false;
 
     // ─────────────────────────────────────────────────────────────────────
     // DELEGATE HANDLERS (bound in NativeConstruct)

@@ -35,6 +35,98 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 72 — Companion Tactical Advisory & Zone Intelligence
+
+**New files:**
+- `Source/VGame/Companions/VTacticalAdvisorSystem.h/.cpp`
+- `Source/VGame/Companions/VZoneThreatData.h`
+- `Source/VGame/UI/VZoneTooltipWidget.h/.cpp`
+- `Source/VGame/UI/VZoneBiomeInfoPanel.h/.cpp`
+- `Source/VGame/UI/VCompanionRecommendationWidget.h/.cpp`
+- `Source/VGame/UI/VCombatAdvisoryWidget.h/.cpp`
+
+**Modified files:**
+- `VTypes.h` — Phase 72 block: `EVThreatLevel`, `EVPartyMatchState`, `EVBriefingQuality` enums + `FVCombatAdvisory` struct
+- `VGameConstants.h` — Phase 72 constants block
+- `World/VZoneData.h` — `TObjectPtr<UVZoneThreatData> ThreatProfile` field added
+- `UI/VWorldMapWidget.h/.cpp` — hover tooltip, biome info panel, element overlay toggle
+- `UI/VFastTravelWidget.h/.cpp` — `ThreatLevel`, `DominantElement`, `PartyMatchState` on `FVFastTravelEntry`
+- `UI/VInnRestSequenceWidget.h/.cpp` — `ShowTacticalAdvisory` added to `EInnRestStep` enum
+- `World/VDungeonZone.h/.cpp` — `NotifyFirstRoomEntered()` + `FOnFirstRoomEntered` delegate + `bFirstRoomEntered` guard
+- `Quests/VGuildPost.h/.cpp` — `GetBriefingForQuest(FName QuestID, FName ZoneID)` with zone intel section
+- `UI/VPartySwapWidget.h/.cpp` — `SetZoneAdvisoryContext()`, `GetAdvisoryZoneID()`, `AdvisoryZoneID` private field
+- `UI/VHUD.h/.cpp` — `ShowCombatAdvisory()`, `DismissCombatAdvisory()`, Nullborn gate, `bAdvisoryShowing` guard
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 72):**
+- `EVThreatLevel` (4 values: Low/Medium/High/Boss)
+- `EVPartyMatchState` (3 values: GoodMatch/NeutralMatch/RoughMatch) — computed by VTacticalAdvisorSystem against the active party
+- `EVBriefingQuality` (3 values: Basic/Standard/Full) — gated by Cassin approval tier in GetBriefingForQuest()
+- `FVCombatAdvisory` USTRUCT: `ZoneID, ThreatLevel, PartyMatchState, BriefingQuality, DominantEnemyElements, RecommendedCompanionIDs, PartyMatchText`
+
+**VGameConstants.h additions (Phase 72):**
+- `AdvisoryWidgetAutoDismissSeconds` (5.0f) — default auto-dismiss duration for VCombatAdvisoryWidget
+- `ZoneTooltipHoverDelaySeconds` (0.4f) — delay before VZoneTooltipWidget appears on world map hover
+- `VCombatAdvisoryWidgetZOrder` (120) — below loading screen (200) and chapter announcements (110)
+- `ZoneTooltipWidgetZOrder` (105), `ZoneBiomeInfoPanelWidgetZOrder` (50)
+
+#### UVZoneThreatData (UDataAsset — Companions/VZoneThreatData.h)
+Read-only data asset assigned via `UVZoneData::ThreatProfile`. Fields: `ThreatLevel`, `DominantEnemyElements TArray<EVElementType>`, `BestiaryCodes TArray<FName>`, `RecommendedCompanionIDs TArray<FName>`, `ThreatSummary FText`, `bIsSafeZone bool`.
+
+Create one per zone: `DA_ZoneThreatData_<ZoneID>` — assign in VAllZonesData.h zone ThreatProfile fields. Safe zones (cities, hubs) leave ThreatProfile null; advisory is skipped silently.
+
+#### UVTacticalAdvisorSystem (UGameInstanceSubsystem — Companions/VTacticalAdvisorSystem.h/.cpp)
+Central advisory engine. Key methods:
+- `GetZoneThreatData(ZoneID)` → `UVZoneThreatData*` — null on safe zones / unmapped zones
+- `BuildCombatAdvisory(ZoneID)` → `FVCombatAdvisory` — assembles full advisory struct from ThreatData + active party state
+- `GetRecommendedCompanions(ZoneID)` → `TArray<FVCompanionRecommendation>` — up to 3 companions with suitability reason; reads `VCompanionManager::GetActiveParty()` + bench state
+- `GetPartyMatchText(ZoneID)` → `FText` — brief localized string ("Party well-matched / manageable / rough match")
+- `GetZoneElementColor(EVElementType)` → `FLinearColor` — same color table as `AVHUD::GetElementColor()`
+
+`FVCompanionRecommendation` USTRUCT: `CompanionID (FName)`, `RecommendationReason (FText)`, `SuitabilityState (EVCompanionSuitability)`.
+
+`EVCompanionSuitability` (3 values: Recommended/Manageable/RoughMatch) — Blueprint-visible enum for companion card badge tinting.
+
+#### VDungeonZone additions (World/VDungeonZone.h/.cpp)
+- `FOnFirstRoomEntered` — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFirstRoomEntered, FName, DungeonID)`
+- `NotifyFirstRoomEntered()` — BlueprintCallable; single-fire guard via `bFirstRoomEntered` (mirrors existing `bHasBeenEntered` pattern for `OnZoneFirstEntered`); Blueprint calls this from the first room's BeginOverlap
+- `OnFirstRoomEntered` — BlueprintAssignable delegate; Blueprint wires to `AVHUD::ShowCombatAdvisory(DungeonID)`
+
+IMPORTANT — `bFirstRoomEntered` is per-session (not saved). On reloading a save mid-dungeon, it resets to false — the advisory fires again on the first room overlap. This is intentional: the player just loaded in and the advisory is a one-time contextual reminder, not a gated event.
+
+#### VGuildPost additions (Quests/VGuildPost.h/.cpp)
+- `GetBriefingForQuest(FName QuestID, FName ZoneID) const` — BlueprintCallable; returns `FText` combining:
+  1. Quest `Description` from `FindCommissionOnBoard(QuestID)` (fallback: `"No commission brief available."`)
+  2. If ZoneID is valid and ThreatData exists: separator + zone threat/element/party match intel rows
+- `EVBriefingQuality` gates are computed inside `VTacticalAdvisorSystem::BuildCombatAdvisory()` based on Cassin approval tier; `GetBriefingForQuest()` always returns the full assembled text
+
+IMPORTANT — `UVQuestData` has no `TargetZoneID` field. The ZoneID must be passed explicitly by the caller (VGuildPostWidget knows which zone a commission targets — it reads from its own UI context). Never add a ZoneID field to VQuestData; quests can span multiple zones.
+
+#### VPartySwapWidget additions (UI/VPartySwapWidget.h/.cpp)
+- `SetZoneAdvisoryContext(FName ZoneID)` — must be called BEFORE `OpenSwapScreen()`; caches `AdvisoryZoneID`; fires `OnAdvisoryContextSet(ZoneID, Recommendations)` if ThreatData exists; fires `OnAdvisoryContextUnavailable()` for safe zones
+- `GetAdvisoryZoneID()` — BlueprintPure; Blueprint reads in `OnSwapScreenOpened` to decide whether to render suitability badge layer
+- `OnAdvisoryContextSet(ZoneID, TArray<FVCompanionRecommendation>)` — BlueprintImplementableEvent; Blueprint updates "Recommended for zone" banner
+- `OnAdvisoryContextUnavailable()` — BlueprintImplementableEvent; Blueprint hides advisory banner for safe zones
+
+IMPORTANT — Full `#include "Companions/VTacticalAdvisorSystem.h"` is required in VPartySwapWidget.h (not just forward declaration) because `FVCompanionRecommendation` appears in a `BlueprintImplementableEvent` parameter signature. The `UFUNCTION` macro needs the complete struct definition at compile time.
+
+#### VHUD additions (UI/VHUD.h/.cpp)
+- `ShowCombatAdvisory(FName ZoneID)` — BlueprintCallable entry point; guards: `bAdvisoryShowing`, `ZoneID.IsNone()`, Nullborn difficulty gate via `VDifficultySubsystem::GetCurrentDifficulty()`, null ThreatData (safe zones); calls `OnShowCombatAdvisory(Advisory)` BIE
+- `DismissCombatAdvisory()` — BlueprintCallable; clears `bAdvisoryShowing`; calls `OnDismissCombatAdvisory()` BIE
+- `OnShowCombatAdvisory(FVCombatAdvisory)` / `OnDismissCombatAdvisory()` — BlueprintImplementableEvents; Blueprint creates/animates `VCombatAdvisoryWidget`
+
+IMPORTANT — Nullborn gate is in C++ (not Blueprint). `EVDifficulty::Nullborn` players will always receive a no-op from `ShowCombatAdvisory()`. Blueprint callers do not need to know about difficulty.
+
+IMPORTANT — Blueprint setup for the full Phase 72 wiring:
+1. VDungeonZone: Blueprint first-room trigger → `NotifyFirstRoomEntered()` → `OnFirstRoomEntered` delegate → `AVHUD::ShowCombatAdvisory(DungeonID)`
+2. VInnRestSequenceWidget: `ShowTacticalAdvisory` step → create `VCompanionRecommendationWidget`, call `PopulateForZone(ZoneID, Recommendations)`
+3. VGuildPostWidget: commission briefing panel → `GetBriefingForQuest(QuestID, ZoneID)` → display returned FText
+4. VPartySwapWidget: call `SetZoneAdvisoryContext(ZoneID)` before `OpenSwapScreen()`; implement `OnAdvisoryContextSet` to show recommendation banner
+5. VHUD: implement `OnShowCombatAdvisory` to create/add `VCombatAdvisoryWidget`, call `PopulateFromAdvisory(Advisory)`; implement `OnDismissCombatAdvisory` to remove/animate out
+
+---
+
 ### Phase 68 — Button Prompt System & Inventory Sort
 
 **New files:**

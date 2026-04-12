@@ -7,9 +7,10 @@
 #include "World/VKingdomDisplayData.h"      // UVKingdomDisplayData (Patch K)
 #include "VZoneData.generated.h"
 
-// Forward declaration — avoids #include of VDungeonData.h in the header.
-// Full header included by VDungeonManager.cpp for the FindDungeonData() call.
+// Forward declarations — avoids including full headers here; compile time stays short.
+// Full headers are included by their respective manager .cpp files.
 class UVDungeonData;
+class UVZoneThreatData;   // Phase 72 — full header in VTacticalAdvisorSystem.cpp
 
 /**
  * UVZoneData
@@ -225,6 +226,22 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Dungeon (Phase 37)",
         meta = (EditCondition = "bIsDungeon"))
     TObjectPtr<UVDungeonData> DungeonData;
+
+    /**
+     * Optional tactical threat profile for this zone.
+     * Assign the matching DA_Threat_<ZoneID> asset for all overworld and dungeon zones
+     * that have combat encounters.
+     *
+     * Leave null for city and safe zones — VTacticalAdvisorSystem returns safe defaults
+     * (ThreatLevel::Low, EVPartyMatchState::WellSuited) when this field is null.
+     *
+     * VTacticalAdvisorSystem reads this via its ZoneThreatDataRegistry, not directly —
+     * callers should use VTacticalAdvisorSystem::GetZoneThreatData(ZoneID).
+     *
+     * Phase 72 — Companion Tactical Advisory
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Intelligence (Phase 72)")
+    TObjectPtr<UVZoneThreatData> ThreatProfile;
 
 
     // ─────────────────────────────────────────────────────────────────────

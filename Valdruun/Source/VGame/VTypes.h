@@ -1330,3 +1330,56 @@ struct FVItemEntry
 };
 
 // Note: EVTraversalPathType's closing brace is in the block above (after Aerial).
+
+
+// =========================================================
+// ZONE THREAT INTELLIGENCE (Phase 72)
+// =========================================================
+
+/**
+ * Threat level for a zone — shown as a colored dot in map UI.
+ * Populated on UVZoneThreatData per zone.
+ * Used by VZoneTooltipWidget and VFastTravelWidget.
+ */
+UENUM(BlueprintType)
+enum class EVThreatLevel : uint8
+{
+    Low     UMETA(DisplayName = "Low"),     // Green dot
+    Medium  UMETA(DisplayName = "Medium"),  // Amber dot
+    High    UMETA(DisplayName = "High"),    // Red dot
+    Boss    UMETA(DisplayName = "Boss")     // Purple dot — Archon / boss arena
+};
+
+/**
+ * How well-suited the current party is for a given zone.
+ * Returned by VTacticalAdvisorSystem::GetPartyMatchState().
+ * Shown as a green / amber / red dot in the fast travel list.
+ *
+ * IMPORTANT: do NOT add a None value — match state is always computed.
+ * WellSuited is returned as the safe default when no ThreatData exists.
+ */
+UENUM(BlueprintType)
+enum class EVPartyMatchState : uint8
+{
+    WellSuited      UMETA(DisplayName = "Well Suited"),      // Green
+    PartiallySuited UMETA(DisplayName = "Partially Suited"), // Amber
+    NotSuited       UMETA(DisplayName = "Not Suited")        // Red
+};
+
+/**
+ * Quality tier of the dungeon briefing shown at the Guild Post.
+ * Determined by Cassin's approval tier when the player accepts a dungeon quest.
+ * Higher tiers unlock more detailed intel before the player commits.
+ *
+ * Cassin approval thresholds (from VGameConstants.h):
+ *   Basic: approval 0–30  (Guarded — element type only)
+ *   Full:  approval 31+   (Open — full weakness breakdown)
+ *   Bond:  approval 86+   (Bond — all Seraphveil zone positions revealed)
+ */
+UENUM(BlueprintType)
+enum class EVBriefingQuality : uint8
+{
+    Basic   UMETA(DisplayName = "Basic"),   // Element only
+    Full    UMETA(DisplayName = "Full"),    // Weakness breakdown
+    Bond    UMETA(DisplayName = "Bond")    // Cassin has marked all enemy positions
+};

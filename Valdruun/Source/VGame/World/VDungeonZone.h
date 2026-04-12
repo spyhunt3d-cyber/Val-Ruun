@@ -22,6 +22,17 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDungeonZoneEntered,
     int32, ZoneIndex);
 
 /**
+ * Fired once — the first time the player steps into Zone 0 of a dungeon (ZoneIndex == 0).
+ * VHUD binds here to call ShowCombatAdvisory() for the entrance tactical brief.
+ * The single-fire guard (bFirstRoomEntered) prevents re-firing on re-entry.
+ *
+ * Phase 72 — Zone Intelligence tactical advisory.
+ *
+ * @param DungeonID  The dungeon the player just entered (from AVDungeonZone::DungeonID).
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFirstRoomEntered, FName, DungeonID);
+
+/**
  * Fired when all EnemyEncounterIDs in this zone have been defeated.
  * Listeners: VQuestManager (to set "ZoneCleared_<ZoneName>" flag), VGameFlowManager.
  *
@@ -306,6 +317,22 @@ public:
     UFUNCTION(BlueprintPure, Category = "Zone")
     bool AreAllRequiredEncountersDefeated() const;
 
+    /**
+     * Call from Blueprint when the player first enters dungeon Zone 0 (the entrance room).
+     * Fires OnFirstRoomEntered(DungeonID) exactly once per session — subsequent calls
+     * are no-ops (guarded by bFirstRoomEntered).
+     *
+     * VHUD binds to OnFirstRoomEntered and calls ShowCombatAdvisory() in response
+     * so the player receives a Zone Intelligence brief at the dungeon entrance.
+     *
+     * Only meaningful on zones where ZoneIndex == 0. Calling on other zones is harmless
+     * (the single-fire guard ensures at most one advisory per dungeon entrance).
+     *
+     * Phase 72 — Zone Intelligence tactical advisory.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Zone")
+    void NotifyFirstRoomEntered();
+
 
     // ─────────────────────────────────────────────────────────────────────
     // DELEGATES
@@ -332,6 +359,16 @@ public:
      */
     UPROPERTY(BlueprintAssignable, Category = "Checkpoints")
     FOnCheckpointBeaconActivated OnCheckpointBeaconActivated;
+
+    /**
+     * Fires once — the first time NotifyFirstRoomEntered() is called on this zone actor.
+     * VHUD binds here to call ShowCombatAdvisory() for the entrance tactical brief.
+     * The guard flag bFirstRoomEntered prevents re-firing on dungeon re-entry.
+     *
+     * Phase 72 — Zone Intelligence tactical advisory.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Zone")
+    FOnFirstRoomEntered OnFirstRoomEntered;
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -362,6 +399,15 @@ private:
     // ─────────────────────────────────────────────────────────────────────
     // INTERNAL
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Single-fire guard for NotifyFirstRoomEntered().
+     * Set to true on the first call; prevents OnFirstRoomEntered from broadcasting
+     * more than once if the player re-enters Zone 0 mid-dungeon.
+     *
+     * NOT serialized — resets to false on dungeon re-entry alongside bHasBeenEntered.
+     */
+    bool bFirstRoomEntered = false;
 
     /**
      * Overlap callback bound to ZoneBoundingBox in BeginPlay.

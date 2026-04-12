@@ -5,8 +5,10 @@
 #include "Economy/VCurrencyManager.h"
 #include "World/VTimeSubsystem.h"
 #include "World/VWaystoneSubsystem.h"
+#include "World/VZoneManager.h"                      // Phase 72 — current zone lookup
 #include "Companions/VCampfireSystem.h"
 #include "Companions/VCompanionManager.h"
+#include "Companions/VTacticalAdvisorSystem.h"       // Phase 72 — advisory step
 #include "Characters/VBaseCharacter.h"
 #include "UI/VNotificationSystem.h"
 #include "Engine/GameInstance.h"
@@ -119,6 +121,15 @@ void UVInnRestSequenceWidget::NotifyCompanionSwapComplete()
     AdvanceStep();
 }
 
+void UVInnRestSequenceWidget::NotifyTacticalAdvisoryDismissed()
+{
+    if (CurrentStep != EInnRestStep::ShowTacticalAdvisory)
+    {
+        return;
+    }
+    AdvanceStep();
+}
+
 void UVInnRestSequenceWidget::NotifySaveOfferComplete()
 {
     if (CurrentStep != EInnRestStep::ShowSaveOffer)
@@ -184,6 +195,10 @@ void UVInnRestSequenceWidget::ExecuteCurrentStep()
 
         case EInnRestStep::ShowCompanionSwap:
             StepShowCompanionSwap();
+            break;
+
+        case EInnRestStep::ShowTacticalAdvisory:   // Phase 72
+            StepShowTacticalAdvisory();
             break;
 
         case EInnRestStep::ShowSaveOffer:
@@ -401,6 +416,52 @@ void UVInnRestSequenceWidget::StepShowCompanionSwap()
 {
     // Fire the Blueprint event — async, waits for NotifyCompanionSwapComplete().
     OnShowCompanionSwap();
+}
+
+void UVInnRestSequenceWidget::StepShowTacticalAdvisory()
+{
+    // Phase 72 — show tactical advisory for the zone the player is resting in.
+    // If the zone has no ThreatData (city / safe zone), skip this step immediately.
+
+    UGameInstance* GI = GetGameInstance();
+    UVTacticalAdvisorSystem* Advisor = GI ? GI->GetSubsystem<UVTacticalAdvisorSystem>() : nullptr;
+    UVZoneManager*           Zones   = GI ? GI->GetSubsystem<UVZoneManager>()           : nullptr;
+
+    if (!Advisor || !Zones)
+    {
+        // Subsystems not available — skip the advisory step silently.
+        AdvanceStep();
+        return;
+    }
+
+    const FName CurrentZoneID = Zones->GetCurrentZoneID();
+    if (CurrentZoneID.IsNone())
+    {
+        AdvanceStep();
+        return;
+    }
+
+    // Check whether this zone has a ThreatData asset. Cities and safe zones
+    // return null — skip the advisory for those automatically so the inn rest
+    // flow doesn't awkwardly show "Low threat / no enemies" for Firstaria.
+    const UVZoneThreatData* ThreatData = Advisor->GetZoneThreatData(CurrentZoneID);
+    if (!ThreatData)
+    {
+        UE_LOG(LogTemp, Log,
+               TEXT("VInnRestSequenceWidget::StepShowTacticalAdvisory — zone '%s' "
+                    "has no ThreatData. Skipping advisory step."),
+               *CurrentZoneID.ToString());
+        AdvanceStep();
+        return;
+    }
+
+    // Zone has threat data — show the advisory. Async: waits for
+    // NotifyTacticalAdvisoryDismissed() when the player closes the panel.
+    UE_LOG(LogTemp, Log,
+           TEXT("VInnRestSequenceWidget::StepShowTacticalAdvisory — showing advisory for '%s'."),
+           *CurrentZoneID.ToString());
+
+    OnShowTacticalAdvisory(CurrentZoneID);
 }
 
 void UVInnRestSequenceWidget::StepShowSaveOffer()

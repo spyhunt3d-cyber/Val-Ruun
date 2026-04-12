@@ -2,6 +2,7 @@
 #include "UI/VCompanionCardWidget.h"
 #include "Companions/VCompanionManager.h"
 #include "Companions/VCompanionDisplayData.h"
+#include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — zone advisory context
 #include "VGameConstants.h"
 #include "Engine/GameInstance.h"
 
@@ -242,6 +243,64 @@ void UVPartySwapWidget::HandleDragDrop(FName DraggedCompanionID,
     {
         TrySwapCompanions(DraggedCompanionID, TargetCompanionID);
     }
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UVPartySwapWidget  -  Zone Intelligence Context (Phase 72)
+// ─────────────────────────────────────────────────────────────────────────────
+
+void UVPartySwapWidget::SetZoneAdvisoryContext(FName ZoneID)
+{
+    // Cache the zone so GetAdvisoryZoneID() can be read after this call
+    // and during OpenSwapScreen() when card suitability is evaluated.
+    AdvisoryZoneID = ZoneID;
+
+    if (ZoneID.IsNone())
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("UVPartySwapWidget::SetZoneAdvisoryContext  -  ZoneID is None. "
+                 "Advisory badges will be hidden on all companion cards."));
+        OnAdvisoryContextUnavailable();
+        return;
+    }
+
+    // Fetch recommendations from VTacticalAdvisorSystem.
+    const UGameInstance* GI = GetGameInstance();
+    UVTacticalAdvisorSystem* Advisor = GI
+        ? GI->GetSubsystem<UVTacticalAdvisorSystem>()
+        : nullptr;
+
+    if (!Advisor)
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("UVPartySwapWidget::SetZoneAdvisoryContext  -  VTacticalAdvisorSystem not found. "
+                 "Advisory context unavailable."));
+        OnAdvisoryContextUnavailable();
+        return;
+    }
+
+    // If the zone has no ThreatData (safe city, hub), suppress advisory display.
+    if (!Advisor->GetZoneThreatData(ZoneID))
+    {
+        UE_LOG(LogTemp, Verbose,
+            TEXT("UVPartySwapWidget::SetZoneAdvisoryContext  -  No ThreatData for zone '%s'. "
+                 "Advisory context unavailable (safe zone)."),
+            *ZoneID.ToString());
+        OnAdvisoryContextUnavailable();
+        return;
+    }
+
+    // Zone has threat data — fetch companion recommendations and fire the context event.
+    const TArray<FVCompanionRecommendation> Recommendations =
+        Advisor->GetRecommendedCompanions(ZoneID);
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVPartySwapWidget::SetZoneAdvisoryContext  -  Advisory context set for zone '%s'. "
+             "%d companion recommendation(s)."),
+        *ZoneID.ToString(), Recommendations.Num());
+
+    OnAdvisoryContextSet(ZoneID, Recommendations);
 }
 
 

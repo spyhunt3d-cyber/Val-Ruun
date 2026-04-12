@@ -197,6 +197,36 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // ZONE INTELLIGENCE BRIEFING — Phase 72
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns a formatted tactical briefing FText combining the quest's own
+     * description with a zone threat summary from VTacticalAdvisorSystem.
+     *
+     * Used by the Guild Post commission board detail panel to show the player
+     * what hazards await in the target zone before accepting the job.
+     *
+     * Format (localized newlines, not HTML):
+     *   [Quest description line]
+     *   ─────────────────────
+     *   Zone threat: [Low/Medium/High/Boss]
+     *   Dominant element: [element name or "None"]
+     *   Party match: [Well Suited / Manageable / Rough Match]
+     *
+     * If VTacticalAdvisorSystem is unavailable or ZoneID is None, only the
+     * quest description is returned (no threat section). Never returns empty text.
+     *
+     * @param QuestID  The commission to generate a briefing for.
+     * @param ZoneID   The target zone for the commission. Passed explicitly
+     *                 because UVQuestData has no TargetZoneID field.
+     * @return         A formatted briefing FText for display in the commission UI.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Guild")
+    FText GetBriefingForQuest(FName QuestID, FName ZoneID) const;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT
     // ─────────────────────────────────────────────────────────────────────
 
