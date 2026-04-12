@@ -37,6 +37,32 @@ struct FVActiveQuestSaveData
 
 
 /**
+ * FVHotbarSaveData
+ *
+ * Serializes the 4 quick-use hotbar slot assignments for the protagonist (Phase 71).
+ * Stored inside FVProtagonistSaveData — hotbar is protagonist-specific, not global.
+ * VHotbarComponent::SaveToSaveData() writes this; LoadFromSaveData() reads it.
+ *
+ * Why TArray (not TMap or TSet):
+ *   Order is significant — Slot 0/1/2/3 correspond to visual positions in VHotbarWidget.
+ *   TMap would lose ordered-index semantics; TArray preserves them trivially.
+ */
+USTRUCT(BlueprintType)
+struct FVHotbarSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Item IDs assigned to each hotbar slot.
+     * Always exactly HotbarSlotCount (4) entries after initialization.
+     * NAME_None = empty slot (player has not assigned anything there).
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> SlotItemIDs;
+};
+
+
+/**
  * FVProtagonistSaveData
  *
  * All protagonist-specific data that doesn't belong to a shared subsystem.
@@ -129,6 +155,14 @@ struct FVProtagonistSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     FName EquippedWeaponSlot1;
+
+    /**
+     * The four hotbar slot assignments for quick-use consumables.
+     * Written by VHotbarComponent::SaveToSaveData(); restored by LoadFromSaveData().
+     * Phase 71 — Hotbar & Control Layout System
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FVHotbarSaveData HotbarData;
 };
 
 

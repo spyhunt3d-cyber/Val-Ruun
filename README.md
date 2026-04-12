@@ -199,7 +199,7 @@ cd valdruun
 | 70 | Character Page & Progression Display | ✅ Complete |
 | 71 | Hotbar & Control Layout System | ✅ Complete |
 | 72 | Companion Tactical Advisory & Zone Intelligence | ✅ Complete |
-| 73 | Enemy Skill System & Archon AI | ⏳ Planned |
+| 73 | Enemy Skill System & Archon AI | ✅ Complete |
 | 74 | Combat Banter & World Reactivity | ⏳ Planned |
 | 75 | Target Lock, AOE Preview & Interrupts | ⏳ Planned |
 | 76 | Ambient Audio & World Audio Systems | ⏳ Planned |
@@ -221,11 +221,11 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~447 |
-| Total lines of C++ | ~141,500 |
+| C++ source files | ~477 |
+| Total lines of C++ | ~145,900 |
 | Game subsystems (UGameInstanceSubsystem) | 40 |
-| Actor components | 14 |
-| Data asset types (UDataAsset) | 43 |
+| Actor components | 15 |
+| Data asset types (UDataAsset) | 46 |
 | UUserWidget screens | 54 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |

@@ -2773,4 +2773,137 @@ namespace ValdruunConstants
      */
     constexpr int32 BriefingQualityFullThreshold = 31;
 
+    // =========================================================
+    // PHASE 73 — ENEMY SKILL SYSTEM & ARCHON AI
+    // =========================================================
+
+    /**
+     * Maximum number of skills in a single VEnemySkillSet.
+     * Caps memory and prevents designer bloat — enemies with more needs
+     * should use multiple SkillSets gated by phase overrides.
+     */
+    constexpr int32 EnemySkillSetMaxSkills = 12;
+
+    /**
+     * Maximum number of active buff stacks an enemy can accumulate.
+     * Prevents runaway self-buff loops on high-difficulty Archon fights.
+     */
+    constexpr int32 EnemyMaxBuffStacks = 5;
+
+    /**
+     * HP percentage threshold below which EVAIBehaviorMode::Desperate activates.
+     * At this point the AI heavily weights Signature and NullAbility skills.
+     */
+    constexpr float AIDesperateModeHPThreshold = 0.20f;
+
+    /**
+     * HP percentage threshold below which EVAIBehaviorMode::Defensive activates
+     * (if not yet desperate). AI prefers Shield/SelfBuff/Heal over damage.
+     */
+    constexpr float AIDefensiveModeHPThreshold = 0.45f;
+
+    /**
+     * Minimum cooldown turns allowed on any enemy skill.
+     * Prevents designers from setting a cooldown of 0 (which would bypass
+     * the decision tree's cooldown filter entirely).
+     */
+    constexpr int32 EnemySkillMinCooldownTurns = 1;
+
+    /**
+     * Maximum cooldown turns allowed on any enemy skill.
+     * Skills with a higher designer value are clamped to this ceiling.
+     */
+    constexpr int32 EnemySkillMaxCooldownTurns = 10;
+
+    /**
+     * Weight multiplier applied to Signature and NullAbility skills
+     * when EVAIBehaviorMode::Desperate is active.
+     */
+    constexpr float AIDesperateSignatureWeightMultiplier = 3.0f;
+
+    /**
+     * Weight multiplier applied to Shield/SelfBuff/Defensive skills
+     * when EVAIBehaviorMode::Defensive is active.
+     */
+    constexpr float AIDefensiveSkillWeightMultiplier = 2.5f;
+
+    /**
+     * Weight multiplier applied to damage skills when
+     * EVAIBehaviorMode::Aggressive is active.
+     */
+    constexpr float AIAggressiveDamageWeightMultiplier = 2.0f;
+
+    /**
+     * Minimum HP percentage at which a GravityAbility (HP-percent damage)
+     * can reduce a target. Gravity skills cannot KO — they leave the target
+     * at this floor. Mirrors the GDD "cannot KO" guarantee.
+     */
+    constexpr float GravityAbilityMinHPPercent = 0.01f;
+
+    /**
+     * Maximum number of ally units a Summon skill can spawn per use.
+     * Blueprint validates against this; designer sets the per-skill count.
+     */
+    constexpr int32 EnemySummonMaxUnitsPerSkill = 3;
+
+    /**
+     * Number of turns the MirrorAbility state persists on the Archon
+     * before expiring if the player doesn't use a skill.
+     */
+    constexpr int32 MirrorAbilityActiveTurns = 2;
+
+    // ─── Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks ───────────────
+
+    /**
+     * Z-order for VQuestTrackerWidget — persistent exploration overlay.
+     * Sits below the minimap (typically 40+) so the minimap renders on top.
+     * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+     */
+    constexpr int32 QuestTrackerWidgetZOrder = 35;
+
+    /**
+     * Z-order for VSubtitleWidget — above the exploration HUD but below
+     * chapter announcements (110) and the loading screen (200).
+     * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+     */
+    constexpr int32 SubtitleWidgetZOrder = 95;
+
+    /**
+     * Duration in seconds for the brief flash animation that plays on the
+     * VQuestTrackerWidget when the player cycles to the next quest.
+     * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+     */
+    constexpr float QuestTrackerCycleFlashSeconds = 0.15f;
+
+    /**
+     * Duration in seconds for the VSubtitleWidget fade-in / fade-out
+     * show and hide transitions. Shared by both directions for symmetry.
+     * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+     */
+    constexpr float SubtitleFadeSeconds = 0.25f;
+
+    // ─── Phase 71 — Hotbar & Control Layout ──────────────────────────────────
+
+    /**
+     * Number of quick-use item slots in the exploration hotbar.
+     * Always use this constant — never hardcode 4 anywhere in the codebase.
+     * Phase 71 — Hotbar & Control Layout System
+     */
+    constexpr int32 HotbarSlotCount = 4;
+
+    /**
+     * Z-order for VHotbarWidget — exploration HUD strip below the quest tracker
+     * (QuestTrackerWidgetZOrder = 35) so the tracker renders on top.
+     * Phase 71 — Hotbar & Control Layout System
+     */
+    constexpr int32 HotbarWidgetZOrder = 30;
+
+    /**
+     * Z-order for VControlLayoutWidget — pause menu full-screen reference card.
+     * Above the equipment screen (50) and character page (60) but below chapter
+     * announcements (110) and the loading screen (200).
+     * Phase 71 — Hotbar & Control Layout System
+     */
+    constexpr int32 ControlLayoutWidgetZOrder = 65;
+
 } // namespace ValdruunConstants

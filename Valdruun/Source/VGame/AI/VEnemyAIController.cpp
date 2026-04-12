@@ -4,6 +4,9 @@
 // (Headers only forward-declared these  -  the .cpp needs the full definitions.)
 #include "VEnemyCharacter.h"
 #include "VEnemyData.h"
+#include "VBossCharacter.h"         // Phase 73 — boss phase index read for behavior mode
+#include "VEnemySkillData.h"        // Phase 73 — passed to ExecuteAISkill BIE
+#include "VEnemyAIDecisionTree.h"   // Phase 73 — skill selection tree
 #include "Characters/VBaseCharacter.h"
 #include "Combat/VCombatComponent.h"
 #include "Combat/VStatusEffectManager.h"
@@ -59,6 +62,16 @@ void AVEnemyAIController::OnPossess(APawn* InPawn)
     // When the battle manager calls BeginTurn() on this enemy, HandleTurnBegun fires
     // and we run our AI decision for the turn.
     EnemyChar->CombatComponent->OnTurnBegun.AddDynamic(this, &AVEnemyAIController::HandleTurnBegun);
+
+    // PHASE 73 — Decision tree initialization.
+    // Only create the tree when the enemy has a SkillSet assigned.
+    // Enemies without a SkillSet continue using the legacy SelectAction / ExecuteAITurn path.
+    UVEnemyData* EnemyData = EnemyChar->GetEnemyData();
+    if (EnemyData && EnemyData->SkillSet)
+    {
+        DecisionTree = NewObject<UVEnemyAIDecisionTree>(this);
+        DecisionTree->Initialize(EnemyData->SkillSet, GetNameSafe(EnemyChar));
+    }
 }
 
 void AVEnemyAIController::OnUnPossess()
@@ -117,21 +130,38 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* InCharacter)
                  "Fix: set Game Instance Class to UVValdruunGameInstance in Project Settings."));
     }
 
+    // ── Build alive party member list ────────────────────────────────────
+    // Collected here (not inside SelectTarget) so the decision tree can also
+    // use it for targeting context without changing SelectTarget's signature.
+    TArray<AVBaseCharacter*> AlivePartyMembers;
+    if (EnemyChar->CombatComponent)
+    {
+        for (const TWeakObjectPtr<AVBaseCharacter>& WeakChar : EnemyChar->CombatComponent->TurnQueue)
+        {
+            AVBaseCharacter* Candidate = WeakChar.Get();
+            if (!Candidate || !Candidate->IsAlive())
+            {
+                continue;
+            }
+            // Non-enemy characters (protagonist, companions) are party members.
+            if (Cast<AVEnemyCharacter>(Candidate) == nullptr)
+            {
+                AlivePartyMembers.Add(Candidate);
+            }
+        }
+    }
+
     // ── Select Target ────────────────────────────────────────────────────
-    // Find a party member to target based on difficulty rules.
     AVBaseCharacter* Target = SelectTarget(EnemyChar, CurrentDifficulty);
 
     if (!Target)
     {
-        // No valid party targets  -  the battle should be ending.
-        // Log a warning so the battle manager knows to check victory conditions.
         UE_LOG(LogTemp, Warning,
             TEXT("AVEnemyAIController::HandleTurnBegun  -  '%s' found no valid targets. "
                  "Battle manager should have ended the encounter already. "
                  "Ending turn without action."),
             *GetNameSafe(EnemyChar));
 
-        // End the turn so the battle doesn't deadlock.
         if (EnemyChar->CombatComponent)
         {
             EnemyChar->CombatComponent->EndTurn();
@@ -139,11 +169,73 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* InCharacter)
         return;
     }
 
-    // ── Select Action ────────────────────────────────────────────────────
+    // ── PHASE 73: Decision tree path (when SkillSet is assigned) ─────────
+    if (DecisionTree && DecisionTree->IsInitialized())
+    {
+        // Auto-update behaviour mode based on current HP — these override the
+        // phase-set mode when the boss is critically low. Phase mode is preserved
+        // for Balanced/Aggressive/Erratic (non-desperate) states.
+        const float HPPercent = EnemyChar->GetHPPercent();
+        if (HPPercent <= ValdruunConstants::AIDesperateModeHPThreshold)
+        {
+            CurrentBehaviorMode = EVAIBehaviorMode::Desperate;
+        }
+        else if (HPPercent <= ValdruunConstants::AIDefensiveModeHPThreshold &&
+                 CurrentBehaviorMode == EVAIBehaviorMode::Balanced)
+        {
+            // Only shift to Defensive from Balanced — do not override Aggressive/Erratic.
+            CurrentBehaviorMode = EVAIBehaviorMode::Defensive;
+        }
+
+        // Get boss phase index (0 for non-boss enemies).
+        int32 BossPhaseIndex = 0;
+        if (AVBossCharacter* Boss = Cast<AVBossCharacter>(EnemyChar))
+        {
+            // Use the public accessor — CurrentPhaseIndex is private.
+            BossPhaseIndex = Boss->GetCurrentPhase();
+        }
+
+        const bool bIsNullborn = (CurrentDifficulty == EVDifficulty::Nullborn);
+
+        UVEnemySkillData* SelectedSkill = DecisionTree->SelectSkill(
+            BossPhaseIndex,
+            HPPercent,
+            CurrentBehaviorMode,
+            bIsNullborn,
+            AlivePartyMembers);
+
+        if (SelectedSkill)
+        {
+            // Put skill on cooldown immediately (before BIE fires) so the
+            // cooldown is registered even if Blueprint execution is interrupted.
+            DecisionTree->RegisterSkillUsed(SelectedSkill);
+
+            // Fire the skill-path BIE — Blueprint handles animation and effects.
+            // Blueprint must call NotifySkillExecuted(SkillID) when done.
+            ExecuteAISkill(Target, SelectedSkill);
+        }
+        else
+        {
+            // SelectSkill should never return null after a valid Initialize,
+            // but guard defensively — fall through to EndTurn.
+            UE_LOG(LogTemp, Warning,
+                TEXT("AVEnemyAIController::HandleTurnBegun  -  DecisionTree returned null skill on '%s'. "
+                     "Ending turn without action."),
+                *GetNameSafe(EnemyChar));
+
+            if (EnemyChar->CombatComponent)
+            {
+                EnemyChar->CombatComponent->EndTurn();
+            }
+        }
+
+        return; // Decision tree path handled — do not fall into legacy path.
+    }
+
+    // ── Legacy path (no SkillSet) ─────────────────────────────────────────
     // Choose what type of action to take based on difficulty rules.
     EVAIActionType ChosenAction = SelectAction(EnemyChar, Target, CurrentDifficulty);
 
-    // ── Execute ──────────────────────────────────────────────────────────
     // Hand off to Blueprint for skill animation, damage application,
     // and action economy resolution (UsePrimaryAction / EndTurn).
     ExecuteAITurn(Target, ChosenAction);
@@ -312,6 +404,22 @@ EVAIActionType AVEnemyAIController::SelectAction(AVEnemyCharacter* EnemyChar,
 
     // 3. BasicAttack: fallback for non-elemental enemies.
     return EVAIActionType::BasicAttack;
+}
+
+
+// =============================================================================
+// PHASE 73 — SKILL EXECUTION NOTIFICATION
+// =============================================================================
+
+void AVEnemyAIController::NotifySkillExecuted(FName SkillID)
+{
+    // Blueprint calls this after the skill animation resolves.
+    // We tick cooldowns here so all other skills in the set decrement correctly.
+    // (RegisterSkillUsed was already called at selection time.)
+    if (DecisionTree)
+    {
+        DecisionTree->TickCooldowns();
+    }
 }
 
 

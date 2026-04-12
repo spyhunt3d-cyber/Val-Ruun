@@ -1383,3 +1383,95 @@ enum class EVBriefingQuality : uint8
     Full    UMETA(DisplayName = "Full"),    // Weakness breakdown
     Bond    UMETA(DisplayName = "Bond")    // Cassin has marked all enemy positions
 };
+
+// =========================================================
+// PHASE 73 — ENEMY SKILL SYSTEM & ARCHON AI
+// =========================================================
+
+/**
+ * EVEnemySkillType — what category of action an enemy skill represents.
+ * Used by VEnemySkillData to describe the skill and by VEnemyAIDecisionTree
+ * to filter candidates by situation (e.g. prefer StatusApplication when the
+ * target has no active debuffs, prefer Defensive/Shield when HP is low).
+ */
+UENUM(BlueprintType)
+enum class EVEnemySkillType : uint8
+{
+    PhysicalAttack    UMETA(DisplayName = "Physical Attack"),     // Standard melee/ranged physical damage
+    ElementalAttack   UMETA(DisplayName = "Elemental Attack"),    // Single-target elemental damage
+    AoEAttack         UMETA(DisplayName = "AoE Attack"),          // Multi-target damage (row or full party)
+    StatusApplication UMETA(DisplayName = "Status Application"),  // Applies a status effect without damage
+    SelfBuff          UMETA(DisplayName = "Self Buff"),           // Buffs the enemy's own stats
+    PartyDebuff       UMETA(DisplayName = "Party Debuff"),        // Debuffs the whole player party
+    Shield            UMETA(DisplayName = "Shield"),              // Re-applies Null Shield layers mid-combat
+    Summon            UMETA(DisplayName = "Summon"),              // Spawns additional enemy units
+    PhaseTransition   UMETA(DisplayName = "Phase Transition"),    // Signals a boss phase change (auto-triggered, not selected)
+    Signature         UMETA(DisplayName = "Signature"),           // Boss-unique named ability (e.g. Archon Rend)
+    NullAbility       UMETA(DisplayName = "Null Ability"),        // Seraphveil: bypass resistances, cause NullriftStack
+    MirrorAbility     UMETA(DisplayName = "Mirror Ability"),      // Seraphveil: reflects last player skill used
+    GravityAbility    UMETA(DisplayName = "Gravity Ability")      // Seraphveil: HP-percent damage, cannot KO
+};
+
+/**
+ * EVEnemyTargetType — who a skill targets.
+ * Row-based options (VanguardRow / MidRow / RearRow) align with the 3-row
+ * formation system; the AI does not need individual character references for
+ * AoE rows — the battle manager resolves occupants from the current formation.
+ */
+UENUM(BlueprintType)
+enum class EVEnemyTargetType : uint8
+{
+    SingleLowestHP      UMETA(DisplayName = "Single — Lowest HP"),        // Focused kill pressure
+    SingleHighestThreat UMETA(DisplayName = "Single — Highest Threat"),   // Burst bar or recent damage output
+    SingleRandom        UMETA(DisplayName = "Single — Random"),           // Unpredictable
+    AllPartyMembers     UMETA(DisplayName = "All Party Members"),         // Full-party AoE
+    VanguardRow         UMETA(DisplayName = "Vanguard Row"),              // Front row AoE
+    MidRow              UMETA(DisplayName = "Mid Row"),                   // Middle row AoE
+    RearRow             UMETA(DisplayName = "Rear Row"),                  // Back row AoE
+    Self                UMETA(DisplayName = "Self"),                      // Self-targeting (buffs, heals)
+    AllEnemyAllies      UMETA(DisplayName = "All Enemy Allies")           // Buffs all active enemy units
+};
+
+/**
+ * EVAIBehaviorMode — the overall tactical posture of an enemy this turn.
+ * Selected by VEnemyAIDecisionTree based on HP %, phase, and difficulty.
+ * Influences skill weighting before the final weighted-random roll.
+ *
+ * Balanced:    default mode — all skill types considered normally
+ * Aggressive:  up-weights damage skills; down-weights defensive
+ * Defensive:   up-weights Shield/SelfBuff/HealSelf; avoids all-or-nothing swings
+ * Erratic:     randomizes weights heavily (used by Null-corrupted enemies)
+ * Desperate:   triggered at critical HP — strongly prefers Signature/NullAbility
+ * Passive:     skip or minimal action (stunned variant; decision tree exits early)
+ */
+UENUM(BlueprintType)
+enum class EVAIBehaviorMode : uint8
+{
+    Balanced   UMETA(DisplayName = "Balanced"),    // Default — all weights normal
+    Aggressive UMETA(DisplayName = "Aggressive"),  // Favour damage skills
+    Defensive  UMETA(DisplayName = "Defensive"),   // Favour shield and self-heal
+    Erratic    UMETA(DisplayName = "Erratic"),     // Weights randomised (Null corruption)
+    Desperate  UMETA(DisplayName = "Desperate"),   // Critical HP — Signature/Null priority
+    Passive    UMETA(DisplayName = "Passive")      // Minimal action; tree exits early
+};
+
+
+// ─── Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks ───────────────────
+
+/**
+ * Identifies where a subtitle originated. Blueprint can apply different
+ * visual treatment (position, font weight, background opacity) based on source.
+ *
+ * None     — no subtitle active
+ * Dialogue — subtitle mirroring NPC dialogue spoken through VDialogueManager
+ * Cutscene — subtitle shown during a pre-rendered or Sequencer cinematic
+ *
+ * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+ */
+UENUM(BlueprintType)
+enum class EVSubtitleSource : uint8
+{
+    None     UMETA(DisplayName = "None"),
+    Dialogue UMETA(DisplayName = "Dialogue"),
+    Cutscene UMETA(DisplayName = "Cutscene")
+};

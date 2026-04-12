@@ -3,6 +3,9 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "VTypes.h"
+// Full include required — TObjectPtr<UVEnemySkillSet> appears in a UPROPERTY,
+// and UE reflection needs the complete type definition (not just a forward declaration).
+#include "VEnemySkillSet.h"
 #include "VEnemyData.generated.h"
 
 // Forward declaration — VLootTable is in Items/ and we only need a pointer here.
@@ -292,6 +295,19 @@ public:
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AI")
     EVStatusEffect PreferredStatusEffect = EVStatusEffect::None;
+
+    /**
+     * The skill repertoire for this enemy. Assign DA_SkillSet_<EnemyID> here.
+     * Null = legacy behaviour only (the AI uses EVAIActionType flags below).
+     * When non-null, VEnemyAIDecisionTree takes over skill selection each turn
+     * via the weighted-random pipeline and ExecuteAISkill BIE fires instead of
+     * the legacy ExecuteAITurn BIE — both can coexist without breaking old Blueprints.
+     *
+     * PHASE 73 addition. Leave null for all existing enemies until their DataAssets
+     * are created in the editor — they will continue using the legacy action path.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "AI")
+    TObjectPtr<UVEnemySkillSet> SkillSet;
 
     /**
      * True if this enemy has a healing skill it can use on itself.

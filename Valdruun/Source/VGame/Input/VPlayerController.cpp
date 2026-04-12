@@ -205,7 +205,11 @@ void AVValdruunPlayerController::SetInputContextExploration()
     UVValdruunInputComponent::AddMappingContext(
         this, InputConfig->IMC_Exploration, ValdruunConstants::InputPriorityExploration);
 
+    // Phase 69: capture old context before overwriting, then broadcast so widgets
+    // can show/hide reactively (VQuestTrackerWidget, VSubtitleWidget).
+    const EVInputContext OldContext_Exploration = CurrentContext;
     CurrentContext = EVInputContext::Exploration;
+    OnInputContextChanged.Broadcast(OldContext_Exploration, EVInputContext::Exploration);
 
     UE_LOG(LogTemp, Log,
         TEXT("AVValdruunPlayerController: Input context → Exploration."));
@@ -226,7 +230,10 @@ void AVValdruunPlayerController::SetInputContextCombat()
     UVValdruunInputComponent::AddMappingContext(
         this, InputConfig->IMC_Combat, ValdruunConstants::InputPriorityCombat);
 
+    // Phase 69: capture-then-assign pattern — old context must be read BEFORE the write.
+    const EVInputContext OldContext_Combat = CurrentContext;
     CurrentContext = EVInputContext::Combat;
+    OnInputContextChanged.Broadcast(OldContext_Combat, EVInputContext::Combat);
 
     UE_LOG(LogTemp, Log,
         TEXT("AVValdruunPlayerController: Input context → Combat."));
@@ -247,6 +254,11 @@ void AVValdruunPlayerController::SetInputContextMenu()
 
     bMenuContextActive = true;
 
+    // Phase 69: CurrentContext is the base (Exploration/Combat) — broadcast that
+    // Menu is now the effective context. No OldContext capture needed because
+    // SetInputContextMenu does not modify CurrentContext.
+    OnInputContextChanged.Broadcast(CurrentContext, EVInputContext::Menu);
+
     UE_LOG(LogTemp, Log,
         TEXT("AVValdruunPlayerController: Menu context stacked (base: %s)."),
         CurrentContext == EVInputContext::Combat ? TEXT("Combat") : TEXT("Exploration"));
@@ -263,6 +275,10 @@ void AVValdruunPlayerController::ExitMenuContext()
     // remains active underneath and immediately takes effect again.
     UVValdruunInputComponent::RemoveMappingContext(this, InputConfig->IMC_Menu);
     bMenuContextActive = false;
+
+    // Phase 69: re-broadcast the base context so widgets know the menu closed.
+    // Symmetric pair with SetInputContextMenu: (Menu → CurrentContext).
+    OnInputContextChanged.Broadcast(EVInputContext::Menu, CurrentContext);
 
     UE_LOG(LogTemp, Log,
         TEXT("AVValdruunPlayerController: Menu context removed (returned to %s)."),
@@ -289,7 +305,10 @@ void AVValdruunPlayerController::SetInputContextCutscene()
     UVValdruunInputComponent::AddMappingContext(
         this, InputConfig->IMC_Cutscene, ValdruunConstants::InputPriorityCutscene);
 
+    // Phase 69: capture-then-assign pattern, same as Exploration/Combat.
+    const EVInputContext OldContext_Cutscene = CurrentContext;
     CurrentContext = EVInputContext::Cutscene;
+    OnInputContextChanged.Broadcast(OldContext_Cutscene, EVInputContext::Cutscene);
 
     UE_LOG(LogTemp, Log,
         TEXT("AVValdruunPlayerController: Input context → Cutscene (all other input blocked)."));

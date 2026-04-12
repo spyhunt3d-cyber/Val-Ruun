@@ -2,6 +2,7 @@
 
 // Full headers for systems called in this file.
 #include "VEnemyData.h"
+#include "VEnemyAIController.h"     // Phase 73 — SetBehaviorMode() call in UpdatePhaseSkills
 #include "Combat/VBreakSystem.h"
 #include "Combat/VStatusEffectManager.h"
 #include "Combat/VCombatComponent.h"
@@ -199,6 +200,13 @@ void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
             PhaseData.NewShieldElements.Num());
     }
 
+    // ── Step 2.5: Update AI skill set and behavior mode ──────────────────
+    // PHASE 73 — After shields are reset, tell the AI to adopt the new phase's
+    // behavior mode and apply any NullriftStacks defined in the PhaseDataAsset.
+    // Must fire BEFORE ApplyStatusToParty so the boss is already in its new
+    // tactical posture when the party's debuff response begins.
+    UpdatePhaseSkills(TransitionIndex);
+
     // ── Step 3: Apply mass status effect ─────────────────────────────────
     // Applying a debuff to the whole party on phase transition creates tension
     // and signals to the player that a new phase has begun.
@@ -281,4 +289,121 @@ int32 AVBossCharacter::GetTotalPhases() const
 {
     // Total phases = number of transitions + 1 (the opening phase).
     return TotalPhaseTransitions + 1;
+}
+
+
+// =============================================================================
+// PHASE 73 — PHASE SKILL UPDATE
+// =============================================================================
+
+void AVBossCharacter::UpdatePhaseSkills(int32 TransitionIndex)
+{
+    // ── A. Update AI behavior mode ────────────────────────────────────────
+    // If this boss has a SkillSet, each phase can define a new behavior mode
+    // (e.g., Phase 1 → Aggressive, Phase 2 → Desperate).
+    // We read it from the SkillSet's phase override and push it to the controller
+    // so the decision tree immediately uses the new mode on the very next turn.
+    if (EnemyDataAsset && EnemyDataAsset->SkillSet)
+    {
+        AVEnemyAIController* AIController = Cast<AVEnemyAIController>(GetController());
+        if (AIController)
+        {
+            // GetBehaviorModeForPhase uses CurrentPhaseIndex (already incremented in Step 1)
+            // so this correctly reads the mode defined for the NEW phase.
+            EVAIBehaviorMode NewMode = EnemyDataAsset->SkillSet->GetBehaviorModeForPhase(CurrentPhaseIndex);
+            AIController->SetBehaviorMode(NewMode);
+
+            UE_LOG(LogTemp, Log,
+                TEXT("AVBossCharacter::UpdatePhaseSkills  -  '%s' Phase %d: "
+                     "AI behavior mode updated to %d."),
+                *GetNameSafe(this),
+                CurrentPhaseIndex,
+                static_cast<int32>(NewMode));
+        }
+        else
+        {
+            // Boss is not yet possessed or is using a non-AI controller.
+            // Behavior mode will default to Balanced and auto-shift via HP thresholds.
+            UE_LOG(LogTemp, Warning,
+                TEXT("AVBossCharacter::UpdatePhaseSkills  -  '%s' has no AVEnemyAIController. "
+                     "Behavior mode not updated for Phase %d. "
+                     "This is expected if the boss was not yet possessed."),
+                *GetNameSafe(this),
+                CurrentPhaseIndex);
+        }
+    }
+
+    // ── B. Apply NullriftStacks from PhaseDataAsset ───────────────────────
+    // PhaseDataAssets[TransitionIndex] is the optional presentation asset for
+    // this specific phase transition. If NullriftStacksOnEntry > 0, each alive
+    // party member receives that many NullriftStacks immediately on transition.
+    //
+    // This fires BEFORE ApplyStatusToParty (Step 3) so the Nullrift stacks
+    // are already applied when the transition status debuff lands — maximum
+    // pressure on the player during the phase change window.
+    if (!PhaseDataAssets.IsValidIndex(TransitionIndex))
+    {
+        // No phase data asset assigned for this transition — skip silently.
+        // Phase data assets are optional; the phase system works without them.
+        return;
+    }
+
+    UVBossSkillPhaseData* PhaseAsset = PhaseDataAssets[TransitionIndex].Get();
+    if (!PhaseAsset)
+    {
+        // Slot is in the array but the reference is null (asset not assigned in editor).
+        return;
+    }
+
+    if (PhaseAsset->NullriftStacksOnEntry <= 0)
+    {
+        // No stacks to apply.
+        return;
+    }
+
+    if (!CombatComponent)
+    {
+        // No combat component — skip gracefully. Error already logged by ApplyStatusToParty
+        // if it fires after this, so no need to duplicate the warning here.
+        return;
+    }
+
+    int32 StacksApplied = 0;
+
+    for (const TWeakObjectPtr<AVBaseCharacter>& WeakChar : CombatComponent->TurnQueue)
+    {
+        AVBaseCharacter* Character = WeakChar.Get();
+
+        // Skip null, dead, and enemy characters.
+        if (!Character || !Character->IsAlive())
+        {
+            continue;
+        }
+        if (Cast<AVEnemyCharacter>(Character) != nullptr)
+        {
+            continue;
+        }
+
+        if (!Character->StatusEffectManager)
+        {
+            continue;
+        }
+
+        // Apply NullriftStacksOnEntry stacks to this party member.
+        // AddNullriftStack() caps at 5 and handles full-corruption internally.
+        for (int32 i = 0; i < PhaseAsset->NullriftStacksOnEntry; ++i)
+        {
+            Character->StatusEffectManager->AddNullriftStack();
+        }
+
+        StacksApplied += PhaseAsset->NullriftStacksOnEntry;
+    }
+
+    UE_LOG(LogTemp, Log,
+        TEXT("AVBossCharacter::UpdatePhaseSkills  -  '%s' Phase %d: "
+             "Applied %d NullriftStack(s) per party member (%d total stacks applied)."),
+        *GetNameSafe(this),
+        CurrentPhaseIndex,
+        PhaseAsset->NullriftStacksOnEntry,
+        StacksApplied);
 }
