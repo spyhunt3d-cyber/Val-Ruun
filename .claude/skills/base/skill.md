@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–70+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 41–71+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–40
 
 ## Critical Naming Conventions
@@ -43,7 +43,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~426 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+~460 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
@@ -53,7 +53,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–67 + 70 complete. ~432 source files, ~137,700 lines C++. **Next phase: 68.**
+Phases 1–71 complete (incl. 69 & 70). ~460 source files, ~142,000 lines C++. **Next phase: 72.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -68,7 +68,8 @@ Phases 1–67 + 70 complete. ~432 source files, ~137,700 lines C++. **Next phase
 - `VMusicCrossfadeManager` — click-free kingdom music transitions; wraps VAudioManager with timer-sequenced fade pipeline; replaces direct `SetCurrentKingdom()` calls
 - `VFettlewickScheduler` — global query API for Fettlewick's current city and per-chapter inventory seed; bridges actor-level schedule to quest/achievement systems
 - `VFirstBootManager` — first-launch detection + settings persistence; reads/writes `VSaveSlots::Settings` (`"SaveSlot_Settings"`); fires `OnFirstBootSequenceBegin` / `OnFirstBootSequenceComplete`; **never delete this slot via VSaveManager**
-- `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI
+- `VPlatformManager` — wraps IOnlineSubsystem for rich presence, cloud saves, achievement routing; OSS headers in .cpp only (not .h); all ops null-check `IOnlineSubsystem::Get()` for PIE safety
+- `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI; `HotbarData` field on save game persists the 8-slot hotbar
 
 ---
 **Last Updated:** 2026-04-11
