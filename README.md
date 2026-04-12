@@ -195,7 +195,7 @@ cd valdruun
 | 66 | Music Crossfade & Fettlewick Scheduler | ✅ Complete |
 | 67 | Game Over Screen & First Boot | ✅ Complete |
 | 68 | Button Prompts & Inventory Sort | ✅ Complete |
-| 69 | Quest HUD, Subtitle Sync & Platform Hooks | ⏳ Pending |
+| 69 | Quest HUD, Subtitle Sync & Platform Hooks | ✅ Complete |
 | 70 | Character Page & Progression Display | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
