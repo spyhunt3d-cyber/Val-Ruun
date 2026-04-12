@@ -2,7 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "AI/VEnemyCharacter.h"
+// Full include needed — TObjectPtr<UVBossSkillPhaseData> appears in a UPROPERTY array.
+#include "VBossSkillPhaseData.h"
 #include "VBossCharacter.generated.h"
+
+// Forward declaration — full header in VBossCharacter.cpp only.
+// Avoids circular includes (VEnemyAIController → VEnemyAIDecisionTree → VEnemySkillSet).
+class AVEnemyAIController;
 
 
 /**
@@ -61,6 +67,27 @@ protected:
 
 
 public:
+
+    // ─────────────────────────────────────────────────────────────────────
+    // PHASE 73 — PHASE PRESENTATION DATA
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Optional per-phase transition data assets (one per phase change).
+     * Index 0 = the transition INTO phase 1 (same index as PhaseTransitions[0] in EnemyData).
+     *
+     * When assigned, UpdatePhaseSkills() reads this asset during ExecutePhaseTransition()
+     * to apply NullriftStacks on party entry and to set the AI's new behavior mode.
+     * Blueprint reads BehaviorModeOnEntry, VoiceLineID, and SummonEnemyIDsOnEntry from
+     * the OnPhaseTransition() BIE context for cinematic responses.
+     *
+     * Leave null for non-boss enemies or bosses without special phase presentation.
+     * The phase system works correctly without these assigned — they are additive.
+     *
+     * Create: DA_BossPhase_<BossID>_Phase<N>  (e.g. DA_BossPhase_Zerathel_Phase2)
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss Phases")
+    TArray<TObjectPtr<UVBossSkillPhaseData>> PhaseDataAssets;
 
     // ─────────────────────────────────────────────────────────────────────
     // INITIALIZATION
@@ -193,4 +220,23 @@ private:
      * @param Effect  The status effect to apply to all alive non-enemy characters.
      */
     void ApplyStatusToParty(EVStatusEffect Effect);
+
+    /**
+     * PHASE 73 — Called inside ExecutePhaseTransition() between step 2 (shield reset)
+     * and step 3 (party status application).
+     *
+     * Performs the following:
+     *   A. Reads SkillSet->GetBehaviorModeForPhase(NewPhaseIndex) and calls
+     *      SetBehaviorMode() on the AI controller, so the decision tree adopts the
+     *      designer-specified posture for the new phase immediately.
+     *   B. If PhaseDataAssets[TransitionIndex] is assigned:
+     *      - Applies NullriftStacksOnEntry to each alive party member.
+     *
+     * Does NOT apply shield restoration from PhaseDataAssets — that is already
+     * handled by ExecutePhaseTransition's shield reset step (step 2) using the
+     * data from FVBossPhaseData::NewShieldElements. Designer assigns each independently.
+     *
+     * @param TransitionIndex  Same index passed to ExecutePhaseTransition().
+     */
+    void UpdatePhaseSkills(int32 TransitionIndex);
 };

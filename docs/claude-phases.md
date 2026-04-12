@@ -35,6 +35,158 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 71 — Hotbar & Control Layout System
+
+**New files:**
+- `Source/VGame/Characters/VHotbarComponent.h/.cpp` — `UActorComponent` attached to `AVProtagonist` only. Manages 4 named-item slots (`TArray<FName> HotbarSlots`, always exactly `HotbarSlotCount = 4` entries, `NAME_None` = empty). `AssignItemToSlot(SlotIndex, ItemID)` validates inventory membership before writing. `UseItemInSlot(SlotIndex)` deducts 1 from `VInventoryComponent` and fires `OnHotbarItemUsed` — it does NOT apply gameplay effects; that is Blueprint's job. Slots are NOT auto-cleared when count reaches 0 (intentional UX "restock me" cue). `SaveToSaveData` / `LoadFromSaveData` handle forward/backward save compatibility by padding short arrays with `NAME_None` and truncating oversized ones.
+- `Source/VGame/UI/VHotbarWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder 30, below quest tracker at 35). Binds to `VHotbarComponent::OnHotbarSlotChanged` and `OnHotbarItemUsed` in `NativeConstruct`; unbinds in `NativeDestruct`. Binds to `AVValdruunPlayerController::OnInputContextChanged` to hide outside `EVInputContext::Exploration`. `bIsVisible` redundancy guard prevents duplicate `OnHotbarShown`/`OnHotbarHidden` events (mirrors Phase 69 pattern). `NotifyOpenAssignMenu(SlotIndex)` fires `OnOpenAssignMenu(SlotIndex, AllItems)` BIE — passes all inventory items; Blueprint filters to `EVItemType::Consumable` via `VDataRegistry` (same delegation boundary as `VEquipmentWidget` Phase 58).
+- `Source/VGame/UI/VHotbarAssignWidget.h/.cpp` — Abstract `UUserWidget`; modal overlay for assigning a consumable to a slot. `OpenForSlot(InSlotIndex, InItems, bSlotOccupied)` caches `VHotbarComponent` and fires `OnPopulated` BIE. `NotifyItemSelected(ItemID)` → `VHotbarComponent::AssignItemToSlot()` → `OnAssignConfirmed(SlotIndex, ItemID)`. `NotifyClearSlot()` → `ClearSlot()` → `OnAssignConfirmed(SlotIndex, NAME_None)`. `NotifyCancel()` → `OnAssignCancelled()`. `bChoiceMade` guard prevents double-fire from input buffering.
+- `Source/VGame/UI/VControlLayoutWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder 65). Read-only button-reference screen. `FVControlEntry` USTRUCT (ActionLabel, ButtonLabel, Category). `OpenScreen()` builds 14 entries via `BuildControlEntries(Device)` and fires `OnControlsReady(Entries, DeviceType)` BIE. Binds to `AVValdruunPlayerController::OnInputDeviceChanged`; fires `OnDeviceChanged(NewEntries, NewDeviceType)` BIE for hot-swap while open. All button label resolution delegates to `UVButtonPromptLibrary::GetShortButtonLabel()` — single source of truth shared with the Phase 68 inline prompt system.
+
+**Modified files:**
+- `VGameConstants.h` — Phase 71 block: `HotbarSlotCount` (4), `HotbarWidgetZOrder` (30), `ControlLayoutWidgetZOrder` (65)
+- `Save/VValdruunSaveGame.h` — `FVHotbarSaveData` USTRUCT (`TArray<FName> SlotItemIDs`) added before `FVProtagonistSaveData`; `FVHotbarSaveData HotbarData` field added to `FVProtagonistSaveData`
+
+**No VTypes.h additions. No Build.cs changes.**
+
+**VGameConstants.h additions (Phase 71):**
+- `HotbarSlotCount` (4) — always use this constant in loop bounds; never hardcode `4`
+- `HotbarWidgetZOrder` (30) — below quest tracker (35) and all other HUD layers
+- `ControlLayoutWidgetZOrder` (65) — above equipment widget (50) and character page (60)
+
+#### UVHotbarComponent (UActorComponent — Characters/VHotbarComponent.h/.cpp)
+
+**UseItemInSlot() intent split:** C++ calls `VInventoryComponent::RemoveItem(ItemID, 1)` and fires `OnHotbarItemUsed(SlotIndex, ItemID, RemainingCount)`. It does NOT call healing, status clear, or any gameplay system. Blueprint binds `OnHotbarItemUsed` and routes to `VStatusEffectManager`, character stats, etc. This is an intentional responsibility split — the hotbar component is pure bookkeeping.
+
+**Empty-slot UX intent:** When `RemainingCount` reaches 0 after a use, the slot assignment (`HotbarSlots[SlotIndex]`) is NOT cleared. The occupied-but-empty slot is a visible "restock me" cue. `VHotbarWidget` should grey out slots where `GetSlotItemCount()` returns 0.
+
+**LoadFromSaveData broadcast:** Broadcasts `OnHotbarSlotChanged` for every slot after loading. VHotbarWidget doesn't need a "refresh all" — it just binds the delegate and receives slot updates from save restore automatically.
+
+**AssignItemToSlot inventory gate:** Passing an ItemID that is not currently in inventory is rejected (logs Warning, returns false). This prevents ghost-assignment of items the player doesn't own.
+
+IMPORTANT — `FVHotbarSaveData` must appear BEFORE `FVProtagonistSaveData` in `VValdruunSaveGame.h` because it is an inline embedded field (not a pointer). C++ requires the complete type at the point of embedding.
+
+IMPORTANT — Blueprint setup for Phase 71:
+1. Attach `BP_VHotbarComponent` to `BP_VProtagonist`. In VSaveManager, call `SaveToSaveData(ProtagonistSave.HotbarData)` and `LoadFromSaveData(ProtagonistSave.HotbarData)`.
+2. `BP_VHotbarWidget` (ZOrder 30): implement `OnSlotUpdated` to resolve icon via VDataRegistry and update count badge; implement `OnSlotItemUsed` for brief use animation; implement `OnHotbarShown/Hidden` for slide/fade. Wire D-pad/1–4 keys to `NotifySlotActivated(Index)`. Wire long-press to `NotifyOpenAssignMenu(Index)`. **Separately** bind `VHotbarComponent::OnHotbarItemUsed` in Blueprint to apply the item's gameplay effect.
+3. `BP_VHotbarAssignWidget`: implement `OnPopulated` to build list filtered to `EVItemType::Consumable` via VDataRegistry; implement `OnAssignConfirmed/OnAssignCancelled` with RemoveFromParent().
+4. `BP_VControlLayoutWidget` (ZOrder 65): implement `OnControlsReady` to populate grouped table; implement `OnDeviceChanged` to rebuild on device swap; implement `OnControlsClosed` with RemoveFromParent(). Open from pause menu.
+
+---
+
+### Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+
+**New files:**
+- `Source/VGame/UI/VQuestTrackerWidget.h/.cpp` — Abstract UUserWidget; exploration HUD card showing tracked quest name + active objective. Binds to `VQuestManager::OnTrackedQuestChanged` and `VPlayerController::OnInputContextChanged`. Visible only in Exploration context; hidden in Combat/Menu/Cutscene. `FVQuestTrackerEntry` USTRUCT (QuestID, DisplayName, CurrentObjectiveText, ActiveObjectiveIndex, TotalObjectives) — populated from `VQuestManager::GetQuestData()` + `GetActiveObjectiveIndex()`. `OnTrackerFlash()` BIE fires on quest switch (QuestTrackerCycleFlashSeconds = 0.15s flash cue). `SetTrackerVisible(bool)` private guard prevents duplicate Show/Hide events.
+- `Source/VGame/UI/VSubtitleWidget.h/.cpp` — Abstract UUserWidget; driven subtitle display layer. `ShowSubtitle(FText, Duration, EVSubtitleSource)` with `FTimerHandle` auto-hide (Duration=0 waits for explicit `HideSubtitle()`). `SyncWithDialogueLine(FText, float)` — called by VDialogueManager per dialogue line. `AreSubtitlesEnabled()` reads `VValdruunGameInstance::GetCurrentSettings().bSubtitlesEnabled`. Hides automatically when Combat context entered (battle has its own text layer). `EVSubtitleSource` (None/Dialogue/Cutscene) tags which system is driving the subtitle.
+- `Source/VGame/UI/VPlatformHookLibrary.h/.cpp` — UBlueprintFunctionLibrary; static `GetButtonLabel(ActionName, DeviceType)` maps 11 action names × 3 device types to platform-correct button label text. Internal `static const FButtonRow GButtonTable[]` — zero heap allocation per call. `GetShortButtonLabel()` (same result, separate function for Blueprint layout distinction). `IsGamepadActive()` convenience query. 11 supported actions: Confirm/Cancel/PrimaryAction/ReactionAction/QuickAction/TriggerBurst/SwitchRowForward/SwitchRowBack/OpenMenu/Interact/Skip.
+
+**Modified files:**
+- `VTypes.h` — Phase 69 block: `EVSubtitleSource` enum (3 values: None/Dialogue/Cutscene)
+- `VGameConstants.h` — Phase 69 block: `QuestTrackerWidgetZOrder` (35), `SubtitleWidgetZOrder` (95), `QuestTrackerCycleFlashSeconds` (0.15f), `SubtitleFadeSeconds` (0.25f)
+- `Input/VPlayerController.h` — `FOnInputContextChanged` delegate declared at file scope; `OnInputContextChanged` UPROPERTY added (BlueprintAssignable)
+- `Input/VPlayerController.cpp` — All 5 context-switch methods now broadcast `OnInputContextChanged(OldContext, NewContext)`: `SetInputContextExploration` (capture-before-assign), `SetInputContextCombat` (capture-before-assign), `SetInputContextMenu` (broadcasts CurrentContext→Menu without modifying CurrentContext), `ExitMenuContext` (broadcasts Menu→CurrentContext on menu close), `SetInputContextCutscene` (capture-before-assign)
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 69):**
+- `EVSubtitleSource` (3 values: None/Dialogue/Cutscene) — tags which system is driving the active subtitle; Blueprint uses this to apply different styling (speaker name shown for Dialogue, cinematic style for Cutscene)
+
+**VGameConstants.h additions (Phase 69):**
+- `QuestTrackerWidgetZOrder` (35) — below HUD (45) and subtitle (95); exploration layer
+- `SubtitleWidgetZOrder` (95) — above HUD/tracker, below tutorial hints (150) and loading screen (200)
+- `QuestTrackerCycleFlashSeconds` (0.15f) — duration hint for the Blueprint flash animation on quest switch
+- `SubtitleFadeSeconds` (0.25f) — fade duration hint for Blueprint subtitle panel animation
+
+#### FOnInputContextChanged (VPlayerController.h)
+`DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams` — fires on EVERY context transition (Exploration↔Combat, stacked Menu open/close, Cutscene entry). Both `VQuestTrackerWidget` and `VSubtitleWidget` bind to this in `NativeConstruct` and unbind in `NativeDestruct`. No per-frame polling needed.
+
+**Capture-before-assign pattern (SetInputContextExploration/Combat/Cutscene):**
+The old context MUST be captured into a local `const EVInputContext OldContext_X = CurrentContext` BEFORE `CurrentContext` is overwritten. Reversing the order would broadcast (NewContext, NewContext) — both params identical. This pattern is used by all three full-swap methods.
+
+**SetInputContextMenu stacked model:**
+`SetInputContextMenu` does NOT modify `CurrentContext` — it layers Menu on top of the base. So it broadcasts `(CurrentContext, Menu)` using the base value directly (no OldContext capture needed). `ExitMenuContext` broadcasts `(Menu, CurrentContext)` — symmetric restoration. `GetCurrentInputContext()` NEVER returns `EVInputContext::Menu`; the delegate stream is the only way to receive Menu open/close signals.
+
+#### UVQuestTrackerWidget context-hide behavior
+
+Show condition: `NewContext == EVInputContext::Exploration`. Hide condition: any other context. The redundancy guard (`bIsVisible` flag) in `SetTrackerVisible()` prevents Blueprint from receiving duplicate `OnTrackerShown`/`OnTrackerHidden` events when two identical contexts arrive in sequence (e.g. two Exploration broadcasts).
+
+IMPORTANT — `HandleTrackedQuestChanged` and `HandleInputContextChanged` MUST have `UFUNCTION()` macros. UE5 dynamic delegates locate callbacks via reflection — without `UFUNCTION()` the `AddDynamic()` call compiles silently but the callback never fires at runtime.
+
+IMPORTANT — `VQuestManager::GetTrackedQuestID()`, `GetQuestData(FName)`, and `GetActiveObjectiveIndex(FName)` are used by VQuestTrackerWidget. If any of these don't exist yet on VQuestManager, they must be added. `GetTrackedQuestID()` should return `NAME_None` when nothing is tracked.
+
+#### UVSubtitleWidget auto-hide timer
+
+`FTimerHandle AutoHideTimerHandle` — `GetWorld()->GetTimerManager().SetTimer(...)` schedules `HandleAutoHideTimer()` after `Duration` seconds. `ClearTimer()` is called in both `HideSubtitle()` and `NativeDestruct()` to prevent callbacks into destroyed objects. Duration=0 path intentionally skips `SetTimer` — caller must call `HideSubtitle()` explicitly (used for player-input-gated dialogue).
+
+IMPORTANT — Blueprint setup for Phase 69:
+1. Create `BP_VQuestTrackerWidget` (child of UVQuestTrackerWidget, ZOrder 35). Implement `OnTrackerUpdated(Entry)` to set text widgets from Entry fields. Implement `OnTrackerShown/Hidden` with slide-in/slide-out animations. Implement `OnTrackerFlash` with a 0.15s highlight pulse. VHUD adds the widget and calls `RefreshTrackedQuest()` on first show.
+2. Create `BP_VSubtitleWidget` (child of UVSubtitleWidget, ZOrder 95). Implement `OnSubtitleShown(Text, Source)` to fade in the subtitle panel and set text; use Source to conditionally show speaker-name header. Implement `OnSubtitleHidden` to fade out. VDialogueManager calls `SyncWithDialogueLine(LineText, LineDuration)` per line; cinematic system calls `ShowSubtitle(Text, Duration, Cutscene)`.
+3. No new Blueprint required for VPlatformHookLibrary — it's a static BFL; any Blueprint can call `GetButtonLabel(ActionName, GetCurrentInputDevice())` to get the correct label for the current device. Pair with `VButtonPromptWidget` (Phase 68) where icon + label are both needed.
+
+---
+
+### Phase 73 — Enemy Skill System & Archon AI
+
+**New files:**
+- `Source/VGame/AI/VEnemySkillData.h` — header-only `UPrimaryDataAsset`; 18 UPROPERTY fields defining one skill (ID, type, targets, damage, effects, weighting, cooldown, telegraph, summon)
+- `Source/VGame/AI/VEnemySkillSet.h/.cpp` — `UPrimaryDataAsset` grouping a boss's full skill list; `FVPhaseSkillOverride` USTRUCT for per-phase skill lists + behavior modes; `GetSkillsForPhase()`, `GetBehaviorModeForPhase()`, `ValidateSkillSet()`
+- `Source/VGame/AI/VBossSkillPhaseData.h` — header-only `UPrimaryDataAsset`; phase transition event data (voice, music, summons, NullriftStacksOnEntry, shield restoration, behavior mode)
+- `Source/VGame/AI/VEnemyAIDecisionTree.h/.cpp` — `UObject` (not UActorComponent) owned by `VEnemyAIController`; 5-step selection pipeline: GetSkillsForPhase → FilterEligibleSkills → ComputeWeights (behavior mode weighted) → WeightedRandomIndex → fallback to BasicAttackFallback; cooldown tracking via `TMap<FName, int32> SkillCooldowns`
+- `Source/VGame/AI/VArchonSkillComponent.h/.cpp` — `UActorComponent` attached to `AVBossCharacter`; dispatches by `ArchonIndex (1–7)` to per-Archon handlers; implements Glacial Entombment, Ashen Eruption, Tidelock Spiral, Rootbind Surge, Gale Fracture, Radiant Crucible, Null Consuming; Mirror state tracking for Seraphveil
+
+**Modified files:**
+- `VTypes.h` — Phase 73 block: `EVEnemySkillType` (13 values), `EVEnemyTargetType` (9 values), `EVAIBehaviorMode` (6 values: Balanced/Aggressive/Defensive/Erratic/Desperate/Passive)
+- `VGameConstants.h` — Phase 73 constants: `AIDesperateModeHPThreshold` (0.20f), `AIDefensiveModeHPThreshold` (0.45f), `AIDesperateSignatureWeightMultiplier` (3.0f), `AIDefensiveSkillWeightMultiplier` (2.5f), `AIAggressiveDamageWeightMultiplier` (2.0f), `GravityAbilityMinHPPercent` (0.01f), `MirrorAbilityActiveTurns` (2), `EnemySkillSetMaxSkills` (12), `EnemySkillMinCooldownTurns` (1), `EnemySkillMaxCooldownTurns` (10), `EnemySummonMaxUnitsPerSkill` (3), `EnemyMaxBuffStacks` (5)
+- `AI/VEnemyData.h` — `TObjectPtr<UVEnemySkillSet> SkillSet` UPROPERTY added; full `#include "VEnemySkillSet.h"` required (not forward declaration) because `TObjectPtr` appears in UPROPERTY
+- `AI/VEnemyAIController.h/.cpp` — `ExecuteAISkill(Target, UVEnemySkillData*)` BIE added; `NotifySkillExecuted(FName)` BlueprintCallable; `SetBehaviorMode()`/`GetBehaviorMode()`; `TObjectPtr<UVEnemyAIDecisionTree> DecisionTree` UPROPERTY; `EVAIBehaviorMode CurrentBehaviorMode`; `OnPossess` creates tree when `EnemyData->SkillSet` is present; `HandleTurnBegun` dual-path: SkillSet present → decision tree path, null → legacy `SelectAction`/`ExecuteAITurn`
+- `AI/VBossCharacter.h/.cpp` — `TArray<TObjectPtr<UVBossSkillPhaseData>> PhaseDataAssets` UPROPERTY; `UpdatePhaseSkills(int32 TransitionIndex)` private method; inserted as Step 2.5 in `ExecutePhaseTransition` between shield reset (Step 2) and party status application (Step 3)
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 73):**
+- `EVEnemySkillType` (13 values): BasicAttack/ElementalAttack/StatusAttack/HealSelf/Shield/SummonMinion/AoEAttack/Signature/NullAbility/MirrorAbility/GravityAbility/BuffSelf/Taunt
+- `EVEnemyTargetType` (9 values): SingleEnemy/AllEnemies/LowestHPEnemy/HighestHPEnemy/RandomEnemy/LowestMPEnemy/Self/AllAllies/RandomAlly
+- `EVAIBehaviorMode` (6 values): Balanced/Aggressive/Defensive/Erratic/Desperate/Passive
+
+**VGameConstants.h additions (Phase 73):** (see modified files above for all 12 values)
+
+#### Dual-Path Design — Zero Blueprint Breakage
+
+IMPORTANT — `EnemyData->SkillSet == null` → existing enemy path unchanged: `SelectAction()` + `ExecuteAITurn(Target, EVAIActionType)` BIE. `EnemyData->SkillSet != null` → new path: `DecisionTree->SelectSkill()` + `ExecuteAISkill(Target, UVEnemySkillData*)` BIE. Both BIEs can exist in the same Blueprint without conflict. Never assign a SkillSet to an enemy without also implementing `ExecuteAISkill` in that enemy's Blueprint.
+
+#### UVEnemyAIDecisionTree (UObject — AI/VEnemyAIDecisionTree.h/.cpp)
+
+Owned via `UPROPERTY()` on `AVEnemyAIController`. Created with `NewObject<>(this)` in `OnPossess`. Selection pipeline:
+1. Passive mode early return → fires `ExecuteAISkill` with `BasicAttackFallback`
+2. `GetSkillsForPhase(CurrentPhaseIndex)` → phase-specific or base skill list
+3. `FilterEligibleSkills()` — removes: cooldown > 0, bNullbornOnly without Nullborn difficulty, HP outside [RequiredMinHPPercent, RequiredMaxHPPercent]
+4. `ComputeWeights()` — behavior mode multipliers applied: Erratic=random 1–100, Aggressive=×2.0 on damage types, Defensive=×2.5 on Shield/SelfBuff, Desperate=×3.0 on Signature/NullAbility; floor at 1.0f
+5. `WeightedRandomIndex()` — `FMath::FRand() * TotalWeight` walk
+6. Falls back to `BasicAttackFallback` if all skills filtered out
+
+`RegisterSkillUsed(skill)` sets cooldown at selection time (before BIE fires). `TickCooldowns()` is called by `NotifySkillExecuted()` after Blueprint animation resolves.
+
+#### UVArchonSkillComponent (UActorComponent — AI/VArchonSkillComponent.h/.cpp)
+
+IMPORTANT — Blueprint setup: Create `BP_VArchonSkillComponent` (child of `UVArchonSkillComponent`). Implement all 7 `On*` BIEs for VFX, camera shake, and voice lines. Set `ArchonIndex` in class defaults per Archon boss Blueprint. Attach to the AVBossCharacter actor. When `VEnemyAIController` selects a skill with `SkillType == Signature/NullAbility/MirrorAbility/GravityAbility`, Blueprint must call `ExecuteCustomSkill(SkillID, Targets)` — the routing from `ExecuteAISkill` to this component is done in Blueprint, not C++.
+
+IMPORTANT — Mirror state (`bMirrorStateActive`): `IsMirrorStateActive()` returns true after Seraphveil's Null Consuming fires. Battle manager Blueprint must check this before resolving player skills — the next player skill is reflected at the user. Call `TickMirrorState()` at the END of each enemy turn to decrement the counter. State clears automatically after `MirrorAbilityActiveTurns` (2) turns.
+
+IMPORTANT — Archon 4 (Verdant) Rootbind Surge: The `OnRootbindSurge(BoundTarget, BruntTargets)` BIE receives separate arrays for the stunned target and the Brunt-applied targets. Blueprint handles the visual distinction; C++ already applied both effects mechanically before the BIE fires.
+
+IMPORTANT — Archon 5 (Aethori) Gale Fracture: C++ applies 50% current HP damage (floored at `GravityAbilityMinHPPercent` × MaxHP = 1%). Blueprint must handle pushing all surviving party members to Rearguard row — C++ cannot manipulate formation directly.
+
+#### VBossCharacter::UpdatePhaseSkills (AI/VBossCharacter.cpp)
+
+Called in `ExecutePhaseTransition` between Step 2 (shield reset) and Step 3 (party status). Uses `CurrentPhaseIndex` **after** it has been incremented in Step 1 — reads the behavior mode for the NEW phase, not the old one. Casts `GetController()` to `AVEnemyAIController` to call `SetBehaviorMode()`. No-op with Warning if controller is null (boss not yet possessed). NullriftStacksOnEntry loops call `AddNullriftStack()` per stack per target (caps at 5 are handled by VStatusEffectManager).
+
+#### EVActionIntentType Reuse
+
+IMPORTANT — `EVActionIntentType` was NOT added to VTypes.h in Phase 73. It already existed from Phase 33 (line 933 in VTypes.h). `VEnemySkillData::TelegraphIntentType` is `EVActionIntentType`. Do not redefine it.
+
+---
+
 ### Phase 72 — Companion Tactical Advisory & Zone Intelligence
 
 **New files:**

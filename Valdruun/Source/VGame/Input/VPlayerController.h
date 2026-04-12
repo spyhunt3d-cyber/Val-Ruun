@@ -39,6 +39,23 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVSkipHoldProgress, float, HoldPro
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputDeviceChanged,
     EVInputDeviceType, NewDevice);
 
+/**
+ * Fired whenever the active input context changes.
+ * VQuestTrackerWidget and VSubtitleWidget bind to this in NativeConstruct so
+ * they can show or hide reactively without polling GetCurrentInputContext()
+ * every frame.
+ *
+ * OldContext is EVInputContext::None on the very first context activation.
+ * When the Menu context is stacked on top of a base context:
+ *   Opening menu → OldContext = base (Exploration/Combat), NewContext = Menu
+ *   Closing menu → OldContext = Menu, NewContext = base (Exploration/Combat)
+ *
+ * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInputContextChanged,
+    EVInputContext, OldContext,
+    EVInputContext, NewContext);
+
 
 /**
  * AVValdruunPlayerController
@@ -327,6 +344,22 @@ public:
      */
     UPROPERTY(BlueprintAssignable, Category = "Input Events | Device")
     FOnInputDeviceChanged OnInputDeviceChanged;
+
+    /**
+     * Fires whenever the active input context changes.
+     * VQuestTrackerWidget and VSubtitleWidget bind this in NativeConstruct
+     * (RemoveDynamic in NativeDestruct) so they show/hide reactively without
+     * polling GetCurrentInputContext() every frame.
+     *
+     * OldContext = EVInputContext::None on the very first context activation.
+     * Menu context:
+     *   Opening: OldContext = base (Exploration/Combat), NewContext = Menu
+     *   Closing:  OldContext = Menu, NewContext = base (Exploration/Combat)
+     *
+     * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Input Events | Context")
+    FOnInputContextChanged OnInputContextChanged;
 
 
 protected:

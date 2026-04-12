@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 70 (Character Page & Progression Display), 72 (Companion Tactical Advisory & Zone Intelligence)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI)
 
-**Next task:** Phase 69
+**Next task:** Next pending phase
 
-Total: ~447 source files, ~141,500 lines of C++ (estimate after Phase 72).
+Total: ~477 source files, ~145,900 lines of C++ (estimate after Phase 71).
 
 @docs/claude-phases.md
 
@@ -265,6 +265,13 @@ Valdruun/Source/VGame/UI/VAccessibilityPreScreenWidget.h/.cpp
 Valdruun/Source/VGame/World/VSoftLockManager.h/.cpp
 Valdruun/Source/VGame/UI/VButtonPromptLibrary.h/.cpp
 Valdruun/Source/VGame/UI/VButtonPromptWidget.h/.cpp
+Valdruun/Source/VGame/Characters/VHotbarComponent.h/.cpp
+Valdruun/Source/VGame/UI/VHotbarWidget.h/.cpp
+Valdruun/Source/VGame/UI/VHotbarAssignWidget.h/.cpp
+Valdruun/Source/VGame/UI/VControlLayoutWidget.h/.cpp
+Valdruun/Source/VGame/UI/VQuestTrackerWidget.h/.cpp
+Valdruun/Source/VGame/UI/VSubtitleWidget.h/.cpp
+Valdruun/Source/VGame/UI/VPlatformHookLibrary.h/.cpp
 Valdruun/Source/VGame/UI/VZoneTooltipWidget.h/.cpp
 Valdruun/Source/VGame/UI/VZoneBiomeInfoPanel.h/.cpp
 Valdruun/Source/VGame/UI/VCompanionRecommendationWidget.h/.cpp
@@ -377,6 +384,11 @@ Valdruun/Source/VGame/AI/VEnemyCharacter.h/.cpp
 Valdruun/Source/VGame/AI/VBossCharacter.h/.cpp
 Valdruun/Source/VGame/AI/VRiftbornCharacter.h/.cpp
 Valdruun/Source/VGame/AI/VBossDisplayData.h
+Valdruun/Source/VGame/AI/VEnemySkillData.h
+Valdruun/Source/VGame/AI/VEnemySkillSet.h/.cpp
+Valdruun/Source/VGame/AI/VBossSkillPhaseData.h
+Valdruun/Source/VGame/AI/VEnemyAIDecisionTree.h/.cpp
+Valdruun/Source/VGame/AI/VArchonSkillComponent.h/.cpp
 
 Valdruun/Source/VGame/Story/VCascadeTeamData.h
 Valdruun/Source/VGame/Story/VCascadeManager.h/.cpp
