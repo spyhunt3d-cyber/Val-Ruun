@@ -10,6 +10,7 @@
 #include "World/VLeyLineSubsystem.h"    // EVNullriftStage enum
 #include "World/VNullAnchorData.h"      // EVAnchorState enum
 #include "Companions/VCompanionData.h"  // EVApprovalTier enum
+#include "Companions/VBanterManager.h"  // FVBanterLine struct (reused for reactions and observations)
 
 // Forward declarations for subsystems only touched in the .cpp.
 class UVCurrencyManager;
@@ -115,6 +116,32 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSevenfoldNoteTriggered, int32, N
 
 /** Fires at the start of each new in-game day (VTimeSubsystem day counter increments). */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnDayChanged, int32, NewDayNumber);
+
+// ─── Group 6: Companion Relationships & Reactions (Phase 78) ──────────────────
+
+/**
+ * Fires when a companion pair's relationship tier changes (e.g. Distant -> Cordial).
+ * SubjectCompanionID's relationship toward ObjectCompanionID crossed a tier threshold.
+ * Blueprint binds to this to show a relationship milestone notification.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnRelationshipTierChanged,
+    FName,                SubjectCompanionID,
+    FName,                ObjectCompanionID,
+    EVRelationshipTier,   NewTier);
+
+/**
+ * Fires when a party reaction line is ready to display.
+ * Broadcast as FVBanterLine so the same VBanterWidget pipeline renders it.
+ * VPartyReactionSystem calls BroadcastPartyReactionFired() after eligibility checks.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnPartyReactionFired, FVBanterLine, ReactionLine);
+
+/**
+ * Fires when a companion world-observation line is ready to display.
+ * Broadcast as FVBanterLine so the same VBanterWidget pipeline renders it.
+ * VCompanionObservationSystem calls BroadcastObservationFired() after eligibility checks.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnObservationFired, FVBanterLine, ObservationLine);
 
 
 /**
@@ -238,6 +265,16 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Valdruun|Events|Misc")
     FVOnDayChanged OnDayChanged;
 
+    // Phase 78 — Companion Relationships & Reactions
+    UPROPERTY(BlueprintAssignable, Category = "Valdruun|Events|Companions")
+    FVOnRelationshipTierChanged OnRelationshipTierChanged;
+
+    UPROPERTY(BlueprintAssignable, Category = "Valdruun|Events|Companions")
+    FVOnPartyReactionFired OnPartyReactionFired;
+
+    UPROPERTY(BlueprintAssignable, Category = "Valdruun|Events|Companions")
+    FVOnObservationFired OnObservationFired;
+
 
     // ─── Traversal State ──────────────────────────────────────────────────────
     // No subsystem owns traversal state — the dispatcher holds it as transient
@@ -313,6 +350,28 @@ public:
 
     /** Clears bIsTraversing and bIsUnderwater. */
     void ClearTraversal(FName ZoneID);
+
+    // Phase 78 — Companion Relationships & Reactions
+
+    /**
+     * Broadcasts OnRelationshipTierChanged.
+     * Called by VCompanionRelationshipManager when a value delta crosses a tier threshold.
+     */
+    void BroadcastRelationshipTierChanged(FName SubjectCompanionID, FName ObjectCompanionID, EVRelationshipTier NewTier);
+
+    /**
+     * Broadcasts OnPartyReactionFired.
+     * Called by VPartyReactionSystem after the reaction line passes all eligibility gates.
+     * The line is already resolved — Blueprint displays it directly via VBanterWidget.
+     */
+    void BroadcastPartyReactionFired(const FVBanterLine& ReactionLine);
+
+    /**
+     * Broadcasts OnObservationFired.
+     * Called by VCompanionObservationSystem after the observation passes all eligibility gates.
+     * The line is already resolved — Blueprint displays it directly via VBanterWidget.
+     */
+    void BroadcastObservationFired(const FVBanterLine& ObservationLine);
 
 
 private:

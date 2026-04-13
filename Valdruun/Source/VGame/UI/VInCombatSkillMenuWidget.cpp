@@ -254,6 +254,61 @@ void UVInCombatSkillMenuWidget::FillDamagePreview(
     OutPreview.ShieldInteractionText =
         BuildShieldInteractionText(SkillNode->SkillElement, ShieldColor);
     OutPreview.ShieldElementColor = ShieldColor;
+
+    // ── AoE target list (Phase 75) ─────────────────────────────────────────────
+    // Determine whether this skill hits multiple targets.
+    // Self, SingleAlly, AllAllies are not "AoE" for enemy-facing preview purposes.
+    const bool bIsAoE = (SkillNode->TargetScope != EVTargetScope::SingleEnemy &&
+                         SkillNode->TargetScope != EVTargetScope::Self        &&
+                         SkillNode->TargetScope != EVTargetScope::SingleAlly  &&
+                         SkillNode->TargetScope != EVTargetScope::AllAllies);
+
+    OutPreview.bIsAoESkill = bIsAoE;
+
+    if (bIsAoE)
+    {
+        OutPreview.AoETargets.Reset();
+
+        // Populate one FVAOETargetPreview per living cached enemy.
+        // Row-specific scope filtering (VanguardRow / MidRow / RearguardRow) is
+        // delegated to Blueprint: populate all living enemies here, Blueprint
+        // reads EVBattleRow from VBaseCharacter::BattleRow and hides those outside scope.
+        for (const TWeakObjectPtr<AVBaseCharacter>& EnemyPtr : CachedEnemies)
+        {
+            AVBaseCharacter* Enemy = EnemyPtr.Get();
+            if (!Enemy || !Enemy->IsAlive())
+            {
+                continue;
+            }
+
+            FVAOETargetPreview TargetPreview;
+            TargetPreview.TargetCharacter = Enemy;
+
+            // Reuse the single-target damage estimate by temporarily pointing
+            // CachedTarget at this enemy. Save and restore around the recursive call.
+            // This is safe: one level deep, and CachedTarget is always restored.
+            // TODO: Replace bWouldBreakShield heuristic with VBreakSystem::HasElementShield().
+            AVBaseCharacter* SavedTarget = CachedTarget.Get();
+            CachedTarget = Enemy;
+
+            FVSkillPreviewData TempPreview;
+            FillDamagePreview(SkillNode, TempPreview);
+
+            TargetPreview.EstimatedDamageMin = TempPreview.EstimatedDamageMin;
+            TargetPreview.EstimatedDamageMax = TempPreview.EstimatedDamageMax;
+            // Heuristic: if ShieldInteractionText doesn't contain "No shield",
+            // assume this hit would break a layer. Fragile — see TODO above.
+            TargetPreview.bWouldBreakShield =
+                !TempPreview.ShieldInteractionText.IsEmpty() &&
+                !TempPreview.ShieldInteractionText.ToString().Contains(TEXT("No shield"));
+            TargetPreview.ElementColor = TempPreview.ShieldElementColor;
+
+            // Restore the original target before adding the entry.
+            CachedTarget = SavedTarget;
+
+            OutPreview.AoETargets.Add(TargetPreview);
+        }
+    }
 }
 
 void UVInCombatSkillMenuWidget::FillHealPreview(
@@ -425,5 +480,22 @@ float UVInCombatSkillMenuWidget::GetDefenseBonusForRow(EVBattleRow Row)
         case EVBattleRow::Mid:       return ValdruunConstants::DefenseBonusMid;
         case EVBattleRow::Rearguard: return ValdruunConstants::DefenseBonusRearguard;
         default:                     return 0.0f;
+    }
+}
+
+// ── Phase 75 — AoE enemy list ──────────────────────────────────────────────
+
+void UVInCombatSkillMenuWidget::SetCombatEnemies(const TArray<AVBaseCharacter*>& Enemies)
+{
+    // Rebuild the cached enemy list from the passed array.
+    // Only store valid, living pointers — dead enemies are excluded up front
+    // so FillDamagePreview's AoE loop doesn't need to double-check IsAlive().
+    CachedEnemies.Reset();
+    for (AVBaseCharacter* Enemy : Enemies)
+    {
+        if (Enemy && Enemy->IsAlive())
+        {
+            CachedEnemies.Add(Enemy);
+        }
     }
 }

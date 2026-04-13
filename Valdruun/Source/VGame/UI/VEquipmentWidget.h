@@ -5,6 +5,7 @@
 #include "Items/VEquipmentSlot.h"   // EVEquipmentSlot, FVEquipmentStatBonuses
 #include "Items/VItemData.h"        // UVItemData
 #include "Items/VWeaponData.h"      // UVWeaponData
+#include "Items/VArmorData.h"       // UVArmorData — Phase 77 stat-bonus armor DataAsset
 #include "VTypes.h"                 // FVCharacterStats
 #include "VEquipmentWidget.generated.h"
 
@@ -176,6 +177,21 @@ public:
     void NotifyItemUnhovered();
 
     /**
+     * Called by Blueprint when the player hovers a VArmorData asset in the
+     * filtered inventory list. This is the Phase 77 path — C++ can compute real
+     * DEF/RES stat deltas because VArmorData carries those fields directly.
+     *
+     * Computes DEF and RES comparison rows against the currently equipped armor
+     * in ActiveSlot and fires OnStatComparisonReady() with those rows.
+     *
+     * For SPD: only included in the comparison if the armor has a non-zero SPDBonus.
+     *
+     * @param ArmorData  The VArmorData asset the player is hovering. Null = no-op.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Equipment Widget")
+    void NotifyArmorHoveredWithData(UVArmorData* ArmorData);
+
+    /**
      * Called by Blueprint when the player confirms equipping the selected item.
      *
      * Calls EquipWeapon() or Equip() on UVEquipmentComponent.
@@ -213,6 +229,16 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Equipment Widget")
     UVItemData* GetEquippedItem(EVEquipmentSlot Slot) const;
+
+    /**
+     * Returns the VArmorData asset in the given armor/accessory slot, or null if
+     * the slot is empty or was filled via the legacy Equip() path (VItemData only).
+     * Used by Blueprint to show the armor tooltip and enhancement badge.
+     *
+     * @param Slot  Armor or Accessory. Returns null for weapon slots.
+     */
+    UFUNCTION(BlueprintPure, Category = "Equipment Widget")
+    UVArmorData* GetEquippedArmor(EVEquipmentSlot Slot) const;
 
     /**
      * Returns true if the slot is currently locked (SecondaryWeapon before Level 5).
@@ -273,6 +299,20 @@ public:
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Equipment Widget")
     void OnStatComparisonCleared();
+
+    /**
+     * Called when the player hovers a VArmorData asset and the DEF/RES/SPD
+     * comparison rows are ready for display.
+     *
+     * Phase 77: This is the live armor hover path. Blueprint receives the same
+     * TArray<FVStatComparisonRow> as for weapons — just wire it to the same
+     * stat comparison panel widget.
+     *
+     * @param ArmorItemID  The ItemID of the hovered armor (cross-ref to VItemData
+     *                     for display name / icon lookups in Blueprint).
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Equipment Widget")
+    void OnArmorHovered(FName ArmorItemID);
 
     /**
      * Called when the player clicks the locked SecondaryWeapon slot.
@@ -358,13 +398,26 @@ private:
 
     /**
      * Compute stat comparison rows for swapping in the given non-weapon item.
-     * Phase 58: armor/accessory items have no stat fields yet, so this always
-     * returns an empty array until VArmorData is implemented.
+     * UVItemData has no stat bonus fields — this always returns an empty array.
+     * Armor stat comparisons use BuildArmorComparisonRows() via
+     * NotifyArmorHoveredWithData() instead.
      *
      * @param ItemData  The item the player is hovering.
-     * @return          Array of FVStatComparisonRow (empty in Phase 58).
+     * @return          Empty array (VItemData carries no stat bonuses).
      */
     TArray<FVStatComparisonRow> BuildItemComparisonRows(UVItemData* ItemData) const;
+
+    /**
+     * Compute stat comparison rows for swapping in a VArmorData asset.
+     * Produces rows for DEF, RES, and (if non-zero) SPD by comparing the
+     * hovered armor's bonuses against whatever is currently in ActiveSlot.
+     *
+     * Phase 77 — this replaces the Phase 58 empty-array stub for armor hovers.
+     *
+     * @param ArmorData  The VArmorData asset the player is hovering. Must not be null.
+     * @return           Array of FVStatComparisonRow for DEF/RES/SPD deltas.
+     */
+    TArray<FVStatComparisonRow> BuildArmorComparisonRows(UVArmorData* ArmorData) const;
 
     /**
      * Create one FVStatComparisonRow for a single stat.

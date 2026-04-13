@@ -22,6 +22,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTurnBegun, AVBaseCharacter*, Char
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTurnEnded, AVBaseCharacter*, Character);
 
 /**
+ * Fires after any in-battle reordering of the TurnQueue
+ * (delay, advance, insert). VHUD binds this to re-draw the turn order display.
+ * Phase 75 — Target Lock, AOE Preview & Interrupts.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnQueueChanged);
+
+/**
  * UVCombatComponent
  *
  * The central combat component attached to every character in Valdruun.
@@ -92,6 +99,16 @@ public:
 	 */
 	UPROPERTY(BlueprintAssignable, Category = "Combat")
 	FOnTurnEnded OnTurnEnded;
+
+	/**
+	 * Fires whenever the TurnQueue order is modified mid-battle
+	 * (Delay, Advance, or InsertNow interrupt). VHUD rebinds
+	 * DrawTurnQueue() here so the new order is displayed immediately.
+	 *
+	 * Phase 75 — Target Lock, AOE Preview & Interrupts.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Combat")
+	FOnTurnQueueChanged OnTurnQueueChanged;
 
 
 	// ─────────────────────────────────────────────────────────────────────
@@ -262,6 +279,48 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void RemoveFromTurnQueue();
+
+	/**
+	 * Shift a character's position in the TurnQueue by Delta positions.
+	 * Positive Delta = delay (later turn). Negative Delta = advance (earlier turn).
+	 *
+	 * Rules:
+	 *   - Character must be in TurnQueue (logs warning if not found).
+	 *   - Cannot shift before CurrentTurnIndex + 1 (can't swap before current actor).
+	 *   - Clamped to [CurrentTurnIndex + 1, TurnQueue.Num() - 1] after shift.
+	 *   - Broadcasts OnTurnQueueChanged on success.
+	 *
+	 * Blueprint battle manager calls this after VTurnInterruptSystem validates the move.
+	 *
+	 * @param TargetCharacter  The combatant to move.
+	 * @param Delta            Positions to shift (+delay, -advance).
+	 * Phase 75 — Interrupts.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void ShiftTurnQueueEntry(AVBaseCharacter* TargetCharacter, int32 Delta);
+
+	/**
+	 * Move a character to act immediately after the current combatant.
+	 * Inserts at TurnQueue[CurrentTurnIndex + 1], shifting all others down.
+	 *
+	 * If the character is already at CurrentTurnIndex + 1, this is a no-op.
+	 * Broadcasts OnTurnQueueChanged on success.
+	 *
+	 * Used by InsertNow interrupt skills and chain-reaction interrupts.
+	 *
+	 * @param TargetCharacter  The combatant to insert next in queue.
+	 * Phase 75 — Interrupts.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void InsertTurnAfterCurrent(AVBaseCharacter* TargetCharacter);
+
+	/**
+	 * Returns the current TurnQueue as a read-only array for display purposes.
+	 * VHUD and VAOEPreviewWidget read this after OnTurnQueueChanged fires.
+	 * Phase 75 — Target Lock, AOE Preview & Interrupts.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Combat")
+	TArray<AVBaseCharacter*> GetTurnQueueSnapshot() const;
 
 
 	// ─────────────────────────────────────────────────────────────────────

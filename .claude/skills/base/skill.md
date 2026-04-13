@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–70+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 41–74+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–40
 
 ## Critical Naming Conventions
@@ -43,8 +43,8 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~426 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
-- All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/` subdirectories are populated
+~482 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+- All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
 1. Add phase notes to `docs/claude-phases.md` using the template at the top of that file
@@ -53,7 +53,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–67 + 70 complete. ~432 source files, ~137,700 lines C++. **Next phase: 68.**
+Phases 1–74 complete. ~482 source files, ~148,200 lines C++. **Next phase: TBD.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -68,7 +68,36 @@ Phases 1–67 + 70 complete. ~432 source files, ~137,700 lines C++. **Next phase
 - `VMusicCrossfadeManager` — click-free kingdom music transitions; wraps VAudioManager with timer-sequenced fade pipeline; replaces direct `SetCurrentKingdom()` calls
 - `VFettlewickScheduler` — global query API for Fettlewick's current city and per-chapter inventory seed; bridges actor-level schedule to quest/achievement systems
 - `VFirstBootManager` — first-launch detection + settings persistence; reads/writes `VSaveSlots::Settings` (`"SaveSlot_Settings"`); fires `OnFirstBootSequenceBegin` / `OnFirstBootSequenceComplete`; **never delete this slot via VSaveManager**
+- `VTacticalAdvisorSystem` — zone threat intelligence, companion recommendations, combat advisories; reads `UVZoneThreatData` DataAssets assigned to `UVZoneData::ThreatProfile`; advisory is info-only, never gameplay-gating; Nullborn difficulty suppresses combat advisory display
+- `VBanterManager` — companion banter selection and queueing; binds to 8 VGameEventDispatcher delegates; 6-gate eligibility filter (party, approval, context, quest flag, per-line cooldown, per-companion cooldown); staleness selection (least-recently-spoken companion first); `NullriftWarnedZones TSet<FName>` member (not local static) for debounce; banter is transient — cooldowns reset per session, no save data
 - `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI
 
+## Key Components & Actors (not subsystems)
+- `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
+- `VArchonSkillComponent` (UActorComponent on `AVBossCharacter`) — dispatches by `ArchonIndex (1–7)` to per-Archon skill handlers; Blueprint wires VFX/audio via `On*` BIEs
+
+## Key Controllers & Input
+- `AVValdruunPlayerController` — `OnInputContextChanged` (Phase 69) fires on every context switch (Exploration/Combat/Cutscene/Menu); `OnInputDeviceChanged` (Phase 68) fires on KB↔Gamepad swap; `GetCurrentInputContext()` never returns `EVInputContext::Menu` — use the delegate stream for menu open/close signals
+
+## Enemy AI — Dual-Path Design (Phase 73)
+- `EnemyData->SkillSet == null` → legacy path: `SelectAction()` + `ExecuteAITurn` BIE (zero Blueprint breakage)
+- `EnemyData->SkillSet != null` → new path: `VEnemyAIDecisionTree::SelectSkill()` + `ExecuteAISkill` BIE
+- Never assign a SkillSet to an enemy without also implementing `ExecuteAISkill` in that enemy's Blueprint
+
+## Banter System — Key Rules (Phase 74)
+- `VBanterManager::TriggerBanter()` is the only public entry point — do NOT call it for events already handled by the 8 auto-bound dispatcher events (double-fire)
+- `NullriftWarnedZones` is a `UPROPERTY TSet<FName>` member on VBanterManager — NOT a local static (must be clearable in Deinitialize and on NG+ reset)
+- Banter ≠ dialogue: no player input, no VDialogueManager involvement, no save state
+- `FVBanterLine` broadcast struct decouples Blueprint from DataAsset lifetime (same pattern as `FVCombatAdvisory`)
+- Blueprint must NOT call TriggerBanter for combat/world events — the dispatcher bindings handle those automatically
+
+## VTypes.h Notable Additions (recent phases)
+- `EVBanterTrigger` (11 values: None/EnemyKilled/EnemyStaggered/BurstActivated/AllyDowned/CombatVictory/ZoneEntered/AnchorDestroyed/NullriftWarning/ChapterAnnounced/LevelUp) — Phase 74
+- `EVSubtitleSource` (None/Dialogue/Cutscene) — Phase 69; tags subtitle visual style
+- `EVEnemySkillType` (13 values) — Phase 73; BasicAttack through GravityAbility
+- `EVEnemyTargetType` (9 values) — Phase 73; SingleEnemy through RandomAlly
+- `EVAIBehaviorMode` (6 values: Balanced/Aggressive/Defensive/Erratic/Desperate/Passive) — Phase 73
+- `EVCharacterStatID` (8 values) + `FullMasteryStat` field on `FVCharacterStats` — Phase 70
+
 ---
-**Last Updated:** 2026-04-11
+**Last Updated:** 2026-04-13

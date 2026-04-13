@@ -35,6 +35,157 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 75 — Target Lock, AOE Preview & Interrupts
+
+**New files:**
+- `Source/VGame/Combat/VTargetLockSystem.h/.cpp` — `UObject` owned by battle manager. Manages a `TArray<TWeakObjectPtr<AVBaseCharacter>> LivingEnemies` list with a `CurrentEnemyIndex` cursor. `InitializeTargets()` auto-locks the first enemy. `CycleTargetForward/Back()` wraps using safe modulo `(i-1+N)%N`. `NotifyEnemyDied()` removes the entry, clamps index, and re-locks or clears. `OnTargetLockChanged` DYNAMIC_MULTICAST delegate broadcasts `(OldTarget, NewTarget)` on every lock change — wire to `VInCombatSkillMenuWidget::SetCurrentTarget()` in Blueprint.
+- `Source/VGame/Combat/VTurnInterruptSystem.h/.cpp` — `UObject` owned by battle manager. Wraps `VCombatComponent`'s three new queue manipulation methods behind validation (alive check, null guard, position clamping). `GetInterruptPreviewText()` is static BlueprintPure — used by `VInCombatSkillMenuWidget` pre-confirm panel. `Initialize(CanonicalComponent)` / `Shutdown()` pattern matches `VEscapeSystem`.
+- `Source/VGame/UI/VAOEPreviewWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder `AOEPreviewWidgetZOrder`=40). `ShowAoEPreview(TArray<FVAOETargetPreview>)` / `HideAoEPreview()` with redundancy guard (`bPreviewVisible`). Aggregate queries: `GetTotalEstimatedDamageMax()`, `GetShieldBreakCount()`. All visual logic delegated to `OnAoEPreviewShown(Targets)` and `OnAoEPreviewHidden()` BlueprintImplementableEvents.
+
+**Modified files:**
+- `VTypes.h` — Phase 75 block: `EVInterruptType` (4 values: None/Delay/Advance/InsertNow)
+- `VGameConstants.h` — Phase 75 block: `TurnDelayMaxPositions` (3), `TurnAdvanceMaxPositions` (3), `AOEPreviewWidgetZOrder` (40), `TargetLockReticleZOrder` (42), `AOEPreviewHighlightOpacity` (0.75f)
+- `Combat/VCombatComponent.h/.cpp` — Added `FOnTurnQueueChanged` DYNAMIC_MULTICAST delegate (no params, broadcasts after any queue reorder); `ShiftTurnQueueEntry(Target, Delta)` clamps new position to `[CurrentTurnIndex+1, Num-1]`; `InsertTurnAfterCurrent(Target)` with post-RemoveAt index adjustment (if `TargetPos > CurrentPos`, adjusted = `TargetPos - 1`); `GetTurnQueueSnapshot()` returns raw `TArray<AVBaseCharacter*>` for Blueprint queue display.
+- `UI/VInCombatSkillMenuWidget.h/.cpp` — Added `FVAOETargetPreview` USTRUCT (requires full `#include "Characters/VBaseCharacter.h"`, not forward decl); added `bIsAoESkill`, `AoETargets`, `InterruptPreviewText` fields to `FVSkillPreviewData`; added `CachedEnemies TArray<TWeakObjectPtr<AVBaseCharacter>>` to STATE section; added `SetCombatEnemies(const TArray<AVBaseCharacter*>&)` BlueprintCallable; extended `FillDamagePreview()` with AoE loop that temporarily swaps `CachedTarget` per-enemy to reuse the single-target damage math.
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 75):**
+- `EVInterruptType` (4 values: None/Delay/Advance/InsertNow) — routes to different `VCombatComponent` queue manipulation methods; `None` is a no-op with log
+
+**VGameConstants.h additions (Phase 75):**
+- `TurnDelayMaxPositions` (3), `TurnAdvanceMaxPositions` (3) — clamped in `VTurnInterruptSystem::ApplyInterrupt()`; prevents trivial guaranteed-last interrupt skills
+- `AOEPreviewWidgetZOrder` (40) — above banter widget (38), below target-lock reticle (42) and HUD (45)
+- `TargetLockReticleZOrder` (42) — reserved for the Blueprint reticle widget that visually marks the locked target
+- `AOEPreviewHighlightOpacity` (0.75f) — Blueprint uses this for the per-target highlight overlay alpha
+
+#### VCombatComponent queue manipulation details
+
+**ShiftTurnQueueEntry:** Finds the target's position with a linear `.Get()` scan (TWeakObjectPtr comparison). Clamps `NewPos` to `[CurrentTurnIndex+1, Num-1]` — cannot move an entry before the current turn or past the last slot. Early-returns if `NewPos == CurrentPos`. Broadcasts `OnTurnQueueChanged` after reorder.
+
+**InsertTurnAfterCurrent:** Moves target to `CurrentTurnIndex + 1`. CRITICAL: after `TurnQueue.RemoveAt(CurrentPos)`, all indices above `CurrentPos` shift down by 1. If `TargetPos > CurrentPos`, the correct insert position is `TargetPos - 1`. Without this adjustment, the entry inserts one slot too late.
+
+**GetTurnQueueSnapshot:** Returns a raw `TArray<AVBaseCharacter*>` (not TWeakObjectPtr) — filters out any null/expired entries automatically. Blueprint queue display widgets consume this each frame after `OnTurnQueueChanged`.
+
+#### FVAOETargetPreview USTRUCT placement
+
+Defined in `VInCombatSkillMenuWidget.h` (not a separate header) because it is exclusively used by this widget and `VAOEPreviewWidget`. Full `#include "Characters/VBaseCharacter.h"` required — forward declaration is insufficient when `TObjectPtr<AVBaseCharacter>` appears inside a `USTRUCT` with `UPROPERTY()` (UHT needs the complete type).
+
+#### CachedEnemies deviation from plan
+
+The plan assumed `CachedEnemies` pre-existed on the widget. It did not. The field `TArray<TWeakObjectPtr<AVBaseCharacter>> CachedEnemies` and method `SetCombatEnemies(const TArray<AVBaseCharacter*>& Enemies)` were added in this phase. Battle manager Blueprint must call `SetCombatEnemies()` at combat start (alongside `OpenSkillMenu()`) and again after each enemy death to keep the list accurate.
+
+IMPORTANT — Blueprint setup for Phase 75:
+1. Battle manager BeginPlay: `TargetLockSystem = NewObject<UVTargetLockSystem>(this)` + `InitializeTargets(EnemyArray)`; `TurnInterruptSystem = NewObject<UVTurnInterruptSystem>(this)` + `Initialize(VCombatComponent)`.
+2. Bind `TargetLockSystem::OnTargetLockChanged` → call `VInCombatSkillMenuWidget::SetCurrentTarget(NewTarget)` and update the target-lock reticle widget.
+3. Bind `VInCombatSkillMenuWidget::OnSkillPreviewReady` → if `PreviewData.bIsAoESkill`, call `VAOEPreviewWidget::ShowAoEPreview(PreviewData.AoETargets)`; else call `HideAoEPreview()`.
+4. On enemy death: call `TargetLockSystem::NotifyEnemyDied(DeadEnemy)` + `VInCombatSkillMenuWidget::SetCombatEnemies(RemainingEnemies)`.
+5. On combat end: call `TargetLockSystem::Shutdown()` + `TurnInterruptSystem::Shutdown()`.
+6. For interrupt skills: after skill confirm, call `TurnInterruptSystem::ApplyInterrupt(InterruptType, TargetCharacter, Positions)`. Use `GetInterruptPreviewText()` to populate `FVSkillPreviewData::InterruptPreviewText` in the pre-confirm panel.
+
+---
+
+### Phase 77 — Crafting UI & Equipment Enhancement
+
+**New files:**
+- `Source/VGame/Items/VArmorData.h` — header-only `UDataAsset` subclass. Defines per-armor-piece stat bonuses: `DEFBonus`, `RESBonus`, `SPDBonus` (all float); identity fields `ItemID`, `DisplayName`, `Description`, `ValidSlot`; display fields `HUDIcon`, `RarityColor`, `EquipParticleSystem`; economy field `GoldValue`. Completes the Phase 58 DEF/RES stub pipeline. Create `DA_Armor_<ItemID>` assets; `ItemID` must match the corresponding VAllItemsData.h entry so `ReturnArmorToInventory()` (via `AddItem(ItemID)`) correctly restores the item on unequip.
+- `Source/VGame/Items/VEquipmentEnhancementSystem.h/.cpp` — `UGameInstanceSubsystem`. Tracks enhancement levels per `DataAsset::GetFName()` key in `TMap<FName, int32> EnhancementLevels`. Max level 5 (`EnhancementMaxLevel`). Material costs: weapons use `WhetstoneFragment`, armor uses `ReinforcementKit`. Cost formula: `Base + (CurrentLevel × PerLevel)` for both materials and gold. Bonus formula: `Level × PerLevelConstant` (3.0 ATK/level weapon; 2.0 DEF + 1.5 RES/level armor). `TryEnhanceWeapon/Armor()` → 8-step pipeline: null guard → max level check → material check → gold check → ConsumeResources → level++ → `OnEquipmentEnhanced.Broadcast(AssetName, NewLevel)` → `RecalculateAll()`. `SaveToSaveData / RestoreFromSaveData` — VSaveManager must call both (see save section). `CanEnhanceWeapon/Armor(WorldContext)` — Blueprint uses these to enable/disable the Enhance button.
+- `Source/VGame/UI/VCraftingWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder 55). Two-tab screen: Recipes | Enhancement. Three display structs: `FVIngredientDisplayRow` (ItemID, RequiredCount, OwnedCount, bRequirementMet), `FVRecipeDisplayData` (RecipeID, ingredient rows, GoldCost, bCanCraft, WeaponOutput/ArmorOutput refs), `FVEnhancementDisplayData` (CurrentLevel, MaterialCostNext, GoldCostNext, CurrentStatBonus, NextLevelStatBonus, bCanEnhance, bIsMaxLevel). Recipe DataAsset resolution delegates to Blueprint — `OpenCrafting()` fires `OnRecipeListReady(EmptyArray)` and Blueprint populates via VDataRegistry. Enhancement tab uses staging pattern: `NotifyEnhanceWeaponPressed/ArmorPressed()` stages the target; `NotifyEnhanceConfirmed()` executes and refreshes the detail panel on success.
+
+**Modified files:**
+- `VGameConstants.h` — Phase 77 block: `CraftingWidgetZOrder` (55), `EnhancementMaxLevel` (5), `EnhancementMaterialCostBase` (3), `EnhancementMaterialCostPerLevel` (2), `EnhancementGoldFeeBase` (50), `EnhancementGoldFeePerLevel` (75), `EnhancementWeaponATKPerLevel` (3.0f), `EnhancementArmorDEFPerLevel` (2.0f), `EnhancementArmorRESPerLevel` (1.5f)
+- `VTypes.h` — Phase 77 block: `EVEnhancementResult` (4 values: Success/AlreadyMaxLevel/InsufficientMaterials/InsufficientGold)
+- `Items/VEquipmentComponent.h/.cpp` — Added `EquipArmor(UVArmorData*, EVEquipmentSlot)` (6-step pipeline; rejects weapon slots; clears legacy VItemData occupying same slot), `GetEquippedArmor(EVEquipmentSlot)` (returns from EquippedArmorData TMap), `SetEquippedArmorDirect()` (save/load bypass path). `EquippedArmorData` stored as `TMap<uint8, TObjectPtr<UVArmorData>>` keyed by `static_cast<uint8>(EVEquipmentSlot)`. `IsSlotOccupied()` and `Unequip()` updated to check BOTH `EquippedArmorData` AND legacy `Armor/Accessory` pointer paths. `GetAggregateStatBonuses()` now reads live DEF/RES/SPD from equipped VArmorData assets PLUS enhancement bonuses from `UVEquipmentEnhancementSystem` — completing the Phase 58 stubs.
+- `Save/VValdruunSaveGame.h` — `TMap<FName, int32> EquipmentEnhancementLevels` field added to `FVProtagonistSaveData`. VSaveManager must call `VEquipmentEnhancementSystem::SaveToSaveData(ProtagonistSave.EquipmentEnhancementLevels)` on save and `RestoreFromSaveData(...)` on load.
+- `UI/VEquipmentWidget.h/.cpp` — Added `NotifyArmorHoveredWithData(UVArmorData*)` (Blueprint calls this instead of `NotifyItemHovered` when hovering VArmorData items), `GetEquippedArmor(EVEquipmentSlot)` query, `OnArmorHovered(FName ArmorItemID)` BlueprintImplementableEvent, `BuildArmorComparisonRows(UVArmorData*)` private helper. DEF and RES always shown; SPD shown only when either current or hovered armor has a non-zero value.
+
+**VGameConstants.h additions (Phase 77):**
+- `CraftingWidgetZOrder` (55) — above inventory/equipment (50), below character page (60)
+- `EnhancementMaxLevel` (5) — cap applied by CanEnhanceWeapon/Armor and TryEnhance*
+- `EnhancementMaterialCostBase` (3) / `EnhancementMaterialCostPerLevel` (2) — cost at Level N = `3 + N×2` materials
+- `EnhancementGoldFeeBase` (50) / `EnhancementGoldFeePerLevel` (75) — gold at Level N = `50 + N×75`
+- `EnhancementWeaponATKPerLevel` (3.0f) / `EnhancementArmorDEFPerLevel` (2.0f) / `EnhancementArmorRESPerLevel` (1.5f) — bonus per level
+
+**VTypes.h additions (Phase 77):**
+- `EVEnhancementResult` (4 values) — returned by TryEnhanceWeapon/Armor; VCraftingWidget maps to NSLOCTEXT failure reasons
+
+**Save data additions (Phase 77):**
+- `FVProtagonistSaveData::EquipmentEnhancementLevels TMap<FName,int32>` — only enhanced items (level > 0) stored; stale entries (items no longer owned) are kept — reactivate if item re-enters inventory
+
+#### Dual-Path Armor Storage
+
+`VEquipmentComponent` now has two armor storage paths:
+- **Legacy path** — `TObjectPtr<UVItemData> Armor` and `TObjectPtr<UVItemData> Accessory` (Phase 58; used by `Equip()`). These remain for backward compat with content already set up via `Equip()`.
+- **VArmorData path** — `TMap<uint8, TObjectPtr<UVArmorData>> EquippedArmorData` (Phase 77; used by `EquipArmor()`). Provides real DEF/RES/SPD stat fields.
+
+`IsSlotOccupied(Armor/Accessory)` checks both. `Unequip(Armor/Accessory)` tries VArmorData path first, falls back to legacy. `EquipArmor()` clears any legacy VItemData in the same slot when called. Content should migrate to `EquipArmor()` + `DA_Armor_*` assets going forward.
+
+#### VEquipmentEnhancementSystem — Key Design Decisions
+
+**FName keying:** Enhancement levels are keyed by `DataAsset::GetFName()` (e.g. `"DA_Weapon_SilverLongsword"`). This key is stable across equip/unequip cycles. Stale keys for items the player no longer owns are harmlessly kept — they become active again if the item re-enters the inventory, enabling pre-enhancement by finding items in the world, unequipping, re-equipping, etc.
+
+**Stat recalculation targeting:** `TryEnhance*` targets `World->GetFirstPlayerController()->GetPawn()` cast to `AVBaseCharacter`. This covers the protagonist only — companions are handled by Blueprint if they also equip the same weapon asset (uncommon; companions use fixed gear in early phases).
+
+**Duplicate crossfade suppression (analog):** `CanEnhanceWeapon/Armor()` performs all four validation checks — null, max level, materials, gold — idempotently. Blueprint may call `CanEnhance*()` on every tick for button enable/disable without side effects.
+
+IMPORTANT — Blueprint setup for Phase 77:
+1. Create `DA_Armor_<ItemID>` DataAssets for all armor items in `Content/Data/Items/Armor/`. `ItemID` must match VAllItemsData.h VItemIDs entries so `ReturnArmorToInventory()` works correctly.
+2. VSaveManager save path: call `VEquipmentEnhancementSystem::SaveToSaveData(ProtagonistSave.EquipmentEnhancementLevels)`. VSaveManager load path: call `RestoreFromSaveData(ProtagonistSave.EquipmentEnhancementLevels)`.
+3. `BP_VCraftingWidget` (ZOrder 55): implement `OnRecipeListReady` to build recipe list from VDataRegistry; implement `OnEnhancementTabOpened` to show equipped slot icons; wire Enhance button to `NotifyEnhanceConfirmed()`. Bind `VEquipmentEnhancementSystem::OnEquipmentEnhanced` to refresh enhancement badge overlays on VEquipmentWidget slot icons.
+4. `VEquipmentWidget`: when the player hovers a VArmorData item, call `NotifyArmorHoveredWithData(ArmorData)` — not `NotifyItemHovered`. Implement `OnArmorHovered(ArmorItemID)` to cross-reference VDataRegistry for display name/icon.
+
+---
+
+### Phase 76 — Ambient Audio & World Audio Systems
+
+**New files:**
+- `Source/VGame/Audio/VZoneAmbientData.h` — header-only `UPrimaryDataAsset` (not UDataAsset — uses UPrimaryDataAsset for Asset Manager FPrimaryAssetId support). Defines per-zone ambient soundscape: `DayLoop / NightLoop / DawnLoop / DuskLoop` (with fallback chain: Dawn→Day if null, Dusk→Night if null), `TMap<EVWeatherType, USoundBase*> WeatherOverrides` for additive weather SFX, `WeatherLayerVolume` (0.8f), `ZoneVolumeMultiplier` (1.0f), `CustomCrossfadeSeconds` (0.0f = use global constant). Three inline BlueprintPure helpers: `GetLoopForTimeZone()`, `GetWeatherOverride()`, `GetEffectiveCrossfadeSeconds()`. Create `DA_ZoneAmbient_<ZoneID>` assets in `Content/Data/Audio/Ambient/`.
+- `Source/VGame/Audio/VAmbientAudioManager.h/.cpp` — `UGameInstanceSubsystem` driving all zone-based environmental ambient audio. Three `UAudioComponent` slots hosted on a spawned RF_Transient anchor AActor (subsystems cannot own components directly): `ChannelA / ChannelB` (A/B crossfade pair for time-of-day base loop) and `WeatherChannel` (additive weather SFX layer). All three use `bIsUISound = true` (2D/global, no 3D attenuation). `EVAmbientCrossfadeState` enum (Idle/FadingOut/FadingIn). Five delegate bindings: `VTimeSubsystem::OnTimezoneChanged` → crossfade to correct loop, `VWeatherSystem::OnWeatherChanged` → switch weather overlay, `VGameEventDispatcher::OnZoneTransitioned` → full ambient switch, `VGameEventDispatcher::OnCombatStarted` → PauseAmbient(), `VGameEventDispatcher::OnCombatEnded` → ResumeAmbient(). Reference-counted PauseCount int32 — ambient resumes only when PauseCount returns to 0. Duplicate crossfade suppression: if `StartCrossfade()` called while already FadingOut, only PendingAmbientData is updated (no timer restart).
+
+**Modified files:**
+- `VGameConstants.h` — Phase 76 block: `AmbientCrossfadeSeconds` (1.5f), `AmbientCombatFadeOutSeconds` (0.5f), `AmbientCombatFadeInSeconds` (1.2f), `AmbientWeatherTransitionSeconds` (2.0f), `AmbientVolumeDefault` (0.7f)
+- `World/VZoneData.h` — `TObjectPtr<UVZoneAmbientData> AmbientData` UPROPERTY added (Phase 76 section); forward declaration for `UVZoneAmbientData` added at top. Separate from existing `AmbientMusicOverride` (that is for special zone music tracks; `AmbientData` is the environmental soundscape layer).
+
+**No VTypes.h additions. No save data additions. No Build.cs changes.**
+
+**VGameConstants.h additions (Phase 76):**
+- `AmbientCrossfadeSeconds` (1.5f) — default A/B crossfade duration; overridden per-zone via `UVZoneAmbientData::CustomCrossfadeSeconds`
+- `AmbientCombatFadeOutSeconds` (0.5f) — fast fade-out when combat starts; keeps music feel sharp at battle entry
+- `AmbientCombatFadeInSeconds` (1.2f) — gentle fade-in on combat end; avoids jarring snap-back to nature sounds
+- `AmbientWeatherTransitionSeconds` (2.0f) — weather overlay blend time; longer than base crossfade for a natural build-in
+- `AmbientVolumeDefault` (0.7f) — master ambient volume initial value; Phase 81 settings screen calls `SetAmbientVolume(float)` to change
+
+#### UVAmbientAudioManager — Crossfade Pipeline
+
+**StartCrossfade(NewData, NewZoneID, CrossfadeSecs):** Splits CrossfadeSecs 50/50 — half fades old track out (via `UAudioComponent::FadeOut`), half fades new track in (via `UAudioComponent::FadeIn`) after the timer fires. This prevents the audio click that would occur if the SoundBase asset was swapped while volume was non-zero. All fade calls clamp to 0.05f minimum (mirrors VMusicCrossfadeManager's SafeFade floor).
+
+**OnCrossfadeTimerFired():** Toggles `bChannelAIsActive`, calls `FadeIn` on the (now-active) pending channel, calls `SwitchWeatherLayer()` to re-establish the weather overlay, fires `OnAmbientTrackChanged(ZoneID, TimeZone, Weather)` BlueprintImplementableEvent.
+
+**Duplicate crossfade suppression:** If `StartCrossfade()` is called while state is `FadingOut`, only `PendingAmbientData` and `PendingZoneID` are updated — the in-flight timer is NOT restarted. The already-fading track completes its fade, then the most recently queued data plays. This prevents audio stutter when zone transitions arrive in quick succession.
+
+#### HandleTimezoneChanged optimization
+
+Only initiates a crossfade when `GetLoopForTimeZone(NewZone) != GetLoopForTimeZone(OldZone)`. Zones without a DawnLoop or DuskLoop defined will not trigger unnecessary crossfades on Dawn/Dusk transitions — the fallback returns the same DayLoop/NightLoop already playing.
+
+#### UVZoneAmbientData — WeatherOverrides TMap
+
+`TMap<EVWeatherType, TObjectPtr<USoundBase>> WeatherOverrides` — additive weather SFX played simultaneously with the base time-of-day loop. Clear and Cloudy typically have no entry (no audio change from baseline). Rain, Storm, Fog, Snow, etc. each point to a looping SFX asset. `GetWeatherOverride(Weather)` returns `nullptr` on missing key — callers treat null as "no weather SFX for this weather."
+
+#### Audio Component Anchor Actor Pattern
+
+UGameInstanceSubsystem cannot directly hold `UPROPERTY()` UAudioComponents — UE5 requires components to have an owning actor. The system spawns an `AActor` with `RF_Transient | RF_RootSet` flags in `CreateAudioChannels()` and creates all three components on it. The actor is never added to any level and exists purely as a component host for the subsystem's lifetime. Same pattern recommended for any subsystem that needs audio.
+
+**Deviation from plan:** `GetZoneDataByID(FName)` used in `GetAmbientDataForZone()` instead of the plan's assumed `GetZoneData()`. Read of `VZoneManager.h` before implementing caught the correct method name.
+
+IMPORTANT — Blueprint setup for Phase 76:
+1. Create `DA_ZoneAmbient_<ZoneID>` DataAssets for each zone that needs ambient audio. Assign to `UVZoneData::AmbientData` in each `DA_Zone_<ZoneID>` asset.
+2. `UVAmbientAudioManager` auto-initializes as a GameInstanceSubsystem — no manual creation required.
+3. Optionally create `BP_VAmbientAudioManager` (child of this class) only if you need to implement `OnAmbientTrackChanged` (for UI indicators like minimap weather icon).
+4. Phase 81 settings screen: call `GetGameInstance()->GetSubsystem<UVAmbientAudioManager>()->SetAmbientVolume(NewValue)` when the ambient volume slider changes.
+5. Zone DataAssets with no ambient audio (boss arenas, loading screens): leave `AmbientData` null — `SetZoneAmbient()` silences all channels gracefully.
+
+---
+
 ### Phase 74 — Combat Banter & World Reactivity
 
 **New files:**
@@ -1490,6 +1641,61 @@ IMPORTANT — VBuffStackManager missing: The positive buff section in VActiveBuf
 IMPORTANT — FullMasteryStat persistence: FVCharacterStats::FullMasteryStat (EVCharacterStatID) must be read and written by VSaveManager. If the save system doesn't yet handle this field, it will silently default to None on load. Add it to the FVCharacterStats save serialization when updating VSaveManager.
 
 IMPORTANT — Blueprint setup: Create BP_VCharacterPageWidget (child of Abstract UVCharacterPageWidget, ZOrder CharacterPageWidgetZOrder=60). Implement OnCharacterPageReady to create and nest the four sub-widgets, then call all four Assign* functions. Implement OnTabChanged to animate tab switch and show/hide correct panel. Create BP_VStatSheetWidget, BP_VStatBreakdownWidget, BP_VLandmarkProgressWidget, BP_VActiveBuffPanelWidget, BP_VSkillTreePreviewWidget as children of their respective Abstract base classes.
+
+---
+
+### Phase 78 — Companion Relationships & Party Reactions
+
+**New files:**
+- `Source/VGame/Companions/VRelationshipData.h` — header-only `UPrimaryDataAsset`. Defines a relationship value event: `SubjectCompanionID / ObjectCompanionID` (NAME_None = wildcard), `TriggerEvent (EVPartyReactionTrigger)`, `RelationshipValueDelta` (ClampMin=-50, ClampMax=100), `bBidirectional`, `bFireOncePerPlaythrough`, `EventID (FName)` for tracking, `ContextFilter`, `MinApprovalTier`, `RequiredQuestFlag`, `TierPromotionOverrideText`. Create `DA_RelationshipEvent_<SubjectID>_<ObjectID>_<TriggerType>_<N>` assets.
+- `Source/VGame/Companions/VPartyReactionData.h` — header-only `UPrimaryDataAsset`. Defines one reaction line: `SpeakerID`, `AboutCompanionID` (NAME_None = wildcard), `TriggerEvent (EVPartyReactionTrigger)`, `MinApprovalTier`, `MinRelationshipTier (EVRelationshipTier)`, `ContextFilter`, `RequiredQuestFlag`, `ReactionText (FText)`, `VoiceLineID`, `RelationshipValueDelta`, `bBidirectionalDelta`. Create `DA_PartyReaction_<SpeakerID>_<AboutID>_<Trigger>_<N>` assets.
+- `Source/VGame/Companions/VObservationData.h` — header-only `UPrimaryDataAsset`. Defines one world observation line: `SpeakerID`, `TriggerEvent (EVObservationTrigger)`, `ContextFilter`, `bFireOncePerPlaythrough`, `MinApprovalTier`, `RequiredQuestFlag`, `ObservationText (FText)`, `VoiceLineID`. Create `DA_Observation_<SpeakerID>_<Trigger>_<N>` assets.
+- `Source/VGame/Companions/VCompanionRelationshipManager.h/.cpp` — `UGameInstanceSubsystem` managing directional companion-to-companion relationship values. Stores values as `TMap<FString, int32>` keyed by `"SubjectID|ObjectID"` FString (NOT FName — FName is case-insensitive, causing hash collisions for composite keys). Tier thresholds: Cordial=20, Close=50, Bonded=80, clamped [-50, 100]. `ModifyRelationship(SubjectID, ObjectID, Delta, bBidirectional)` — direct delta (called by VPartyReactionSystem). `ProcessRelationshipEvent(Trigger, ContextID, SubjectID, ObjectID)` — 6-gate filter through registered VRelationshipData assets (context, subject, object, bFireOncePerPlaythrough, approval tier on both companions, quest flag). `ApplyDelta` checks OldTier vs NewTier and calls `VGameEventDispatcher::BroadcastRelationshipTierChanged` on tier change. `SaveToSaveData / RestoreFromSaveData` — VSaveManager must call both. `ResetAllRelationships()` called by VNewGamePlusManager at NG+.
+- `Source/VGame/Companions/VPartyReactionSystem.h/.cpp` — `UGameInstanceSubsystem` firing companion party reaction lines. Binds to 4 VGameEventDispatcher delegates: `OnCharacterDied`, `OnBurstPhaseStarted`, `OnCombatEnded`, `OnLevelUp`. 6-gate eligibility filter (speaker in active party, AboutCompanionID match, context filter, approval tier, relationship tier, quest flag). Staleness selection: picks the speaker with the oldest `CompanionLastReactionTime`, then random among that speaker's eligible pool. Global cooldown (20s) checked first; per-companion cooldown (45s) checked after selection. `FireReactionLine` builds `FVBanterLine` (TriggerEvent = EVBanterTrigger::None is correct), calls `BroadcastPartyReactionFired`, then applies `RelationshipValueDelta` via `VCompanionRelationshipManager::ModifyRelationship`. Cooldowns are session-only (not saved).
+- `Source/VGame/Companions/VCompanionObservationSystem.h/.cpp` — `UGameInstanceSubsystem` firing companion world-observation lines. Binds to 4 VGameEventDispatcher delegates: `OnZoneTransitioned`, `OnNullriftLevelChanged`, `OnAnchorDestroyed`, `OnDayChanged`. Tracks `FirstVisitedZones TSet<FName>` — zone added BEFORE observation fires. Nullrift threshold: fires `NullriftZoneEntered` only when crossing 0.5 upward (PreviousLevel < 0.5, NewLevel >= 0.5). 5-gate eligibility filter (bFireOncePerPlaythrough, speaker in active party, context filter, approval tier, quest flag). Global + per-companion cooldown both 60s. `FiredObservationAssetNames TSet<FName>` tracks once-per-playthrough observations by DataAsset `GetFName()`.
+
+**Modified files:**
+- `VTypes.h` — Phase 78 block: `EVRelationshipTier` (4: Distant/Cordial/Close/Bonded), `EVPartyReactionTrigger` (9: None/AllyLandedKillingBlow/AllyBurstActivated/AllyDowned/AllyUsedSignatureSkill/CombatVictory/BossDefeated/AllyLeveledUp/AllyResurrected), `EVObservationTrigger` (8: None/ZoneFirstVisit/NullriftZoneEntered/AnchorDestroyed/DayNightTransition/RareLootFound/InnRestComplete/BossArenaEntered)
+- `VGameConstants.h` — Phase 78 block: `RelationshipValueCordialThreshold` (20), `RelationshipValueCloseThreshold` (50), `RelationshipValueBondedThreshold` (80), `RelationshipValueMax` (100), `RelationshipValueMin` (-50), `PartyReactionGlobalCooldownSeconds` (20.0f), `PartyReactionPerCompanionCooldownSeconds` (45.0f), `ObservationGlobalCooldownSeconds` (60.0f), `ObservationQueueMaxDepth` (2)
+- `Core/VGameEventDispatcher.h` — Phase 78 Group 6 delegates: `FVOnRelationshipTierChanged`, `FVOnPartyReactionFired`, `FVOnObservationFired`; 3 UPROPERTY fields; 3 plain C++ `BroadcastXxx` declarations; `#include "Companions/VBanterManager.h"` for FVBanterLine (no circular include)
+- `Core/VGameEventDispatcher.cpp` — 3 `BroadcastXxx` implementations (one-line Broadcast wrappers)
+- `Save/VValdruunSaveGame.h` — Added to `FVProtagonistSaveData`: `TMap<FString, int32> CompanionRelationshipValues`, `TMap<FString, int32> CompanionRelationshipEventFlags`, `TArray<FName> FirstTimeZonesVisited`
+
+**VTypes.h additions (Phase 78):**
+- `EVRelationshipTier` — Distant (default/negative values), Cordial (≥20), Close (≥50), Bonded (≥80)
+- `EVPartyReactionTrigger` — `AllyUsedSignatureSkill`, `BossDefeated`, `AllyResurrected` not auto-detected; Blueprint must call `TriggerReactionCheck()` for these
+- `EVObservationTrigger` — `RareLootFound`, `InnRestComplete`, `BossArenaEntered` not auto-detected; Blueprint must call `TriggerObservationCheck()` for these
+
+**VGameConstants.h additions (Phase 78):**
+- Relationship value range [-50, 100] with tier thresholds at 20/50/80
+- `PartyReactionGlobalCooldownSeconds` (20.0f) / `PartyReactionPerCompanionCooldownSeconds` (45.0f) — combat-paced; shorter than banter
+- `ObservationGlobalCooldownSeconds` (60.0f) — longer; world observations should feel genuine and infrequent
+
+**Save data additions (Phase 78):**
+- `CompanionRelationshipValues TMap<FString,int32>` — non-zero values only; FString key because FName is case-insensitive
+- `CompanionRelationshipEventFlags TMap<FString,int32>` — FiredEventIDs (FName) converted to FString
+- `FirstTimeZonesVisited TArray<FName>` — TSet at runtime, serialized as TArray (TSet not serializable in USaveGame)
+
+#### Key Design Decisions
+
+**FString composite key (not FName):** `"SubjectID|ObjectID"` stored as FString. FName case-insensitivity would cause `"Cassin|Vael"` and `"cassin|vael"` to hash identically, breaking directional tracking. Pipe `|` is not a valid FName character so no accidental collisions.
+
+**Relationship delta applied AFTER line fires:** In `VPartyReactionSystem::FireReactionLine`, `ModifyRelationship` is called after `BroadcastPartyReactionFired`. Relationship grows from genuine voiced moments, not from background accumulation.
+
+**Approval gate on BOTH companions:** `ProcessRelationshipEvent` checks `MinApprovalTier` for BOTH Subject and Object. An event between Vael and Cassin won't fire if either has insufficient approval with the protagonist.
+
+**Nullrift threshold detection:** Fires only when crossing from below 0.5 to above 0.5. `LastKnownNullriftLevel TMap<FName, float>` tracks previous level per zone. Minor fluctuations around the threshold don't trigger re-observations.
+
+**First-visit zone tracking:** Zone is added to `FirstVisitedZones` BEFORE the observation fires. Callbacks can query `FirstVisitedZones` and find the zone already tracked.
+
+IMPORTANT — Blueprint setup for Phase 78:
+1. At startup (GameMode BeginPlay): `VCompanionRelationshipManager::RegisterAllRelationshipEvents(...)`, `VPartyReactionSystem::RegisterAllReactionLines(...)`, `VCompanionObservationSystem::RegisterAllObservations(...)`.
+2. VSaveManager save: `VCompanionRelationshipManager::SaveToSaveData(ProtSave.CompanionRelationshipValues, ProtSave.CompanionRelationshipEventFlags)` + `VCompanionObservationSystem::SaveFirstVisitedZones(ProtSave.FirstTimeZonesVisited)`.
+3. VSaveManager load: `VCompanionRelationshipManager::RestoreFromSaveData(...)` + `VCompanionObservationSystem::RestoreFirstVisitedZones(...)`.
+4. VNewGamePlusManager NG+: `VCompanionRelationshipManager::ResetAllRelationships()` + `VCompanionObservationSystem::ResetObservationHistory()`.
+5. Bind `VGameEventDispatcher::OnPartyReactionFired` and `OnObservationFired` → `VBanterWidget::ShowBanter(Line)` (apply distinct visual treatment per delegate — different portrait frame or badge).
+6. Bind `VGameEventDispatcher::OnRelationshipTierChanged` → tier milestone portrait effect + campfire dialogue unlock notification.
+7. For unhandled triggers (`AllyUsedSignatureSkill`, `BossDefeated`, `RareLootFound`, etc.): Blueprint must call `TriggerReactionCheck(Trigger, SubjectID, NAME_None)` or `TriggerObservationCheck(Trigger, ContextID)`.
 
 ---
 

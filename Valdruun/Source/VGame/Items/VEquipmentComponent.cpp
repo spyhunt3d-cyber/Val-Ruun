@@ -10,6 +10,10 @@
 // VStatRecalculationSystem triggers a full stat rebuild after every equip change.
 #include "Items/VStatRecalculationSystem.h"
 
+// VEquipmentEnhancementSystem contributes per-asset flat stat bonuses on top of
+// the base weapon/armor numbers in GetAggregateStatBonuses().
+#include "Items/VEquipmentEnhancementSystem.h"
+
 // VSkillStateTracker and VWeaponSkillTree are on VBaseCharacter subclasses.
 // We find them via component-owner casts rather than hard-coupling here.
 #include "Classes/VSkillStateTracker.h"
@@ -207,6 +211,120 @@ bool UVEquipmentComponent::Equip(UVItemData* ItemData, EVEquipmentSlot Slot)
     return true;
 }
 
+bool UVEquipmentComponent::EquipArmor(UVArmorData* ArmorData, EVEquipmentSlot Slot)
+{
+    // Guard 1: armor data must be valid.
+    if (!ArmorData)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::EquipArmor: ArmorData is null. Aborting."));
+        return false;
+    }
+
+    // Guard 2: EquipArmor() is only for Armor and Accessory slots.
+    // Weapon slots must use EquipWeapon() instead.
+    if (Slot != EVEquipmentSlot::Armor && Slot != EVEquipmentSlot::Accessory)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::EquipArmor: Slot must be Armor or Accessory. "
+                 "Use EquipWeapon() for weapon slots."));
+        return false;
+    }
+
+    // Guard: owner must be valid (set in BeginPlay).
+    if (!OwnerCharacter)
+    {
+        UE_LOG(LogEquipment, Error,
+            TEXT("UVEquipmentComponent::EquipArmor: OwnerCharacter is null."));
+        return false;
+    }
+
+    const uint8 SlotKey = static_cast<uint8>(Slot);
+
+    // Step 3: Return the old VArmorData asset to inventory (if any occupied via this path).
+    // Also clear any legacy VItemData occupying the same slot — you cannot hold both.
+    if (UVArmorData* const* OldArmorPtr = EquippedArmorData.Find(SlotKey))
+    {
+        ReturnArmorToInventory(*OldArmorPtr);
+    }
+    else if (Slot == EVEquipmentSlot::Armor && Armor)
+    {
+        // Legacy VItemData path was occupied — return that first.
+        ReturnItemToInventory(Armor);
+        Armor = nullptr;
+    }
+    else if (Slot == EVEquipmentSlot::Accessory && Accessory)
+    {
+        ReturnItemToInventory(Accessory);
+        Accessory = nullptr;
+    }
+
+    // Step 4: Store the new armor DataAsset in the slot map.
+    EquippedArmorData.Add(SlotKey, ArmorData);
+
+    UE_LOG(LogEquipment, Log,
+        TEXT("UVEquipmentComponent: '%s' equipped armor '%s' in %s. "
+             "DEF+%.1f RES+%.1f SPD+%.1f."),
+        *OwnerCharacter->GetName(),
+        *ArmorData->DisplayName.ToString(),
+        Slot == EVEquipmentSlot::Armor ? TEXT("Armor") : TEXT("Accessory"),
+        ArmorData->DEFBonus,
+        ArmorData->RESBonus,
+        ArmorData->SPDBonus);
+
+    // Step 5: Rebuild stats — DEFBonus/RESBonus/SPDBonus are now live.
+    TriggerStatRecalculation();
+
+    // Step 6: Notify listeners (VEquipmentWidget, VStatRecalculationSystem, etc.).
+    OnEquipmentChanged.Broadcast(Slot);
+
+    return true;
+}
+
+UVArmorData* UVEquipmentComponent::GetEquippedArmor(EVEquipmentSlot Slot) const
+{
+    // Only valid for non-weapon slots. Weapon slot queries return null.
+    if (Slot != EVEquipmentSlot::Armor && Slot != EVEquipmentSlot::Accessory)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::GetEquippedArmor: Called with weapon slot. "
+                 "Only Armor and Accessory slots hold VArmorData assets."));
+        return nullptr;
+    }
+
+    // FindRef returns the value or a default-constructed (null) TObjectPtr.
+    const TObjectPtr<UVArmorData>* Found =
+        EquippedArmorData.Find(static_cast<uint8>(Slot));
+
+    return Found ? Found->Get() : nullptr;
+}
+
+void UVEquipmentComponent::SetEquippedArmorDirect(UVArmorData* ArmorData,
+                                                    EVEquipmentSlot Slot)
+{
+    // Direct restore — bypasses inventory return, stat recalc, and broadcast.
+    // Only VSaveManager should call this (during load to restore slot state).
+    if (Slot != EVEquipmentSlot::Armor && Slot != EVEquipmentSlot::Accessory)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::SetEquippedArmorDirect: "
+                 "Called with non-armor slot. Ignored."));
+        return;
+    }
+
+    const uint8 SlotKey = static_cast<uint8>(Slot);
+
+    if (ArmorData)
+    {
+        EquippedArmorData.Add(SlotKey, ArmorData);
+    }
+    else
+    {
+        // Null means "clear the slot" — remove the map entry.
+        EquippedArmorData.Remove(SlotKey);
+    }
+}
+
 void UVEquipmentComponent::Unequip(EVEquipmentSlot Slot)
 {
     // Check if the slot is already empty — no-op if so.
@@ -231,14 +349,37 @@ void UVEquipmentComponent::Unequip(EVEquipmentSlot Slot)
             break;
 
         case EVEquipmentSlot::Armor:
-            ReturnItemToInventory(Armor);
-            Armor = nullptr;
+        {
+            // Try VArmorData path first, then fall back to legacy VItemData path.
+            const uint8 SlotKey = static_cast<uint8>(EVEquipmentSlot::Armor);
+            if (UVArmorData* const* ArmorPtr = EquippedArmorData.Find(SlotKey))
+            {
+                ReturnArmorToInventory(*ArmorPtr);
+                EquippedArmorData.Remove(SlotKey);
+            }
+            else
+            {
+                ReturnItemToInventory(Armor);
+                Armor = nullptr;
+            }
             break;
+        }
 
         case EVEquipmentSlot::Accessory:
-            ReturnItemToInventory(Accessory);
-            Accessory = nullptr;
+        {
+            const uint8 SlotKey = static_cast<uint8>(EVEquipmentSlot::Accessory);
+            if (UVArmorData* const* ArmorPtr = EquippedArmorData.Find(SlotKey))
+            {
+                ReturnArmorToInventory(*ArmorPtr);
+                EquippedArmorData.Remove(SlotKey);
+            }
+            else
+            {
+                ReturnItemToInventory(Accessory);
+                Accessory = nullptr;
+            }
             break;
+        }
 
         default:
             UE_LOG(LogEquipment, Warning,
@@ -326,14 +467,29 @@ UVItemData* UVEquipmentComponent::GetEquippedItem(EVEquipmentSlot Slot) const
 
 bool UVEquipmentComponent::IsSlotOccupied(EVEquipmentSlot Slot) const
 {
-    // Check which pointer is set for the given slot.
     switch (Slot)
     {
-        case EVEquipmentSlot::PrimaryWeapon:   return PrimaryWeapon   != nullptr;
-        case EVEquipmentSlot::SecondaryWeapon: return SecondaryWeapon != nullptr;
-        case EVEquipmentSlot::Armor:           return Armor           != nullptr;
-        case EVEquipmentSlot::Accessory:       return Accessory       != nullptr;
-        default:                               return false;
+        case EVEquipmentSlot::PrimaryWeapon:
+            return PrimaryWeapon != nullptr;
+
+        case EVEquipmentSlot::SecondaryWeapon:
+            return SecondaryWeapon != nullptr;
+
+        case EVEquipmentSlot::Armor:
+        case EVEquipmentSlot::Accessory:
+        {
+            // A slot is occupied if either the VArmorData path (EquipArmor) or
+            // the legacy VItemData path (Equip) has been used to fill it.
+            const uint8 SlotKey = static_cast<uint8>(Slot);
+            const bool bHasArmorAsset = EquippedArmorData.Contains(SlotKey);
+            const bool bHasItemAsset  = (Slot == EVEquipmentSlot::Armor)
+                                            ? (Armor != nullptr)
+                                            : (Accessory != nullptr);
+            return bHasArmorAsset || bHasItemAsset;
+        }
+
+        default:
+            return false;
     }
 }
 
@@ -341,22 +497,68 @@ FVEquipmentStatBonuses UVEquipmentComponent::GetAggregateStatBonuses() const
 {
     FVEquipmentStatBonuses Bonuses;
 
-    // Add ATK bonus from PrimaryWeapon if one is equipped.
+    // ── Weapon ATK bonuses ───────────────────────────────────────────────────
+
+    // PrimaryWeapon ATK bonus (always accessible, no level gate).
     if (PrimaryWeapon)
     {
         Bonuses.ATKBonus += PrimaryWeapon->ATKBonus;
     }
 
-    // Add ATK bonus from SecondaryWeapon if the slot is occupied.
-    // Only possible at Level 5+ (slot lock checked at equip time).
+    // SecondaryWeapon ATK bonus (only equippable at Level 5+).
     if (SecondaryWeapon)
     {
         Bonuses.ATKBonus += SecondaryWeapon->ATKBonus;
     }
 
-    // Phase 58 TODO: When VArmorData is created, read its DEFBonus and RESBonus
-    // fields here via Cast<UVArmorData>(Armor) and Cast<UVArmorData>(Accessory).
-    // For now, DEFBonus, RESBonus, SPDBonus, MAGBonus, MaxHPBonus remain 0.0.
+    // ── Armor DEF / RES / SPD bonuses (Phase 77 — VArmorData live) ──────────
+
+    // Armor slot — check the VArmorData path first (EquipArmor), then the legacy
+    // VItemData path (Equip). Only VArmorData carries stat bonuses; VItemData items
+    // in armor slots contribute 0 stats (they use EquipArmor() going forward).
+    if (UVArmorData* ArmorAsset = GetEquippedArmor(EVEquipmentSlot::Armor))
+    {
+        Bonuses.DEFBonus += ArmorAsset->DEFBonus;
+        Bonuses.RESBonus += ArmorAsset->RESBonus;
+        Bonuses.SPDBonus += ArmorAsset->SPDBonus;
+    }
+
+    // Accessory slot — same dual-path check.
+    if (UVArmorData* AccessoryAsset = GetEquippedArmor(EVEquipmentSlot::Accessory))
+    {
+        Bonuses.DEFBonus += AccessoryAsset->DEFBonus;
+        Bonuses.RESBonus += AccessoryAsset->RESBonus;
+        Bonuses.SPDBonus += AccessoryAsset->SPDBonus;
+    }
+
+    // ── Enhancement system flat bonuses (Phase 77 — VEquipmentEnhancementSystem) ─
+    //
+    // Each enhanced weapon/armor asset adds a flat bonus on top of the base stats
+    // above. The enhancement system is a GameInstanceSubsystem keyed by DataAsset FName.
+    // If the subsystem is unavailable (e.g. pre-BeginPlay), we skip gracefully.
+    if (OwnerCharacter)
+    {
+        UGameInstance* GI = OwnerCharacter->GetGameInstance();
+        UVEquipmentEnhancementSystem* ES = GI
+            ? GI->GetSubsystem<UVEquipmentEnhancementSystem>()
+            : nullptr;
+
+        if (ES)
+        {
+            // Weapon ATK enhancement bonuses.
+            Bonuses.ATKBonus += ES->GetWeaponEnhancementBonus(PrimaryWeapon);
+            Bonuses.ATKBonus += ES->GetWeaponEnhancementBonus(SecondaryWeapon);
+
+            // Armor DEF + RES enhancement bonuses (Accessory uses same armor system).
+            UVArmorData* ArmorAsset     = GetEquippedArmor(EVEquipmentSlot::Armor);
+            UVArmorData* AccessoryAsset = GetEquippedArmor(EVEquipmentSlot::Accessory);
+
+            Bonuses.DEFBonus += ES->GetArmorDEFEnhancementBonus(ArmorAsset);
+            Bonuses.RESBonus += ES->GetArmorRESEnhancementBonus(ArmorAsset);
+            Bonuses.DEFBonus += ES->GetArmorDEFEnhancementBonus(AccessoryAsset);
+            Bonuses.RESBonus += ES->GetArmorRESEnhancementBonus(AccessoryAsset);
+        }
+    }
 
     return Bonuses;
 }
@@ -474,6 +676,48 @@ void UVEquipmentComponent::ReturnItemToInventory(UVItemData* ItemData)
 
     // Return the item using its ItemID. Equipment items are not stackable (count = 1).
     Inventory->AddItem(ItemData->ItemID, 1);
+}
+
+void UVEquipmentComponent::ReturnArmorToInventory(UVArmorData* ArmorData)
+{
+    if (!ArmorData)
+    {
+        return;
+    }
+
+    if (!OwnerCharacter)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::ReturnArmorToInventory: OwnerCharacter is null. "
+                 "Armor '%s' discarded."),
+            *ArmorData->DisplayName.ToString());
+        return;
+    }
+
+    UVInventoryComponent* Inventory = OwnerCharacter->FindComponentByClass<UVInventoryComponent>();
+    if (!Inventory)
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::ReturnArmorToInventory: No VInventoryComponent "
+                 "on '%s'. Armor '%s' discarded."),
+            *OwnerCharacter->GetName(),
+            *ArmorData->DisplayName.ToString());
+        return;
+    }
+
+    // VArmorData::ItemID is the cross-reference to the matching UVItemData entry.
+    // Return one unit of that item to the inventory so the player gets it back.
+    if (ArmorData->ItemID != NAME_None)
+    {
+        Inventory->AddItem(ArmorData->ItemID, 1);
+    }
+    else
+    {
+        UE_LOG(LogEquipment, Warning,
+            TEXT("UVEquipmentComponent::ReturnArmorToInventory: "
+                 "Armor '%s' has no ItemID set — cannot return to inventory."),
+            *ArmorData->DisplayName.ToString());
+    }
 }
 
 void UVEquipmentComponent::NotifyWeaponSlotChanged(UVWeaponData* WeaponData,

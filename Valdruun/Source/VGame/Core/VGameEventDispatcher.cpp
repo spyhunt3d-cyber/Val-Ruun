@@ -336,3 +336,36 @@ void UVGameEventDispatcher::HandleZoneTransitioned(FName NewZoneID, FName Previo
 
     OnZoneTransitioned.Broadcast(NewZoneID, PreviousZoneID);
 }
+
+// =============================================================================
+// PHASE 78 — COMPANION RELATIONSHIP BROADCAST METHODS
+// =============================================================================
+
+void UVGameEventDispatcher::BroadcastRelationshipTierChanged(FName SubjectCompanionID,
+                                                              FName ObjectCompanionID,
+                                                              EVRelationshipTier NewTier)
+{
+    // Called by VCompanionRelationshipManager::ApplyDelta() whenever a relationship
+    // value crosses a tier boundary. Blueprint binds OnRelationshipTierChanged to
+    // drive portrait effects, campfire unlocks, and tier milestone notifications.
+    OnRelationshipTierChanged.Broadcast(SubjectCompanionID, ObjectCompanionID, NewTier);
+}
+
+void UVGameEventDispatcher::BroadcastPartyReactionFired(const FVBanterLine& ReactionLine)
+{
+    // Called by VPartyReactionSystem::FireReactionLine() after a party reaction line
+    // passes all eligibility and cooldown gates. Blueprint routes this to VBanterWidget
+    // using the same display pipeline as normal banter — the FVBanterLine struct
+    // carries all necessary display data (SpeakerID, text, voice line ID).
+    OnPartyReactionFired.Broadcast(ReactionLine);
+}
+
+void UVGameEventDispatcher::BroadcastObservationFired(const FVBanterLine& ObservationLine)
+{
+    // Called by VCompanionObservationSystem::FireObservationLine() when a world
+    // observation clears all gates and is selected for playback. Reuses FVBanterLine
+    // and the VBanterWidget pipeline — Blueprint can apply distinct visual treatment
+    // (e.g. different portrait frame colour) by binding to this delegate instead of
+    // the standard OnBanterLineReady delegate.
+    OnObservationFired.Broadcast(ObservationLine);
+}
