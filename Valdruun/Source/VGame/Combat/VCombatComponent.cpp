@@ -523,3 +523,107 @@ float UVCombatComponent::GetEnemyActionDelay() const
 
 	return SpeedMgr->GetEnemyActionDelay();
 }
+
+// ── Phase 75 — Turn Queue Manipulation ────────────────────────────────────────
+
+void UVCombatComponent::ShiftTurnQueueEntry(AVBaseCharacter* TargetCharacter, int32 Delta)
+{
+    if (!TargetCharacter)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("ShiftTurnQueueEntry: null TargetCharacter"));
+        return;
+    }
+
+    // Find the character's current position in the queue.
+    int32 CurrentPos = INDEX_NONE;
+    for (int32 i = 0; i < TurnQueue.Num(); ++i)
+    {
+        if (TurnQueue[i].Get() == TargetCharacter)
+        {
+            CurrentPos = i;
+            break;
+        }
+    }
+
+    if (CurrentPos == INDEX_NONE)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("ShiftTurnQueueEntry: %s not found in TurnQueue"),
+               *TargetCharacter->GetName());
+        return;
+    }
+
+    // Can't shift before CurrentTurnIndex + 1 (can't act before or during current turn).
+    const int32 EarliestAllowed = CurrentTurnIndex + 1;
+    const int32 LatestAllowed   = TurnQueue.Num() - 1;
+    const int32 NewPos          = FMath::Clamp(CurrentPos + Delta, EarliestAllowed, LatestAllowed);
+
+    if (NewPos == CurrentPos)
+    {
+        return; // Already at target position — no-op.
+    }
+
+    // Perform the move: remove and re-insert at the target slot.
+    TWeakObjectPtr<AVBaseCharacter> Entry = TurnQueue[CurrentPos];
+    TurnQueue.RemoveAt(CurrentPos);
+    TurnQueue.Insert(Entry, FMath::Min(NewPos, TurnQueue.Num()));
+
+    OnTurnQueueChanged.Broadcast();
+}
+
+void UVCombatComponent::InsertTurnAfterCurrent(AVBaseCharacter* TargetCharacter)
+{
+    if (!TargetCharacter)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("InsertTurnAfterCurrent: null TargetCharacter"));
+        return;
+    }
+
+    // Find current position.
+    int32 CurrentPos = INDEX_NONE;
+    for (int32 i = 0; i < TurnQueue.Num(); ++i)
+    {
+        if (TurnQueue[i].Get() == TargetCharacter)
+        {
+            CurrentPos = i;
+            break;
+        }
+    }
+
+    if (CurrentPos == INDEX_NONE)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("InsertTurnAfterCurrent: %s not found in TurnQueue"),
+               *TargetCharacter->GetName());
+        return;
+    }
+
+    const int32 TargetPos = CurrentTurnIndex + 1;
+    if (CurrentPos == TargetPos)
+    {
+        return; // Already next in queue.
+    }
+
+    TWeakObjectPtr<AVBaseCharacter> Entry = TurnQueue[CurrentPos];
+    TurnQueue.RemoveAt(CurrentPos);
+    // After RemoveAt, if TargetPos was after CurrentPos it needs to be decremented by 1
+    // because the array shifted down. Without this adjustment, Insert would land one slot too late.
+    const int32 AdjustedTarget = (TargetPos > CurrentPos) ? TargetPos - 1 : TargetPos;
+    TurnQueue.Insert(Entry, FMath::Min(AdjustedTarget, TurnQueue.Num()));
+
+    OnTurnQueueChanged.Broadcast();
+}
+
+TArray<AVBaseCharacter*> UVCombatComponent::GetTurnQueueSnapshot() const
+{
+    TArray<AVBaseCharacter*> Snapshot;
+    Snapshot.Reserve(TurnQueue.Num());
+
+    for (const TWeakObjectPtr<AVBaseCharacter>& Entry : TurnQueue)
+    {
+        if (AVBaseCharacter* Char = Entry.Get())
+        {
+            Snapshot.Add(Char);
+        }
+    }
+
+    return Snapshot;
+}

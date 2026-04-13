@@ -11,6 +11,7 @@
 // Full headers are included by their respective manager .cpp files.
 class UVDungeonData;
 class UVZoneThreatData;   // Phase 72 — full header in VTacticalAdvisorSystem.cpp
+class UVZoneAmbientData;  // Phase 76 — full header in VAmbientAudioManager.cpp
 
 /**
  * UVZoneData
@@ -242,6 +243,27 @@ public:
      */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Intelligence (Phase 72)")
     TObjectPtr<UVZoneThreatData> ThreatProfile;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // AUDIO (Phase 76)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Ambient soundscape definition for this zone.
+     * VAmbientAudioManager reads this asset when the player enters the zone
+     * and begins playing the appropriate time-of-day loop and weather overlay.
+     *
+     * Assign the matching DA_ZoneAmbient_<ZoneID> asset to this field.
+     * Leave null for zones with no ambient audio (boss arenas, loading screens).
+     *
+     * NOTE: This is separate from AmbientMusicOverride — AmbientMusicOverride
+     * is a music track for special zones; AmbientData is the environmental
+     * soundscape (wind, water, wildlife, crowds) that plays under the music.
+     *
+     * Phase 76 — Ambient Audio & World Audio Systems.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Audio (Phase 76)")
+    TObjectPtr<UVZoneAmbientData> AmbientData;
 
 
     // ─────────────────────────────────────────────────────────────────────

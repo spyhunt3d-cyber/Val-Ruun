@@ -163,6 +163,57 @@ struct FVProtagonistSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     FVHotbarSaveData HotbarData;
+
+    /**
+     * Per-DataAsset enhancement levels for weapons and armor.
+     * Key   = DataAsset FName (e.g. "DA_Weapon_SilverLongsword").
+     * Value = enhancement level (1–5). Assets at level 0 have no entry.
+     *
+     * Written by UVEquipmentEnhancementSystem::SaveToSaveData();
+     * restored by RestoreFromSaveData().
+     * Phase 77 — Crafting UI & Equipment Enhancement
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, int32> EquipmentEnhancementLevels;
+
+    /**
+     * Directional relationship values between companion pairs.
+     * Key   = "SubjectID|ObjectID" (FString, pipe-delimited composite key).
+     *         FString used instead of FName because FName is case-insensitive,
+     *         which would cause hash collisions for pipe-delimited keys.
+     * Value = relationship value in range [RelationshipValueMin, RelationshipValueMax].
+     *
+     * Only pairs with a non-zero value are stored (zero = Distant, the default).
+     * Written/restored by UVCompanionRelationshipManager::SaveToSaveData() /
+     * RestoreFromSaveData().
+     * Phase 78 - Companion Relationships & Party Reactions
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FString, int32> CompanionRelationshipValues;
+
+    /**
+     * Tracks which one-per-playthrough relationship events have already fired.
+     * Key   = "SubjectID|ObjectID|EventID" composite string.
+     * Value = 1 (fired). Only set entries are stored.
+     *
+     * Stored as TMap<FString, int32> because TSet is not serializable in USaveGame.
+     * VCompanionRelationshipManager converts to TSet<FString> at runtime for O(1)
+     * lookup, and back to TMap on save.
+     * Phase 78 - Companion Relationships & Party Reactions
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FString, int32> CompanionRelationshipEventFlags;
+
+    /**
+     * Zone IDs the party has visited for the first time this playthrough.
+     * Used by VCompanionObservationSystem to gate ZoneFirstVisit observations.
+     *
+     * Stored as TArray because TSet is not serializable in USaveGame.
+     * Converted to TSet<FName> at runtime inside RestoreFirstVisitedZones().
+     * Phase 78 - Companion Relationships & Party Reactions
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> FirstTimeZonesVisited;
 };
 
 

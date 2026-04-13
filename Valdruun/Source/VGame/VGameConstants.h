@@ -2958,4 +2958,190 @@ namespace ValdruunConstants
      */
     constexpr int32 BanterWidgetZOrder = 38;
 
+    // =========================================================
+    // COMBAT — Target Lock & AOE Preview (Phase 75)
+    // =========================================================
+
+    /** Maximum positions a Delay interrupt can push a turn back */
+    constexpr int32 TurnDelayMaxPositions = 3;
+
+    /** Maximum positions an Advance interrupt can pull a turn forward */
+    constexpr int32 TurnAdvanceMaxPositions = 3;
+
+    /**
+     * Z-order for the AoE target highlight overlay widget.
+     * Above banter (38), below subtitles (95).
+     */
+    constexpr int32 AOEPreviewWidgetZOrder = 40;
+
+    /**
+     * Z-order for the target-lock reticle overlay widget.
+     * Sits just above the AoE preview so the reticle is always visible.
+     */
+    constexpr int32 TargetLockReticleZOrder = 42;
+
+    /**
+     * Opacity of enemy portrait highlight in VAOEPreviewWidget.
+     * Blueprint reads this when setting the tint on affected turn-queue portraits.
+     */
+    constexpr float AOEPreviewHighlightOpacity = 0.75f;
+
+    // =========================================================
+    // AUDIO — Ambient & World Audio (Phase 76)
+    // =========================================================
+
+    /**
+     * Duration of the ambient track crossfade when zone, time-of-day, or
+     * weather triggers an ambient layer switch. Longer than music crossfade
+     * (1.5s vs 1.2s) because ambient sounds are lower-frequency and benefit
+     * from a slower blend.
+     */
+    constexpr float AmbientCrossfadeSeconds = 1.5f;
+
+    /**
+     * How quickly ambient audio fades out when combat begins.
+     * Shorter than normal crossfade — combat music starts simultaneously
+     * and ambient should yield quickly to avoid muddiness.
+     */
+    constexpr float AmbientCombatFadeOutSeconds = 0.5f;
+
+    /**
+     * How quickly ambient audio fades back in after combat ends.
+     * Slightly longer than fade-out — the return to calm should feel gradual.
+     */
+    constexpr float AmbientCombatFadeInSeconds = 1.2f;
+
+    /**
+     * Blend time when switching between weather ambient layers.
+     * Weather changes feel more natural with a slower transition than
+     * zone-to-zone crossfades.
+     */
+    constexpr float AmbientWeatherTransitionSeconds = 2.0f;
+
+    /**
+     * Default master volume for all ambient audio.
+     * Slightly below 1.0 so ambient never competes with dialogue or music.
+     * Adjustable at runtime via VAmbientAudioManager::SetAmbientVolume().
+     */
+    constexpr float AmbientVolumeDefault = 0.7f;
+
+    // =========================================================
+    // UI & EQUIPMENT — Crafting & Enhancement (Phase 77)
+    // =========================================================
+
+    /**
+     * Z-order for VCraftingWidget — the full crafting + enhancement screen.
+     * Sits above the shop widget (50) and equipment widget (50, same tier — crafting
+     * replaces shop visually) but below the character page (60) so character
+     * info can overlay if needed.
+     */
+    constexpr int32 CraftingWidgetZOrder = 55;
+
+    /**
+     * Maximum number of times any single piece of equipment can be enhanced.
+     * After reaching level 5 the TryEnhance path returns AlreadyMaxLevel.
+     * GDD § 5.3 — Enhancement cap is 5 for all equipment tiers.
+     */
+    constexpr int32 EnhancementMaxLevel = 5;
+
+    /**
+     * Base material cost for a Level 0 → Level 1 enhancement.
+     * Total cost = EnhancementMaterialCostBase + (CurrentLevel * EnhancementMaterialCostPerLevel).
+     */
+    constexpr int32 EnhancementMaterialCostBase = 3;
+
+    /**
+     * Extra materials required per existing enhancement level.
+     * Lv0→1 costs 3, Lv1→2 costs 5, Lv2→3 costs 7, etc.
+     */
+    constexpr int32 EnhancementMaterialCostPerLevel = 2;
+
+    /**
+     * Base gold fee for a Level 0 → Level 1 enhancement.
+     * Total fee = EnhancementGoldFeeBase + (CurrentLevel * EnhancementGoldFeePerLevel).
+     */
+    constexpr int32 EnhancementGoldFeeBase = 50;
+
+    /**
+     * Extra gold required per existing enhancement level.
+     * Lv0→1 costs 50g, Lv1→2 costs 125g, Lv2→3 costs 200g, etc.
+     */
+    constexpr int32 EnhancementGoldFeePerLevel = 75;
+
+    /**
+     * Flat ATK added per weapon enhancement level.
+     * At max level (5) a weapon gains +15 ATK above its base DataAsset value.
+     */
+    constexpr float EnhancementWeaponATKPerLevel = 3.0f;
+
+    /**
+     * Flat DEF added per armor enhancement level.
+     * At max level (5) armor gains +10 DEF above its base DataAsset value.
+     */
+    constexpr float EnhancementArmorDEFPerLevel = 2.0f;
+
+    /**
+     * Flat RES added per armor enhancement level.
+     * At max level (5) armor gains +7.5 RES above its base DataAsset value.
+     */
+    constexpr float EnhancementArmorRESPerLevel = 1.5f;
+
+    // =========================================================
+    // PHASE 78 — COMPANION RELATIONSHIPS & PARTY REACTIONS
+    // =========================================================
+
+    /**
+     * Minimum relationship value for a companion pair to be considered Cordial.
+     * Starts at 0 (Distant). Range: [RelationshipValueMin, RelationshipValueMax].
+     */
+    constexpr int32 RelationshipValueCordialThreshold = 20;
+
+    /**
+     * Minimum relationship value for a companion pair to be considered Close.
+     * Cordial -> Close requires meaningful shared experience across multiple events.
+     */
+    constexpr int32 RelationshipValueCloseThreshold = 50;
+
+    /**
+     * Minimum relationship value for a companion pair to be considered Bonded.
+     * The highest tier - requires long-term positive history and no major conflicts.
+     */
+    constexpr int32 RelationshipValueBondedThreshold = 80;
+
+    /**
+     * Hard ceiling on any single directional relationship value (A->B or B->A).
+     * Values above this are clamped by VCompanionRelationshipManager::ClampValue().
+     */
+    constexpr int32 RelationshipValueMax = 100;
+
+    /**
+     * Hard floor on any directional relationship value.
+     * Negative values represent tension or animosity between two companions.
+     */
+    constexpr int32 RelationshipValueMin = -50;
+
+    /**
+     * Minimum seconds between any two party reaction lines, regardless of trigger source.
+     * Prevents rapid-fire reactions during burst phases or multi-kill turns.
+     */
+    constexpr float PartyReactionGlobalCooldownSeconds = 20.0f;
+
+    /**
+     * Minimum seconds before the same companion can fire another reaction line.
+     * Stacks on top of the global cooldown to prevent one companion dominating reactions.
+     */
+    constexpr float PartyReactionPerCompanionCooldownSeconds = 45.0f;
+
+    /**
+     * Minimum seconds between any two world observation lines.
+     * Longer than reaction cooldown because observations comment on ambient state, not events.
+     */
+    constexpr float ObservationGlobalCooldownSeconds = 60.0f;
+
+    /**
+     * Maximum number of observation lines that can be queued while one is playing.
+     * Matches BanterQueueMaxDepth to keep audio pipelines consistent.
+     */
+    constexpr int32 ObservationQueueMaxDepth = 2;
+
 } // namespace ValdruunConstants

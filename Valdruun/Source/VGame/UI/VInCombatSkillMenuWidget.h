@@ -3,12 +3,55 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "VTypes.h"    // EVStatusEffect, EVBattleRow, EVElementType
+#include "Characters/VBaseCharacter.h"  // Full include required: TObjectPtr<AVBaseCharacter> in FVAOETargetPreview USTRUCT (Phase 75)
 #include "VInCombatSkillMenuWidget.generated.h"
 
 // Forward declarations
-class AVBaseCharacter;
 class UVSkillNode;
 class UVDifficultySubsystem;
+
+
+// =============================================================================
+// FVAOETargetPreview (Phase 75 — Target Lock, AOE Preview & Interrupts)
+// =============================================================================
+
+/**
+ * FVAOETargetPreview
+ *
+ * Per-enemy damage estimate for an AoE skill hover.
+ * Populated by FillDamagePreview() when TargetScope != SingleEnemy.
+ * Stored in FVSkillPreviewData::AoETargets.
+ *
+ * VAOEPreviewWidget reads these to overlay estimated damage on each portrait
+ * in the turn queue row.
+ *
+ * Phase 75 — Target Lock, AOE Preview & Interrupts.
+ */
+USTRUCT(BlueprintType)
+struct FVAOETargetPreview
+{
+    GENERATED_BODY()
+
+    /** The enemy this estimate is for. Blueprint resolves portrait from this. */
+    UPROPERTY(BlueprintReadOnly)
+    TObjectPtr<AVBaseCharacter> TargetCharacter = nullptr;
+
+    /** Estimated minimum damage (after ±10% variance floor). Blueprint prefixes with "~". */
+    UPROPERTY(BlueprintReadOnly)
+    int32 EstimatedDamageMin = 0;
+
+    /** Estimated maximum damage (after ±10% variance ceiling). */
+    UPROPERTY(BlueprintReadOnly)
+    int32 EstimatedDamageMax = 0;
+
+    /** True if this hit would break at least one of the target's Null Shield layers. */
+    UPROPERTY(BlueprintReadOnly)
+    bool bWouldBreakShield = false;
+
+    /** Element color for the damage number row. From VHUD::GetElementColor(HitElement). */
+    UPROPERTY(BlueprintReadOnly)
+    FLinearColor ElementColor = FLinearColor::White;
+};
 
 
 // =============================================================================
@@ -203,6 +246,33 @@ struct FVSkillPreviewData
      */
     UPROPERTY(BlueprintReadOnly)
     bool bIsForbiddenTechnique = false;
+
+    // ── AOE PREVIEW FIELDS (Phase 75) ─────────────────────────────────────────
+
+    /**
+     * True when TargetScope != SingleEnemy AND bIsDamageSkill.
+     * When true, AoETargets contains one entry per affected enemy.
+     * When false, AoETargets is empty and VAOEPreviewWidget shows nothing.
+     */
+    UPROPERTY(BlueprintReadOnly)
+    bool bIsAoESkill = false;
+
+    /**
+     * One FVAOETargetPreview per enemy that would be hit by this skill.
+     * Populated by FillDamagePreview() when bIsAoESkill is true.
+     * Empty for single-target skills.
+     */
+    UPROPERTY(BlueprintReadOnly)
+    TArray<FVAOETargetPreview> AoETargets;
+
+    /**
+     * Localized interrupt description for skills that modify turn order.
+     * Populated by BuildInterruptPreviewText() when the skill has an interrupt effect.
+     * Empty FText = this skill does not interrupt turns.
+     * Examples: "Delays Ravenblight by 2 turns" / "Acts next: Sable"
+     */
+    UPROPERTY(BlueprintReadOnly)
+    FText InterruptPreviewText;
 };
 
 
@@ -283,6 +353,19 @@ public:
      */
     UFUNCTION(BlueprintCallable, Category = "Skill Menu")
     void SetCurrentTarget(AVBaseCharacter* NewTarget);
+
+    /**
+     * Registers all living enemies in the current encounter.
+     * Required for AoE skill preview — FillDamagePreview iterates this list
+     * to compute per-target estimates when a skill's TargetScope is AoE.
+     *
+     * Call this after combat starts (same time as OpenSkillMenu).
+     * Call again if an enemy dies mid-combat to keep the list accurate.
+     *
+     * @param Enemies  All living enemy combatants in the encounter.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Skill Menu")
+    void SetCombatEnemies(const TArray<AVBaseCharacter*>& Enemies);
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -483,6 +566,13 @@ private:
 
     /** The current combat target for damage estimate calculations. May be null. */
     TWeakObjectPtr<AVBaseCharacter> CachedTarget;
+
+    /**
+     * All living enemies in the current encounter.
+     * Set by SetCombatEnemies(). Used by FillDamagePreview() to build
+     * per-target AoE preview entries when a skill's TargetScope is AoE.
+     */
+    TArray<TWeakObjectPtr<AVBaseCharacter>> CachedEnemies;
 
     /** The most recently computed preview data. Returned by GetLastPreviewData(). */
     FVSkillPreviewData LastPreviewData;

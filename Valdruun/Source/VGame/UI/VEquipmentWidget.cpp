@@ -148,6 +148,27 @@ void UVEquipmentWidget::NotifyItemUnhovered()
     OnStatComparisonCleared();
 }
 
+void UVEquipmentWidget::NotifyArmorHoveredWithData(UVArmorData* ArmorData)
+{
+    // Guard: no-op if null (Blueprint may call this before the data is resolved).
+    if (!ArmorData)
+    {
+        return;
+    }
+
+    // Build DEF/RES/SPD comparison rows using VArmorData stat fields directly.
+    // This is the live Phase 77 path — unlike BuildItemComparisonRows which always
+    // returned empty, this produces real stat delta rows.
+    const TArray<FVStatComparisonRow> Rows = BuildArmorComparisonRows(ArmorData);
+
+    // Notify the stat comparison panel (same event as weapon hovers).
+    OnStatComparisonReady(Rows);
+
+    // Also fire the armor-specific event so Blueprint can show the armor name / icon
+    // using the ItemID cross-reference (display data lives on VItemData, not VArmorData).
+    OnArmorHovered(ArmorData->ItemID);
+}
+
 void UVEquipmentWidget::NotifyEquipConfirmed(UVWeaponData* WeaponData,
                                               UVItemData*   ItemData)
 {
@@ -259,6 +280,17 @@ bool UVEquipmentWidget::IsSlotLocked(EVEquipmentSlot Slot) const
         return Slot == EVEquipmentSlot::SecondaryWeapon;
     }
     return CachedEquipComp->IsSlotLocked(Slot);
+}
+
+UVArmorData* UVEquipmentWidget::GetEquippedArmor(EVEquipmentSlot Slot) const
+{
+    // Delegates directly to VEquipmentComponent's VArmorData storage path.
+    // Returns null if the slot holds a legacy VItemData asset or is empty.
+    if (!CachedEquipComp.IsValid())
+    {
+        return nullptr;
+    }
+    return CachedEquipComp->GetEquippedArmor(Slot);
 }
 
 
@@ -377,6 +409,60 @@ TArray<FVStatComparisonRow> UVEquipmentWidget::BuildItemComparisonRows(
     // cannot produce stat comparison rows until VArmorData is created.
     // Return empty — Blueprint will show "No stat changes" for armor/accessory.
     return TArray<FVStatComparisonRow>{};
+}
+
+TArray<FVStatComparisonRow> UVEquipmentWidget::BuildArmorComparisonRows(
+    UVArmorData* ArmorData) const
+{
+    TArray<FVStatComparisonRow> Rows;
+
+    if (!ArmorData || !CachedEquipComp.IsValid())
+    {
+        return Rows;
+    }
+
+    // Read the currently-equipped VArmorData in the active slot (null = empty slot).
+    // DEF/RES/SPD are all 0 when the slot is empty.
+    float CurrentDEF = 0.0f;
+    float CurrentRES = 0.0f;
+    float CurrentSPD = 0.0f;
+
+    if (UVArmorData* CurrentArmor = CachedEquipComp->GetEquippedArmor(ActiveSlot))
+    {
+        CurrentDEF = CurrentArmor->DEFBonus;
+        CurrentRES = CurrentArmor->RESBonus;
+        CurrentSPD = CurrentArmor->SPDBonus;
+    }
+
+    // Build comparison rows. DEF and RES are always shown (they are the primary
+    // armor stats). SPD is only shown when either the current or hovered armor
+    // has a non-zero value — avoids a meaningless 0 → 0 row on most armor.
+    const float NewDEF = ArmorData->DEFBonus;
+    const float NewRES = ArmorData->RESBonus;
+    const float NewSPD = ArmorData->SPDBonus;
+
+    // DEF — always shown.
+    Rows.Add(MakeComparisonRow(
+        NSLOCTEXT("ValdruunUI", "StatLabel_DEF", "DEF"),
+        CurrentDEF,
+        NewDEF));
+
+    // RES — always shown.
+    Rows.Add(MakeComparisonRow(
+        NSLOCTEXT("ValdruunUI", "StatLabel_RES", "RES"),
+        CurrentRES,
+        NewRES));
+
+    // SPD — only shown when it would be a meaningful comparison.
+    if (!FMath::IsNearlyZero(CurrentSPD, 0.01f) || !FMath::IsNearlyZero(NewSPD, 0.01f))
+    {
+        Rows.Add(MakeComparisonRow(
+            NSLOCTEXT("ValdruunUI", "StatLabel_SPD", "SPD"),
+            CurrentSPD,
+            NewSPD));
+    }
+
+    return Rows;
 }
 
 FVStatComparisonRow UVEquipmentWidget::MakeComparisonRow(const FText& Label,

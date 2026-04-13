@@ -1516,3 +1516,149 @@ enum class EVBanterTrigger : uint8
     ChapterAnnounced UMETA(DisplayName = "Chapter Announced"),
     LevelUp          UMETA(DisplayName = "Level Up")
 };
+
+// =============================================================================
+// COMBAT — Interrupt System (Phase 75 — Target Lock, AOE Preview & Interrupts)
+// =============================================================================
+
+/**
+ * EVInterruptType
+ *
+ * The kind of turn-order modification a skill can apply.
+ * VTurnInterruptSystem::ApplyInterrupt() routes by this value.
+ * GDD: § 3.1 — "Turn order can be modified by skills (delay, advance, interrupt)"
+ */
+UENUM(BlueprintType)
+enum class EVInterruptType : uint8
+{
+    None        UMETA(DisplayName = "None"),
+    Delay       UMETA(DisplayName = "Delay"),      // Push target's next turn back N positions
+    Advance     UMETA(DisplayName = "Advance"),    // Pull target's next turn forward N positions
+    InsertNow   UMETA(DisplayName = "Insert Now")  // Force target to act next (after current turn)
+};
+
+// =============================================================================
+// ITEMS — Equipment Enhancement (Phase 77 — Crafting UI & Equipment Enhancement)
+// =============================================================================
+
+/**
+ * EVEnhancementResult
+ *
+ * The outcome of a TryEnhanceWeapon() or TryEnhanceArmor() call.
+ * Returned to the caller so Blueprint can display the appropriate feedback
+ * (e.g. a toast notification on failure, a sparkle effect on success).
+ *
+ * Success              — Enhancement applied, materials and gold consumed.
+ * AlreadyMaxLevel      — The asset is already at EnhancementMaxLevel (5).
+ *                        No resources consumed.
+ * InsufficientMaterials — The inventory does not hold enough Whetstone or
+ *                        Reinforcement Kit items. No resources consumed.
+ * InsufficientGold     — The player's gold is below the enhancement fee.
+ *                        No resources consumed.
+ *
+ * Phase 77 — Crafting UI & Equipment Enhancement
+ */
+UENUM(BlueprintType)
+enum class EVEnhancementResult : uint8
+{
+    Success               UMETA(DisplayName = "Success"),
+    AlreadyMaxLevel       UMETA(DisplayName = "Already Max Level"),
+    InsufficientMaterials UMETA(DisplayName = "Insufficient Materials"),
+    InsufficientGold      UMETA(DisplayName = "Insufficient Gold")
+};
+
+
+// =============================================================================
+// COMPANIONS — Relationships & Party Reactions (Phase 78)
+// =============================================================================
+
+/**
+ * EVRelationshipTier
+ *
+ * The four tiers of a directional companion-to-companion relationship value.
+ * Tier is derived at runtime from the numeric value tracked by
+ * UVCompanionRelationshipManager. Thresholds live in VGameConstants.h.
+ *
+ * Distant  (value < 20):  default; no special modifiers or dialogue
+ * Cordial  (20–49):       companions are comfortable around each other
+ * Close    (50–79):       companions share candid opinions during banter
+ * Bonded   (80–100):      deepest trust; unlocks pair-specific reaction lines
+ *
+ * Negative relationship values (dislike) are stored but still read as Distant —
+ * they influence line selection weighting but do not add a new tier below Distant.
+ *
+ * Phase 78 — Companion Relationships & Party Reactions
+ */
+UENUM(BlueprintType)
+enum class EVRelationshipTier : uint8
+{
+    Distant  UMETA(DisplayName = "Distant"),
+    Cordial  UMETA(DisplayName = "Cordial"),
+    Close    UMETA(DisplayName = "Close"),
+    Bonded   UMETA(DisplayName = "Bonded")
+};
+
+/**
+ * EVPartyReactionTrigger
+ *
+ * Gameplay events that prompt one party member to react to another's action.
+ * UVPartyReactionSystem binds to VGameEventDispatcher delegates and maps
+ * each incoming event to one of these values for DataAsset routing.
+ *
+ * None                   — no trigger (default/unset)
+ * AllyLandedKillingBlow  — a companion or protagonist delivered the killing hit
+ * AllyBurstActivated     — a party member triggered their Burst Phase
+ * AllyDowned             — a party member reached 0 HP in combat
+ * AllyUsedSignatureSkill — a companion used their class Forbidden Technique
+ * CombatVictory          — the party won the battle (all enemies defeated)
+ * BossDefeated           — specifically a boss or Archon was defeated
+ * AllyLeveledUp          — a party member gained a level
+ * AllyResurrected        — a downed ally was revived mid-combat
+ *
+ * Phase 78 — Companion Relationships & Party Reactions
+ */
+UENUM(BlueprintType)
+enum class EVPartyReactionTrigger : uint8
+{
+    None                   UMETA(DisplayName = "None"),
+    AllyLandedKillingBlow  UMETA(DisplayName = "Ally Landed Killing Blow"),
+    AllyBurstActivated     UMETA(DisplayName = "Ally Burst Activated"),
+    AllyDowned             UMETA(DisplayName = "Ally Downed"),
+    AllyUsedSignatureSkill UMETA(DisplayName = "Ally Used Signature Skill"),
+    CombatVictory          UMETA(DisplayName = "Combat Victory"),
+    BossDefeated           UMETA(DisplayName = "Boss Defeated"),
+    AllyLeveledUp          UMETA(DisplayName = "Ally Leveled Up"),
+    AllyResurrected        UMETA(DisplayName = "Ally Resurrected")
+};
+
+/**
+ * EVObservationTrigger
+ *
+ * World events that cause a companion to make an observation during exploration.
+ * UVCompanionObservationSystem binds to VGameEventDispatcher for these events.
+ * Observations are lower-priority than banter — they have longer cooldowns
+ * and are more often one-shot (first-visit only).
+ *
+ * None                — no trigger (default/unset)
+ * ZoneFirstVisit      — first time the party enters this specific zone
+ * NullriftZoneEntered — entered a zone with active Nullrift corruption
+ * AnchorDestroyed     — a Null Anchor was sealed (major story beat)
+ * DayNightTransition  — the in-game time crossed dawn or dusk
+ * RareLootFound       — a rare or legendary item was obtained
+ * InnRestComplete     — the party finished resting at an inn
+ * BossArenaEntered    — the party stepped into a boss arena zone
+ *
+ * Phase 78 — Companion Relationships & Party Reactions
+ */
+UENUM(BlueprintType)
+enum class EVObservationTrigger : uint8
+{
+    None                UMETA(DisplayName = "None"),
+    ZoneFirstVisit      UMETA(DisplayName = "Zone First Visit"),
+    NullriftZoneEntered UMETA(DisplayName = "Nullrift Zone Entered"),
+    AnchorDestroyed     UMETA(DisplayName = "Anchor Destroyed"),
+    DayNightTransition  UMETA(DisplayName = "Day Night Transition"),
+    RareLootFound       UMETA(DisplayName = "Rare Loot Found"),
+    InnRestComplete     UMETA(DisplayName = "Inn Rest Complete"),
+    BossArenaEntered    UMETA(DisplayName = "Boss Arena Entered")
+};

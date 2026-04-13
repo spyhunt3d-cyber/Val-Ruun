@@ -5,6 +5,7 @@
 #include "VEquipmentSlot.h"   // EVEquipmentSlot, FVEquipmentStatBonuses
 #include "VItemData.h"        // UVItemData, EVItemType
 #include "VWeaponData.h"      // UVWeaponData
+#include "VArmorData.h"       // UVArmorData — Phase 77 stat-bonus armor DataAsset
 #include "VEquipmentComponent.generated.h"
 
 // Forward declarations — full headers in the .cpp.
@@ -121,6 +122,8 @@ public:
 
     /**
      * Equip an item (armor or accessory) into a non-weapon slot.
+     * This legacy path accepts a UVItemData* and does NOT populate stat bonuses.
+     * For stat-bearing armor, use EquipArmor() instead.
      *
      * Will fail and return false if:
      *   - ItemData is null.
@@ -140,6 +143,47 @@ public:
      */
     UFUNCTION(BlueprintCallable, Category = "Equipment")
     bool Equip(UVItemData* ItemData, EVEquipmentSlot Slot);
+
+    /**
+     * Equip a VArmorData asset into the Armor or Accessory slot.
+     * This is the Phase 77 path that populates DEF/RES/SPD stat bonuses.
+     *
+     * Pipeline (same 6-step order as EquipWeapon):
+     *   1. Guard: ArmorData must not be null.
+     *   2. Guard: Slot must be Armor or Accessory (not a weapon slot).
+     *   3. Return old ArmorAsset's ItemID to inventory (via AddItem).
+     *   4. Store the new ArmorData in ArmorAsset map.
+     *   5. TriggerStatRecalculation() — includes DEFBonus/RESBonus/SPDBonus now.
+     *   6. Broadcast OnEquipmentChanged.
+     *
+     * @param ArmorData  The armor DataAsset to equip. Must not be null.
+     * @param Slot       EVEquipmentSlot::Armor or EVEquipmentSlot::Accessory only.
+     * @return           True if the armor was equipped successfully.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Equipment")
+    bool EquipArmor(UVArmorData* ArmorData, EVEquipmentSlot Slot);
+
+    /**
+     * Returns the VArmorData asset equipped in the given slot, or null if empty.
+     * Only valid for Armor and Accessory slots — returns null for weapon slots.
+     * Used by GetAggregateStatBonuses() and VCraftingWidget to read stat bonuses.
+     *
+     * @param Slot  EVEquipmentSlot::Armor or EVEquipmentSlot::Accessory.
+     * @return      The equipped UVArmorData*, or null if slot empty or wrong type.
+     */
+    UFUNCTION(BlueprintPure, Category = "Equipment")
+    UVArmorData* GetEquippedArmor(EVEquipmentSlot Slot) const;
+
+    /**
+     * Restore an armor slot from save data using a VArmorData* directly.
+     * Bypasses the full equip pipeline (no inventory return, no stat recalc).
+     * Called by VSaveManager during load to restore the ArmorAsset slot.
+     *
+     * @param ArmorData  The armor to restore. May be null (empty slot).
+     * @param Slot       Armor or Accessory.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Equipment|Save")
+    void SetEquippedArmorDirect(UVArmorData* ArmorData, EVEquipmentSlot Slot);
 
     /**
      * Remove whatever is in the given slot and return it to the inventory.
@@ -273,6 +317,16 @@ private:
     TObjectPtr<UVItemData> Accessory;
 
     /**
+     * VArmorData assets keyed by EVEquipmentSlot cast to uint8.
+     * Only Armor (2) and Accessory (3) keys are valid here.
+     * Populated by EquipArmor(); mutually exclusive with the Armor/Accessory
+     * UVItemData pointers above — a slot holds either a VItemData or a VArmorData,
+     * never both simultaneously.
+     */
+    UPROPERTY()
+    TMap<uint8, TObjectPtr<UVArmorData>> EquippedArmorData;
+
+    /**
      * Cached pointer to the owning AVBaseCharacter.
      * Set in BeginPlay(). Used to read the owner's Level for slot lock checks
      * and to call GetGameInstance() when finding the stat recalc subsystem.
@@ -300,6 +354,14 @@ private:
      * @param ItemData  The item to return (pass null to skip silently).
      */
     void ReturnItemToInventory(UVItemData* ItemData);
+
+    /**
+     * Return a VArmorData asset to the owner's VInventoryComponent using its ItemID.
+     * Called when EquipArmor() replaces an already-occupied slot.
+     *
+     * @param ArmorData  The armor DataAsset to return (pass null to skip silently).
+     */
+    void ReturnArmorToInventory(UVArmorData* ArmorData);
 
     /**
      * Notify VSkillStateTracker and VWeaponSkillTree that a weapon slot changed.

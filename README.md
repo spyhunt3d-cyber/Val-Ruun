@@ -201,10 +201,10 @@ cd valdruun
 | 72 | Companion Tactical Advisory & Zone Intelligence | ✅ Complete |
 | 73 | Enemy Skill System & Archon AI | ✅ Complete |
 | 74 | Combat Banter & World Reactivity | ✅ Complete |
-| 75 | Target Lock, AOE Preview & Interrupts | ⏳ Planned |
-| 76 | Ambient Audio & World Audio Systems | ⏳ Planned |
-| 77 | Crafting UI & Equipment Enhancement | ⏳ Planned |
-| 78 | Companion Relationships & Party Reactions | ⏳ Planned |
+| 75 | Target Lock, AOE Preview & Interrupts | ✅ Complete |
+| 76 | Ambient Audio & World Audio Systems | ✅ Complete |
+| 77 | Crafting UI & Equipment Enhancement | ✅ Complete |
+| 78 | Companion Relationships & Party Reactions | ✅ Complete |
 | 79 | Underwater Movement & Tidestone System | ⏳ Planned |
 | 80 | Guided Traversal System | ⏳ Planned |
 | 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ⏳ Planned |
@@ -221,12 +221,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~482 |
-| Total lines of C++ | ~148,200 |
-| Game subsystems (UGameInstanceSubsystem) | 40 |
+| C++ source files | ~523 |
+| Total lines of C++ | ~159,000 |
+| Game subsystems (UGameInstanceSubsystem) | 45 |
 | Actor components | 15 |
-| Data asset types (UDataAsset) | 46 |
-| UUserWidget screens | 54 |
+| Data asset types (UDataAsset) | 51 |
+| UUserWidget screens | 55 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 

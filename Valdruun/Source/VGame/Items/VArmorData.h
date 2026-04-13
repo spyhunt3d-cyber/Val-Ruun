@@ -1,0 +1,177 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Items/VEquipmentSlot.h"   // EVEquipmentSlot — to indicate which slot this armor goes in
+#include "VArmorData.generated.h"
+
+/**
+ * UVArmorData
+ *
+ * A DataAsset defining one piece of armor or accessory.
+ * Create one DataAsset per armor item in the Content Browser
+ * (e.g. DA_Armor_IronBrigandine, DA_Armor_GaleRealmCloak).
+ *
+ * RELATIONSHIP TO VItemData
+ * ──────────────────────────
+ * VArmorData is NOT a subclass of UVItemData. It is a separate DataAsset class,
+ * mirroring how UVWeaponData is separate from UVItemData.
+ * The `ItemID` field is a cross-reference to the matching UVItemData entry —
+ * UVItemData owns display/economy/inventory data; UVArmorData owns the stat bonuses
+ * and equip-slot targeting.
+ *
+ * Example: DA_Armor_IronBrigandine holds DEFBonus=8, RESBonus=3, SPDBonus=-1.
+ * The corresponding UVItemData entry "IronBrigandine" holds DisplayName, GoldValue,
+ * and EVItemType::Equipment so it appears in the inventory screen.
+ *
+ * STAT BONUS PIPELINE
+ * ────────────────────
+ * UVEquipmentComponent::EquipArmor() stores the asset.
+ * UVEquipmentComponent::GetAggregateStatBonuses() reads DEFBonus, RESBonus, SPDBonus
+ * and adds them (plus any VEquipmentEnhancementSystem bonuses) to FVEquipmentStatBonuses.
+ * UVStatRecalculationSystem::Stage_ApplyEquipmentBonuses() consumes that struct.
+ *
+ * ACCESSORY SUPPORT
+ * ──────────────────
+ * Accessories use the same class. Set ValidSlot = EVEquipmentSlot::Accessory.
+ * Phase 77: Accessories have no stat bonuses (VAccessoryData is a future system).
+ * The DEF/RES/SPD fields remain 0 for Accessory assets until that system exists.
+ *
+ * NAMING CONVENTION
+ * ──────────────────
+ * DataAsset names: DA_Armor_<Name> for armor, DA_Accessory_<Name> for accessories.
+ * ItemID must match the VItemData FName exactly (e.g. "IronBrigandine").
+ *
+ * GDD reference: § 5.2 — Equipment Slots (Armor, Accessory)
+ * Phase 77 — Crafting UI & Equipment Enhancement
+ */
+UCLASS(BlueprintType)
+class VGAME_API UVArmorData : public UDataAsset
+{
+    GENERATED_BODY()
+
+public:
+
+    // ─────────────────────────────────────────────────────────────────────
+    // IDENTITY
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Cross-reference to the matching UVItemData entry.
+     * Must be an FName matching a UVItemData::ItemID with EVItemType::Equipment.
+     * Used by VInventoryComponent::AddItem() when unequipping (returning to inventory)
+     * and by the equipment screen to display item details.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+    FName ItemID;
+
+    /**
+     * Display name shown in inventory, shop, and equipment screens.
+     * Typically matches the corresponding UVItemData::DisplayName.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+    FText DisplayName;
+
+    /**
+     * Flavor description shown on the armor tooltip.
+     * Describes what the armor looks like and where it came from.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity",
+              meta = (MultiLine = true))
+    FText Description;
+
+    /**
+     * Which equipment slot this armor or accessory targets.
+     * Must be EVEquipmentSlot::Armor or EVEquipmentSlot::Accessory — weapon
+     * slots are invalid here (EquipArmor() will reject them with a log error).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+    EVEquipmentSlot ValidSlot = EVEquipmentSlot::Armor;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // STAT BONUSES
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Flat DEF bonus added to the character's DEF stat while this armor is equipped.
+     * Consumed by UVEquipmentComponent::GetAggregateStatBonuses() → Stage 2 of
+     * UVStatRecalculationSystem, which applies the equipment layer.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+              meta = (ClampMin = "0.0"))
+    float DEFBonus = 0.0f;
+
+    /**
+     * Flat RES bonus added to the character's RES stat while this armor is equipped.
+     * RES reduces magical damage and status effect durations (GDD § 4.1).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+              meta = (ClampMin = "0.0"))
+    float RESBonus = 0.0f;
+
+    /**
+     * Flat SPD bonus (or penalty — can be negative in Blueprint but ClampMin = 0 in editor)
+     * added to the character's SPD stat while this armor is equipped.
+     * Heavy armor may have SPD penalties; light armor may provide a small SPD buff.
+     *
+     * Note: The ClampMin = 0 applies in the editor data asset only. C++ code may still
+     * read negative values if imported via save data or set programmatically — always
+     * clamp at the stat recalculation pipeline level if needed.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+              meta = (ClampMin = "0.0"))
+    float SPDBonus = 0.0f;
+
+    /**
+     * Minimum character level required to equip this armor.
+     * Enforced by EquipArmor() — attempts below this level are rejected.
+     * 1 = no level requirement (common armor).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+              meta = (ClampMin = "1", ClampMax = "50"))
+    int32 RequiredLevel = 1;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // DISPLAY
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Small icon used in the character's equipment slot on the HUD and in the
+     * equipment screen. Recommended size: 48×48 px.
+     * Null = Blueprint shows a generic armor silhouette fallback.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    TObjectPtr<UTexture2D> HUDIcon;
+
+    /**
+     * Color used to tint the armor name text and borders in the equipment UI.
+     * Follows the weapon tier convention for visual consistency —
+     * e.g. Iron-tier armor = grey, Gold-tier = golden, Resonant = blue-white.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    FLinearColor RarityColor = FLinearColor::White;
+
+    /**
+     * Particle system played at the character when this armor is equipped
+     * (e.g. a brief dust cloud for heavy armor, shimmer for enchanted armor).
+     * Null = no equip particle effect.
+     * Blueprint spawns this via UGameplayStatics::SpawnEmitterAttached.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+    TObjectPtr<UParticleSystem> EquipParticleSystem;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // ECONOMY
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Gold value when the player sells this armor to a shop.
+     * Buy price (player pays) = GoldValue × 2, applied by VShopWidget.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Economy",
+              meta = (ClampMin = "0"))
+    int32 GoldValue = 0;
+};

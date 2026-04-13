@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions)
 
 **Next task:** Next pending phase
 
-Total: ~482 source files, ~148,200 lines of C++ (estimate after Phase 74).
+Total: ~523 source files, ~159,000 lines of C++ (estimate after Phase 78).
 
 @docs/claude-phases.md
 
@@ -258,6 +258,12 @@ Valdruun/Source/VGame/World/VOverworldPathWidget.h/.cpp
 Valdruun/Source/VGame/World/VOverworldFollowSubsystem.h/.cpp
 Valdruun/Source/VGame/Audio/VMusicCrossfadeManager.h/.cpp
 Valdruun/Source/VGame/NPC/VFettlewickScheduler.h/.cpp
+Valdruun/Source/VGame/Audio/VZoneAmbientData.h
+Valdruun/Source/VGame/Audio/VAmbientAudioManager.h/.cpp
+
+Valdruun/Source/VGame/Items/VArmorData.h
+Valdruun/Source/VGame/Items/VEquipmentEnhancementSystem.h/.cpp
+Valdruun/Source/VGame/UI/VCraftingWidget.h/.cpp
 
 Valdruun/Source/VGame/UI/VGameOverWidget.h/.cpp
 Valdruun/Source/VGame/Core/VFirstBootManager.h/.cpp
@@ -306,6 +312,17 @@ Valdruun/Source/VGame/Companions/VTacticalAdvisorSystem.h/.cpp
 Valdruun/Source/VGame/Companions/VZoneThreatData.h
 Valdruun/Source/VGame/Companions/VBanterData.h
 Valdruun/Source/VGame/Companions/VBanterManager.h/.cpp
+Valdruun/Source/VGame/UI/VBanterWidget.h/.cpp
+Valdruun/Source/VGame/Companions/VRelationshipData.h
+Valdruun/Source/VGame/Companions/VPartyReactionData.h
+Valdruun/Source/VGame/Companions/VObservationData.h
+Valdruun/Source/VGame/Companions/VCompanionRelationshipManager.h/.cpp
+Valdruun/Source/VGame/Companions/VPartyReactionSystem.h/.cpp
+Valdruun/Source/VGame/Companions/VCompanionObservationSystem.h/.cpp
+
+Valdruun/Source/VGame/Combat/VTargetLockSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VTurnInterruptSystem.h/.cpp
+Valdruun/Source/VGame/UI/VAOEPreviewWidget.h/.cpp
 
 Valdruun/Source/VGame/Pets/VPetData.h
 Valdruun/Source/VGame/Pets/VPetFollowerSubsystem.h/.cpp
