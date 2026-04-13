@@ -271,6 +271,35 @@ public:
         meta = (WorldContext = "WorldContextObject"))
     static void TriggerTraversalCompleted(const UObject* WorldContextObject, FName ZoneID);
 
+    // ── Phase 80 additions ──────────────────────────────────────────────────
+
+    /**
+     * Notify all listeners that a mine lift has started moving.
+     * Called by AVLiftActor::BeginMovement after the lift departs its platform.
+     * Blueprint VBanterManager and VAmbientAudioManager bind to the dispatcher to
+     * react (e.g. play lift motor audio, suppress banter mid-ride).
+     *
+     * @param LiftActorName  GetName() of the AVLiftActor, for diagnostics.
+     * @param bAscending     True if the lift is going up; false if descending.
+     * @param Duration       Effective movement duration in seconds.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Valdruun|Events|World",
+        meta = (WorldContext = "WorldContextObject"))
+    static void TriggerLiftStart(const UObject* WorldContextObject,
+                                 FName LiftActorName, bool bAscending, float Duration);
+
+    /**
+     * Notify all listeners that a mine lift has arrived at its destination platform.
+     * Called by AVLiftActor::OnArrivalComplete after the lift snaps to its stop position.
+     *
+     * @param LiftActorName  GetName() of the AVLiftActor.
+     * @param bAtTop         True if the lift arrived at the top; false if at the bottom.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Valdruun|Events|World",
+        meta = (WorldContext = "WorldContextObject"))
+    static void TriggerLiftComplete(const UObject* WorldContextObject,
+                                    FName LiftActorName, bool bAtTop);
+
 
     // =========================================================================
     // GROUP 4 — ECONOMY

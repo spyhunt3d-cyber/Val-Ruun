@@ -26,6 +26,9 @@
 // Phase 22 TODO: Include "VEquipmentComponent.h" when that phase is implemented.
 // Phase 26 TODO: Include "VSkillStateTracker.h" when that phase is implemented.
 
+// Phase 79 — Underwater Movement & Tidestone System.
+#include "World/VUnderwaterMovementComponent.h"
+
 
 // =============================================================================
 // CONSTRUCTOR
@@ -44,6 +47,10 @@ AVCompanion::AVCompanion()
     //
     // These components are forward-declared only. They remain null until those
     // phases are implemented. All code that uses them must null-check.
+
+    // Phase 79 — Underwater Movement. BeginPlay caches VHalfRaceComponent (null on
+    // companions, handled gracefully) and VEquipmentComponent for eligibility queries.
+    UnderwaterMovementComponent = CreateDefaultSubobject<UVUnderwaterMovementComponent>(TEXT("UnderwaterMovementComponent"));
 }
 
 

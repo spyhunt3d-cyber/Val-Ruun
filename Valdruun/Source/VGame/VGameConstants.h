@@ -3144,4 +3144,244 @@ namespace ValdruunConstants
      */
     constexpr int32 ObservationQueueMaxDepth = 2;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // UNDERWATER MOVEMENT & TIDESTONE SYSTEM (Phase 79)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Movement speed multiplier applied to MaxWalkSpeed when the character enters
+     * an underwater zone with a Tidestone Amulet (or forced-eligible companion).
+     * 0.80 = 80% of standard walk speed.
+     */
+    constexpr float UnderwaterMovementSpeedMultiplier = 0.80f;
+
+    /**
+     * Movement speed multiplier for characters with the Tidesoul secondary racial passive.
+     * 1.00 = no movement penalty; Tidesoul protagonists swim at full walk speed.
+     */
+    constexpr float UnderwaterMovementSpeedTidesoul = 1.00f;
+
+    /**
+     * Movement speed multiplier for characters with full Maren primary race.
+     * 1.10 = 110% movement speed — Maren are at home in the water.
+     */
+    constexpr float UnderwaterMovementSpeedMaren = 1.10f;
+
+    /**
+     * Additive combat damage modifier for Fire-element attacks in underwater zones.
+     * Applied to BaseDamage × ElementMultiplier before final calculation.
+     * -0.40 = Fire deals 40% less damage underwater.
+     */
+    constexpr float UnderwaterFireDamageModifier = -0.40f;
+
+    /**
+     * Additive combat damage modifier for Water-element attacks in underwater zones.
+     * +0.30 = Water deals 30% more damage underwater.
+     */
+    constexpr float UnderwaterWaterDamageModifier = 0.30f;
+
+    /**
+     * Additive combat damage modifier for Ice-element attacks in underwater zones.
+     * -0.20 = Ice deals 20% less damage underwater (cold already exists; less contrast).
+     */
+    constexpr float UnderwaterIceDamageModifier = -0.20f;
+
+    /**
+     * Additive combat damage modifier for Air-element attacks in underwater zones.
+     * +0.20 = Air deals 20% more damage underwater (pressure differentials).
+     */
+    constexpr float UnderwaterAirDamageModifier = 0.20f;
+
+    /**
+     * Seriva Thal's Fluid Body stat bonus when underwater (all stats +15%).
+     * C++ uses this only for the movement-speed no-penalty check identification.
+     * The actual stat bonus is applied via Blueprint + VBuffStackManager.
+     */
+    constexpr float UnderwaterSerivaBonusStatMultiplier = 0.15f;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // GUIDED TRAVERSAL SYSTEM (Phase 80)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Base movement speed multiplier while traversing a guided path (1.0 = normal).
+     * VTraversalManager applies this when StartTraversal() begins. The spline drives
+     * position directly; this constant controls animation blend speed, not physics.
+     */
+    constexpr float TraversalSpeedMultiplierBase = 1.0f;
+
+    /**
+     * Galeborn secondary passive wind-traversal bonus applied on WindCurrent and
+     * RopeBridge path types. Effective traversal speed = Base * GalbornWindBonus.
+     * Mirrors the Tidesoul pattern in VUnderwaterMovementComponent.
+     */
+    constexpr float TraversalGalbornWindBonus = 1.3f;
+
+    /**
+     * Duration multiplier for mine-lift ASCENT. Value < 1.0 means ascending takes
+     * longer: actual_duration = TraversalDuration / TraversalLiftAscendMultiplier.
+     * At 0.5f the lift takes 2x the base duration going up, reflecting physical load.
+     */
+    constexpr float TraversalLiftAscendMultiplier = 0.5f;
+
+    /**
+     * Duration multiplier for mine-lift DESCENT. Value 1.0 = base duration unchanged.
+     * Kept as a named constant so designers can tune descent speed independently.
+     */
+    constexpr float TraversalLiftDescendMultiplier = 1.0f;
+
+    /**
+     * Sphere radius (cm) around a VTraversalTriggerActor within which the interaction
+     * prompt becomes visible. Matched to standard VInteractionComponent radius.
+     */
+    constexpr float TraversalTriggerPromptRadius = 200.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // DAY/NIGHT VISUAL DRIVER (Phase 81)
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Normalized time-of-day value representing midnight (0.0 per VTimeSubsystem convention).
+     * Sun angle passes through midnight at this value; directional light faces downward.
+     */
+    constexpr float DayNightSunAngleMidnight = 0.0f;
+
+    /**
+     * Normalized time-of-day value representing solar noon. Sun at maximum elevation.
+     * VTimeSubsystem: 0.5 = 12:00 in-game.
+     */
+    constexpr float DayNightSunAngleNoon = 0.5f;
+
+    /**
+     * Minimum ambient scene light intensity at Night timezone.
+     * Prevents total blackout — ensures the player can still see.
+     */
+    constexpr float DayNightAmbientIntensityNight = 0.1f;
+
+    /**
+     * Maximum ambient scene light intensity at solar noon (Day timezone).
+     * Blueprint multiplies directional light intensity by this value.
+     */
+    constexpr float DayNightAmbientIntensityNoon = 1.0f;
+
+    /**
+     * Maximum Nullrift desaturation applied to sky colors.
+     * At zone NullriftLevel == 1.0, sky desaturates fully to grey.
+     * Blueprint uses GetDesaturateMultiplier() on a post-process volume.
+     */
+    constexpr float DayNightNullriftDesaturateMax = 1.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // GOLD SINK SYSTEM (Phase 81)
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /** Gold cost to restore one Seraphveil ley beacon via VGoldSinkSystem. */
+    constexpr int32 GoldSinkLeyBeaconCost = 500;
+
+    /** Unveiled Marks awarded per ley beacon restoration. */
+    constexpr int32 GoldSinkLeyBeaconUMReward = 50;
+
+    /** Number of Seraphveil ley beacons available for gold-sink restoration. */
+    constexpr int32 GoldSinkLeyBeaconCount = 7;
+
+    /** Small temple donation tier (gold). Grants +1 city standing. */
+    constexpr int32 GoldSinkTempleSmall = 100;
+
+    /** Medium temple donation tier (gold). Grants +2 city standing + 10 Unveiled Marks. */
+    constexpr int32 GoldSinkTempleMedium = 500;
+
+    /** Large temple donation tier (gold). Grants +3 city standing + codex flag. */
+    constexpr int32 GoldSinkTempleLarge = 1000;
+
+    /** Unveiled Marks reward for medium temple donation. */
+    constexpr int32 GoldSinkTempleMediumUM = 10;
+
+    /** City standing change for small temple donation (+1). */
+    constexpr int32 GoldSinkTempleSmallStanding = 1;
+
+    /** City standing change for medium temple donation (+2). */
+    constexpr int32 GoldSinkTempleMediumStanding = 2;
+
+    /** City standing change for large temple donation (+3). */
+    constexpr int32 GoldSinkTempleLargeStanding = 3;
+
+    /** Cost per Fae Grove section restoration (Lumaveth zone only). 5 sections total. */
+    constexpr int32 GoldSinkFaeGroveSectionCost = 200;
+
+    /** Number of Fae Grove sections needed to fully restore the grove. */
+    constexpr int32 GoldSinkFaeGroveSectionCount = 5;
+
+    /** Approval bonus added to Sylara when all 5 Fae Grove sections are restored. */
+    constexpr int32 GoldSinkFaeGroveFullRestoreApproval = 10;
+
+    /** Gold cost of a Zone Enemy Report intelligence purchase (Maren Court). */
+    constexpr int32 GoldSinkIntelZoneReport = 200;
+
+    /** Gold cost of an Archon Intelligence report (Maren Court). */
+    constexpr int32 GoldSinkIntelArchon = 500;
+
+    /** Gold cost of a Political Dossier revealing Veilbound agents (Maren Court). */
+    constexpr int32 GoldSinkIntelDossier = 800;
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // LORE ITEM READER WIDGET (Phase 81)
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Z-order for the lore reader widget.
+     * Above inventory (50) and crafting (55), below character page (60).
+     */
+    constexpr int32 LoreItemReaderWidgetZOrder = 58;
+
+    /**
+     * Auto-dismiss time in seconds when the reader is open and the player does
+     * not interact (navigate pages or press dismiss). 0.0 = no auto-dismiss.
+     * Blueprint resets this timer whenever the player navigates a page.
+     */
+    constexpr float LoreItemReaderAutoDismissSeconds = 5.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // DYNAMIC DIFFICULTY ADJUSTER (Phase 81)
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Number of consecutive deaths in the same encounter that triggers
+     * the first DDA tier reduction (5% HP/ATK reduction). WovenPath only.
+     */
+    constexpr int32 DDADeathThreshold1 = 3;
+
+    /**
+     * Number of deaths that triggers the second DDA tier reduction (10% total).
+     * WovenPath only.
+     */
+    constexpr int32 DDADeathThreshold2 = 5;
+
+    /**
+     * Number of deaths that triggers the third (maximum) DDA tier reduction.
+     * At this threshold and beyond: 15% HP/ATK reduction (floor). WovenPath only.
+     */
+    constexpr int32 DDADeathThreshold3 = 8;
+
+    /**
+     * Enemy HP/ATK multiplier at DDA tier 1 (0.95 = −5% from base).
+     * Applied to spawned enemies when death count reaches DDADeathThreshold1.
+     */
+    constexpr float DDAModifierTier1 = 0.95f;
+
+    /**
+     * Enemy HP/ATK multiplier at DDA tier 2 (0.90 = −10% from base).
+     * Applied when death count reaches DDADeathThreshold2.
+     */
+    constexpr float DDAModifierTier2 = 0.90f;
+
+    /**
+     * Enemy HP/ATK multiplier at DDA tier 3 (floor, 0.85 = −15% from base).
+     * Applied at DDADeathThreshold3 and all subsequent deaths. Never goes lower.
+     */
+    constexpr float DDAModifierTier3 = 0.85f;
+
 } // namespace ValdruunConstants

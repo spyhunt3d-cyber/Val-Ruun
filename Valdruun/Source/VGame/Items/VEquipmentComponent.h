@@ -250,6 +250,21 @@ public:
     UFUNCTION(BlueprintPure, Category = "Equipment")
     FVEquipmentStatBonuses GetAggregateStatBonuses() const;
 
+    /**
+     * Returns true if the Tidestone Amulet (ItemID "item_tidestone_amulet") is
+     * currently equipped in the Accessory slot.
+     *
+     * Checks both storage paths for forward compatibility:
+     *   • Legacy VItemData path (Phase 58 Equip() path): Accessory field
+     *   • VArmorData path (Phase 77 EquipArmor() path): EquippedArmorData TMap
+     *
+     * VUnderwaterMovementComponent reads this for underwater eligibility.
+     *
+     * Phase 79 — Underwater Movement & Tidestone System
+     */
+    UFUNCTION(BlueprintPure, Category = "Equipment")
+    bool HasTidestoneEquipped() const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT

@@ -626,23 +626,29 @@ EVAnimationState UVAnimationStateComponent::DetermineCurrentState() const
     }
 
     // ── Priority 4: Traversal ─────────────────────────────────────────────────
+    // Phase 80 expanded this from a 3-case stub to a full switch covering
+    // all 8 specific traversal types plus the 4 Phase-59 generic backward-compat
+    // values. Every EVTraversalPathType maps to exactly one EVAnimationState.
     if (bIsTraversing)
     {
         switch (CurrentTraversalType)
         {
-            case EVTraversalPathType::Climbing:
-                // Defaulting to ClimbUp — Blueprint may override with ClimbDown
-                // via SetAnimation() if it knows the vertical direction.
-                return EVAnimationState::ClimbUp;
+            // Phase 80 specific path types — each maps to its own animation state.
+            case EVTraversalPathType::Climb:         return EVAnimationState::ClimbUp;
+            case EVTraversalPathType::Descend:       return EVAnimationState::ClimbDown;
+            case EVTraversalPathType::RopeBridge:    return EVAnimationState::RopeCross;
+            case EVTraversalPathType::WindCurrent:   return EVAnimationState::WindFloat;
+            case EVTraversalPathType::MineLift:      return EVAnimationState::LiftRide;
+            case EVTraversalPathType::RootClimb:     return EVAnimationState::RootClimb;
+            case EVTraversalPathType::IceLedge:      return EVAnimationState::IceLedge;
+            case EVTraversalPathType::ShadowDescend: return EVAnimationState::ShadowDescend;
 
-            case EVTraversalPathType::Aerial:
-                // WindFloat covers both standard glide and Galeborn fast-float.
-                // GetAnimationNameForState() handles the variant name at lookup time.
-                return EVAnimationState::WindFloat;
+            // Phase 59 backward-compat generic values — map to closest equivalent.
+            case EVTraversalPathType::Climbing:      return EVAnimationState::ClimbUp;
+            case EVTraversalPathType::Aerial:        return EVAnimationState::WindFloat;
 
             case EVTraversalPathType::Standard:
-            default:
-                return EVAnimationState::TraversalIdle;
+            default:                                 return EVAnimationState::TraversalIdle;
         }
     }
 

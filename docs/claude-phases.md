@@ -1699,3 +1699,158 @@ IMPORTANT — Blueprint setup for Phase 78:
 
 ---
 
+### Phase 79 — Underwater Movement & Tidestone System
+
+**New files:**
+- `Source/VGame/Items/VTidestoneData.h` — header-only `UDataAsset`. Fields: `ItemID` (FName, default `"item_tidestone_amulet"`), `UnderwaterSpeedMultiplier` (float, 0.80, ClampMin 0.1 ClampMax 1.5), `bExtendsToCompanions` (bool, false). Standard Tidestone: only protagonist enters. Blessed Tidestone (post-game): `bExtendsToCompanions = true` — whole party follows. Create `DA_Item_TidestoneAmulet` in editor.
+- `Source/VGame/World/VUnderwaterMovementComponent.h/.cpp` — `UActorComponent` on both `AVProtagonist` and every `AVCompanion`. Tick disabled — all state is event-driven. Caches `UVHalfRaceComponent` (null on companions, handled gracefully) and `UVEquipmentComponent` in `BeginPlay`. `EndPlay` restores `MaxWalkSpeed` if destroyed mid-dive.
+- `Source/VGame/World/VUnderwaterZoneComponent.h/.cpp` — `UActorComponent` on water-arch level actors. Blueprint calls `HandleCharacterEntered(Actor)` / `HandleCharacterExited(Actor)` from overlap events. Entry flow: eligibility gate → protagonist enters → `UpdateCompanionUnderwaterEligibility()` → eligible companions enter. `OnEligibilityDenied(Protagonist)` BIE fires once per session (`bHintFiredThisSession` guard).
+
+**Modified files:**
+- `VGameConstants.h` — Phase 79 block: `UnderwaterMovementSpeedMultiplier` (0.80f), `UnderwaterMovementSpeedTidesoul` (1.00f), `UnderwaterMovementSpeedMaren` (1.10f), `UnderwaterFireDamageModifier` (-0.40f), `UnderwaterWaterDamageModifier` (0.30f), `UnderwaterIceDamageModifier` (-0.20f), `UnderwaterAirDamageModifier` (0.20f), `UnderwaterSerivaBonusStatMultiplier` (0.15f)
+- `Characters/VHalfRaceComponent.h/.cpp` — Added `IsTidesoulActive()` (`IsSecondaryPassiveActive() && SecondaryRace == Tidesoul`) and `IsFullMarenRace()` (`IsInitialized() && PrimaryRace == Maren`) BlueprintPure queries.
+- `Items/VEquipmentComponent.h/.cpp` — Added `HasTidestoneEquipped()` BlueprintPure. Checks BOTH legacy `Accessory` (VItemData, Phase 58) AND `EquippedArmorData` TMap keyed by `EVEquipmentSlot::Accessory` (VArmorData, Phase 77). ItemID compared against `FName("item_tidestone_amulet")`.
+- `World/VZoneData.h` — Phase 79 section: `bIsUnderwater` (bool), `UnderwaterVisibilityRange` (float, 1000 cm), `UnderwaterCurrentDirection` (FVector::ZeroVector), `BioluminescenceLevel` (float, 0.5, Clamp 0–1). All three conditional on `bIsUnderwater`. Underwater zone IDs: thymerel_approach, thymerel_city, sunken_wound_approach, sunken_wound_arena.
+- `Characters/VProtagonist.h/.cpp` — Added `TObjectPtr<UVUnderwaterMovementComponent> UnderwaterMovementComponent`; CreateDefaultSubobject in constructor; `UpdateCompanionUnderwaterEligibility()` BlueprintCallable iterates `TActorIterator<AVCompanion>` + `VCompanionManager::GetActiveParty()` to set/clear `bForcedEligible` based on `IsTidesoulActive()`.
+- `Characters/VCompanion.h/.cpp` — Added `TObjectPtr<UVUnderwaterMovementComponent> UnderwaterMovementComponent`; CreateDefaultSubobject in constructor. No extra logic — component handles everything.
+
+**No VTypes.h additions. No save data additions. No Build.cs changes.**
+
+#### Eligibility Check Priority (CheckUnderwaterEligibility)
+Seriva Thal name check → bForcedEligible → IsFullMarenRace → IsTidesoulActive → HasTidestoneEquipped. Early-returns at first true.
+
+#### Speed Multiplier Tier Priority (GetUnderwaterSpeedMultiplier)
+Seriva Thal (1.00) → Full Maren (1.10) → Tidesoul passive (1.00) → Tidestone/Forced (0.80).
+
+#### Global Dispatcher Flag Ownership
+Only the protagonist sets/clears `VGameEventDispatcher::bIsUnderwater`. Companions scale their own speed but never touch the flag. `VAnimationStateComponent::UpdateFromCharacter()` reads this single authoritative source.
+
+#### CachedPreWaterWalkSpeed Pattern
+Stored before multiplying on enter; restored exactly on exit. Never back-multiplies (float drift prevention). EndPlay restores if actor destroyed mid-dive.
+
+#### Companion Actor Access Pattern
+`TActorIterator<AVCompanion>` + `VCompanionManager::GetActiveParty()` (returns `TArray<FName>`) — same pattern as `VOverworldFollowSubsystem` and `VInnInteractable`.
+
+IMPORTANT — Blueprint setup for Phase 79:
+1. Attach `BP_VUnderwaterZoneComponent` to water-arch actors in all four underwater zones. Wire entry trigger OnBeginOverlap → `HandleCharacterEntered(OtherActor)`; surface-exit trigger OnBeginOverlap → `HandleCharacterExited(OtherActor)`.
+2. Implement `OnEligibilityDenied(Protagonist)` BIE to show "A Tidestone Amulet is required" hint (one-shot per session).
+3. Set `bIsUnderwater = true` on zone DataAssets and tune `UnderwaterVisibilityRange`, `UnderwaterCurrentDirection`, `BioluminescenceLevel`.
+4. Create `DA_Item_TidestoneAmulet` as `UVTidestoneData`: `ItemID = "item_tidestone_amulet"`, `UnderwaterSpeedMultiplier = 0.80`, `bExtendsToCompanions = false`.
+5. Blueprint battle manager: call `UnderwaterMovementComponent->GetUnderwaterElementModifier(Element)` on attacker/defender; add result (additive) to weather modifier before VDamageCalculator.
+6. Bind `UnderwaterMovementComponent->OnUnderwaterStateChanged` to toggle underwater post-process volume and trigger WaterEntry/WaterExit one-shot Spine animations via VAmbientAudioManager mute.
+7. Seriva Thal: verify `BP_VCompanion_SerivaThal` class defaults have `SerivaThalCompanionID = "seriva_thal"`. For a more robust check, cast `GetOwner()` to `AVCompanion` and compare `CompanionDataAsset->CompanionID` instead of actor name.
+
+---
+
+### Phase 80 — Guided Traversal System
+
+**New files:**
+- `Source/VGame/World/VTraversalPath.h/.cpp` — `AVTraversalPath : public AActor`. Data-holder for a single guided path. Fields: `PathSpline (USplineComponent)`, `PathType (EVTraversalPathType)`, `TraversalDuration`, `bAllowsDirectionalInput`, `RequiredItemID`, `BlockedUntilChapter`, `DestinationZoneID`, `ArrivalPosition`. `GetPositionAtProgress(float Alpha)` uses **distance-based** spline sampling (`GetWorldLocationAtDistanceAlongSpline`) — guarantees uniform visual speed regardless of keyframe density. `IsGalbornBonusPath()` returns true for `WindCurrent` and `RopeBridge`.
+- `Source/VGame/World/VTraversalManager.h/.cpp` — `UVTraversalManager : public UGameInstanceSubsystem`. The traversal runtime. **No UE5 tick registered** — `AVProtagonist::Tick()` calls `TickTraversal(DeltaTime)` directly. `StartTraversal(Path, Protagonist)` caches weak refs, resolves effective duration, broadcasts `OnTraversalStarted`. `TickTraversal` interpolates protagonist position via `GetPositionAtProgress`, broadcasts `OnTraversalProgressTick`. `CompleteTraversal` clears state BEFORE broadcasting, snaps to `ArrivalPosition`, calls `VZoneManager::TransitionToZone` if `DestinationZoneID != NAME_None`. `CancelTraversal` fires on `OnZoneTransitioned` and `OnCombatStarted`. `ResolveEffectiveDuration`: if `IsGalbornBonusPath()` and `UVHalfRaceComponent::IsGalebornActive()`, divides duration by `TraversalGalbornWindBonus (1.3f)`.
+- `Source/VGame/World/VTraversalTriggerActor.h/.cpp` — `AVTraversalTriggerActor : public AActor, public IVInteractable`. Placed at path entry points. Checks two gates before starting traversal: (1) `RequiredItemID` via `VInventoryComponent::HasItem`, (2) `BlockedUntilChapter` via `VZoneManager::GetCurrentChapter`. Fires `OnTraversalGateBlocked(BlockReason, Detail)` BIE on failure so Blueprint can show a hint widget. Default prompt text derives from `PathType` (Climb/Descend/RopeBridge/WindCurrent/MineLift/RootClimb/IceLedge/ShadowDescend).
+- `Source/VGame/World/VLiftActor.h/.cpp` — `AVLiftActor : public AActor`. State machine: `AtBottom → Ascending → AtTop → Descending`. Tick **disabled at rest** — `SetActorTickEnabled(true/false)` toggled by `BeginMovement`/`OnArrivalComplete`. `ResolveMovementDuration`: ascent = `BaseDuration / TraversalLiftAscendMultiplier (0.5f)` → 2× slower; descent = `BaseDuration * TraversalLiftDescendMultiplier (1.0f)` → unchanged. Calls `VTraversalManager::StartTraversal` in `BeginMovement`. Delegates: `OnLiftMovementStarted`, `OnLiftMovementTick`, `OnLiftArrived`.
+
+**Modified files:**
+- `VTypes.h` — Phase 80 block: Expanded `EVTraversalPathType` with 8 new values (Climb/Descend/RopeBridge/WindCurrent/MineLift/RootClimb/IceLedge/ShadowDescend); added `EVLiftState` enum (4 values: AtBottom/Ascending/AtTop/Descending). Phase 59 values (Standard/Climbing/Underwater/Aerial) preserved for backward compat.
+- `VGameConstants.h` — Phase 80 block: `TraversalSpeedMultiplierBase (1.0f)`, `TraversalGalbornWindBonus (1.3f)`, `TraversalLiftAscendMultiplier (0.5f)`, `TraversalLiftDescendMultiplier (1.0f)`, `TraversalTriggerPromptRadius (200.0f)`.
+- `Characters/VHalfRaceComponent.h/.cpp` — Added `IsGalebornActive()` BlueprintPure. Mirrors `IsTidesoulActive()` exactly: `IsSecondaryPassiveActive() && SecondaryRace == EVHalfRaceType::Galeborn`. Used by `VTraversalManager::ResolveEffectiveDuration`.
+- `Characters/VAnimationStateComponent.cpp` — Expanded the Priority 4 Traversal section of `DetermineCurrentState()` from a 3-case stub to a 10-case switch. Each `EVTraversalPathType` now maps to a dedicated `EVAnimationState`: Climb→ClimbUp, Descend→ClimbDown, RopeBridge→RopeCross, WindCurrent→WindFloat, MineLift→LiftRide, RootClimb→RootClimb, IceLedge→IceLedge, ShadowDescend→ShadowDescend. Phase-59 compat: Climbing→ClimbUp, Aerial→WindFloat, Standard/default→TraversalIdle.
+- `World/VZoneData.h` — Added `bHasGuidedTraversal (bool, default false)` in a Phase 80 section. VWorldMapWidget reads this to display a traversal-path icon on zone nodes.
+- `Core/VBlueprintEventLibrary.h/.cpp` — Added `TriggerLiftStart(LiftActorName, bAscending, Duration)` and `TriggerLiftComplete(LiftActorName, bAtTop)` in the Phase 80 Group 3 World section. Notification-only — `AVLiftActor` delegates are the primary binding target; these are Blueprint convenience wrappers.
+
+**VTypes.h additions (Phase 80):**
+- `EVTraversalPathType` expansion — 8 new values appended after Phase-59 values; existing serialized values unchanged
+- `EVLiftState` (4 values) — drives `AVLiftActor` state machine; never saved (transient per session)
+
+**VGameConstants.h additions (Phase 80):**
+- `TraversalGalbornWindBonus (1.3f)` — 30% speed increase on WindCurrent/RopeBridge paths for Galeborn secondary racial passive (Level 15+)
+- `TraversalLiftAscendMultiplier (0.5f)` — lift ascent is 2× slower than base duration (immersive — lifting up a mine shaft should feel weighty)
+- `TraversalLiftDescendMultiplier (1.0f)` — descent at base speed (gravity assist, no change needed)
+
+**No save data additions. No Build.cs changes.**
+
+#### VTraversalManager — Protagonist-Driven Tick (IMPORTANT)
+`UVTraversalManager` does NOT register its own UE5 tick or FTicker. `AVProtagonist::Tick(DeltaTime)` calls `TraversalManager->TickTraversal(DeltaTime)`. This means traversal respects game pause automatically (protagonist tick pauses with the game), and there is zero overhead when not traversing. **If you add a companion traversal system later:** do NOT add a subsystem tick — add a `TickTraversal` call to `AVCompanion::Tick` instead.
+
+#### State Cleared Before Broadcast (IMPORTANT)
+Both `CompleteTraversal` and `CancelTraversal` clear `bIsTraversing`, `ActivePath`, `ActiveProtagonist`, and `TraversalProgress` **before** broadcasting their completion delegates. This ensures that if a Blueprint handler immediately starts a new traversal in response to the completion event, it does not see stale state from the previous traversal.
+
+#### Distance-Based Spline Sampling
+`GetPositionAtProgress(float Alpha)` calls `PathSpline->GetWorldLocationAtDistanceAlongSpline(Alpha * TotalLength)` rather than the default `GetLocationAtTime(Alpha, ...)` which uses spline time (non-uniform). Distance-based sampling guarantees the protagonist moves at a constant visual speed regardless of how spline keyframes are placed by the designer. This is especially important for mine lifts where the spline has only two keyframes — both methods would give the same result there, but the distance-based approach is correct for all future path designs.
+
+#### Galeborn Speed Bonus Stacks With Companion SPD Bonus
+The Galeborn wind bonus applies only to traversal duration (divides effective duration by 1.3). It is independent of Galeborn's `SPD +8` stat bonus in `VHalfRaceComponent::ApplyRacialModifiers`. The stat bonus affects ATB queue position; the traversal bonus affects how long the player watches the animation. Both fire simultaneously — no double-counting issue.
+
+IMPORTANT — Blueprint setup for Phase 80:
+1. Create `BP_VTraversalTriggerActor` (child of `AVTraversalTriggerActor`). In the Level Editor, set `PathToTraverse` to the matching `BP_VTraversalPath`. Implement `OnTraversalGateBlocked(BlockReason, Detail)` to show the appropriate hint widget.
+2. Create `BP_VTraversalPath` (child of `AVTraversalPath`). Lay the `PathSpline` component along the visual path. Set `TraversalDuration`, `PathType`, `DestinationZoneID`, and `ArrivalPosition`. For mine lifts, leave `DestinationZoneID = NAME_None` (the lift doesn't zone-transition; it just moves a mesh).
+3. Create `BP_VLiftActor` (child of `AVLiftActor`). Assign `LiftPath`. Set `BottomPosition` and `TopPosition` to match the mine shaft floor and upper level. Wire `OnLiftMovementStarted` for motor SFX; `OnLiftMovementTick` for camera shake; `OnLiftArrived` for arrival clank.
+4. `BP_VLiftActor` interaction: place a `BP_VTraversalTriggerActor` at the lift base with `PathType = MineLift`. In its `OnTraversalGateBlocked`, show "Use Lift?" UI. On `Interact_Implementation` confirmation, call `ActivateLift(PC)` on the `BP_VLiftActor`.
+5. Set `bHasGuidedTraversal = true` on all zone DataAssets that contain `BP_VTraversalTriggerActor` placements.
+6. Protagonist Tick hookup: `AVProtagonist::Tick()` must call `GetGameInstance()->GetSubsystem<UVTraversalManager>()->TickTraversal(DeltaTime)` every frame. This is a C++ change if not already present.
+
+---
+
+### Phase 81 — Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility
+
+**New files:**
+- `Source/VGame/World/VDayNightVisualDriver.h/.cpp` — `UGameInstanceSubsystem`. C++→Blueprint data bridge for sky sphere visuals. Binds to `VTimeSubsystem::OnTimezoneChanged` and `VWeatherSystem::OnWeatherChanged` in `Initialize()`. Seven `BlueprintPure` getters: `GetSunAngle()` (0–360, driven by `EVTimeZone` via linear spread Day=45, Dawn=15, Dusk=165, Night=225), `GetSunColor()`, `GetMoonIntensity()` (0/0.5/1.0 based on timezone), `GetAmbientIntensity()` (0.2–1.2 clamped), `GetFogDensity()`, `GetSkyTintColor()`, `GetNullriftDesaturation()` (reads `VLeyLineSubsystem` for current zone corruption, 0–1). `SetKingdomColorOverride()` / `ClearKingdomColorOverride()` — per-kingdom palette tints blended into sun color at 0.3× weight. `OnVisualStateChanged` DYNAMIC_MULTICAST_DELEGATE fires after every timezone/weather update — Blueprint sky sphere binds once and refreshes on each event rather than polling each tick.
+- `Source/VGame/Economy/VGoldSinkSystem.h/.cpp` — `UGameInstanceSubsystem`. Four structured gold spend pipelines. `EVGoldSinkResult` (6 values: Success/AlreadyCompleted/InsufficientGold/InvalidAmount/InvalidTarget/SystemUnavailable). `FVGoldSinkResult` USTRUCT (Result, GoldSpent, GoldRemaining, UnveiledMarksGranted, SupplementaryText). All four methods follow the 5-step `GOLD_SPEND_PATTERN`; anonymous namespace helpers `MakeFail` / `MakeSuccess` eliminate repetitive struct construction.
+  - `RestoreLeyBeacon(BeaconID)`: 500g → `WaystoneSubsystem::UnlockBeacon` + 50 Unveiled Marks
+  - `DonateToTemple(CityID, Amount)`: validates {100/500/1000}; 100g=+1 standing; 500g=+2 standing+10UM; 1000g=+3 standing + sets Codex flag `"Codex_Temple_<CityID>"`
+  - `ContributeToGrove(SectionCount)`: 200g/section; cumulative via `"FaeGroveTotal"` flag; at 1000g total: `ApprovalSystem::ModifyApproval("sylara", 10)` + `"FaeGroveComplete"=1`
+  - `PurchaseIntelReport(ReportID, EVIntelReportType)`: validates {200/500/800}; per-report AlreadyCompleted flag
+- `Source/VGame/UI/VLoreItemReaderWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder `LoreReaderWidgetZOrder`=45). Multi-page parchment viewer for readable lore items. Page 1 = `UVItemData::ReadableContent`; Pages 2–N = `AdditionalPages[Index-2]`. All navigation funnels through private `ApplyPageChange(int32)` — single authoritative path for `OnPageTurned` BIE. `EnableAutoAdvance(DelaySeconds)` — single-page notes only; clamped to [3.0, 30.0s]; one-shot `FTimerHandle` → `HandleAutoAdvanceTimer()` → `CloseReader()`. `NativeDestruct` cancels timer to prevent crash on GC'd widget. BlueprintImplementableEvents: `OnReaderOpened(Title, Author, bMultiPage)`, `OnPageTurned(NewPage, TotalPages)`, `OnReaderClosed()`.
+- `Source/VGame/World/VDynamicDifficultyAdjuster.h/.cpp` — `UGameInstanceSubsystem`. Invisible WovenPath-only difficulty cushion. `NotifyPartyWipe()` increments `ConsecutiveWipeCount` then calls `RecalculateMultipliers()`. `NotifyCombatVictory()` resets all state. `RecalculateMultipliers()`: activates at `DDAWipeThreshold` (3) wipes. `Tier = WipeCount - Threshold`. Enemy ATK: `FMath::Max(1.0f - (Tier+1)*0.10f, 0.60f)`. Party HP: `FMath::Min(1.0f + (Tier+1)*0.10f, 1.40f)`. Both multiplier getters return 1.0f when `!bDDAActive || !IsWovenPathDifficulty()`. All UE_LOG at Verbose — never player-visible. No UI. No save flag. Temporary per-encounter.
+- `Source/VGame/World/VColorAccessibilitySystem.h/.cpp` — `UGameInstanceSubsystem`. Single authority for element→color mapping under colorblind modes. `Initialize()` reads `VValdruunGameInstance::GetCurrentSettings().ColorblindMode` for warm-up. `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnColorblindModeChanged)` declared before class (UHT ordering). `ApplyColorblindMode(NewMode)` — same-mode guard, then broadcast. Static `BlueprintPure GetElementColor(WorldContext, EVElementType)` dispatches to one of four static palette tables — allocation-free, safe for Blueprint Tick.
+
+**Modified files:**
+- `VGameConstants.h` — Phase 81 block: `LoreReaderWidgetZOrder` (45), `LoreReaderAutoAdvanceMinSeconds` (3.0f), `LoreReaderAutoAdvanceMaxSeconds` (30.0f), `DDAWipeThreshold` (3), `DDAEnemyATKReductionStep` (0.10f), `DDAEnemyATKReductionMax` (0.60f), `DDAPartyHPBonusStep` (0.10f), `DDAPartyHPBonusMax` (1.40f), `TempleSmallDonation` (100), `TempleMediumDonation` (500), `TempleLargeDonation` (1000), `LeyBeaconRestoreCost` (500), `FaeGroveContributionCost` (200), `FaeGroveTotalCost` (1000), `IntelReportCostZone` (200), `IntelReportCostArchon` (500), `IntelReportCostDossier` (800)
+- `Items/VItemData.h` — Phase 81 Lore section: `bIsReadable (bool, EditCondition: ItemType==Lore)`, `ReadableTitle / ReadableAuthor / ReadableContent (FText, EditCondition: bIsReadable)`, `PageCount (int32, ClampMin=1, ClampMax=20, EditCondition: bIsReadable)`, `AdditionalPages (TArray<FText>, EditCondition: bIsReadable && PageCount>1)`. Cascading EditCondition chain hides all lore fields for non-readable items.
+
+**No VTypes.h additions. No save data additions. No Build.cs changes.**
+
+**VGameConstants.h additions (Phase 81):**
+- `DDAWipeThreshold` (3) — first 2 wipes are skill-issue; DDA only activates on the 3rd
+- `DDAEnemyATKReductionMax` (0.60f) — floor: ATK never drops below 60% even after many wipes
+- `DDAPartyHPBonusMax` (1.40f) — ceiling: HP never exceeds 140% of WovenPath base (already 130%)
+- `LoreReaderWidgetZOrder` (45) — sits between hotbar (30) and equipment (50)
+- Gold sink amounts match Phase 81 spec verbatim
+
+#### VDayNightVisualDriver — Sky Visual Pipeline
+
+Blueprint sky sphere binds to `OnVisualStateChanged` once in BeginPlay and calls all 7 getters on receipt — no per-frame C++ polling. `GetNullriftDesaturation()` reads `VLeyLineSubsystem::GetZoneNullriftLevel(CurrentZoneID)` from `VZoneManager::GetCurrentZoneData()` — sky desaturates toward grey as Nullrift corruption worsens.
+
+**Deviation:** `EVKingdom::None` does not exist in VTypes.h. `GetSunColor()` uses `EVKingdom::Selmyra` as the no-override sentinel. Blueprint should call `ClearKingdomColorOverride()` rather than setting None.
+
+#### VGoldSinkSystem — GOLD_SPEND_PATTERN (5 steps, never deviate)
+1. Null guard → SystemUnavailable
+2. AlreadyCompleted check via VQuestManager flag → AlreadyCompleted
+3. `CanAfford(Cost)` → InsufficientGold
+4. `SpendGold(Cost)` + apply reward
+5. Return `MakeSuccess(Cost)`
+
+**API note:** `VQuestManager::SetFlag(FName, int32)` and `GetFlag(FName)` are the correct methods — no `SetDecisionFlag`/`GetDecisionFlag` exist (confirmed by grep).
+
+#### VLoreItemReaderWidget — Timer Safety Pattern
+
+`FTimerHandle AutoAdvanceTimerHandle` must be cleared in three places: `CloseReader()`, `CancelAutoAdvance()`, and `NativeDestruct()`. The `NativeDestruct` clear is critical — if Blueprint removes the widget while the timer is counting down, the UE5 timer manager will call `HandleAutoAdvanceTimer()` on a GC'd UObject, causing a crash.
+
+#### VColorAccessibilitySystem — Four Palette Tables
+
+Static palette methods are plain switch statements returning `FLinearColor` literals — zero allocation per call. The **None palette** matches Phase 64 `VNullShieldVisualComponent::GetElementColor()` for consistency. Colorblind palettes follow WCAG contrast principles:
+- **Protanopia** (red-weak): Fire→#CC9900 amber, Earth→#784F00 dark gold, Shadow→#331899 blue-violet
+- **Deuteranopia** (green-weak): Fire→#E88C1A, Water→#0D80CC cyan-blue, Earth→#997F1A gold-brown, Light→#FFE433
+- **Tritanopia** (blue-yellow): Ice→#66CCCC cyan-green, Air→near-white, Light→#F07878 pink-red, Null→slightly darker grey
+
+IMPORTANT — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnColorblindModeChanged, EVColorblindMode, NewMode)` must be declared BEFORE the `UCLASS()` macro. UHT processes delegate declarations first; placing it inside or after the class definition causes a compile error.
+
+IMPORTANT — Blueprint setup for Phase 81:
+1. VSettingsWidget: call `ApplyColorblindMode(NewMode)` after saving the colorblind setting. Bind `OnColorblindModeChanged` in all widgets that cache element `FLinearColor` (VAOEPreviewWidget, VNullShieldVisualComponent, VCombatAdvisoryWidget) to rebuild their color tables. Replace all hardcoded element `FLinearColor` with `UVColorAccessibilitySystem::GetElementColor(this, Element)`.
+2. Battle manager: call `NotifyPartyWipe()` on full-party wipe, `NotifyCombatVictory()` on victory, `NotifyCombatStarted()` at encounter start. Multiply in `GetCurrentEnemyATKMultiplier()` / `GetCurrentPartyHPMultiplier()` inside VDamageCalculator and HP calculation paths — guarded by `IsDDAActive()`.
+3. Sky sphere Blueprint: bind to `VDayNightVisualDriver::OnVisualStateChanged`. Call `SetKingdomColorOverride(Kingdom)` on zone transition.
+4. Gold sinks: surface via inn NPC dialogue (RestoreLeyBeacon, DonateToTemple), Fae Grove location Blueprint (ContributeToGrove), Maren intel shop NPC (PurchaseIntelReport).
+5. `BP_VLoreItemReaderWidget` (ZOrder 45): implement `OnReaderOpened` (animate parchment in), `OnPageTurned` (page-flip animation + content update), `OnReaderClosed` (animate out + RemoveFromParent). Wire page-forward/back inputs to `GoToNextPage()` / `GoToPreviousPage()`. For single-page notes, call `EnableAutoAdvance(DelaySeconds)` after open.
+
+---
+

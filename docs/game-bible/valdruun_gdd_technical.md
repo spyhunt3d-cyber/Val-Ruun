@@ -649,4 +649,176 @@ The complete C++ build sequence for Valdruun. Each phase depends on all prior ph
 | 66 | Balance Pass II | Final difficulty curve audit, True Ending gate conditions, NG+ content sweep | Planned |
 | 67 | Game Over Screen & First Boot | VGameOverWidget ("The Unveiled Fall"), VFirstBootManager (first-launch flag, accessibility pre-screen, prologue lock) | Planned |
 | 68 | Button Prompt System | VButtonPromptWidget (dynamic icon swap), VButtonPromptLibrary (all icon assets) | Planned |
+
+---
+
+## PART 17: IMPLEMENTED SYSTEMS (Phases 70–85)
+
+This section documents systems implemented beyond the original 69-phase plan. Each entry summarises the key classes, design decisions, and save-data impact. Phases are added here as they are completed.
+
+> **Update rule:** When a phase is completed, add a row to this table and a summary block below. Do not modify the Part 16 table above — that is the original planning record.
+
+| Phase | System | Key Classes | Status |
+|-------|--------|-------------|--------|
+| 70 | Character Page & Progression Display | VCharacterPageWidget, VStatSheetWidget, VStatBreakdownWidget, VLandmarkProgressWidget, VActiveBuffPanelWidget, VSkillTreePreviewWidget | ✓ Complete |
+| 71 | Hotbar & Control Layout | VHotbarComponent, VHotbarWidget, VHotbarAssignWidget, VControlLayoutWidget | ✓ Complete |
+| 72 | Companion Tactical Advisory & Zone Intelligence | VTacticalAdvisorSystem, VZoneThreatData, VZoneTooltipWidget, VZoneBiomeInfoPanel, VCompanionRecommendationWidget, VCombatAdvisoryWidget | ✓ Complete |
+| 73 | Enemy Skill System & Archon AI | VEnemySkillData, VEnemySkillSet, VBossSkillPhaseData, VEnemyAIDecisionTree, VArchonSkillComponent | ✓ Complete |
+| 74 | Combat Banter & World Reactivity | VBanterData, VBanterManager, VBanterWidget | ✓ Complete |
+| 75 | Target Lock, AOE Preview & Interrupts | VTargetLockSystem, VTurnInterruptSystem, VAOEPreviewWidget | ✓ Complete |
+| 76 | Ambient Audio & World Audio Systems | VZoneAmbientData, VAmbientAudioManager | ✓ Complete |
+| 77 | Crafting UI & Equipment Enhancement | VArmorData, VEquipmentEnhancementSystem, VCraftingWidget | ✓ Complete |
+| 78 | Companion Relationships & Party Reactions | VRelationshipData, VPartyReactionData, VObservationData, VCompanionRelationshipManager, VPartyReactionSystem, VCompanionObservationSystem | ✓ Complete |
+
+---
+
+### Phase 70 — Character Page & Progression Display
+
+**Purpose:** Read-only 4-tab character screen showing stats, skill trees, landmark progression, and active buffs/debuffs.
+
+**Key classes:**
+- `UVCharacterPageWidget` — master container; opens for any `AVBaseCharacter` (protagonist or companion); delegates tab population to sub-widgets
+- `UVStatSheetWidget` — 7-stat display with growth-grade bars (S/A/B/C/D/F) and drill-down via `UVStatBreakdownWidget`
+- `UVLandmarkProgressWidget` — 6-node timeline (Lv 5/10/15/20/25/30); Full Mastery stat choice committed via `NotifyFullMasteryChosen()`
+- `UVActiveBuffPanelWidget` — live debuff rows from `VStatusEffectManager`; NullriftStack rendered separately as a fill bar; positive buff section stub pending VBuffStackManager
+- `UVSkillTreePreviewWidget` — 3-tab read-only view of class tree + two weapon trees; SP spent/total shown per tree
+
+**VTypes.h additions:** `EVCharacterStatID` (8 values); `FullMasteryStat` field on `FVCharacterStats`
+
+**Save impact:** `FVCharacterStats::FullMasteryStat` must be persisted by VSaveManager.
+
+---
+
+### Phase 71 — Hotbar & Control Layout
+
+**Purpose:** 4-slot consumable quick-use bar for exploration and a read-only button-reference screen.
+
+**Key classes:**
+- `UVHotbarComponent` — attached to `AVProtagonist` only; manages 4 `FName` slots; `UseItemInSlot()` handles inventory deduction only — Blueprint applies gameplay effects via `OnHotbarItemUsed`
+- `UVHotbarWidget` — hides outside `EVInputContext::Exploration`; empty slots stay assigned ("restock me" cue)
+- `UVHotbarAssignWidget` — modal consumable picker; `bChoiceMade` guard prevents double-fire
+- `UVControlLayoutWidget` — 14-entry read-only reference built from `UVButtonPromptLibrary`; updates live on device hot-swap
+
+**VGameConstants.h additions:** `HotbarSlotCount` (4), `HotbarWidgetZOrder` (30), `ControlLayoutWidgetZOrder` (65)
+
+**Save impact:** `FVHotbarSaveData` struct embedded in `FVProtagonistSaveData`; must appear before `FVProtagonistSaveData` in the header (complete-type requirement).
+
+---
+
+### Phase 72 — Companion Tactical Advisory & Zone Intelligence
+
+**Purpose:** Pre-combat zone intelligence system surfaced at dungeon entry, inn rest, fast travel, and party swap.
+
+**Key classes:**
+- `UVTacticalAdvisorSystem` (GameInstanceSubsystem) — assembles `FVCombatAdvisory` from `UVZoneThreatData` assets and active party state; Nullborn difficulty skips advisory entirely (gated in `AVHUD::ShowCombatAdvisory`)
+- `UVZoneThreatData` (UDataAsset) — per-zone: threat level, dominant elements, bestiary codes, recommended companion IDs
+- `UVCombatAdvisoryWidget` — shown on first dungeon room entry via `VDungeonZone::NotifyFirstRoomEntered()`; auto-dismiss at 5 s
+- `UVZoneTooltipWidget` / `UVZoneBiomeInfoPanel` — world map hover intelligence; element overlay toggle
+- `UVCompanionRecommendationWidget` — inn rest advisory step showing suitability badges
+
+**VTypes.h additions:** `EVThreatLevel`, `EVPartyMatchState`, `EVBriefingQuality`, `FVCombatAdvisory`
+
+**Save impact:** None. Zone threat data is read-only DataAssets.
+
+---
+
+### Phase 73 — Enemy Skill System & Archon AI
+
+**Purpose:** Data-driven enemy skill selection replacing the hardcoded legacy `EVAIActionType` path.
+
+**Key classes:**
+- `UVEnemySkillData` (UPrimaryDataAsset) — one skill definition: type, targets, damage multiplier, telegraph, cooldown, weighting
+- `UVEnemySkillSet` (UPrimaryDataAsset) — a boss's full skill roster with per-phase override lists and behavior modes
+- `UVEnemyAIDecisionTree` (UObject, owned by `AVEnemyAIController`) — 5-step pipeline: phase filter → eligibility filter → weight computation → weighted random → fallback
+- `UVArchonSkillComponent` (UActorComponent on `AVBossCharacter`) — per-Archon (1–7) signature skill dispatcher; Mirror state tracking for Seraphveil (Archon 7)
+
+**Dual-path design:** `EnemyData->SkillSet == null` → legacy path unchanged. Assigning a SkillSet activates the new path with zero Blueprint breakage.
+
+**VTypes.h additions:** `EVEnemySkillType` (13), `EVEnemyTargetType` (9), `EVAIBehaviorMode` (6)
+
+**Save impact:** None.
+
+---
+
+### Phase 74 — Combat Banter & World Reactivity
+
+**Purpose:** Companion reaction lines triggered by gameplay events, displayed as portrait-and-text overlays.
+
+**Key classes:**
+- `UVBanterData` (UPrimaryDataAsset) — one banter line: speaker, trigger, context filter, approval gate, quest flag, text, voice ID, cooldown
+- `UVBanterManager` (GameInstanceSubsystem) — binds to 8 dispatcher delegates; 6-gate eligibility filter; staleness-based speaker selection (least-recently-spoken first); FireOrEnqueue pattern with depth-2 queue
+- `UVBanterWidget` — auto-dismiss via NativeTick; zero overhead when idle (`bIsShowing` guard)
+
+**VTypes.h additions:** `EVBanterTrigger` (11 values)
+
+**NullriftWarnedZones debounce:** `TSet<FName>` member (not local static) so it can be cleared in `Deinitialize()` and NG+.
+
+**Save impact:** None. Cooldowns are session-only.
+
+---
+
+### Phase 75 — Target Lock, AOE Preview & Interrupts
+
+**Purpose:** Combat targeting polish — persistent enemy lock, multi-target skill previews, and turn-order manipulation.
+
+**Key classes:**
+- `UVTargetLockSystem` (UObject, owned by battle manager) — `TArray<TWeakObjectPtr>` enemy list with cyclic cursor; `OnTargetLockChanged` multicast delegate
+- `UVTurnInterruptSystem` (UObject) — wraps three new `VCombatComponent` queue methods (`ShiftTurnQueueEntry`, `InsertTurnAfterCurrent`, `GetTurnQueueSnapshot`) behind validation
+- `UVAOEPreviewWidget` — aggregate display of `TArray<FVAOETargetPreview>`; shown/hidden by skill menu on AoE vs single-target selection
+
+**VCombatComponent additions:** `OnTurnQueueChanged` multicast delegate; `ShiftTurnQueueEntry` (clamped to `[CurrentTurnIndex+1, Num-1]`); `InsertTurnAfterCurrent` (post-RemoveAt index adjustment critical: if `TargetPos > CurrentPos`, adjusted = `TargetPos - 1`)
+
+**VTypes.h additions:** `EVInterruptType` (4 values)
+
+**Save impact:** None.
+
+---
+
+### Phase 76 — Ambient Audio & World Audio Systems
+
+**Purpose:** Zone-based environmental soundscape layer independent of the adaptive music system.
+
+**Key classes:**
+- `UVZoneAmbientData` (UPrimaryDataAsset) — per-zone: day/dawn/dusk/night loops with fallback chain; `TMap<EVWeatherType, USoundBase*>` additive weather SFX; per-zone crossfade override
+- `UVAmbientAudioManager` (GameInstanceSubsystem) — A/B channel crossfade pair + additive weather channel; all hosted on a spawned RF_Transient anchor actor (subsystems cannot own components directly); reference-counted `PauseCount` for combat muting; duplicate crossfade suppression (in-flight timer not restarted on rapid zone transitions)
+
+**VZoneData.h addition:** `TObjectPtr<UVZoneAmbientData> AmbientData` (separate from `AmbientMusicOverride` which controls kingdom music tracks)
+
+**VGameConstants.h additions:** `AmbientCrossfadeSeconds` (1.5f), `AmbientCombatFadeOutSeconds` (0.5f), `AmbientCombatFadeInSeconds` (1.2f), `AmbientWeatherTransitionSeconds` (2.0f), `AmbientVolumeDefault` (0.7f)
+
+**Save impact:** None. Volume setting hookup deferred to Phase 81 settings screen.
+
+---
+
+### Phase 77 — Crafting UI & Equipment Enhancement
+
+**Purpose:** Two-tab crafting screen (recipe browser + equipment enhancement) and VArmorData completing the Phase 58 DEF/RES stub pipeline.
+
+**Key classes:**
+- `UVArmorData` (UDataAsset) — per-armor stat bonuses: `DEFBonus`, `RESBonus`, `SPDBonus`; `ItemID` must match VAllItemsData.h entry for `ReturnArmorToInventory()` to work
+- `UVEquipmentEnhancementSystem` (GameInstanceSubsystem) — tracks enhancement levels keyed by `DataAsset::GetFName()`; cost formula: `Base + (Level × PerLevel)` for materials and gold; max level 5; `TryEnhanceWeapon/Armor()` → 8-step pipeline ending in `RecalculateAll()`
+- `UVCraftingWidget` — two-tab abstract widget; staging pattern for enhancement confirmation
+
+**Dual-path armor storage in VEquipmentComponent:** Legacy path (`TObjectPtr<UVItemData> Armor`) preserved for backward compat; new path (`TMap<uint8, TObjectPtr<UVArmorData>> EquippedArmorData`) activated by `EquipArmor()`. `GetAggregateStatBonuses()` now reads live DEF/RES/SPD from VArmorData + enhancement bonuses.
+
+**VValdruunSaveGame.h addition:** `TMap<FName, int32> EquipmentEnhancementLevels` on `FVProtagonistSaveData`
+
+**Save impact:** Stale keys (items no longer owned) are kept — they reactivate if the item re-enters inventory.
+
+---
+
+### Phase 78 — Companion Relationships & Party Reactions
+
+**Purpose:** Directional companion-to-companion relationship values, reaction lines triggered by party events, and world observation lines triggered by exploration events.
+
+**Key classes:**
+- `UVCompanionRelationshipManager` (GameInstanceSubsystem) — `TMap<FString, int32>` keyed by `"SubjectID|ObjectID"` (FString, not FName — FName is case-insensitive, causing hash collisions on composite keys); tier thresholds at 20/50/80; fires `OnRelationshipTierChanged` on crossing
+- `UVPartyReactionSystem` (GameInstanceSubsystem) — fires companion reaction lines on 4 combat/progression events; 6-gate eligibility filter; relationship tier gate in addition to approval tier gate; cooldowns session-only (not saved)
+- `UVCompanionObservationSystem` (GameInstanceSubsystem) — fires world observation lines on 4 exploration events; once-per-playthrough lines tracked by DataAsset FName; Nullrift threshold detection (crossing 0.5 upward only)
+
+**VTypes.h additions:** `EVRelationshipTier` (4), `EVPartyReactionTrigger` (9), `EVObservationTrigger` (8)
+
+**VGameEventDispatcher additions:** 3 new delegates: `OnRelationshipTierChanged`, `OnPartyReactionFired`, `OnObservationFired`
+
+**VValdruunSaveGame.h additions on `FVProtagonistSaveData`:** `TMap<FString,int32> CompanionRelationshipValues`, `TMap<FString,int32> CompanionRelationshipEventFlags`, `TArray<FName> FirstTimeZonesVisited` (TSet at runtime, serialized as TArray)
 | 69 | Quest Tracker HUD | VQuestTrackerWidget (active quest overlay, objective text, distance indicator, context-hide) | Planned |

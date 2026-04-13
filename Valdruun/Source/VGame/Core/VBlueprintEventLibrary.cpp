@@ -483,3 +483,38 @@ void UVBlueprintEventLibrary::TriggerCutsceneEnded(const UObject* WorldContextOb
         *CutsceneID.ToString());
     // See note in TriggerCutsceneStarted — VCinematicManager handles cutscene events.
 }
+
+
+// =============================================================================
+// Phase 80 — Guided Traversal System
+// =============================================================================
+
+void UVBlueprintEventLibrary::TriggerLiftStart(const UObject* WorldContextObject,
+                                               FName LiftActorName, bool bAscending, float Duration)
+{
+    // Notification only — AVLiftActor drives all movement logic itself.
+    // Blueprint listeners (VAmbientAudioManager, VBanterManager) bind to the
+    // dispatcher to react (motor SFX, banter suppression during ride).
+    UE_LOG(LogTemp, Log,
+        TEXT("VBlueprintEventLibrary::TriggerLiftStart — Lift: %s, %s, Duration: %.2f"),
+        *LiftActorName.ToString(),
+        bAscending ? TEXT("Ascending") : TEXT("Descending"),
+        Duration);
+
+    // No dispatcher delegate yet for lift events — Blueprint that needs this
+    // should bind directly to AVLiftActor::OnLiftMovementStarted. This function
+    // exists as a Blueprint-callable entry point for any future dispatcher expansion.
+}
+
+void UVBlueprintEventLibrary::TriggerLiftComplete(const UObject* WorldContextObject,
+                                                  FName LiftActorName, bool bAtTop)
+{
+    // Notification only — arrival state is managed by AVLiftActor::OnArrivalComplete.
+    UE_LOG(LogTemp, Log,
+        TEXT("VBlueprintEventLibrary::TriggerLiftComplete — Lift: %s, arrived at %s"),
+        *LiftActorName.ToString(),
+        bAtTop ? TEXT("Top") : TEXT("Bottom"));
+
+    // Same as TriggerLiftStart — Blueprint binds to AVLiftActor::OnLiftArrived
+    // directly for the clank SFX and camera settle; this is a convenience wrapper.
+}

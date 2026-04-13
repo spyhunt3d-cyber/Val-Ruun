@@ -14,6 +14,7 @@ class UVApprovalSystem;
 class UVAnimationStateComponent;   // Phase 18 — Spine2D animation driver
 class UVEquipmentComponent;        // Phase 22 — companion gear slots
 class UVSkillStateTracker;         // Phase 26 — which skill nodes are unlocked
+class UVUnderwaterMovementComponent; // Phase 79 — underwater movement & eligibility
 
 
 /**
@@ -266,6 +267,19 @@ public:
      */
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<UVSkillStateTracker> SkillStateTracker;
+
+    /**
+     * Handles underwater state for this companion — eligibility checks,
+     * MaxWalkSpeed scaling, and the OnUnderwaterStateChanged delegate.
+     *
+     * bForcedEligible on this component is set by the protagonist's
+     * UpdateCompanionUnderwaterEligibility() when Tidesoul is active.
+     * Seriva Thal's component receives no movement penalty regardless.
+     *
+     * Phase 79 — Underwater Movement & Tidestone System.
+     */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    TObjectPtr<UVUnderwaterMovementComponent> UnderwaterMovementComponent;
 
 
     // ─────────────────────────────────────────────────────────────────────
