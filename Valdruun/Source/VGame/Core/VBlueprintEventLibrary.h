@@ -48,6 +48,25 @@ public:
     // at the start and end of encounters and significant combat events.
     // =========================================================================
 
+    // ── Phase 82 additions ──────────────────────────────────────────────────
+    // Combat Systems Completion: typed enemy death effects.
+
+    /**
+     * Fires the correct typed death effect for a killed enemy.
+     * The battle manager calls this immediately after VEnemyDeathSystem::NotifyEnemyKilled()
+     * resolves the EVEnemyDeathType, passing it here so Blueprint listeners can
+     * spawn the matching VFX sequence (dissolve / collapse / shatter / boss destruction).
+     *
+     * @param DeadEnemyName  FName identifier of the killed enemy (for log cross-referencing).
+     * @param DeathType      The typed death effect resolved from UVEnemyData::DeathType.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Valdruun|Events|Combat",
+        meta = (WorldContext = "WorldContextObject"))
+    static void TriggerDeathEffect(const UObject* WorldContextObject,
+                                   FName DeadEnemyName, EVEnemyDeathType DeathType);
+
+    // ────────────────────────────────────────────────────────────────────────
+
     /**
      * Notify all listeners that a new battle has begun.
      * Call this immediately before the first ATB turn begins.

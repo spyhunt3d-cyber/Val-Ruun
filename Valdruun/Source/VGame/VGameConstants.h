@@ -3384,4 +3384,48 @@ namespace ValdruunConstants
      */
     constexpr float DDAModifierTier3 = 0.85f;
 
+    // ─── Phase 82 — Combat Systems Completion ────────────────────────────────
+
+    /** HP% at which an F-tier enemy considers fleeing (lowest-tier, most skittish). */
+    constexpr float FleeThresholdF            = 0.25f;
+    /** HP% at which an E-tier enemy considers fleeing. */
+    constexpr float FleeThresholdE            = 0.15f;
+    /** HP% at which a D-tier enemy considers fleeing. */
+    constexpr float FleeThresholdD            = 0.10f;
+    /** Base flee success chance before SPD differential is applied. */
+    constexpr float FleeBaseChance            = 0.60f;
+    /** Gold loot multiplier when an enemy successfully flees (partial reward). */
+    constexpr float FleeSuccessLootMultiplier = 0.50f;
+    /** XP multiplier when an enemy successfully flees (partial reward). */
+    constexpr float FleeSuccessXPMultiplier   = 0.25f;
+    /** Divisor used to normalize SPD differential into a flee chance modifier. */
+    constexpr float FleeSPDNormalizationDiv   = 100.0f;
+
+    /** HP percent restored when a downed companion is revived by the protagonist. */
+    constexpr float DownedReviveHPPercent     = 0.20f;
+    /** HP percent restored when a downed companion is revived by another companion. */
+    constexpr float DownedCompanionReviveHP   = 0.25f;
+
+    /** Maximum entries visible at once in the scrollable combat log widget. */
+    constexpr int32 CombatLogMaxVisibleEntries = 8;
+    /** Total entries kept in the combat log ring buffer before oldest are dropped. */
+    constexpr int32 CombatLogMaxStoredEntries  = 200;
+    /** Z-order for the combat log widget (above hotbar=30, below quest tracker=35). */
+    constexpr int32 CombatLogWidgetZOrder      = 32;
+
+    /** Chance to Stun when a character steps on a LeyWeb hazard tile. */
+    constexpr float HazardLeyWebStunChance     = 0.30f;
+    /** Chance to add a NullriftStack when stepping on a NullriftPatch tile. */
+    constexpr float HazardNullPatchStackChance = 0.50f;
+    /** Additive damage bonus (as a multiplier delta) inside a ResonanceChamber. */
+    constexpr float HazardResonanceDamageBonus = 0.25f;
+    /** Turn duration for the Burn applied by FireTerrain hazards. */
+    constexpr int32 HazardBurnDurationTurns    = 3;
+    /** Turn duration for the Slow applied by IceTerrain hazards. */
+    constexpr int32 HazardSlowDurationTurns    = 2;
+    /** Turn duration for the Stun applied by LeyWeb hazards on a successful proc. */
+    constexpr int32 HazardStunDurationTurns    = 1;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
 } // namespace ValdruunConstants

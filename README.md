@@ -208,7 +208,7 @@ cd valdruun
 | 79 | Underwater Movement & Tidestone System | ✅ Complete |
 | 80 | Guided Traversal System | ✅ Complete |
 | 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ✅ Complete |
-| 82 | Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects | ⏳ Planned |
+| 82 | Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects | ✅ Complete |
 | 83 | Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions | ⏳ Planned |
 | 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ⏳ Planned |
 | 85 | Cutscene Gallery, Sound Test, Post-Game Stats, Colorblind Test, Follow Formation, Puzzle Hints & Loot Despawn | ⏳ Planned |
@@ -221,12 +221,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~539 |
-| Total lines of C++ | ~163,600 |
-| Game subsystems (UGameInstanceSubsystem) | 45 |
+| C++ source files | ~563 |
+| Total lines of C++ | ~168,100 |
+| Game subsystems (UGameInstanceSubsystem) | 46 |
 | Actor components | 15 |
 | Data asset types (UDataAsset) | 51 |
-| UUserWidget screens | 55 |
+| UUserWidget screens | 56 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
@@ -234,7 +234,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 82 — Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects
+1. Phase 83 — Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes

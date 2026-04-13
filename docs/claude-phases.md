@@ -1854,3 +1854,66 @@ IMPORTANT — Blueprint setup for Phase 81:
 
 ---
 
+### Phase 82 — Combat Systems Completion
+
+**New files:**
+- `Source/VGame/Combat/VDownedStateSystem.h/.cpp` — `UObject` per encounter. Manages companion downed state (0 HP but not dead). `InitializeCombatants(Party, CombatLog)` / `Shutdown()`. `NotifyCharacterKnockedOut(Character)` — blocks protagonists (game over path) via `IsA<AVProtagonist>()`, companions enter `FVDownedEntry`. `TickDownedTimers(DeltaTime)` — uses `TArray<AVBaseCharacter*> ToKill` accumulator to avoid modifying `DownedEntries` mid-iteration. `ReviveCompanion(Character)` — removes from downed list, heals to `DownedReviveHPPercent` (20%). Three DYNAMIC_MULTICAST delegates: `FVOnCompanionDowned`, `FVOnCompanionRevived`, `FVOnPartyMemberDied` (fires when all 3 companions are downed — game over trigger). `CombatStates TMap<TWeakObjectPtr<AVBaseCharacter>, EVCharacterCombatState>` tracks per-character state.
+- `Source/VGame/Combat/VEnemyFleeSystem.h/.cpp` — `UObject` per encounter. `CheckFleeAttempt(Enemy)` → `FVFleeResult`. Hard-blocked (returns `bFleeBlocked=true`) for boss encounters, `EnemyID == "enemy_veilbound_cultist"`, and `EnemyID.StartsWith("archon_")`. `GetFleeThresholdForEnemy` switch: S/A tier → blocked; F tier → 25%; E tier → 15%; D tier → 10%; fallback → blocked. `GetFleeChance = FleeBaseChance + (EnemySPD - PartySPD) / FleeSPDNormalizationDiv`, clamped [5%, 90%]. `CachedEnemyAvgSPD / CachedPartyAvgSPD` pre-computed at `InitializeCombat()` to avoid per-attempt stat scans. `FledEnemies TSet<TWeakObjectPtr<AVBaseCharacter>>` prevents double-processing. On flee success: partial loot via `FleeSuccessLootMultiplier` (0.50f) and XP via `FleeSuccessXPMultiplier` (0.25f).
+- `Source/VGame/Combat/VEnvironmentalHazardSystem.h/.cpp` — `UObject` per encounter. `FVHazardZone` USTRUCT: ZoneID, HazardType, Radius (200 cm), Center, bIsActive. `NotifyTurnStarted(Character)` loops all active zones and applies effects via `ApplyHazardEffect()`. Proximity check: `FVector::DistSquaredXY(CharLoc, Zone.Center) <= FMath::Square(Zone.Radius)` — flat XY distance matches VNPCNavigationComponent arrival pattern. Seven hazard types: LeyWeb (30% Stun 1t), NullLabyrinth (always NullriftStack), ResonanceChamber (no damage — +25% bonus flag), FireTerrain (Burn 3t), IceTerrain (Slow 2t), NullriftPatch (50% NullriftStack), VoidCrack (5% MaxHP Null damage). `IsCharacterInResonanceChamber(Character)` — BlueprintPure; battle manager reads before damage calc. `FVOnHazardTriggered` DYNAMIC_MULTICAST delegate (AffectedCharacter, HazardType, bEffectApplied). `VoidCrackDamagePct = 0.05f` is a file-scope `static constexpr float` (not in VGameConstants — single-use value).
+- `Source/VGame/Combat/VBossArenaSystem.h/.cpp` — `UGameInstanceSubsystem` (NOT UObject per encounter). Must be globally queryable by VZoneManager, VTraversalManager, and VEnemyDeathSystem without holding battle manager references. `SealArena(BossID, BossActor=nullptr)` — sets `bArenaSealed=true`, calls `VWaystoneSubsystem::SetFastTravelLocked(true)`, broadcasts `FVOnArenaSealed(BossID)`. `UnsealArena()` — clears flag, unlocks fast travel, broadcasts `FVOnArenaUnsealed(SealedBossID)`. `CanExitZone(bForced=false)` — returns false when sealed, unless `bForced=true` (emergency exit for crashes/soft-lock prevention). `Initialize()` binds to `VGameEventDispatcher::OnCombatEnded` to auto-unseal on victory. `Deinitialize()` force-unseals with a Warning log if still sealed.
+- `Source/VGame/Combat/VCombatTextLog.h/.cpp` — `UObject` per encounter. Ring buffer: `TArray<FVCombatLogEntry> LogEntries` capped at `CombatLogMaxStoredEntries` (200), newest-first (`Insert(Entry, 0)` + `RemoveAt(Num-1)` if over cap). `AddEntry()` always resets `ScrollOffset = 0` on new push, then broadcasts `OnCombatLogUpdated`. `GetVisibleEntries()`: returns 8-entry window from `[ScrollOffset, ScrollOffset + CombatLogMaxVisibleEntries)`. `CanScrollUp()` = `(ScrollOffset + CombatLogMaxVisibleEntries) < LogEntries.Num()`. 12 Push methods covering damage (miss/critical/normal), healing, status, hazard, break, burst, flee, revive, death, turn marker, and custom text. All display strings via `NSLOCTEXT` for localization. `FVOnCombatLogUpdated` DYNAMIC_MULTICAST (no params).
+- `Source/VGame/Combat/VEnemyDeathSystem.h/.cpp` — `UObject` per encounter. `KilledEnemies TSet<TWeakObjectPtr<AVBaseCharacter>>` guards against double-processing (e.g. multi-hit kills). `NotifyEnemyKilled(DeadEnemy, KillerID)` → `ResolveDeathType(Enemy)` → push log entry → `OnEnemyDied.Broadcast(Enemy, DeathType)`. `ResolveDeathType()`: checks `Cast<AVBossCharacter>` first — Archon bosses (`EnemyID.StartsWith("archon_")`) → `ArchonDestruction`; non-Archon bosses → read `EnemyData->DeathType`; then `Cast<AVEnemyCharacter>` → read `EnemyData->DeathType`; fallback `StandardPhysical`. `FVOnEnemyDied DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(DeadEnemy, DeathType)`.
+- `Source/VGame/UI/VCombatLogWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder `CombatLogWidgetZOrder`=32). Binds to `UVCombatTextLog::OnCombatLogUpdated` in `SetCombatLog()`. `NativeDestruct()` removes binding to prevent callbacks into GC'd widget. `RefreshDisplay(bool bScrollOnly)`: always fires `OnLogRefreshed(Entries, bCanScrollUp, bCanScrollDown)` BIE; fires `OnScrollIndicatorChanged(bCanScrollUp, bCanScrollDown)` BIE only when `bScrollOnly=true` (scroll events, not push events). `bLogBound` bool guards against double-binding and double-unbinding.
+
+**Modified files:**
+- `VTypes.h` — Phase 82 block: `EVCharacterCombatState` (4 values: Active/Downed/Dead/Fled), `EVHazardType` (7 values: LeyWeb/NullLabyrinth/ResonanceChamber/FireTerrain/IceTerrain/NullriftPatch/VoidCrack), `EVEnemyDeathType` (6 values: StandardPhysical/Dissolve/Shatter/Explode/Vanish/ArchonDestruction), `EVLogEntryType` (10 values: Damage/Healing/StatusApplied/StatusCleared/HazardEffect/ShieldBreak/BurstActivated/FleeAttempt/DeathEvent/TurnMarker)
+- `VGameConstants.h` — Phase 82 block: `FleeThresholdF/E/D`, `FleeBaseChance`, `FleeSuccessLootMultiplier/XPMultiplier`, `FleeSPDNormalizationDiv`, `DownedReviveHPPercent`, `DownedCompanionReviveHP`, `CombatLogMaxVisibleEntries` (8), `CombatLogMaxStoredEntries` (200), `CombatLogWidgetZOrder` (32), `HazardLeyWebStunChance`, `HazardNullPatchStackChance`, `HazardResonanceDamageBonus`, `HazardBurnDurationTurns`, `HazardSlowDurationTurns`, `HazardStunDurationTurns`
+- `AI/VEnemyData.h` — `EVEnemyDeathType DeathType = EVEnemyDeathType::StandardPhysical` UPROPERTY added (Category = "Combat|Death"); default value is StandardPhysical so existing enemy DataAssets require no changes
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 82):**
+- `EVCharacterCombatState`: Active (fighting), Downed (at 0 HP, companion-only), Dead (permanently removed), Fled (successfully escaped)
+- `EVHazardType`: 7 environmental hazard categories with different effect types; `ResonanceChamber` is flagged as beneficial (grants +25% damage bonus) rather than harmful
+- `EVEnemyDeathType`: 6 typed death sequences; `ArchonDestruction` is reserved exclusively for Archon bosses detected by `EnemyID.StartsWith("archon_")`
+- `EVLogEntryType`: 10 event categories mapped from push method calls; Blueprint uses to apply different text styling per type
+
+**VGameConstants.h additions (Phase 82):**
+- Flee system: `FleeThresholdF/E/D` (0.25/0.15/0.10) — HP% below which each enemy tier attempts flee; `FleeBaseChance` (0.60f) — base success rate before SPD delta; loot/XP multipliers (0.50/0.25) — partial rewards on flee
+- Downed system: `DownedReviveHPPercent` (0.20f) — HP at which revived companion is restored; `DownedCompanionReviveHP` (0.25f) — companion revival via revive item
+- Combat log: `CombatLogMaxVisibleEntries` (8) — window shown in widget; `CombatLogMaxStoredEntries` (200) — full ring buffer cap; `CombatLogWidgetZOrder` (32) — above hotbar (30), below quest tracker (35)
+- Hazard effects: 6 constants matching the exact values used in `VEnvironmentalHazardSystem::ApplyHazardEffect()`
+
+#### VDownedStateSystem — Protagonist Gate Pattern
+
+`IsA<AVProtagonist>()` check runs before `IsA<AVCompanion>()`. When the protagonist reaches 0 HP, `NotifyCharacterKnockedOut()` fires `OnPartyMemberDied` immediately (no downed timer) and returns. This routes directly to the game-over path in the battle manager Blueprint without confusing the downed-state timer with the protagonist. The `AVProtagonist.h` header is NOT included in VDownedStateSystem.h — `IsA<>()` only requires the forward-declared type to be complete at the call site in .cpp (via the Characters/VProtagonist.h include there).
+
+#### VEnemyFleeSystem — SPD Average Caching
+
+`CachedEnemyAvgSPD` and `CachedPartyAvgSPD` are computed once in `InitializeCombat()` by summing `BaseStats.SPD` across all enemies/party and dividing. Per-attempt stat scanning would be expensive for large encounters with multi-target flee checks. The average never updates mid-encounter (dead characters are already excluded from the initial sum, and the flee system doesn't remove dead characters from its internal lists — only `FledEnemies` tracks successful flees).
+
+#### VBossArenaSystem — Subsystem Choice
+
+`UGameInstanceSubsystem` was chosen over `UObject` per encounter because VZoneManager's `CanZoneTransition()` and VTraversalManager's `StartTraversal()` must be able to query arena seal status without access to the battle manager actor. A per-encounter UObject would require the battle manager to expose itself globally or pass a reference into every zone/traversal call — creating tight coupling. The subsystem pattern avoids this entirely.
+
+#### VCombatTextLog — Ring Buffer Indexing
+
+`ScrollOffset = 0` always means "show the newest entries." Increasing ScrollOffset scrolls backward in time. `CanScrollUp()` = can see older entries (ScrollOffset + VisibleWindow < TotalStored); `CanScrollDown()` = can return to newer entries (ScrollOffset > 0). `AddEntry()` resets ScrollOffset to 0 on every push so new entries are always visible — the player never misses a combat event. `GetVisibleEntries()` uses `FMath::Clamp(ScrollOffset, 0, TotalEntries-1)` to handle the edge case where entries are removed while the player is scrolled back.
+
+#### VCombatLogWidget — Two-Event Refresh Pattern
+
+`RefreshDisplay(bool bScrollOnly)` always fires `OnLogRefreshed` (Blueprint rebuilds the full visible row list). When `bScrollOnly=true` (scroll button pressed), it additionally fires `OnScrollIndicatorChanged` so Blueprint can update just the arrow states without rebuilding rows. When `bScrollOnly=false` (new entry pushed), `OnScrollIndicatorChanged` is NOT fired — `OnLogRefreshed` already carries `bCanScrollUp/bCanScrollDown` flags and Blueprint should update arrows from those. This avoids duplicate Blueprint events on every push.
+
+IMPORTANT — Blueprint setup for Phase 82:
+1. Battle manager BeginPlay: create `UVDownedStateSystem`, `UVEnemyFleeSystem`, `UVEnvironmentalHazardSystem`, `UVCombatTextLog`, `UVEnemyDeathSystem` (all via `NewObject<>(this)`). Initialize each with the encounter's character arrays. Pass `CombatTextLog` to both `VDownedStateSystem` and `VEnemyDeathSystem`.
+2. Per-turn enemy check: if `Enemy->GetHPPercent() < GetFleeThresholdForEnemy(Enemy)`, call `VEnemyFleeSystem::CheckFleeAttempt(Enemy)`.
+3. Per-turn start: call `VEnvironmentalHazardSystem::NotifyTurnStarted(ActiveCharacter)`.
+4. Per-turn downed tick: call `VDownedStateSystem::TickDownedTimers(DeltaTime)` or per-turn equivalent.
+5. On enemy 0 HP: call `VEnemyDeathSystem::NotifyEnemyKilled(Enemy, KillerID)`. Bind `OnEnemyDied(Enemy, DeathType)` to dispatch death VFX: Standard→collapse, Dissolve→Riftborn shader, Shatter→ice particle, Explode→fire particle, Vanish→blink-out, ArchonDestruction→cinematic.
+6. On companion 0 HP: call `VDownedStateSystem::NotifyCharacterKnockedOut(Companion)`.
+7. VHUD: create `BP_VCombatLogWidget` (ZOrder 32); call `SetCombatLog(Log)`. Wire L1/LB (gamepad) or H key to scroll controls. Implement `OnLogRefreshed(Entries, bCanScrollUp, bCanScrollDown)` to rebuild the 8-slot visible row list. Implement `OnScrollIndicatorChanged` to toggle scroll arrow visibility.
+8. `VBossArenaSystem` is a GameInstanceSubsystem — no creation needed. Call `SealArena(BossID)` at boss encounter start from Battle Manager. `VZoneManager::CanZoneTransition()` and `VTraversalManager::StartTraversal()` should call `GI->GetSubsystem<UVBossArenaSystem>()->CanExitZone()` before proceeding.
+9. Combat end: call `Shutdown()` on all per-encounter UObjects; call `ClearCombatLog()` on VCombatLogWidget before destroying the log.
+
+---
+

@@ -193,6 +193,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
     bool bIsRiftborn = false;
 
+    /**
+     * Phase 82 — Which death visual/audio effect plays when this enemy is defeated.
+     * Routed through VEnemyDeathSystem; Blueprint handles per-type VFX and SFX.
+     * Set to RiftbornDissolve for all Riftborn, ArchonDestruction for all Archons.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat|Death")
+    EVEnemyDeathType DeathType = EVEnemyDeathType::StandardPhysical;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // BASE STATS

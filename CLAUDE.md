@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility), 82 (Combat Systems Completion — Downed State, Flee, Hazard Zones, Boss Arena, Combat Log, Death Effects)
 
 **Next task:** Next pending phase
 
-Total: ~549 source files, ~165,100 lines of C++ (estimate after Phase 81).
+Total: ~563 source files, ~168,100 lines of C++ (estimate after Phase 82).
 
 @docs/claude-phases.md
 
@@ -453,6 +453,14 @@ Valdruun/Source/VGame/World/VDynamicDifficultyAdjuster.h/.cpp
 Valdruun/Source/VGame/World/VColorAccessibilitySystem.h/.cpp
 Valdruun/Source/VGame/Economy/VGoldSinkSystem.h/.cpp
 Valdruun/Source/VGame/UI/VLoreItemReaderWidget.h/.cpp
+
+Valdruun/Source/VGame/Combat/VDownedStateSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VEnemyFleeSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VEnvironmentalHazardSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VBossArenaSystem.h/.cpp
+Valdruun/Source/VGame/Combat/VCombatTextLog.h/.cpp
+Valdruun/Source/VGame/Combat/VEnemyDeathSystem.h/.cpp
+Valdruun/Source/VGame/UI/VCombatLogWidget.h/.cpp
 ```
 
 ---
