@@ -2906,4 +2906,56 @@ namespace ValdruunConstants
      */
     constexpr int32 ControlLayoutWidgetZOrder = 65;
 
+    // ─── Phase 74 — Combat Banter & World Reactivity ─────────────────────────
+
+    /**
+     * Minimum seconds between any two banter lines during exploration.
+     * Prevents chatter fatigue in low-intensity overworld traversal.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr float BanterGlobalCooldownSeconds = 12.0f;
+
+    /**
+     * Minimum seconds between any two banter lines during combat.
+     * Shorter than exploration to keep combat commentary feeling reactive.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr float BanterCombatCooldownSeconds = 8.0f;
+
+    /**
+     * Minimum seconds before the same companion can speak again (any line).
+     * Prevents one companion from dominating all banter.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr float BanterPerCompanionCooldownSeconds = 30.0f;
+
+    /**
+     * Minimum seconds before the exact same banter line can play again.
+     * Prevents the player hearing identical text back-to-back.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr float BanterLineCooldownSeconds = 120.0f;
+
+    /**
+     * How many seconds a banter speech bubble stays visible before auto-dismiss.
+     * VBanterWidget counts this in NativeTick.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr float BanterDisplaySeconds = 3.5f;
+
+    /**
+     * Maximum number of pending banter lines buffered in VBanterManager's queue.
+     * Lines beyond this depth are silently discarded to prevent stale commentary.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr int32 BanterQueueMaxDepth = 2;
+
+    /**
+     * Z-order for VBanterWidget — the transient speech bubble overlay.
+     * Sits above the quest tracker (35) but below subtitles (95) so banter
+     * never covers cinematic text.
+     * Phase 74 — Combat Banter & World Reactivity
+     */
+    constexpr int32 BanterWidgetZOrder = 38;
+
 } // namespace ValdruunConstants
