@@ -35,6 +35,78 @@ and update the CLAUDE.md archive reference block.
 
 ## Completed Phases
 
+### Phase 74 — Combat Banter & World Reactivity
+
+**New files:**
+- `Source/VGame/Companions/VBanterData.h` — header-only `UPrimaryDataAsset`; 8 UPROPERTY fields defining one banter line (SpeakerID, TriggerEvent, ContextFilter, MinApprovalTier, RequiredQuestFlag, BanterText, VoiceLineID, LineCooldownSeconds)
+- `Source/VGame/Companions/VBanterManager.h/.cpp` — `UGameInstanceSubsystem`; binds to 8 VGameEventDispatcher delegates in Initialize(); runs a 6-gate eligibility filter (active party, approval tier, context filter, quest flag, per-line cooldown, per-companion cooldown); selects by staleness algorithm (least-recently-spoken companion first, then random among that companion's lines); FireOrEnqueue pattern (fire immediately if idle, else queue up to BanterQueueMaxDepth=2, else discard); `HandleNullriftLevelChanged` uses `NullriftWarnedZones TSet<FName>` member (not local static) for debounce
+- `Source/VGame/UI/VBanterWidget.h/.cpp` — Abstract `UUserWidget` (ZOrder 38); `ShowBanter(FVBanterLine)` public entry point; auto-dismiss via NativeTick with `if (!bIsShowing) return;` guard (zero overhead when idle); `GetDismissProgress()` [0,1] for Blueprint countdown indicator; calls `VBanterManager::DismissBanter()` in `ExecuteDismiss()` to trigger queue processing
+
+**Modified files:**
+- `VTypes.h` — Phase 74 block: `EVBanterTrigger` (11 values: None/EnemyKilled/EnemyStaggered/BurstActivated/AllyDowned/CombatVictory/ZoneEntered/AnchorDestroyed/NullriftWarning/ChapterAnnounced/LevelUp)
+- `VGameConstants.h` — Phase 74 block: 7 constants (BanterGlobalCooldownSeconds=12.0, BanterCombatCooldownSeconds=8.0, BanterPerCompanionCooldownSeconds=30.0, BanterLineCooldownSeconds=120.0, BanterDisplaySeconds=3.5, BanterQueueMaxDepth=2, BanterWidgetZOrder=38)
+
+**No save data additions. No Build.cs changes.**
+
+**VTypes.h additions (Phase 74):**
+- `EVBanterTrigger` (11 values) — maps gameplay events to banter categories; EnemyStaggered is registered as a trigger but HandleBurstPhaseStarted internally uses BurstActivated (the dispatcher fires OnBurstPhaseStarted, not an explicit stagger event); full Null Shield break stagger banter must be wired from Blueprint's battle manager at the stagger resolution point
+
+**VGameConstants.h additions (Phase 74):**
+- `BanterGlobalCooldownSeconds` (12.0f) — exploration; `BanterCombatCooldownSeconds` (8.0f) — combat
+- `BanterPerCompanionCooldownSeconds` (30.0f) — prevents one companion monopolising all banter
+- `BanterLineCooldownSeconds` (120.0f) — prevents identical line back-to-back; overridden per-line by UVBanterData::LineCooldownSeconds
+- `BanterDisplaySeconds` (3.5f) — auto-dismiss timer counted in VBanterWidget::NativeTick
+- `BanterQueueMaxDepth` (2) — max pending lines buffered while active line shows
+- `BanterWidgetZOrder` (38) — above quest tracker (35), below subtitles (95)
+
+#### FVBanterLine USTRUCT (VBanterManager.h)
+Broadcast struct decoupling Blueprint from DataAsset lifecycle — Blueprint receives resolved plain data (SpeakerID, BanterText, VoiceLineID, TriggerEvent) rather than a raw pointer that could be GC-collected. Same pattern as FVCombatAdvisory (Phase 72).
+
+#### UVBanterManager — 8 Dispatcher Bindings
+
+| Handler | Dispatcher Delegate | Banter Trigger |
+|---|---|---|
+| HandleCharacterDied(bIsPartyMember=false) | OnCharacterDied | EnemyKilled |
+| HandleCharacterDied(bIsPartyMember=true) | OnCharacterDied | AllyDowned |
+| HandleBurstPhaseStarted | OnBurstPhaseStarted | BurstActivated |
+| HandleCombatEnded(bVictory=true) | OnCombatEnded | CombatVictory |
+| HandleZoneTransitioned | OnZoneTransitioned | ZoneEntered (ContextID=NewZoneID) |
+| HandleAnchorDestroyed | OnAnchorDestroyed | AnchorDestroyed (ContextID=AnchorID) |
+| HandleNullriftLevelChanged | OnNullriftLevelChanged | NullriftWarning (debounced) |
+| HandleChapterAnnounced | OnChapterAnnounced | ChapterAnnounced (ContextID="Chapter_N") |
+| HandleLevelUp | OnLevelUp | LevelUp (protagonist only) |
+
+#### Staleness Selection Algorithm (UVBanterManager::SelectLine)
+1. Group eligible lines by SpeakerID
+2. Find the SpeakerID with the lowest (oldest) `CompanionLastBanterTime` value
+3. Pick one line at random from that speaker's eligible pool
+
+This produces natural conversational balance without needing weighted-random tuning per companion.
+
+#### 6-Gate Eligibility Filter (UVBanterManager::GetEligibleLines)
+Applied in order. A line must pass ALL gates to appear in the eligible pool:
+1. `VCompanionManager::IsCompanionActive(SpeakerID)` — must be in active party (not bench)
+2. `VApprovalSystem::IsAtLeastTier(SpeakerID, MinApprovalTier)` — approval gate
+3. `ContextFilter == NAME_None OR ContextFilter == ContextID` — event context match
+4. `RequiredQuestFlag == NAME_None OR VQuestManager::GetFlag(Flag) != 0` — story gate
+5. `Now - LineLastPlayedTime[LineID] >= LineCooldown` — per-line cooldown
+6. `Now - CompanionLastBanterTime[SpeakerID] >= PerCompanionCooldown` — per-companion cooldown
+
+#### NullriftWarnedZones Debounce
+`TSet<FName> NullriftWarnedZones` is a member UPROPERTY on UVBanterManager. It is NOT a local static — a local static cannot be cleared in Deinitialize() or NotifyNewGamePlus(). The set tracks zones where the warning has already fired. Remove on level drop below 0.5 allows re-warning if Nullrift re-escalates.
+
+#### HandleLevelUp Companion Disambiguation
+LevelUp banter only fires for the protagonist. Detection uses `GetWorld()->GetFirstPlayerController()->GetPawn()` actor label comparison. This is a name-based heuristic — a more robust approach (Cast to AVProtagonist + CharacterName match) was avoided to prevent a VProtagonist.h dependency in VBanterManager. If CharacterName-based matching is preferred, include VProtagonist.h and check `Pawn->CharacterName == CharacterID`.
+
+IMPORTANT — Blueprint setup for Phase 74:
+1. Create `BP_VBanterManager` (child of UVBanterManager) — no designer properties; subsystem auto-registers.
+2. At game startup (GameMode BeginPlay or DataRegistry), call `RegisterAllBanterLines(AllBanterAssets)`. Create one `DA_Banter_<CompanionID>_<Trigger>_<N>` DataAsset per line in `Content/Data/Banter/`.
+3. In VHUD::NativeConstruct, bind `VBanterManager::OnBanterLineReady` → create/show `BP_VBanterWidget`. Bind `OnBanterLineDismissed` → hide/RemoveFromParent.
+4. Create `BP_VBanterWidget` (child of UVBanterWidget, ZOrder BanterWidgetZOrder=38). Implement `OnBanterShown(Line, bHasVoiceLine)` to set portrait (resolve from VCompanionManager/VCompanionDisplayData by SpeakerID) and subtitle text. Implement `OnBanterDismissed` to animate out then RemoveFromParent. Implement `OnVoiceLineRequested(VoiceLineID, SpeakerID)` to call VAudioManager voice playback.
+5. For EnemyStaggered banter: Blueprint battle manager should call `VBlueprintEventLibrary::TriggerBanterDirect` — NOTE: no such function exists yet. Instead, Blueprint must call `VBanterManager::TriggerBanter_EnemyStaggered()` — but TriggerBanter is private. Solution: expose a BlueprintCallable `NotifyEnemyStaggered()` method on VBanterManager if stagger-specific banter is needed (Phase 74 ships without this — stagger fires through OnBurstPhaseStarted → BurstActivated instead).
+
+---
+
 ### Phase 71 — Hotbar & Control Layout System
 
 **New files:**

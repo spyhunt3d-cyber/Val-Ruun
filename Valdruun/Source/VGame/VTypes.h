@@ -1475,3 +1475,44 @@ enum class EVSubtitleSource : uint8
     Dialogue UMETA(DisplayName = "Dialogue"),
     Cutscene UMETA(DisplayName = "Cutscene")
 };
+
+
+// ─── Phase 74 — Combat Banter & World Reactivity ─────────────────────────────
+
+/**
+ * EVBanterTrigger — the gameplay event that caused a banter line to be considered.
+ *
+ * VBanterManager binds to VGameEventDispatcher delegates and maps each incoming
+ * event to one of these values before running the 6-gate eligibility filter.
+ * Blueprint receives this value via FVBanterLine so it can apply context-specific
+ * portrait framing or subtitle styling.
+ *
+ * None            — default / uninitialised
+ * EnemyKilled     — a non-party character died in combat (enemy)
+ * EnemyStaggered  — an enemy's Null Shield was fully broken (stagger)
+ * BurstActivated  — a party member entered Burst Phase
+ * AllyDowned      — a party member died in combat
+ * CombatVictory   — the party won an encounter (bVictory == true from dispatcher)
+ * ZoneEntered     — the party transitioned to a new zone
+ * AnchorDestroyed — a Null Anchor was destroyed by the party
+ * NullriftWarning — a zone's Nullrift level crossed the 0.5 threshold (debounced)
+ * ChapterAnnounced — a new chapter began (chapter card shown)
+ * LevelUp         — the protagonist gained a level
+ *
+ * Phase 74 — Combat Banter & World Reactivity
+ */
+UENUM(BlueprintType)
+enum class EVBanterTrigger : uint8
+{
+    None             UMETA(DisplayName = "None"),
+    EnemyKilled      UMETA(DisplayName = "Enemy Killed"),
+    EnemyStaggered   UMETA(DisplayName = "Enemy Staggered"),
+    BurstActivated   UMETA(DisplayName = "Burst Activated"),
+    AllyDowned       UMETA(DisplayName = "Ally Downed"),
+    CombatVictory    UMETA(DisplayName = "Combat Victory"),
+    ZoneEntered      UMETA(DisplayName = "Zone Entered"),
+    AnchorDestroyed  UMETA(DisplayName = "Anchor Destroyed"),
+    NullriftWarning  UMETA(DisplayName = "Nullrift Warning"),
+    ChapterAnnounced UMETA(DisplayName = "Chapter Announced"),
+    LevelUp          UMETA(DisplayName = "Level Up")
+};
