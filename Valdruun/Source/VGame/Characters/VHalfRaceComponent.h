@@ -199,6 +199,47 @@ public:
     UFUNCTION(BlueprintPure, Category = "Racial Passives")
     EVHalfRaceType GetSecondaryRace() const;
 
+    /**
+     * Returns true if the Tidesoul secondary racial passive is currently active.
+     * True only when IsSecondaryPassiveActive() == true AND the secondary race
+     * is EVHalfRaceType::Tidesoul.
+     *
+     * VUnderwaterMovementComponent reads this for eligibility checks.
+     * Tidesoul protagonists also extend underwater protection to all active
+     * companions via AVProtagonist::UpdateCompanionUnderwaterEligibility().
+     *
+     * Phase 79 — Underwater Movement & Tidestone System
+     */
+    UFUNCTION(BlueprintPure, Category = "Racial Passives")
+    bool IsTidesoulActive() const;
+
+    /**
+     * Returns true if the protagonist's PRIMARY race is full Maren.
+     * Full Maren protagonists can enter underwater zones without a Tidestone Amulet
+     * and receive a +10% movement speed bonus underwater
+     * (UnderwaterMovementSpeedMaren = 1.10).
+     *
+     * This is a primary race check only — no level gate and no
+     * ActivateSecondaryPassive() required.
+     *
+     * Phase 79 — Underwater Movement & Tidestone System
+     */
+    UFUNCTION(BlueprintPure, Category = "Racial Passives")
+    bool IsFullMarenRace() const;
+
+    /**
+     * Returns true if the Galeborn secondary racial passive is currently active.
+     * Galeborn applies a +30% traversal speed bonus on WindCurrent and RopeBridge
+     * path types (TraversalGalbornWindBonus = 1.3f).
+     *
+     * Mirrors IsTidesoulActive() exactly — secondary passive must be unlocked
+     * (ActivateSecondaryPassive() called at Level 15) for this to return true.
+     *
+     * Phase 80 — Guided Traversal System
+     */
+    UFUNCTION(BlueprintPure, Category = "Racial Passives")
+    bool IsGalebornActive() const;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // BLUEPRINT HOOK

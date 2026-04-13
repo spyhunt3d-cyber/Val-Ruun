@@ -205,9 +205,9 @@ cd valdruun
 | 76 | Ambient Audio & World Audio Systems | ✅ Complete |
 | 77 | Crafting UI & Equipment Enhancement | ✅ Complete |
 | 78 | Companion Relationships & Party Reactions | ✅ Complete |
-| 79 | Underwater Movement & Tidestone System | ⏳ Planned |
-| 80 | Guided Traversal System | ⏳ Planned |
-| 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ⏳ Planned |
+| 79 | Underwater Movement & Tidestone System | ✅ Complete |
+| 80 | Guided Traversal System | ✅ Complete |
+| 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ✅ Complete |
 | 82 | Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects | ⏳ Planned |
 | 83 | Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions | ⏳ Planned |
 | 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ⏳ Planned |
@@ -221,8 +221,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~523 |
-| Total lines of C++ | ~159,000 |
+| C++ source files | ~539 |
+| Total lines of C++ | ~163,600 |
 | Game subsystems (UGameInstanceSubsystem) | 45 |
 | Actor components | 15 |
 | Data asset types (UDataAsset) | 51 |

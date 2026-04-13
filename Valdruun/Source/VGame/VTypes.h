@@ -1217,17 +1217,84 @@ enum class EVTraversalPathType : uint8
     /** Normal overworld walking — standard character animation. */
     Standard   UMETA(DisplayName = "Standard"),
 
-    /** Vertical traversal: cliffs, ladders, rope sections.
-     *  Animation controller switches to climbing state. */
+    /** Phase 59 generic — vertical traversal. Kept for backward compat.
+     *  Prefer Climb or Descend for new content. */
     Climbing   UMETA(DisplayName = "Climbing"),
 
     /** Submerged movement — reduced speed, breath meter active.
      *  VBlueprintQueryLibrary::IsUnderwater() returns true while this is active. */
     Underwater UMETA(DisplayName = "Underwater"),
 
-    /** Aerial traversal via late-game mounts or wing-gliding sections.
-     *  Only reachable in specific Aethori skybound zones. */
-    Aerial     UMETA(DisplayName = "Aerial")
+    /** Phase 59 generic — aerial traversal. Kept for backward compat.
+     *  Prefer WindCurrent for new content. */
+    Aerial     UMETA(DisplayName = "Aerial"),
+
+    // -------------------------------------------------------------------------
+    // Phase 80 — Guided Traversal System (8 specific types)
+    // -------------------------------------------------------------------------
+
+    /** Upward cliff / ladder / vine path. Maps to EVAnimationState::ClimbUp.
+     *  Used in Ferakhul, Lumaveth, and Durmghal cliff sections. */
+    Climb          UMETA(DisplayName = "Climb"),
+
+    /** Downward cliff / ladder path. Maps to EVAnimationState::ClimbDown.
+     *  Same spline format as Climb but motion goes bottom-to-top anchor. */
+    Descend        UMETA(DisplayName = "Descend"),
+
+    /** Rope bridge or tightrope crossing. Maps to EVAnimationState::RopeCross.
+     *  Used in Aethori mountain passes. Galeborn passive gives +30% speed. */
+    RopeBridge     UMETA(DisplayName = "Rope Bridge"),
+
+    /** Wind current carrier — Aethori sky platforms. Maps to EVAnimationState::WindFloat.
+     *  Galeborn passive gives +30% speed via TraversalGalbornWindBonus constant. */
+    WindCurrent    UMETA(DisplayName = "Wind Current"),
+
+    /** Mine lift platform (vertical transport). Maps to EVAnimationState::LiftRide.
+     *  Used in Durmghal. Ascent uses TraversalLiftAscendMultiplier (0.5f = 2x duration). */
+    MineLift       UMETA(DisplayName = "Mine Lift"),
+
+    /** Root-climb traversal — Lumaveth and Ferakhul ancient-tree paths.
+     *  Maps to EVAnimationState::RootClimb. Diagonal spline sections. */
+    RootClimb      UMETA(DisplayName = "Root Climb"),
+
+    /** Ice ledge shuffle — Rimvael frozen cliff traverse.
+     *  Maps to EVAnimationState::IceLedge. Horizontal ledge splines only. */
+    IceLedge       UMETA(DisplayName = "Ice Ledge"),
+
+    /** Shadow-step descent — Noxvael vertical plunge sections.
+     *  Maps to EVAnimationState::ShadowDescend. Fast; no blocking. */
+    ShadowDescend  UMETA(DisplayName = "Shadow Descend")
+};
+
+
+// =============================================================================
+// PHASE 80 — GUIDED TRAVERSAL SYSTEM
+// =============================================================================
+
+/**
+ * EVLiftState
+ *
+ * Finite state machine for VLiftActor (mine lift / platform lift).
+ * The lift cycles: AtBottom → Ascending → AtTop → Descending → AtBottom.
+ * Ascent uses TraversalLiftAscendMultiplier (0.5f) making it twice as slow
+ * as descent. Tick is only enabled while in Ascending or Descending state.
+ *
+ * Phase 80 — Guided Traversal System
+ */
+UENUM(BlueprintType)
+enum class EVLiftState : uint8
+{
+    /** Lift is stationary at its lower platform — ready to board. */
+    AtBottom   UMETA(DisplayName = "At Bottom"),
+
+    /** Lift is moving upward. Duration = TraversalDuration / TraversalLiftAscendMultiplier. */
+    Ascending  UMETA(DisplayName = "Ascending"),
+
+    /** Lift is stationary at its upper platform — ready to board. */
+    AtTop      UMETA(DisplayName = "At Top"),
+
+    /** Lift is moving downward. Duration = TraversalDuration (base). */
+    Descending UMETA(DisplayName = "Descending")
 };
 
 

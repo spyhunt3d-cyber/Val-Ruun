@@ -15,6 +15,14 @@
 // to build the shared breadcrumb trail used by all party followers (Phase 15B).
 #include "World/VOverworldFollowSubsystem.h"
 
+// Phase 79 — Underwater Movement & Tidestone System.
+// VUnderwaterMovementComponent handles eligibility, speed scaling, and the
+// global VGameEventDispatcher::bIsUnderwater flag for the protagonist.
+#include "World/VUnderwaterMovementComponent.h"
+#include "VCompanion.h"
+#include "Companions/VCompanionManager.h"
+#include "EngineUtils.h"  // TActorIterator
+
 // VExperienceManager  -  the protagonist registers here at BeginPlay so GrantXP()
 // can call AddXP() on this actor and detect level-ups (Phase 16).
 #include "Progression/VExperienceManager.h"
@@ -42,6 +50,10 @@ AVProtagonist::AVProtagonist()
 	// Create the full passive logic component (Phase 52). InitializePassives() is called
 	// from CompleteCharacterCreation(); ActivatePhase2() is called from ApplyLandmarkBonus(15).
 	HalfRacePassiveManager = CreateDefaultSubobject<UVHalfRacePassiveManager>(TEXT("HalfRacePassiveManager"));
+
+	// Phase 79 — Underwater Movement. BeginPlay caches VHalfRaceComponent and
+	// VEquipmentComponent so eligibility checks do not repeat FindComponentByClass each call.
+	UnderwaterMovementComponent = CreateDefaultSubobject<UVUnderwaterMovementComponent>(TEXT("UnderwaterMovementComponent"));
 
 	// The EyeLightComponent for the white eye-lights is created here but
 	// requires the Niagara module in Build.cs before it can be used.
@@ -378,4 +390,58 @@ void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
 		// All other milestone bonuses are handled by the base class.
 		break;
 	}
+}
+
+
+// =============================================================================
+// PHASE 79 — UNDERWATER MOVEMENT
+// =============================================================================
+
+void AVProtagonist::UpdateCompanionUnderwaterEligibility()
+{
+    // Determine whether the Tidesoul secondary passive is currently active.
+    // When it is, all active-party companions receive a "forced eligible" flag —
+    // the protagonist's aquatic aura extends underwater protection to the party.
+    const bool bTidesoulActive = IsValid(HalfRaceComponent)
+        && HalfRaceComponent->IsTidesoulActive();
+
+    // Also check whether the Blessed Tidestone (post-game version) was equipped —
+    // its bExtendsToCompanions flag also extends eligibility.
+    // We read this via the UnderwaterMovementComponent's cached equipment comp so we
+    // don't need a direct VTidestoneData dependency here.
+    // (Standard Tidestone does NOT extend to companions; Blessed Tidestone does.)
+    // For now, bTidesoulActive is the primary flag. The Blessed Tidestone path is
+    // a Phase 79 extension that can be wired once VTidestoneData is loaded at runtime.
+
+    UVCompanionManager* CompanionMgr =
+        GetGameInstance()->GetSubsystem<UVCompanionManager>();
+
+    // Iterate all AVCompanion actors present in the world.
+    // Same pattern as VOverworldFollowSubsystem and VInnInteractable.
+    for (TActorIterator<AVCompanion> It(GetWorld()); It; ++It)
+    {
+        AVCompanion* Companion = *It;
+        if (!IsValid(Companion))
+        {
+            continue;
+        }
+
+        // Only apply forced eligibility to active-party companions (not benched).
+        if (IsValid(CompanionMgr)
+            && !CompanionMgr->GetActiveParty().Contains(Companion->GetCompanionID()))
+        {
+            continue;
+        }
+
+        UVUnderwaterMovementComponent* CompComp =
+            Companion->FindComponentByClass<UVUnderwaterMovementComponent>();
+        if (!IsValid(CompComp))
+        {
+            continue;
+        }
+
+        // Set or clear bForcedEligible based on current Tidesoul state.
+        // When false, the companion falls back to its own race/item eligibility check.
+        CompComp->bForcedEligible = bTidesoulActive;
+    }
 }

@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–74+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 41–78+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–40
 
 ## Critical Naming Conventions
@@ -43,7 +43,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~482 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+~523 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
@@ -53,7 +53,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–74 complete. ~482 source files, ~148,200 lines C++. **Next phase: TBD.**
+Phases 1–78 complete. ~523 source files, ~159,000 lines C++. **Next phase: TBD.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -63,18 +63,27 @@ Phases 1–74 complete. ~482 source files, ~148,200 lines C++. **Next phase: TBD
 ## Key Subsystems (all UGameInstanceSubsystem unless noted)
 - `VDifficultySubsystem` — live difficulty multipliers
 - `VStatRecalculationSystem` — 5-stage stat pipeline (base→equip→buffs→racial→difficulty)
-- `VGameEventDispatcher` — 20 unified DYNAMIC_MULTICAST delegates; Blueprint binds here, not to individual subsystems
+- `VGameEventDispatcher` — 23 unified DYNAMIC_MULTICAST delegates (20 original + 3 Phase 78 relationship delegates); Blueprint binds here, not to individual subsystems
 - `VDataTableRegistry` — balance DataTables (XP curve, gold multiplier, shop price)
 - `VMusicCrossfadeManager` — click-free kingdom music transitions; wraps VAudioManager with timer-sequenced fade pipeline; replaces direct `SetCurrentKingdom()` calls
+- `VAmbientAudioManager` — zone-based environmental ambient audio; A/B crossfade pair + weather channel; components hosted on a spawned RF_Transient anchor AActor (subsystems cannot own components directly); binds to 5 dispatcher events; reference-counted PauseCount for combat mute
+- `VEquipmentEnhancementSystem` — tracks enhancement levels keyed by `DataAsset::GetFName()`; max level 5; costs scale by `Base + (Level × PerLevel)`; `SaveToSaveData / RestoreFromSaveData` must be called by VSaveManager
 - `VFettlewickScheduler` — global query API for Fettlewick's current city and per-chapter inventory seed; bridges actor-level schedule to quest/achievement systems
 - `VFirstBootManager` — first-launch detection + settings persistence; reads/writes `VSaveSlots::Settings` (`"SaveSlot_Settings"`); fires `OnFirstBootSequenceBegin` / `OnFirstBootSequenceComplete`; **never delete this slot via VSaveManager**
 - `VTacticalAdvisorSystem` — zone threat intelligence, companion recommendations, combat advisories; reads `UVZoneThreatData` DataAssets assigned to `UVZoneData::ThreatProfile`; advisory is info-only, never gameplay-gating; Nullborn difficulty suppresses combat advisory display
 - `VBanterManager` — companion banter selection and queueing; binds to 8 VGameEventDispatcher delegates; 6-gate eligibility filter (party, approval, context, quest flag, per-line cooldown, per-companion cooldown); staleness selection (least-recently-spoken companion first); `NullriftWarnedZones TSet<FName>` member (not local static) for debounce; banter is transient — cooldowns reset per session, no save data
+- `VCompanionRelationshipManager` — directional companion-to-companion relationship values; keyed by `"SubjectID|ObjectID"` **FString** (NOT FName — FName is case-insensitive, causing hash collisions on composite keys); tier thresholds at 20/50/80; `SaveToSaveData / RestoreFromSaveData` must be called by VSaveManager; `ResetAllRelationships()` called by VNewGamePlusManager
+- `VPartyReactionSystem` — fires companion reaction lines to party events; binds to 4 dispatcher delegates; 6-gate eligibility filter; global cooldown 20s, per-companion 45s; applies `RelationshipValueDelta` after each fired line; cooldowns are session-only
+- `VCompanionObservationSystem` — fires world-observation lines on zone/nullrift/anchor/day events; tracks `FirstVisitedZones TSet<FName>` (zone added BEFORE observation fires); nullrift threshold at 0.5 (crossing from below only); `FiredObservationAssetNames TSet<FName>` for once-per-playthrough tracking; 60s global cooldown
 - `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI
 
 ## Key Components & Actors (not subsystems)
 - `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
 - `VArchonSkillComponent` (UActorComponent on `AVBossCharacter`) — dispatches by `ArchonIndex (1–7)` to per-Archon skill handlers; Blueprint wires VFX/audio via `On*` BIEs
+
+## Key UObjects (per-battle-manager instances, not subsystems)
+- `VTargetLockSystem` — tracks focused enemy; `InitializeTargets` / `CycleTargetForward/Back` / `NotifyEnemyDied`; `OnTargetLockChanged` delegate; wraps array as `TWeakObjectPtr` list; battle manager calls `NewObject<>(this)` at combat start
+- `VTurnInterruptSystem` — validates and applies Delay/Advance/InsertNow to `VCombatComponent` turn queue; `Initialize(CanonicalComponent)` + `Shutdown()`; `GetInterruptPreviewText()` is BlueprintPure static for skill preview panel
 
 ## Key Controllers & Input
 - `AVValdruunPlayerController` — `OnInputContextChanged` (Phase 69) fires on every context switch (Exploration/Combat/Cutscene/Menu); `OnInputDeviceChanged` (Phase 68) fires on KB↔Gamepad swap; `GetCurrentInputContext()` never returns `EVInputContext::Menu` — use the delegate stream for menu open/close signals
@@ -91,9 +100,19 @@ Phases 1–74 complete. ~482 source files, ~148,200 lines C++. **Next phase: TBD
 - `FVBanterLine` broadcast struct decouples Blueprint from DataAsset lifetime (same pattern as `FVCombatAdvisory`)
 - Blueprint must NOT call TriggerBanter for combat/world events — the dispatcher bindings handle those automatically
 
+## Equipment System — Dual-Path Armor Storage (Phases 58 + 77)
+- **Legacy path** — `TObjectPtr<UVItemData> Armor/Accessory` on `VEquipmentComponent`; used by `Equip()`; backward-compat
+- **VArmorData path** — `TMap<uint8, TObjectPtr<UVArmorData>> EquippedArmorData`; used by `EquipArmor()`; provides real DEF/RES/SPD stats
+- `IsSlotOccupied()` and `Unequip()` check BOTH paths; `EquipArmor()` clears legacy occupant in same slot
+- `GetAggregateStatBonuses()` reads live DEF/RES/SPD from VArmorData PLUS enhancement bonuses from `VEquipmentEnhancementSystem`
+
 ## VTypes.h Notable Additions (recent phases)
+- `EVRelationshipTier` (4 values: Distant/Cordial/Close/Bonded) — Phase 78; thresholds at 20/50/80
+- `EVPartyReactionTrigger` (9 values) — Phase 78; `AllyUsedSignatureSkill/BossDefeated/AllyResurrected` require Blueprint to call `TriggerReactionCheck()` manually
+- `EVObservationTrigger` (8 values) — Phase 78; `RareLootFound/InnRestComplete/BossArenaEntered` require Blueprint to call `TriggerObservationCheck()` manually
+- `EVEnhancementResult` (4 values: Success/AlreadyMaxLevel/InsufficientMaterials/InsufficientGold) — Phase 77
+- `EVInterruptType` (4 values: None/Delay/Advance/InsertNow) — Phase 75
 - `EVBanterTrigger` (11 values: None/EnemyKilled/EnemyStaggered/BurstActivated/AllyDowned/CombatVictory/ZoneEntered/AnchorDestroyed/NullriftWarning/ChapterAnnounced/LevelUp) — Phase 74
-- `EVSubtitleSource` (None/Dialogue/Cutscene) — Phase 69; tags subtitle visual style
 - `EVEnemySkillType` (13 values) — Phase 73; BasicAttack through GravityAbility
 - `EVEnemyTargetType` (9 values) — Phase 73; SingleEnemy through RandomAlly
 - `EVAIBehaviorMode` (6 values: Balanced/Aggressive/Defensive/Erratic/Desperate/Passive) — Phase 73

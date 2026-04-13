@@ -7,6 +7,10 @@
 // Forward declaration for the half-race basic stat modifier component (Phase 5).
 class UVHalfRaceComponent;
 
+// Forward declaration for the underwater movement component (Phase 79).
+// Manages eligibility, MaxWalkSpeed scaling, and companion bubble dispatch.
+class UVUnderwaterMovementComponent;
+
 // Forward declaration for the full half-race passive logic component (Phase 52).
 // Implements all 8 half-race passives with their Phase 1 and Phase 2 logic,
 // and tracks bHalfRaceDualActive for the Voryn fight interaction.
@@ -238,6 +242,37 @@ public:
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVHalfRacePassiveManager> HalfRacePassiveManager;
+
+	// ─────────────────────────────────────────────────────────────────────
+	// UNDERWATER MOVEMENT (Phase 79)
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Handles underwater state transitions for the protagonist — eligibility
+	 * checking, MaxWalkSpeed scaling, VGameEventDispatcher flag, and the
+	 * OnUnderwaterStateChanged delegate. Also reads Tidestone / racial passives
+	 * to produce the correct speed multiplier tier.
+	 *
+	 * Also present on every AVCompanion. VUnderwaterZoneComponent calls
+	 * UpdateCompanionUnderwaterEligibility() before dispatching to companions.
+	 *
+	 * GDD Phase 79 — Underwater Movement & Tidestone System.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UVUnderwaterMovementComponent> UnderwaterMovementComponent;
+
+	/**
+	 * Called by VUnderwaterZoneComponent after the protagonist enters water.
+	 * Iterates all active-party AVCompanion actors in the world and sets their
+	 * VUnderwaterMovementComponent::bForcedEligible = true when this protagonist
+	 * has the Tidesoul secondary racial passive active (the "bubble" rule).
+	 * Clears bForcedEligible on all companions when Tidesoul is NOT active.
+	 *
+	 * Uses TActorIterator<AVCompanion> + VCompanionManager::GetActiveParty()
+	 * (the established pattern from VOverworldFollowSubsystem / VInnInteractable).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Underwater")
+	void UpdateCompanionUnderwaterEligibility();
 
 
 protected:

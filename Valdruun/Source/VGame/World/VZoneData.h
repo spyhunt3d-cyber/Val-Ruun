@@ -267,6 +267,77 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // UNDERWATER PROPERTIES (Phase 79)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * True if this zone is a fully underwater environment.
+     * VUnderwaterZoneComponent reads this to confirm that entering the water arch
+     * trigger puts the protagonist into swim state.
+     *
+     * Underwater zone IDs (GDD Phase 79):
+     *   thymerel_approach, thymerel_city, sunken_wound_approach, sunken_wound_arena
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Underwater (Phase 79)")
+    bool bIsUnderwater = false;
+
+    /**
+     * Visibility range in centimeters for the underwater fog post-process effect.
+     * Blueprint post-process volume reads this on zone entry to set exponential fog density.
+     * 0.0 = no visibility limit (thymerel_city air dome interior).
+     * Typical murky approach water: 500–1500 cm.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Underwater (Phase 79)",
+        meta = (EditCondition = "bIsUnderwater"))
+    float UnderwaterVisibilityRange = 1000.0f;
+
+    /**
+     * Direction and magnitude of the underwater current for this zone.
+     * Blueprint applies this as a persistent push force on the protagonist
+     * during swim movement. FVector::ZeroVector = still water (no current).
+     * sunken_wound_approach has a strong current pushing toward the gate.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Underwater (Phase 79)",
+        meta = (EditCondition = "bIsUnderwater"))
+    FVector UnderwaterCurrentDirection = FVector::ZeroVector;
+
+    /**
+     * Bioluminescence intensity for this underwater zone (0.0–1.0).
+     * Blueprint reads this to modulate emissive particle intensity on sea-life actors.
+     * 0.0 = none (sunken_wound_arena — Nullrift killed the light).
+     * 1.0 = full glow (thymerel_city, tamed luminescent fauna).
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Underwater (Phase 79)",
+        meta = (ClampMin = "0.0", ClampMax = "1.0", EditCondition = "bIsUnderwater"))
+    float BioluminescenceLevel = 0.5f;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // GUIDED TRAVERSAL (Phase 80)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * True if this zone contains one or more guided traversal paths
+     * (VTraversalPath actors — lifts, rope bridges, wind currents, root climbs,
+     * ice ledges, or shadow descents).
+     *
+     * VWorldMapWidget reads this to display a traversal-path icon on the zone
+     * node. No gameplay gate — purely a UI affordance for the player.
+     *
+     * Zones that should have this set:
+     *   • Any Durmghal zone with mine lifts (PathType = MineLift)
+     *   • Aethori sky zones with wind currents (PathType = WindCurrent)
+     *   • Lumaveth forest zones with root climbs (PathType = RootClimb)
+     *   • Noxvael shadow zones (PathType = ShadowDescend)
+     *   • Rimvael ice ledge zones (PathType = IceLedge)
+     *
+     * Phase 80 — Guided Traversal System
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Traversal (Phase 80)")
+    bool bHasGuidedTraversal = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // HELPERS
     // ─────────────────────────────────────────────────────────────────────
 

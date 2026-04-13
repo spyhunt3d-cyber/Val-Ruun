@@ -158,4 +158,56 @@ public:
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crafting")
     bool bIsCraftingIngredient = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // LORE / READABLE (Phase 81)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * If true, this lore item can be opened in the parchment reader widget.
+     * Only meaningful when ItemType == EVItemType::Lore.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "ItemType == EVItemType::Lore"))
+    bool bIsReadable = false;
+
+    /**
+     * Title shown at the top of the parchment reader (e.g., "The Kethbound Chronicles").
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "bIsReadable", MultiLine = true))
+    FText ReadableTitle;
+
+    /**
+     * Author line shown below the title (e.g., "Scribed by Elder Cael, Year of the First Rift").
+     * Leave empty to hide the author row.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "bIsReadable"))
+    FText ReadableAuthor;
+
+    /**
+     * Body text for page 1. For single-page lore items this is the entire content.
+     * Use AdditionalPages for multi-page documents (PageCount > 1).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "bIsReadable", MultiLine = true))
+    FText ReadableContent;
+
+    /**
+     * Total page count displayed in the reader footer ("Page 1 / N").
+     * Must equal AdditionalPages.Num() + 1. Editor validates at save time.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "bIsReadable", ClampMin = 1, ClampMax = 20))
+    int32 PageCount = 1;
+
+    /**
+     * Pages 2 through PageCount. Index 0 = page 2, Index 1 = page 3, etc.
+     * Leave empty for single-page lore items.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lore",
+              meta = (EditCondition = "bIsReadable"))
+    TArray<FText> AdditionalPages;
 };

@@ -563,6 +563,32 @@ FVEquipmentStatBonuses UVEquipmentComponent::GetAggregateStatBonuses() const
     return Bonuses;
 }
 
+// Phase 79 — Underwater Movement & Tidestone System
+
+bool UVEquipmentComponent::HasTidestoneEquipped() const
+{
+    // The Tidestone Amulet ItemID as defined in VAllItemsData.h.
+    static const FName TidestoneItemID = FName("item_tidestone_amulet");
+
+    // ── Check legacy VItemData path (Phase 58 Equip() path) ─────────────────
+    // The Accessory field holds items equipped via the old Equip() pipeline.
+    if (IsValid(Accessory))
+    {
+        if (Accessory->ItemID == TidestoneItemID) return true;
+    }
+
+    // ── Check VArmorData path (Phase 77 EquipArmor() path) ──────────────────
+    // The Accessory slot in EquippedArmorData is keyed by its uint8 cast.
+    const TObjectPtr<UVArmorData>* ArmorDataPtr = EquippedArmorData.Find(
+        static_cast<uint8>(EVEquipmentSlot::Accessory));
+    if (ArmorDataPtr && IsValid(*ArmorDataPtr))
+    {
+        if ((*ArmorDataPtr)->ItemID == TidestoneItemID) return true;
+    }
+
+    return false;
+}
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SAVE / LOAD SUPPORT

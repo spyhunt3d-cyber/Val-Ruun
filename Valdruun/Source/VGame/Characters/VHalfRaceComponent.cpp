@@ -315,3 +315,29 @@ bool UVHalfRaceComponent::IsSecondaryPassiveActive() const
 {
     return bSecondaryPassiveActive;
 }
+
+// Phase 79 — Underwater Movement & Tidestone System
+
+bool UVHalfRaceComponent::IsTidesoulActive() const
+{
+    // Secondary passive must be active (requires Level 15 + ActivateSecondaryPassive())
+    // AND the chosen half-race must be Tidesoul.
+    return IsSecondaryPassiveActive() && (SecondaryRace == EVHalfRaceType::Tidesoul);
+}
+
+bool UVHalfRaceComponent::IsFullMarenRace() const
+{
+    // Primary race check only — no level gate required.
+    // Full Maren protagonists can swim without a Tidestone Amulet.
+    return IsInitialized() && (PrimaryRace == EVRaceType::Maren);
+}
+
+// Phase 80 — Guided Traversal System
+
+bool UVHalfRaceComponent::IsGalebornActive() const
+{
+    // Mirrors IsTidesoulActive() exactly — secondary passive must be unlocked
+    // (Level 15 + ActivateSecondaryPassive()) AND the half-race must be Galeborn.
+    // Used by VTraversalManager::ResolveEffectiveDuration() to apply +30% wind speed.
+    return IsSecondaryPassiveActive() && (SecondaryRace == EVHalfRaceType::Galeborn);
+}
