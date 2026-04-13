@@ -1729,3 +1729,84 @@ enum class EVObservationTrigger : uint8
     InnRestComplete     UMETA(DisplayName = "Inn Rest Complete"),
     BossArenaEntered    UMETA(DisplayName = "Boss Arena Entered")
 };
+
+
+// ─── Phase 82 — Combat Systems Completion ──────────────────────────────────
+
+/**
+ * EVCharacterCombatState
+ * Tracks whether a party member is active, downed (KO'd but revivable),
+ * freshly revived, or permanently dead (after downed timer expires).
+ * Used by VDownedStateSystem to manage KO recovery windows.
+ */
+UENUM(BlueprintType)
+enum class EVCharacterCombatState : uint8
+{
+    Active  UMETA(DisplayName = "Active"),
+    Downed  UMETA(DisplayName = "Downed"),
+    Revived UMETA(DisplayName = "Revived"),
+    Dead    UMETA(DisplayName = "Dead")
+};
+
+/**
+ * EVHazardType
+ * Environmental hazard types placed in combat arenas.
+ * Each type applies a different gameplay effect when a character
+ * steps on or starts their turn in a hazard tile.
+ */
+UENUM(BlueprintType)
+enum class EVHazardType : uint8
+{
+    LeyWeb           UMETA(DisplayName = "Ley Web"),           // Chance to Stun
+    NullLabyrinth    UMETA(DisplayName = "Null Labyrinth"),    // Applies NullriftStack
+    ResonanceChamber UMETA(DisplayName = "Resonance Chamber"), // Amplifies elemental damage
+    FireTerrain      UMETA(DisplayName = "Fire Terrain"),      // Applies Burn
+    IceTerrain       UMETA(DisplayName = "Ice Terrain"),       // Applies Slow
+    NullriftPatch    UMETA(DisplayName = "Nullrift Patch"),    // Chance to add NullriftStack
+    VoidCrack        UMETA(DisplayName = "Void Crack")         // Deals Null damage each turn
+};
+
+/**
+ * EVEnemyDeathType
+ * Determines which visual/audio death effect is played when an enemy dies.
+ * Routed through VEnemyDeathSystem — Blueprint handles VFX/SFX per type.
+ */
+UENUM(BlueprintType)
+enum class EVEnemyDeathType : uint8
+{
+    StandardPhysical   UMETA(DisplayName = "Standard Physical"),   // Generic defeated animation
+    RiftbornDissolve   UMETA(DisplayName = "Riftborn Dissolve"),   // Riftborn enemies dissolve into void
+    VeilboundCollapse  UMETA(DisplayName = "Veilbound Collapse"),  // Veilbound cultist shatter
+    SeraphveilShatter  UMETA(DisplayName = "Seraphveil Shatter"),  // Seraphveil minions burst into light
+    ArchonDestruction  UMETA(DisplayName = "Archon Destruction"),  // Full Archon defeat sequence
+    RiftbornAbsorb     UMETA(DisplayName = "Riftborn Absorb")      // Absorbed back into the rift
+};
+
+/**
+ * EVLogEntryType
+ * Categories for combat log entries shown in VCombatLogWidget.
+ * Each type maps to a distinct color and icon in Blueprint.
+ */
+UENUM(BlueprintType)
+enum class EVLogEntryType : uint8
+{
+    Damage          UMETA(DisplayName = "Damage"),
+    Heal            UMETA(DisplayName = "Heal"),
+    Status          UMETA(DisplayName = "Status"),
+    Break           UMETA(DisplayName = "Break"),
+    Stagger         UMETA(DisplayName = "Stagger"),
+    Miss            UMETA(DisplayName = "Miss"),
+    Critical        UMETA(DisplayName = "Critical"),
+    Flee            UMETA(DisplayName = "Flee"),
+    WindUp          UMETA(DisplayName = "Wind Up"),
+    Interrupt       UMETA(DisplayName = "Interrupt"),
+    BurstPhase      UMETA(DisplayName = "Burst Phase"),
+    ChainReaction   UMETA(DisplayName = "Chain Reaction"),
+    PhaseTransition UMETA(DisplayName = "Phase Transition"),
+    Death           UMETA(DisplayName = "Death"),
+    Revival         UMETA(DisplayName = "Revival"),
+    Banter          UMETA(DisplayName = "Banter"),
+    Hazard          UMETA(DisplayName = "Hazard")
+};
+
+// ────────────────────────────────────────────────────────────────────────────

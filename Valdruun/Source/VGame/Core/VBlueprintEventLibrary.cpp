@@ -518,3 +518,39 @@ void UVBlueprintEventLibrary::TriggerLiftComplete(const UObject* WorldContextObj
     // Same as TriggerLiftStart — Blueprint binds to AVLiftActor::OnLiftArrived
     // directly for the clank SFX and camera settle; this is a convenience wrapper.
 }
+
+
+// =============================================================================
+// Phase 82 — Combat Systems Completion
+// =============================================================================
+
+void UVBlueprintEventLibrary::TriggerDeathEffect(const UObject* WorldContextObject,
+                                                  FName DeadEnemyName,
+                                                  EVEnemyDeathType DeathType)
+{
+    // This is a notification-only wrapper. VEnemyDeathSystem already called
+    // OnEnemyDied.Broadcast() with the full AVBaseCharacter* reference — that
+    // is the primary binding target for Blueprint VFX spawning logic.
+    //
+    // TriggerDeathEffect exists as a Blueprint-callable entry point that works
+    // without holding a direct actor reference (e.g. from an animation notify
+    // fired partway through a death animation, where the actor may be pending
+    // destroy). Blueprint callers pass the EnemyName and DeathType explicitly.
+    //
+    // Blueprint listeners should:
+    //   - ArchonDestruction  → trigger full-screen boss cinematic + music
+    //   - VeilboundCollapse  → fire void-static particle system
+    //   - RiftbornDissolve   → unravel/rift-energy shader effect
+    //   - SeraphveilShatter  → crystal fragment burst + light bloom
+    //   - RiftbornAbsorb     → enemy pulled back into rift portal VFX
+    //   - StandardPhysical   → default hit-flash and collapse animation
+
+    UE_LOG(LogTemp, Log,
+        TEXT("VBlueprintEventLibrary::TriggerDeathEffect — Enemy: %s, DeathType: %s"),
+        *DeadEnemyName.ToString(),
+        *UEnum::GetValueAsString(DeathType));
+
+    // No dispatcher delegate for death effects — VEnemyDeathSystem::OnEnemyDied
+    // is the authoritative broadcast. This function serves as a named, typed
+    // Blueprint entry point for late-stage death handling (animation notify path).
+}
