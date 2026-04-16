@@ -1889,4 +1889,54 @@ enum class EVQuestSortFilter : uint8
     MainQuestOnly       UMETA(DisplayName = "Main Quest Only")
 };
 
+// ── Phase 85 ──────────────────────────────────────────────────────────────
+
+/**
+ * EVFormationType
+ *
+ * Formation mode for VCompanionFollowFormation.
+ * The component selects SingleFile automatically in narrow corridors.
+ * VFormation is reserved for a future 3-companion pattern — it behaves as Loose.
+ */
+UENUM(BlueprintType)
+enum class EVFormationType : uint8
+{
+    /** Default: companion 0 behind-right, companion 1 behind-left. */
+    Loose       UMETA(DisplayName = "Loose"),
+    /** Reserved for future 3-companion diagonal pattern. Behaves as Loose. */
+    VFormation  UMETA(DisplayName = "V-Formation"),
+    /** Companions stack directly behind — auto-selected in narrow corridors. */
+    SingleFile  UMETA(DisplayName = "Single File")
+};
+
+/**
+ * EVGalleryCategory
+ *
+ * Tab/category filter in VCutsceneGalleryWidget.
+ */
+UENUM(BlueprintType)
+enum class EVGalleryCategory : uint8
+{
+    StoryMoments     UMETA(DisplayName = "Story Moments"),
+    CompanionScenes  UMETA(DisplayName = "Companion Scenes"),
+    ArchonEncounters UMETA(DisplayName = "Archon Encounters"),
+    MemoryStones     UMETA(DisplayName = "Memory Stones"),
+    Endings          UMETA(DisplayName = "Endings")
+};
+
+/**
+ * EVLootDespawnReason
+ *
+ * Why a loot pickup was removed by VLootDespawnSystem.
+ * Broadcast alongside OnLootDespawned so Blueprint can play the correct feedback.
+ */
+UENUM(BlueprintType)
+enum class EVLootDespawnReason : uint8
+{
+    TimerExpired  UMETA(DisplayName = "Timer Expired"),
+    ZoneExited    UMETA(DisplayName = "Zone Exited"),
+    Collected     UMETA(DisplayName = "Collected by Player"),
+    ForceCleared  UMETA(DisplayName = "Force Cleared")
+};
+
 // ────────────────────────────────────────────────────────────────────────────

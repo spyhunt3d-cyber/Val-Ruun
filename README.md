@@ -1,4 +1,4 @@
-# Valdruun: The Waking Continent
+# Val'Druun: The Waking Continent
 
 A turn-based action RPG built in Unreal Engine 5.7.
 
@@ -210,8 +210,8 @@ cd valdruun
 | 81 | Day/Night Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility | ✅ Complete |
 | 82 | Downed State, Enemy Flee, Environmental Hazards, Boss Arena Seal, Combat Log & Death Effects | ✅ Complete |
 | 83 | Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions | ✅ Complete |
-| 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ⏳ Planned |
-| 85 | Cutscene Gallery, Sound Test, Post-Game Stats, Colorblind Test, Follow Formation, Puzzle Hints & Loot Despawn | ⏳ Planned |
+| 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ✅ Complete |
+| 85 | Cutscene Gallery, Sound Test, Post-Game Stats, Colorblind Test, Follow Formation, Puzzle Hints & Loot Despawn | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -221,12 +221,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~579 |
-| Total lines of C++ | ~170,800 |
-| Game subsystems (UGameInstanceSubsystem) | 49 |
-| Actor components | 16 |
-| Data asset types (UDataAsset) | 53 |
-| UUserWidget screens | 56 |
+| C++ source files | ~614 |
+| Total lines of C++ | ~179,500 |
+| Game subsystems (UGameInstanceSubsystem) | 52 |
+| Actor components | 18 |
+| Data asset types (UDataAsset) | 54 |
+| UUserWidget screens | 65 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
@@ -234,7 +234,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 84 — (next pending phase per valdruun_phases_70_to_85.txt)
+1. Phase 86 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
 4. Level streaming and campfire trigger volumes

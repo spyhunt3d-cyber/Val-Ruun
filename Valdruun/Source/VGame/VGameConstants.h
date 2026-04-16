@@ -3525,6 +3525,68 @@ namespace ValdruunConstants
     /** Seconds remaining at which the timer bar turns red (critical state). */
     constexpr float GuildQuestTimerCriticalSeconds     = 60.0f;    // 1 minute
 
+    // ── Phase 85 — Follow Formation, Loot Despawn, Puzzle Hints, UI ──────────
+
+    // Formation offsets (all in cm — 1 unit = 100 cm per UE5 convention)
+
+    /** Slot 0 (first companion) offset behind protagonist in Loose formation. */
+    static constexpr float FollowFormationLooseSlot0Behind  = 150.0f; // 1.5 units
+    /** Slot 0 lateral offset right in Loose formation. */
+    static constexpr float FollowFormationLooseSlot0Right   = 100.0f; // 1 unit right
+    /** Slot 1 (second companion) offset behind protagonist in Loose formation. */
+    static constexpr float FollowFormationLooseSlot1Behind  = 150.0f; // 1.5 units
+    /** Slot 1 lateral offset left in Loose formation. */
+    static constexpr float FollowFormationLooseSlot1Left    = 100.0f; // 1 unit left
+    /** Slot 0 directly behind offset in Single File formation. */
+    static constexpr float FollowFormationSingleSlot0Behind = 150.0f; // 1.5 units
+    /** Slot 1 directly behind offset in Single File formation. */
+    static constexpr float FollowFormationSingleSlot1Behind = 300.0f; // 3.0 units
+    /** Seconds the protagonist must be moving before companions start following. */
+    static constexpr float FollowFormationFollowLagSeconds  = 0.3f;
+    /** Seconds of NavMesh failure before emergency teleport to formation target. */
+    static constexpr float FollowFormationTeleportSeconds   = 3.0f;
+    /** Corridor width (cm) below which SingleFile formation is auto-selected. */
+    static constexpr float FollowFormationNavNarrowThreshold = 250.0f;
+    /** Arrival tolerance (cm) — matches VNPCNavigationComponent ArrivalTolerance. */
+    static constexpr float FollowFormationArrivalTolerance  = 60.0f;
+
+    // -- Loot despawn ─────────────────────────────────────────────────────────
+
+    /** Seconds before a standard loot orb despawns (5 minutes). */
+    static constexpr float LootDespawnTimeDefault   = 300.0f;
+    /** Seconds before a gold-only orb despawns (1 minute). */
+    static constexpr float LootDespawnTimeGold      = 60.0f;
+    /** Brief fade-out window (seconds) before pool return on despawn. */
+    static constexpr float LootDespawnFadeSeconds   = 0.5f;
+
+    // -- Puzzle hints (all in seconds) ────────────────────────────────────────
+
+    /** How often the puzzle hint tick fires to check elapsed time. */
+    static constexpr float PuzzleHintTickInterval   = 30.0f;
+    /** Woven Path (Easy) — hint level 1 fires after 3 minutes. */
+    static constexpr float PuzzleHintWoven_L1       = 180.0f;
+    /** Woven Path (Easy) — hint level 2 fires after 7 minutes. */
+    static constexpr float PuzzleHintWoven_L2       = 420.0f;
+    /** Woven Path (Easy) — hint level 3 fires after 12 minutes. */
+    static constexpr float PuzzleHintWoven_L3       = 720.0f;
+    /** Unveiled (Normal) — hint level 1 fires after 5 minutes. */
+    static constexpr float PuzzleHintUnveiled_L1    = 300.0f;
+    /** Unveiled (Normal) — hint level 2 fires after 10 minutes. */
+    static constexpr float PuzzleHintUnveiled_L2    = 600.0f;
+    /** Unveiled (Normal) — hint level 3 fires after 15 minutes. */
+    static constexpr float PuzzleHintUnveiled_L3    = 900.0f;
+
+    // -- Widget Z-orders ──────────────────────────────────────────────────────
+
+    /** Z-order for VCutsceneGalleryWidget — pause menu Extras tier. */
+    static constexpr int32 CutsceneGalleryWidgetZOrder = 60;
+    /** Z-order for VSoundTestWidget — pause menu Extras tier. */
+    static constexpr int32 SoundTestWidgetZOrder       = 60;
+    /** Z-order for VPostGameStatsWidget — pause menu Extras tier. */
+    static constexpr int32 PostGameStatsWidgetZOrder   = 60;
+    /** Z-order for VColorblindTestWidget — above settings background. */
+    static constexpr int32 ColorblindTestWidgetZOrder  = 70;
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants

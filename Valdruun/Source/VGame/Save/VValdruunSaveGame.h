@@ -63,6 +63,101 @@ struct FVHotbarSaveData
 
 
 /**
+ * FVSoundTestSaveData
+ *
+ * Tracks which music tracks the player has unlocked for the Sound Test screen.
+ * Persists across sessions and NG+ runs (players keep their track history).
+ * VSoundTestWidget reads from this; Blueprint populates UnlockedTrackIDs when
+ * a new track is first heard (VAudioManager zone music, boss encounter start).
+ *
+ * Phase 85 — Final Polish Systems
+ */
+USTRUCT(BlueprintType)
+struct FVSoundTestSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * IDs of all music tracks the player has heard at least once.
+     * TArray (not TSet) for USaveGame compatibility.
+     * Blueprint deduplicates before adding a new ID.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> UnlockedTrackIDs;
+
+    /**
+     * Zone where the player first heard each track.
+     * Key = TrackID, Value = ZoneID (FName).
+     * Populated by Blueprint alongside UnlockedTrackIDs.
+     * Displayed in VSoundTestWidget as "First heard in <Zone>".
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, FName> TrackFirstHeardZone;
+};
+
+
+/**
+ * FVPostGameStatsData
+ *
+ * Running counters for the post-game stats screen (VPostGameStatsWidget).
+ * Blueprint increments these during gameplay as events fire (combat end,
+ * item purchase, guild quest complete, etc.).
+ * VSaveManager serializes the entire struct on save.
+ *
+ * Stats derivable from other save fields at display time (zone count,
+ * NullAnchor count, Memory Stones, etc.) are NOT stored here —
+ * VPostGameStatsWidget reads them directly from the appropriate save data.
+ *
+ * Phase 85 — Final Polish Systems
+ */
+USTRUCT(BlueprintType)
+struct FVPostGameStatsData
+{
+    GENERATED_BODY()
+
+    // ── Combat ────────────────────────────────────────────────────────────
+
+    /** Total enemies defeated across the run. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalEnemiesDefeated   = 0;
+    /** Total Archon bosses defeated. (Out of 7.) */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalArchonsDefeated   = 0;
+    /** Highest single chain combo the player achieved. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 HighestComboChain      = 0;
+    /** Total null shield breaks landed. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalBreaksLanded      = 0;
+    /** Total enemy staggers achieved. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalStaggers          = 0;
+    /** Total Burst Phases activated. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalBurstPhases       = 0;
+    /** Times the protagonist was downed (HP reached 0). */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TimesProtagonistDowned = 0;
+
+    // ── Economy ───────────────────────────────────────────────────────────
+
+    /** Total gold earned from all sources. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGoldEarned        = 0;
+    /** Total gold spent at shops and on upgrades. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGoldSpent         = 0;
+    /** Gold value of the most expensive item the player purchased. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 PriciesItemGoldValue   = 0;
+    /** ItemID of the most expensive item the player purchased. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") FName PriciesItemID          = NAME_None;
+    /** Total items crafted at crafting benches. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalItemsCrafted      = 0;
+
+    // ── Guild ─────────────────────────────────────────────────────────────
+
+    /** Guild quests completed at each tier. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGuildQuestsF      = 0;
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGuildQuestsE      = 0;
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGuildQuestsD      = 0;
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 TotalGuildQuestsC      = 0;
+    /** Rumors collected from guild boards. */
+    UPROPERTY(BlueprintReadWrite, Category = "Save") int32 RumorsCollected        = 0;
+};
+
+
+/**
  * FVProtagonistSaveData
  *
  * All protagonist-specific data that doesn't belong to a shared subsystem.
@@ -205,6 +300,27 @@ struct FVProtagonistSaveData
     TMap<FString, int32> CompanionRelationshipEventFlags;
 
     /**
+     * Per-shop buyback lists persisted across sessions.
+     * Key   = ShopID (FName). Value = up to BuybackListMaxSize (10) entries.
+     * Populated by UVShopBuybackSystem::SaveToSaveData(); restored by LoadFromSaveData().
+     * Cleared on chapter transition (UVShopBuybackSystem::HandleChapterAnnounced).
+     * FVBuybackEntry is defined in Economy/VShopBuybackSystem.h.
+     *
+     * Why TArray<uint8>:
+     *   UE5 cannot serialize TMap<FName, TArray<UStruct>> in USaveGame directly
+     *   when the inner struct lives in a subsystem header not included here.
+     *   VShopBuybackSystem marshals to/from JSON bytes on save/load instead,
+     *   stored as a raw byte array. VShopBuybackSystem::SaveToSaveData() writes
+     *   the serialized blob; LoadFromSaveData() deserializes it.
+     *   This avoids a circular include between VValdruunSaveGame.h and
+     *   Economy/VShopBuybackSystem.h.
+     *
+     * Phase 84 — Inventory & Shop Completion
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<uint8> BuybackDataBlob;
+
+    /**
      * Zone IDs the party has visited for the first time this playthrough.
      * Used by VCompanionObservationSystem to gate ZoneFirstVisit observations.
      *
@@ -214,6 +330,24 @@ struct FVProtagonistSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     TArray<FName> FirstTimeZonesVisited;
+
+    /**
+     * Music tracks the player has heard, keyed by TrackID.
+     * Persists across NG+ runs — once heard, always shown in Sound Test.
+     * Populated by Blueprint during gameplay; read by VSoundTestWidget.
+     * Phase 85 — Final Polish Systems
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FVSoundTestSaveData SoundTestData;
+
+    /**
+     * Running counters for the post-game stats display screen.
+     * Blueprint increments these during gameplay.
+     * Reset by VNewGamePlusManager at NG+ start for a fresh counter history.
+     * Phase 85 — Final Polish Systems
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FVPostGameStatsData PostGameStats;
 };
 
 

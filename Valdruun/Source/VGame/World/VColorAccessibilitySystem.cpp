@@ -47,6 +47,22 @@ FLinearColor UVColorAccessibilitySystem::GetElementColor(const UObject* WorldCon
 }
 
 /* static */
+FLinearColor UVColorAccessibilitySystem::GetElementColorForMode(
+    EVElementType Element, EVColorblindMode Mode)
+{
+    // Dispatches to the same private palette statics used by GetElementColor().
+    // This lets VColorblindTestWidget preview any palette without touching
+    // the player's active setting.
+    switch (Mode)
+    {
+        case EVColorblindMode::Protanopia:   return GetElementColor_Protanopia(Element);
+        case EVColorblindMode::Deuteranopia: return GetElementColor_Deuteranopia(Element);
+        case EVColorblindMode::Tritanopia:   return GetElementColor_Tritanopia(Element);
+        default:                             return GetElementColor_None(Element);
+    }
+}
+
+/* static */
 FText UVColorAccessibilitySystem::GetElementDisplayName(EVElementType Element)
 {
     // Text labels for element names — used in tooltips, Bestiary, and damage UI.

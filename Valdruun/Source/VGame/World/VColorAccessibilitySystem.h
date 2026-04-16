@@ -78,6 +78,19 @@ public:
     static FLinearColor GetElementColor(const UObject* WorldContextObject, EVElementType Element);
 
     /**
+     * Returns the colorblind-adjusted colour for the given element using a
+     * SPECIFIC mode rather than the currently active one.
+     * Used by VColorblindTestWidget to preview all palettes side-by-side
+     * without changing the player's active setting.
+     *
+     * @param Element  The element whose colour is needed.
+     * @param Mode     The specific colorblind mode to apply.
+     * @return         FLinearColor for the requested mode.
+     */
+    UFUNCTION(BlueprintPure, Category = "Color Accessibility")
+    static FLinearColor GetElementColorForMode(EVElementType Element, EVColorblindMode Mode);
+
+    /**
      * Returns a human-readable element name for display in tooltips and UI.
      * Not colorblind-dependent — text labels are always safe.
      */
