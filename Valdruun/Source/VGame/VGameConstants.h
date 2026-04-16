@@ -3589,4 +3589,28 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Phase 86 — VBattleManager (ATB Combat Orchestrator) ──────────────────
+
+    /**
+     * Maximum number of combatants in a single encounter (3 party + 13 enemies).
+     * TurnQueue is pre-reserved to this size at battle start so no reallocation
+     * occurs mid-combat.
+     */
+    static constexpr int32 BattleManagerMaxCombatants = 16;
+
+    /**
+     * Seconds the battle manager waits after a skill resolves before checking
+     * for chain reactions. Gives VFX and damage numbers time to appear on screen
+     * before the chain banner fires.
+     */
+    static constexpr float BattleManagerChainCheckDelay = 0.15f;
+
+    /**
+     * Seconds between end-of-turn (OnTurnEnded fires) and the status-effect tick.
+     * Keeps the DoT/buff countdown visually distinct from the action resolution.
+     */
+    static constexpr float BattleManagerStatusTickDelay = 0.10f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
 } // namespace ValdruunConstants

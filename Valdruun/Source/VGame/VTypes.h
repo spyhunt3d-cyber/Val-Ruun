@@ -1939,4 +1939,53 @@ enum class EVLootDespawnReason : uint8
     ForceCleared  UMETA(DisplayName = "Force Cleared")
 };
 
+// ── Phase 86 ──────────────────────────────────────────────────────────────
+
+/**
+ * EVBattleState
+ *
+ * High-level state machine for the ATB combat loop managed by UVBattleManager.
+ * Transitions are event-driven — each subsystem completes its work and triggers
+ * the next state via delegate. The loop runs with zero Tick overhead between turns.
+ *
+ * Flow (single turn):
+ *   Idle → Initializing → AwaitingInput → ResolvingAction →
+ *   CheckingChains → ApplyingEffects → CheckingEndCondition
+ *     → (loop back to AwaitingInput for next combatant) OR → Victory/Defeat
+ */
+UENUM(BlueprintType)
+enum class EVBattleState : uint8
+{
+    /** No encounter is active. Default state between battles. */
+    Idle                  UMETA(DisplayName = "Idle"),
+    /** Encounter just initiated — setting up TurnQueue, spawning actors. */
+    Initializing          UMETA(DisplayName = "Initializing"),
+    /**
+     * Waiting for the current combatant to choose and execute an action.
+     * Player characters show the skill menu. Enemy AI runs decision tree.
+     */
+    AwaitingInput         UMETA(DisplayName = "Awaiting Input"),
+    /** An action was chosen — damage/heal/buff/status is being resolved. */
+    ResolvingAction       UMETA(DisplayName = "Resolving Action"),
+    /**
+     * Checking whether the just-resolved action triggered a chain reaction.
+     * BattleManagerChainCheckDelay (0.15s) is observed before continuing.
+     */
+    CheckingChains        UMETA(DisplayName = "Checking Chains"),
+    /**
+     * Applying end-of-turn effects: status effect ticks, stagger countdown,
+     * and momentum from the resolved action's result. Short window for VFX.
+     */
+    ApplyingEffects       UMETA(DisplayName = "Applying Effects"),
+    /**
+     * Checking whether combat should end: all enemies downed → Victory;
+     * all party members downed → Defeat. If neither, advance to next turn.
+     */
+    CheckingEndCondition  UMETA(DisplayName = "Checking End Condition"),
+    /** All enemies defeated — broadcasts OnCombatEnded(bVictory=true). */
+    Victory               UMETA(DisplayName = "Victory"),
+    /** All party members downed — broadcasts OnCombatEnded(bVictory=false). */
+    Defeat                UMETA(DisplayName = "Defeat")
+};
+
 // ────────────────────────────────────────────────────────────────────────────

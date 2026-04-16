@@ -69,9 +69,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEncounterComplete,
  * 4. It calculates effective ambush chance (base + night bonus if Night time zone).
  * 5. It pauses the world clock (VTimeSubsystem::PauseTime()) during transition.
  * 6. It fires OnEncounterInitiated(EncounterData, BattleCenter, AmbushChance).
- * 7. The battle manager (Blueprint) receives this event, spawns combat actors,
- *    sets up the ATB queue, and starts the battle.
- * 8. When combat ends, the battle manager calls
+ * 7. UVBattleManager::HandleEncounterInitiated() receives this event, collects
+ *    combatants, sets up the ATB turn queue, and starts the battle loop.
+ * 8. When combat ends, UVBattleManager calls
  *    VEncounterManager::NotifyEncounterComplete(bPlayerWon).
  * 9. VEncounterManager resumes the world clock, sets completion flags, and
  *    fires OnEncounterComplete.
@@ -97,11 +97,11 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEncounterComplete,
  * for any encounter that has a non-None CompletionFlagName. This covers patrol
  * defeats, dungeon sub-boss triggers, and story-critical fights.
  *
- * BLUEPRINT SETUP
- * ────────────────
- * No Blueprint subclass required. The battle manager Blueprint binds to
- * OnEncounterInitiated in its BeginPlay() and calls NotifyEncounterComplete()
- * when the battle concludes.
+ * SETUP
+ * ──────
+ * No Blueprint subclass required. UVBattleManager (UGameInstanceSubsystem)
+ * binds to OnEncounterInitiated in its Initialize() and calls
+ * NotifyEncounterComplete() when the battle concludes.
  *
  * GDD reference: § 3 (Enemy Design), § 2 (Combat System ATB+)
  * Phase 25 — Spawn System

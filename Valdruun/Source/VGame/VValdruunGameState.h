@@ -5,6 +5,9 @@
 #include "VGameFlowManager.h"   // For EVGameFlowState enum
 #include "VValdruunGameState.generated.h"
 
+// Forward declaration — full header in the .cpp.
+class UVBattleManager;
+
 
 // =============================================================================
 // DELEGATES
@@ -172,6 +175,28 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Game Flow")
     FName GetLastInnName() const;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BATTLE MANAGER (Phase 86)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns the active UVBattleManager from the GameInstance subsystem.
+     *
+     * Convenience accessor for in-level actors and Blueprint widgets that already
+     * hold a GameState reference and want to reach the battle manager without
+     * having to navigate up to the GameInstance separately.
+     *
+     * Equivalent to: GetGameInstance()->GetSubsystem<UVBattleManager>()
+     *
+     * Returns nullptr if called before the GameInstance is fully initialized
+     * (not expected in normal gameplay — log a warning in that case).
+     *
+     * Phase 86 — VBattleManager.
+     */
+    UFUNCTION(BlueprintPure, Category = "Battle")
+    UVBattleManager* GetBattleManager() const;
 
 
     // ─────────────────────────────────────────────────────────────────────

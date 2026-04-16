@@ -10,6 +10,7 @@ class UVInventoryComponent;
 class UVItemData;
 class UVCityStanding;
 class UVDifficultySubsystem;
+class UVUnveiledRankManager;
 
 
 // =============================================================================
@@ -68,6 +69,15 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnItemBoughtBack,
  * includes the Resonant tier items from SecretStock. Standard inventory
  * is always included if standing is not Exiled.
  *
+ * BLACK MARKET (Phase 87)
+ * ────────────────────────
+ * If the player holds EVUnveiledRank::BlackMark in The Unveiled guild,
+ * GetFilteredInventory() additionally includes BlackMarketStockIDs.
+ * This check is independent of city standing — a Black Mark operative
+ * may access Black Market goods even in a city where they are only Neutral.
+ * Assign BlackMarketStockIDs in the editor only on designated Black Market
+ * shopkeepers; leave empty on all standard shops.
+ *
  * STOCK REFRESH
  * ─────────────
  * Stock does not currently auto-refresh. VNPCManager::HandleChapterTransition()
@@ -103,12 +113,27 @@ public:
     TArray<FName> StandardInventoryIDs;
 
     /**
-     * Items only visible to Revered players (or Black Market access holders).
+     * Items only visible to Revered players.
      * These are the "secret stock" items mentioned in GDD § 8.2.
      * Leave empty for standard-tier shops.
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
     TArray<FName> SecretStockIDs;
+
+    /**
+     * Items exclusively available to Black Mark operatives of The Unveiled.
+     * Appended to the filtered inventory when the player holds
+     * EVUnveiledRank::BlackMark (GDD § 8.1 — Black Market access).
+     *
+     * Leave empty on all non-Black-Market shopkeepers.
+     * Assign in the editor on designated Black Market NPC Blueprints.
+     * These items should NOT appear in SecretStockIDs — the two tiers are
+     * separate: Revered = city secret stock, BlackMark = guild Black Market.
+     *
+     * Phase 87 — Black Market shop wiring.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+    TArray<FName> BlackMarketStockIDs;
 
     /**
      * The quality tier of this shop, used for future DataTable-driven stock.
@@ -240,4 +265,13 @@ private:
      */
     UPROPERTY()
     TObjectPtr<UVCityStanding> CachedCityStanding = nullptr;
+
+    /**
+     * Cached reference to UVUnveiledRankManager subsystem.
+     * Set in BeginPlay. Used by GetFilteredInventory to check BlackMark rank
+     * before appending BlackMarketStockIDs.
+     * Phase 87 — Black Market shop wiring.
+     */
+    UPROPERTY()
+    TObjectPtr<UVUnveiledRankManager> CachedRankManager = nullptr;
 };

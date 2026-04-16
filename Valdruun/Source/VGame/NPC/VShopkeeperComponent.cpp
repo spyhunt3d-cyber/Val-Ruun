@@ -7,6 +7,9 @@
 // City standing  -  drives price multipliers.
 #include "Quests/VCityStanding.h"
 
+// Unveiled Rank Manager  -  gates Black Market stock on BlackMark rank (Phase 87).
+#include "Quests/VUnveiledRankManager.h"   // pulls in EVUnveiledRank via VUnveiledRankDisplayData.h
+
 // Player inventory  -  where gold and items are stored.
 #include "Items/VInventoryComponent.h"
 
@@ -47,6 +50,10 @@ void UVShopkeeperComponent::BeginPlay()
                  "Shop prices will default to base value (no standing discount/premium)."),
             *GetOwner()->GetName());
     }
+
+    // Cache VUnveiledRankManager for Black Market stock gating (Phase 87).
+    // A null result is safe — GetFilteredInventory guards against it.
+    CachedRankManager = GI ? GI->GetSubsystem<UVUnveiledRankManager>() : nullptr;
 
     // Copy ShopCity from the owner NPC's data asset if not explicitly overridden.
     // An explicitly set ShopCity (in the editor) takes precedence.
@@ -269,6 +276,17 @@ TArray<FName> UVShopkeeperComponent::GetFilteredInventory(FName InShopCity) cons
     if (CachedCityStanding && CachedCityStanding->IsRevered(InShopCity))
     {
         Result.Append(SecretStockIDs);
+    }
+
+    // BlackMark operatives of The Unveiled see Black Market stock (Phase 87 — GDD § 8.1).
+    // This gate is independent of city standing — guild rank is a separate system.
+    // An empty BlackMarketStockIDs array (the default) makes this a no-op for all
+    // non-Black-Market shopkeepers.
+    if (CachedRankManager &&
+        CachedRankManager->GetCurrentRank() == EVUnveiledRank::BlackMark &&
+        BlackMarketStockIDs.Num() > 0)
+    {
+        Result.Append(BlackMarketStockIDs);
     }
 
     return Result;

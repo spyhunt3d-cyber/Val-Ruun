@@ -1,4 +1,5 @@
 #include "VValdruunGameState.h"
+#include "Combat/VBattleManager.h"
 
 // =============================================================================
 // FLOW STATE
@@ -81,4 +82,23 @@ void AVValdruunGameState::SetLastInnName(FName InnName)
 FName AVValdruunGameState::GetLastInnName() const
 {
     return LastInnName;
+}
+
+
+// =============================================================================
+// BATTLE MANAGER (Phase 86)
+// =============================================================================
+
+UVBattleManager* AVValdruunGameState::GetBattleManager() const
+{
+    // Walk up to the GameInstance to reach the subsystem.
+    // This is the standard UE5 subsystem access pattern from within a level object.
+    UGameInstance* GI = GetGameInstance();
+    if (!GI)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AVValdruunGameState::GetBattleManager — GameInstance is null."));
+        return nullptr;
+    }
+    return GI->GetSubsystem<UVBattleManager>();
 }
