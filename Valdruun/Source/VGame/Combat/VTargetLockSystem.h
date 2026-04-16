@@ -17,9 +17,7 @@ class AVBaseCharacter;
  * VHUD binds this to redraw the targeting reticle.
  * VInCombatSkillMenuWidget binds this to call SetCurrentTarget().
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTargetLockChanged,
-    AVBaseCharacter*, OldTarget,
-    AVBaseCharacter*, NewTarget);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTargetLockChanged, AVBaseCharacter*, OldTarget, AVBaseCharacter*, NewTarget);
 
 /**
  * UVTargetLockSystem

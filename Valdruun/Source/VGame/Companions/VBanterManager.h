@@ -284,7 +284,7 @@ private:
      * Registry: trigger type → list of registered DataAssets.
      * Populated by RegisterBanterLine() at startup.
      */
-    UPROPERTY()
+    // TMap<K,TArray<V>> cannot be a UPROPERTY. DataAsset refs are kept alive by the DataRegistry.
     TMap<EVBanterTrigger, TArray<TObjectPtr<UVBanterData>>> BanterRegistry;
 
     /** Wall-clock time (seconds) when the most recent banter line fired. */

@@ -36,10 +36,7 @@ class UVSaveManager;
  * @param NewZoneData     The full UVZoneData asset for the new zone — read
  *                        KingdomDisplayData from here for the transition widget.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnZoneTransitioned,
-    FName, PreviousZoneID,
-    FName, NewZoneID,
-    UVZoneData*, NewZoneData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnZoneTransitioned, FName, PreviousZoneID, FName, NewZoneID, UVZoneData*, NewZoneData);
 
 /**
  * Broadcast when NotifyZoneLevelLoaded() is called — signals that the new

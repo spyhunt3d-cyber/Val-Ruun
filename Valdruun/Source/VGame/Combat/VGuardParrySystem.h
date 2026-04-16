@@ -70,10 +70,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnParryWindowClosed);
  *   if !bIsLastStep    → after fade-out, fade in NextButton icon
  *   if bIsLastStep     → after fade-out, OnPerfectParry will fire — play success anim there
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnQTEStepCompleted,
-    int32,             CompletedStepIndex,
-    EVQTEPromptButton, NextButton,
-    bool,              bIsLastStep);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnQTEStepCompleted, int32, CompletedStepIndex, EVQTEPromptButton, NextButton, bool, bIsLastStep);
 
 /**
  * Fires when the player presses the WRONG button during the QTE sequence.

@@ -11,13 +11,11 @@ class UVGuildPost;
 class UVSaveManager;
 
 // Broadcast when the player's rank advances (including story-forced advances).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUnveiledRankAdvanced,
-    EVUnveiledRank, OldRank, EVUnveiledRank, NewRank);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUnveiledRankAdvanced, EVUnveiledRank, OldRank, EVUnveiledRank, NewRank);
 
 // Broadcast when marks or quest counts change but no rank-up occurred.
 // VUnveiledRankWidget binds to this to keep the progress bar live.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRankProgressUpdated,
-    EVUnveiledRank, CurrentRank);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRankProgressUpdated, EVUnveiledRank, CurrentRank);
 
 
 // =============================================================================

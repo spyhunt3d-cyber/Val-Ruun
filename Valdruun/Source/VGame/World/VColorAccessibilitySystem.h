@@ -11,8 +11,7 @@
 // Declared BEFORE the class to satisfy UHT ordering requirements.
 // ─────────────────────────────────────────────────────────────────────────────
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnColorblindModeChanged,
-    EVColorblindMode, NewMode);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnColorblindModeChanged, EVColorblindMode, NewMode);
 
 /**
  * UVColorAccessibilitySystem

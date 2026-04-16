@@ -6,8 +6,7 @@
 #include "VCityStanding.generated.h"
 
 // Broadcast when a city's standing tier changes (crosses a threshold up or down).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnCityStandingChanged,
-    FName, CityID, EVStandingLevel, OldLevel, EVStandingLevel, NewLevel);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnCityStandingChanged, FName, CityID, EVStandingLevel, OldLevel, EVStandingLevel, NewLevel);
 
 /**
  * UVCityStanding

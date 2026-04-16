@@ -22,12 +22,7 @@
  * @param LineText The caption text to display.
  * @param VoiceLineID  Audio routing ID; NAME_None = text only.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
-    FOnBossDialogueLine,
-    FName,  BossID,
-    FText,  LineText,
-    FName,  VoiceLineID
-);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnBossDialogueLine, FName, BossID, FText, LineText, FName, VoiceLineID);
 
 
 // =============================================================================

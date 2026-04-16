@@ -18,8 +18,7 @@ class AVProtagonist;
  * call to SetFormationType() or by the auto-narrow-corridor detection.
  * Blueprint can play a brief shuffle animation when this fires.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFormationTypeChanged,
-    EVFormationType, NewFormationType);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFormationTypeChanged, EVFormationType, NewFormationType);
 
 
 /**

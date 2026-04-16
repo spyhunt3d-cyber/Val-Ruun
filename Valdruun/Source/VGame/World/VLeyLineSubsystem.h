@@ -34,8 +34,7 @@ enum class EVNullriftStage : uint8
 };
 
 // Broadcast when a zone's Nullrift level crosses a stage boundary (up or down).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnNullriftLevelChanged,
-    FName, ZoneID, float, NewLevel, EVNullriftStage, NewStage);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnNullriftLevelChanged, FName, ZoneID, float, NewLevel, EVNullriftStage, NewStage);
 
 // Broadcast when a zone is fully purified (Nullrift returns to exactly 0.0).
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnZonePurified, FName, ZoneID);

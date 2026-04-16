@@ -162,7 +162,7 @@ public:
      *
      * @param OutData  Reference to FVProtagonistSaveData::BuybackData.
      */
-    UFUNCTION(BlueprintCallable, Category = "Shop|Buyback")
+    // Called by VSaveManager — not Blueprint-callable (TMap<K,TArray<V>> can't be a UFUNCTION param).
     void SaveToSaveData(TMap<FName, TArray<FVBuybackEntry>>& OutData) const;
 
     /**
@@ -172,7 +172,7 @@ public:
      *
      * @param InData  The saved buyback map from FVProtagonistSaveData.
      */
-    UFUNCTION(BlueprintCallable, Category = "Shop|Buyback")
+    // Called by VSaveManager — not Blueprint-callable (TMap<K,TArray<V>> can't be a UFUNCTION param).
     void RestoreFromSaveData(const TMap<FName, TArray<FVBuybackEntry>>& InData);
 
 
@@ -183,6 +183,6 @@ private:
      * Newest entry is always at index 0 (most recent sale shown first in UI).
      * Max BuybackListMaxSize (10) entries per shop; oldest are auto-dropped on overflow.
      */
-    UPROPERTY()
+    // Plain struct array — no UPROPERTY needed (structs are not GC'd).
     TMap<FName, TArray<FVBuybackEntry>> ShopBuybackLists;
 };

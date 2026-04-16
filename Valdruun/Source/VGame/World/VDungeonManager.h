@@ -81,8 +81,7 @@ struct FVDungeonRunState
  *
  * @param DungeonID  FName of the dungeon whose boss was just defeated.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnDungeonBossDefeated,
-    FName, DungeonID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnDungeonBossDefeated, FName, DungeonID);
 
 /**
  * Broadcast when the player activates a dungeon checkpoint beacon for the first time.
@@ -92,9 +91,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnDungeonBossDefeated,
  * @param DungeonID  The dungeon containing the checkpoint.
  * @param BeaconID   The specific checkpoint beacon that was activated.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnDungeonCheckpointActivated,
-    FName, DungeonID,
-    FName, BeaconID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnDungeonCheckpointActivated, FName, DungeonID, FName, BeaconID);
 
 
 // =============================================================================

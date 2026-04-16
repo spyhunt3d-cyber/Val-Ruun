@@ -15,18 +15,12 @@
  * AbilityContextID is the detected object/zone tag (e.g. veilbound NPC ID, hidden encounter ID).
  * NAME_None when the ability has no specific target context.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnCompanionAbilityTriggered,
-    FName, CompanionID,
-    FName, AbilityContextID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCompanionAbilityTriggered, FName, CompanionID, FName, AbilityContextID);
 
 /**
  * Fired when a Bond-tier variant of the ability activates with an enhanced effect.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnCompanionBondAbilityTriggered,
-    FName, CompanionID,
-    FName, AbilityContextID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCompanionBondAbilityTriggered, FName, CompanionID, FName, AbilityContextID);
 
 // ------------------------------------------------------------------
 

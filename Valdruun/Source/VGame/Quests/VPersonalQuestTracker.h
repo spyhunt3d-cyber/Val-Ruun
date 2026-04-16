@@ -15,15 +15,11 @@ class UVQuestManager;
 // or when a new stage within the quest unlocks. The dialogue system binds here
 // so companions can acknowledge their quest with context-appropriate lines.
 // CompanionID: which companion. Stage: the stage that just became available.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPersonalQuestStageUnlocked,
-    FName, CompanionID,
-    FVPersonalQuestStage, Stage);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPersonalQuestStageUnlocked, FName, CompanionID, FVPersonalQuestStage, Stage);
 
 // Broadcast when a companion's entire personal quest is completed.
 // CompanionID: which companion. RewardRecipeID: the Bond Item recipe now unlocked.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPersonalQuestCompleted,
-    FName, CompanionID,
-    FName, RewardRecipeID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPersonalQuestCompleted, FName, CompanionID, FName, RewardRecipeID);
 
 
 /**

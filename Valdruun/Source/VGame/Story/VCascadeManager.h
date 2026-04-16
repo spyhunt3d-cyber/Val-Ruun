@@ -134,36 +134,27 @@ struct FVCascadeTeamAssignment
  * VCascadeWidget binds this to refresh team cards in real time.
  * @param TeamID   The team whose assignment changed (1–9).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FVOnCascadeTeamAssignmentChanged,
-    int32, TeamID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCascadeTeamAssignmentChanged, int32, TeamID);
 
 /**
  * Fired when VCascadeManager advances to a new cascade phase.
  * @param NewPhase   The phase just entered.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FVOnCascadePhaseChanged,
-    EVCascadePhase, NewPhase);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCascadePhaseChanged, EVCascadePhase, NewPhase);
 
 /**
  * Fired for each team when ExecuteCascade() resolves their outcome.
  * @param TeamID     Which team's result just resolved.
  * @param bSucceeded Whether this team destroyed their anchor.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnCascadeTeamResultResolved,
-    int32, TeamID,
-    bool, bSucceeded);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCascadeTeamResultResolved, int32, TeamID, bool, bSucceeded);
 
 /**
  * Fired once after all 9 teams are resolved, passing the overall ending type.
  * VCascadeWidget uses this to drive the ending cinematic sequence.
  * @param bIsTrueEnding   True if all True Ending conditions were met.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FVOnCascadeComplete,
-    bool, bIsTrueEnding);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCascadeComplete, bool, bIsTrueEnding);
 
 
 // =============================================================================

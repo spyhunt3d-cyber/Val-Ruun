@@ -28,10 +28,7 @@ class UVGameFlowManager;
  * @param EncounterIndex One-based index into the current crossing (1 of N, 2 of N, etc.)
  * @param TotalEncounters Total number of encounters on this crossing.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnPathEncounterReady,
-    UVEncounterData*, EncounterData,
-    int32, EncounterIndex,
-    int32, TotalEncounters);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnPathEncounterReady, UVEncounterData*, EncounterData, int32, EncounterIndex, int32, TotalEncounters);
 
 /**
  * Broadcast when an optional path event fires between two encounters.

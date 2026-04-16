@@ -7,10 +7,7 @@
 
 // Fires when any speed context's effective multiplier changes (setter or lock start/end).
 // Listeners update their cached rates immediately on receipt.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnGameSpeedChanged,
-    EVGameSpeedContext, Context,
-    float,             NewEffectiveMultiplier);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGameSpeedChanged, EVGameSpeedContext, Context, float, NewEffectiveMultiplier);
 
 
 /**

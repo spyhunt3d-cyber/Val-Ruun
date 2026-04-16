@@ -19,9 +19,7 @@ class UVGameEventDispatcher;
  * Blueprint plays the appropriate visual feedback (fade-out, poof, etc.)
  * before the actor is destroyed.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnLootDespawned,
-    AVLootPickupActor*, DespawnedActor,
-    EVLootDespawnReason, Reason);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnLootDespawned, AVLootPickupActor*, DespawnedActor, EVLootDespawnReason, Reason);
 
 
 /**

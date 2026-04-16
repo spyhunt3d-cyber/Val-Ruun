@@ -40,9 +40,7 @@ class UVExperienceManager;
  * @param OldState  The state being left.
  * @param NewState  The state being entered.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBattleStateChanged,
-    EVBattleState, OldState,
-    EVBattleState, NewState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBattleStateChanged, EVBattleState, OldState, EVBattleState, NewState);
 
 /**
  * Broadcast each time VBattleManager sorts and sets the TurnQueue.
@@ -50,8 +48,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBattleStateChanged,
  *
  * @param SortedCombatants  All combatants in turn order, index 0 = next to act.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnTurnQueueUpdated,
-    const TArray<AVBaseCharacter*>&, SortedCombatants);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnTurnQueueUpdated, const TArray<AVBaseCharacter*>&, SortedCombatants);
 
 /**
  * Broadcast each time a new combatant's turn begins.
@@ -61,9 +58,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnTurnQueueUpdated,
  * @param ActiveCombatant  The character whose turn is starting.
  * @param bIsPlayerParty   True if the character is in the player's party.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnStarted,
-    AVBaseCharacter*, ActiveCombatant,
-    bool,            bIsPlayerParty);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnStarted, AVBaseCharacter*, ActiveCombatant, bool, bIsPlayerParty);
 
 /**
  * Broadcast when a chain reaction is confirmed during CheckingChains state.
@@ -73,10 +68,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnStarted,
  * @param Attacker  The character whose action completed the chain.
  * @param Target    The target the chain fired on.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainFiredInBattle,
-    FName,            ChainID,
-    AVBaseCharacter*, Attacker,
-    AVBaseCharacter*, Target);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainFiredInBattle, FName, ChainID, AVBaseCharacter*, Attacker, AVBaseCharacter*, Target);
 
 
 // =============================================================================

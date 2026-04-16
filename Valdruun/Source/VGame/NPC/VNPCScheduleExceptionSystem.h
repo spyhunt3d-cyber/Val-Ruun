@@ -73,13 +73,10 @@ struct FVScheduleException
 // ExceptionSetID: the designer-assigned name (e.g. "FraternaTribunal").
 // ZoneID: the city/zone where the exception applies.
 // Declared BEFORE the UCLASS block — UHT requires forward-order declaration.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnScheduleExceptionApplied,
-    FName, ExceptionSetID,
-    FName, ZoneID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnScheduleExceptionApplied, FName, ExceptionSetID, FName, ZoneID);
 
 // Fires when an exception set expires or is manually cleared.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnScheduleExceptionCleared,
-    FName, ExceptionSetID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnScheduleExceptionCleared, FName, ExceptionSetID);
 
 
 // =============================================================================

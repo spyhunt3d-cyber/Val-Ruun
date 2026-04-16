@@ -36,8 +36,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVSkipHoldProgress, float, HoldPro
 /** Fired when the last-used input device family changes (KB/Mouse ↔ Gamepad).
  *  VButtonPromptWidget binds to this to swap icons instantaneously.
  *  Phase 68 — Button Prompt System */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputDeviceChanged,
-    EVInputDeviceType, NewDevice);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputDeviceChanged, EVInputDeviceType, NewDevice);
 
 /**
  * Fired whenever the active input context changes.
@@ -52,9 +51,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInputDeviceChanged,
  *
  * Phase 69 — Quest HUD, Subtitle Sync & Platform Hooks
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInputContextChanged,
-    EVInputContext, OldContext,
-    EVInputContext, NewContext);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInputContextChanged, EVInputContext, OldContext, EVInputContext, NewContext);
 
 
 /**

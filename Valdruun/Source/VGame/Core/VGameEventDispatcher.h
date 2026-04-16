@@ -3,14 +3,13 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VTypes.h"
-#include "VGameEventDispatcher.generated.h"
-
 // EVNullriftStage and EVAnchorState are used in handler signatures — must include their headers.
 // All other subsystem classes are only used in the .cpp via method calls (forward-declare here).
 #include "World/VLeyLineSubsystem.h"    // EVNullriftStage enum
 #include "World/VNullAnchorData.h"      // EVAnchorState enum
 #include "Companions/VCompanionData.h"  // EVApprovalTier enum
 #include "Companions/VBanterManager.h"  // FVBanterLine struct (reused for reactions and observations)
+#include "VGameEventDispatcher.generated.h"
 
 // Forward declarations for subsystems only touched in the .cpp.
 class UVCurrencyManager;
@@ -35,20 +34,13 @@ class UVSevenfoldTracker;
 // ─── Group 1: Combat ─────────────────────────────────────────────────────────
 
 /** Fires when a new battle begins (before the first turn). */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCombatStarted,
-    FName, FirstEnemyName,
-    bool,  bIsBossEncounter);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCombatStarted, FName, FirstEnemyName, bool, bIsBossEncounter);
 
 /** Fires when a battle ends — either by party victory, retreat, or game over. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnCombatEnded,
-    bool,  bVictory,
-    int32, GoldEarned,
-    int32, XPEarned);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnCombatEnded, bool, bVictory, int32, GoldEarned, int32, XPEarned);
 
 /** Fires at the start of any character's turn (player or enemy). */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnBegan,
-    FName, CharacterName,
-    bool,  bIsPlayerControlled);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnBegan, FName, CharacterName, bool, bIsPlayerControlled);
 
 /** Fires when a party member's Burst Bar hits 100 and the Burst Phase window opens. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnBurstPhaseStarted, FName, CharacterName);
@@ -57,9 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnBurstPhaseStarted, FName, Charac
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnBurstPhaseEnded, FName, CharacterName);
 
 /** Fires when any combatant is reduced to 0 HP. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCharacterDied,
-    FName, CharacterName,
-    bool,  bIsPartyMember);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnCharacterDied, FName, CharacterName, bool, bIsPartyMember);
 
 // ─── Group 2: Progression ────────────────────────────────────────────────────
 
@@ -76,10 +66,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnQuestCompleted, FName, QuestID);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCompanionRecruited, FName, CompanionID);
 
 /** Fires when a companion's approval tier changes (not every raw value change). */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnApprovalChanged,
-    FName,           CompanionID,
-    EVApprovalTier,  OldTier,
-    EVApprovalTier,  NewTier);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnApprovalChanged, FName, CompanionID, EVApprovalTier, OldTier, EVApprovalTier, NewTier);
 
 // ─── Group 3: World ───────────────────────────────────────────────────────────
 
@@ -124,10 +111,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnDayChanged, int32, NewDayNumber)
  * SubjectCompanionID's relationship toward ObjectCompanionID crossed a tier threshold.
  * Blueprint binds to this to show a relationship milestone notification.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnRelationshipTierChanged,
-    FName,                SubjectCompanionID,
-    FName,                ObjectCompanionID,
-    EVRelationshipTier,   NewTier);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnRelationshipTierChanged, FName, SubjectCompanionID, FName, ObjectCompanionID, EVRelationshipTier, NewTier);
 
 /**
  * Fires when a party reaction line is ready to display.

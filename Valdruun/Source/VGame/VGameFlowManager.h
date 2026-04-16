@@ -159,42 +159,35 @@ enum class EVGameFlowState : uint8
 // =============================================================================
 
 /** Broadcast on every flow state transition (old state → new state). */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameFlowStateChanged,
-    EVGameFlowState, OldState,
-    EVGameFlowState, NewState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameFlowStateChanged, EVGameFlowState, OldState, EVGameFlowState, NewState);
 
 /**
  * Broadcast on chapter transition.
  * OldChapter and NewChapter use 0-based indexing (0=Prologue, 8=Finale).
  * The chapter announcement overlay (Phase 57) binds this to show the title card.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameChapterTransition,
-    int32, OldChapter,
-    int32, NewChapter);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGameChapterTransition, int32, OldChapter, int32, NewChapter);
 
 /**
  * Broadcast when a boss is defeated and the reward screen should open.
  * BossID identifies which boss — the reward screen Blueprint uses this to
  * look up the boss-specific loot and story context text.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBossDefeated,
-    FName, BossID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBossDefeated, FName, BossID);
 
 /**
  * Broadcast when the True Ending eligibility check resolves.
  * bEligible == true → play True Ending credits.
  * bEligible == false → play Standard Ending credits.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTrueEndingCheckResult,
-    bool, bEligible);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTrueEndingCheckResult, bool, bEligible);
 
 /**
  * Broadcast when the full party is defeated in combat.
  * bAutoRevive == true:  Woven Path (Easy) — protagonist auto-revives at 1 HP.
  * bAutoRevive == false: Normal/Hard — Game Over screen is shown.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameOverTriggered,
-    bool, bAutoRevive);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameOverTriggered, bool, bAutoRevive);
 
 
 // =============================================================================

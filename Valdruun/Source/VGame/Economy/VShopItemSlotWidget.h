@@ -13,8 +13,7 @@
  * Broadcast when this slot is clicked by the player.
  * VShopWidget (or VTradeWidget) binds to this to drive selection state.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnShopSlotClicked,
-    FName, ItemID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnShopSlotClicked, FName, ItemID);
 
 
 // =============================================================================

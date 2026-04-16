@@ -25,8 +25,7 @@ class UVWeaponSkillTree;
  *
  * @param ChangedSlot   The slot that was just changed.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEquipmentChanged,
-    EVEquipmentSlot, ChangedSlot);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEquipmentChanged, EVEquipmentSlot, ChangedSlot);
 
 
 // ─────────────────────────────────────────────────────────────────────────────

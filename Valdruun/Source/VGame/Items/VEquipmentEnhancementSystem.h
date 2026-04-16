@@ -20,9 +20,7 @@ class UVArmorData;
  * @param AssetName   The DataAsset FName that was enhanced (e.g. DA_Weapon_SilverLongsword).
  * @param NewLevel    The enhancement level after the upgrade (1–EnhancementMaxLevel).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnEquipmentEnhanced,
-    FName,  AssetName,
-    int32,  NewLevel);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnEquipmentEnhanced, FName, AssetName, int32, NewLevel);
 
 
 // ─────────────────────────────────────────────────────────────────────────────

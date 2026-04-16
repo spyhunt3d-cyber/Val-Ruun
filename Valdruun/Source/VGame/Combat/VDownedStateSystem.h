@@ -10,8 +10,7 @@ class AVBaseCharacter;
 // ─── Delegate Declarations ────────────────────────────────────────────────────
 
 /** Fires when a companion's downed state changes (downed, revived, or died). */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCompanionDownedStateChanged,
-    AVBaseCharacter*, Character);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnCompanionDownedStateChanged, AVBaseCharacter*, Character);
 
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -267,8 +267,7 @@ public:
      * @param SlotColumn   The column of the clicked slot.
      * @param CharacterID  The occupant's ID (NAME_None if empty).
      */
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
-        FVOnSlotClicked, EVBattleRow, SlotRow, int32, SlotColumn, FName, CharacterID);
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnSlotClicked, EVBattleRow, SlotRow, int32, SlotColumn, FName, CharacterID);
     UPROPERTY(BlueprintAssignable, Category = "Formation Slot")
     FVOnSlotClicked OnSlotClicked;
 

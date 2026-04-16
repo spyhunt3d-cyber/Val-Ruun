@@ -8,10 +8,7 @@
 // Broadcast when a companion's approval crosses a tier boundary.
 // Used by dialogue systems and campfire triggers — NOT by the UI.
 // The player never sees tier names or approval numbers.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnApprovalTierChanged,
-    FName, CompanionID,
-    EVApprovalTier, OldTier,
-    EVApprovalTier, NewTier);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnApprovalTierChanged, FName, CompanionID, EVApprovalTier, OldTier, EVApprovalTier, NewTier);
 
 /**
  * UVApprovalSystem

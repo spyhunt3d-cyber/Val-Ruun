@@ -128,8 +128,7 @@ public:
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRecipeLearned, FName, RecipeID);
 
 // Broadcast when a craft succeeds (ingredients consumed, item added).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCraftSucceeded,
-    FName, RecipeID, int32, OutputCount);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCraftSucceeded, FName, RecipeID, int32, OutputCount);
 
 /**
  * UVCraftingSystem

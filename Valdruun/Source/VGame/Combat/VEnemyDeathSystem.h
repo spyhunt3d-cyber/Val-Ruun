@@ -16,9 +16,7 @@ class UVCombatTextLog;
  * Battle manager Blueprint binds this to spawn the correct death VFX/SFX
  * (dissolve, collapse, shatter, etc.) and to remove the enemy from the turn queue.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEnemyDied,
-    AVBaseCharacter*, DeadEnemy,
-    EVEnemyDeathType, DeathType);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEnemyDied, AVBaseCharacter*, DeadEnemy, EVEnemyDeathType, DeathType);
 
 // ─────────────────────────────────────────────────────────────────────────────
 

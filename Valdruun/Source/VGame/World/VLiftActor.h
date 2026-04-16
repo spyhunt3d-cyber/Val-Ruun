@@ -28,20 +28,13 @@ class AVValdruunPlayerController;
 // ---------------------------------------------------------------------------
 
 /** Fires when the lift starts moving. Blueprint plays motor SFX, starts vibration. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FOnLiftMovementStarted,
-    EVLiftState, NewState,
-    float, MovementDuration);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnLiftMovementStarted, EVLiftState, NewState, float, MovementDuration);
 
 /** Fires each tick while the lift moves, with normalized progress [0,1]. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FOnLiftMovementTick,
-    float, NormalizedProgress);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLiftMovementTick, float, NormalizedProgress);
 
 /** Fires when the lift arrives at a platform. Blueprint stops SFX, plays arrival clank. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FOnLiftArrived,
-    EVLiftState, ArrivedState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLiftArrived, EVLiftState, ArrivedState);
 
 
 /**

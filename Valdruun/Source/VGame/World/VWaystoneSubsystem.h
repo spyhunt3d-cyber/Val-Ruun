@@ -11,8 +11,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBeaconUnlocked, FName, BeaconID);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFastTravelCompleted, FName, DestinationID);
 
 // Broadcast when the Waystone charge count changes (travel or inn rest).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWaystoneChargesChanged,
-    int32, NewCharges, int32, MaxCharges);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWaystoneChargesChanged, int32, NewCharges, int32, MaxCharges);
 
 /**
  * UVWaystoneSubsystem

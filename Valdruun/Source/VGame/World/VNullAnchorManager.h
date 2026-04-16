@@ -24,10 +24,7 @@ class UVZoneManager;
  * @param AnchorID   The anchor whose state changed.
  * @param NewState   The new EVAnchorState value.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnAnchorStateChanged,
-    FName, AnchorID,
-    EVAnchorState, NewState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnAnchorStateChanged, FName, AnchorID, EVAnchorState, NewState);
 
 /**
  * Fired when all 9 anchors have been Destroyed, signaling that VCascadeManager

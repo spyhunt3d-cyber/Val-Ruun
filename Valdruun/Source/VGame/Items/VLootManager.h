@@ -64,8 +64,7 @@ struct FVLootResult
  * The full battle loot (all enemies) accumulates in PendingBattleLoot;
  * this delegate fires once per enemy defeat.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnLootGranted,
-    const FVLootResult&, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnLootGranted, const FVLootResult&, Result);
 
 
 // =============================================================================

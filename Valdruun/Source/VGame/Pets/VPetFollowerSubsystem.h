@@ -31,9 +31,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPetUnlocked, FName, PetID);
  * @param CompanionID  The companion selected (highest-priority active companion)
  *                     to deliver the reaction line. NAME_None if no companion active.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPetUnlockDialogueReady,
-    FName, PetID,
-    FName, CompanionID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPetUnlockDialogueReady, FName, PetID, FName, CompanionID);
 
 
 /**

@@ -22,8 +22,7 @@ class UVDifficultySubsystem;
  *
  * @param TutorialData  The entry to display (never null when this fires).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FVOnTutorialTriggered, UVTutorialData*, TutorialData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnTutorialTriggered, UVTutorialData*, TutorialData);
 
 /**
  * Broadcast when a Tier 3 Tutorial Log entry is newly unlocked.
@@ -31,8 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
  *
  * @param TutorialID  The newly-unlocked log entry ID.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FVOnLogEntryUnlocked, FName, TutorialID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnLogEntryUnlocked, FName, TutorialID);
 
 
 // =============================================================================

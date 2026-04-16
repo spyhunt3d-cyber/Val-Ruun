@@ -27,9 +27,7 @@ class UVSpawnManager;
  * @param NewChapterData   The UVChapterData asset for the incoming chapter.
  *                         Read ChapterTitle and ChapterSubtitle from here for the card.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterTransitionBegin,
-    int32, OldChapterIndex,
-    UVChapterData*, NewChapterData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterTransitionBegin, int32, OldChapterIndex, UVChapterData*, NewChapterData);
 
 /**
  * Broadcast in step 8 of the chapter transition sequence — after the save,
@@ -40,9 +38,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterTransitionBegin,
  * @param OldChapterIndex  The chapter that just ended (0-based).
  * @param NewChapterIndex  The chapter that is now active (0-based).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChanged,
-    int32, OldChapterIndex,
-    int32, NewChapterIndex);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChanged, int32, OldChapterIndex, int32, NewChapterIndex);
 
 
 // =============================================================================

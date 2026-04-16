@@ -6,8 +6,7 @@
 #include "VGuildPost.generated.h"
 
 // Broadcast when the player's Unveiled Rank increases.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUnveiledRankChanged,
-    int32, OldRank, int32, NewRank);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnUnveiledRankChanged, int32, OldRank, int32, NewRank);
 
 // Broadcast when a commission is accepted from the board.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCommissionAccepted, FName, QuestID);

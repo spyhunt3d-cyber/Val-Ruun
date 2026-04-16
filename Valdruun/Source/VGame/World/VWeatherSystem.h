@@ -9,8 +9,7 @@
 // by data assets like VZoneData without pulling in the full subsystem header.
 
 // Broadcast when the active weather in a zone changes.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChanged,
-    FName, ZoneID, EVWeatherType, NewWeather);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChanged, FName, ZoneID, EVWeatherType, NewWeather);
 
 /**
  * UVWeatherSystem

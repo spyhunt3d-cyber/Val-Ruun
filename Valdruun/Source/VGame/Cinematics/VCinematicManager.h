@@ -18,8 +18,7 @@ class AVValdruunPlayerController;
  * Fired when a cinematic begins playing.
  * @param CinematicID  The ID from UVCinematicData::CinematicID.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCinematicStarted,
-    FName, CinematicID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCinematicStarted, FName, CinematicID);
 
 /**
  * Fired when one beat/panel of a cinematic completes.
@@ -30,9 +29,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCinematicStarted,
  * @param CinematicID  Which cinematic this beat belongs to.
  * @param BeatIndex    0-based beat index (0 = first beat, 5 = sixth beat for opening).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicBeatCompleted,
-    FName, CinematicID,
-    int32, BeatIndex);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicBeatCompleted, FName, CinematicID, int32, BeatIndex);
 
 /**
  * Fired when a cinematic ends (either played fully or was skipped).
@@ -41,9 +38,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicBeatCompleted,
  * @param CinematicID  Which cinematic just ended.
  * @param bWasSkipped  True if the player skipped the cinematic early.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicEnded,
-    FName, CinematicID,
-    bool, bWasSkipped);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicEnded, FName, CinematicID, bool, bWasSkipped);
 
 /**
  * Fired when a TypeA in-engine cinematic should start playing.
@@ -54,8 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCinematicEnded,
  *
  * @param CinematicData  The full cinematic definition, including SequenceAsset.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTypeACinematicRequested,
-    UVCinematicData*, CinematicData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTypeACinematicRequested, UVCinematicData*, CinematicData);
 
 
 /**

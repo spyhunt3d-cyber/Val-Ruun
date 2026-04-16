@@ -86,9 +86,7 @@ enum class EVMotifScene : uint8
 // Broadcast when a motif fragment plays (e.g. to trigger Blueprint sound playback).
 // NoteIndices are the 0-based note positions that played in this appearance.
 // Scene identifies which story moment triggered the fragment.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMotifNotesPlayed,
-    const TArray<int32>&, NoteIndices,
-    EVMotifScene, Scene);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMotifNotesPlayed, const TArray<int32>&, NoteIndices, EVMotifScene, Scene);
 
 // Broadcast when all 7 notes have been heard for the first time.
 // Fires once, permanently, when the bitmask becomes full.

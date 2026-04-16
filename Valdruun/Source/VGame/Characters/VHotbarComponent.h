@@ -21,11 +21,7 @@
  * ItemID: NAME_None when the slot was cleared.
  * VHotbarWidget binds to this to refresh individual slot icons.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FOnHotbarSlotChanged,
-    int32, SlotIndex,
-    FName, ItemID
-);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnHotbarSlotChanged, int32, SlotIndex, FName, ItemID);
 
 /**
  * Fired after UseItemInSlot() successfully removes one item from inventory.
@@ -36,12 +32,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
  * ItemID:         The item that was consumed.
  * RemainingCount: How many the player still holds after use (0 = ran out, slot NOT auto-cleared).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
-    FOnHotbarItemUsed,
-    int32, SlotIndex,
-    FName, ItemID,
-    int32, RemainingCount
-);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnHotbarItemUsed, int32, SlotIndex, FName, ItemID, int32, RemainingCount);
 
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -9,15 +9,13 @@
 #include "VInventoryComponent.generated.h"
 
 // Broadcast when the item stack count for any item changes.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnItemStackChanged,
-    FName, ItemID, int32, NewCount);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnItemStackChanged, FName, ItemID, int32, NewCount);
 
 // Broadcast when the gold amount changes.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGoldChanged, int32, NewAmount);
 
 // Broadcast when a weapon is equipped or unequipped from a slot.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeaponEquipped,
-    int32, Slot, UVWeaponData*, WeaponData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeaponEquipped, int32, Slot, UVWeaponData*, WeaponData);
 
 /**
  * UVInventoryComponent

@@ -124,8 +124,7 @@ struct FVFastTravelEntry
  *
  * @param Entry  The destination entry the player tapped.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFastTravelDestinationSelected,
-    const FVFastTravelEntry&, Entry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnFastTravelDestinationSelected, const FVFastTravelEntry&, Entry);
 
 /**
  * Broadcast when fast travel is confirmed and the level should load.

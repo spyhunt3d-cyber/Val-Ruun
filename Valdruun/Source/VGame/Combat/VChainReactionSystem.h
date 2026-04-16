@@ -135,10 +135,7 @@ struct FVChainPattern
  * @param Attacker   The character whose hit completed the chain (the follow-up attacker).
  * @param Target     The target the chain fired on.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnChainReactionDetected,
-    FName,            ChainID,
-    AVBaseCharacter*, Attacker,
-    AVBaseCharacter*, Target);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnChainReactionDetected, FName, ChainID, AVBaseCharacter*, Attacker, AVBaseCharacter*, Target);
 
 
 // =============================================================================

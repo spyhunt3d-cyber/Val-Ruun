@@ -125,9 +125,7 @@ public:
      * @param Character     The character whose stats were recalculated.
      * @param FinalStats    The finished stat struct from the pipeline.
      */
-    DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStatsRecalculated,
-        AVBaseCharacter*, Character,
-        FVCharacterStats, FinalStats);
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnStatsRecalculated, AVBaseCharacter*, Character, FVCharacterStats, FinalStats);
 
     UPROPERTY(BlueprintAssignable, Category = "Stat Recalculation")
     FOnStatsRecalculated OnStatsRecalculated;

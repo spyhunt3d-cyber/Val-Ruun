@@ -34,32 +34,25 @@ class AVProtagonist;
  * Fires when a traversal begins.
  * Blueprint: play start SFX, lock input, begin traversal anim blend.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FOnTraversalStarted,
-    EVTraversalPathType, PathType,
-    float, TotalDuration);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTraversalStarted, EVTraversalPathType, PathType, float, TotalDuration);
 
 /**
  * Fires each tick during traversal with normalized progress [0,1].
  * Blueprint: drive camera, UI progress indicator.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FOnTraversalProgressTick,
-    float, NormalizedProgress);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTraversalProgressTick, float, NormalizedProgress);
 
 /**
  * Fires when the protagonist reaches the spline end.
  * Blueprint: unlock input, play arrival anim, trigger zone transition if needed.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-    FOnTraversalCompleted,
-    FName, DestinationZoneID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTraversalCompleted, FName, DestinationZoneID);
 
 /**
  * Fires when traversal is aborted mid-path (zone transition, combat, etc.).
  * Blueprint: snap protagonist back to safe position, restore camera.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_NoParams(FOnTraversalCancelled);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTraversalCancelled);
 
 
 // ---------------------------------------------------------------------------

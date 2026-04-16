@@ -14,8 +14,7 @@ class UVDifficultySubsystem;
 // Broadcast when the player changes any setting via VSettingsWidget.
 // VWorldMapWidget, VHUD, and Blueprint UI widgets bind this to re-apply
 // colorblind palettes, text size, and reduced-FX flags immediately.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSettingsChanged,
-    const FVSettingsSaveData&, NewSettings);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSettingsChanged, const FVSettingsSaveData&, NewSettings);
 
 
 /**

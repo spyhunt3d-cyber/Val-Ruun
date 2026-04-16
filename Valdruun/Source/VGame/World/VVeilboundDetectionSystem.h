@@ -24,9 +24,7 @@ class UVCityStanding;
  * @param NPCID   The exposed NPC's identifier (matches UVNPCData::NPCID).
  * @param Rank    The agent's rank — drives which behaviour branch to pick.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnVeilboundExposed,
-    FName, NPCID,
-    EVVeilboundRank, Rank);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnVeilboundExposed, FName, NPCID, EVVeilboundRank, Rank);
 
 /**
  * Fired when Cassin's dossier is revealed (Chapter 3+), surfacing all

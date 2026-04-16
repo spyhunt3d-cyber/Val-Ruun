@@ -21,15 +21,13 @@ class UVUnveiledRankManager;
  * Broadcast when a purchase succeeds. Carries ItemID and quantity bought.
  * VInventoryWidget or a future ShopWidget binds to this to refresh the display.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnItemSold,
-    FName, ItemID, int32, Quantity);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnItemSold, FName, ItemID, int32, Quantity);
 
 /**
  * Broadcast when the player sells an item back to the shop.
  * Carries ItemID, quantity, and gold received.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnItemBoughtBack,
-    FName, ItemID, int32, Quantity, int32, GoldReceived);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnItemBoughtBack, FName, ItemID, int32, Quantity, int32, GoldReceived);
 
 
 // =============================================================================

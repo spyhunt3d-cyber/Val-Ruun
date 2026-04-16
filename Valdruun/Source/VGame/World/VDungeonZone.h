@@ -17,9 +17,7 @@
  * @param ZoneName   Human-readable name of the zone just entered.
  * @param ZoneIndex  Index of this zone within the parent dungeon (0-based).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDungeonZoneEntered,
-    FName, ZoneName,
-    int32, ZoneIndex);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDungeonZoneEntered, FName, ZoneName, int32, ZoneIndex);
 
 /**
  * Fired once — the first time the player steps into Zone 0 of a dungeon (ZoneIndex == 0).
@@ -38,8 +36,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFirstRoomEntered, FName, DungeonI
  *
  * @param ZoneName  The zone that was just fully cleared.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDungeonZoneCleared,
-    FName, ZoneName);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDungeonZoneCleared, FName, ZoneName);
 
 /**
  * Fired when the player activates a Checkpoint Beacon inside this zone.
@@ -48,9 +45,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDungeonZoneCleared,
  * @param BeaconTag   The tag name of the beacon actor that was activated.
  * @param ZoneName    The zone the beacon belongs to.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCheckpointBeaconActivated,
-    FName, BeaconTag,
-    FName, ZoneName);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCheckpointBeaconActivated, FName, BeaconTag, FName, ZoneName);
 
 
 // ─────────────────────────────────────────────────────────────────────────────

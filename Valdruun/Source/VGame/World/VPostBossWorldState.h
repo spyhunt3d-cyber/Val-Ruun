@@ -12,10 +12,7 @@
  * Fired after a boss is defeated and its world-state zones are flagged.
  * AffectedZoneIDs contains the zone IDs now in post-boss state.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
-    FVOnBossWorldStateApplied,
-    FName,              BossID,
-    TArray<FName>,      AffectedZoneIDs);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBossWorldStateApplied, FName, BossID, TArray<FName>, AffectedZoneIDs);
 
 /**
  * Fired once when all 7 Archons have been defeated.

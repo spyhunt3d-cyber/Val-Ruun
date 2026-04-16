@@ -23,10 +23,7 @@ class UVAchievementManager;
  * @param Attacker    The party member who triggered the chain (the "trigger" action).
  * @param Target      The enemy who was targeted (receives the chain's bonus effect).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainReactionFired,
-    UVChainReactionData*, ChainData,
-    AVBaseCharacter*,     Attacker,
-    AVBaseCharacter*,     Target);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainReactionFired, UVChainReactionData*, ChainData, AVBaseCharacter*, Attacker, AVBaseCharacter*, Target);
 
 
 // =============================================================================

@@ -21,8 +21,7 @@ class UVSaveManager;
  * @param NewAmount  The new gold total after the change.
  * @param Delta      How much was added (positive) or spent (negative).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGoldChanged,
-    int32, NewAmount, int32, Delta);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGoldChanged, int32, NewAmount, int32, Delta);
 
 /**
  * Broadcast whenever the Unveiled Marks balance changes.
@@ -32,8 +31,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGoldChanged,
  * @param NewAmount  The new Unveiled Marks total.
  * @param Delta      Amount added (positive) or spent (negative).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnUnveiledMarksChanged,
-    int32, NewAmount, int32, Delta);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnUnveiledMarksChanged, int32, NewAmount, int32, Delta);
 
 
 // =============================================================================

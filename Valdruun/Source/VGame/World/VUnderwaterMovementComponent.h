@@ -17,8 +17,7 @@ class AVProtagonist;
  *
  * @param bIsNowUnderwater  True when entering water, false when exiting.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnUnderwaterStateChanged,
-    bool, bIsNowUnderwater);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnUnderwaterStateChanged, bool, bIsNowUnderwater);
 
 /**
  * UVUnderwaterMovementComponent

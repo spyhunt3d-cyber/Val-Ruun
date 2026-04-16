@@ -14,11 +14,7 @@
  * Fired when a player successfully examines an object.
  * bHasCompanionComment is true when the companion is active and has a comment.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(
-    FVOnExamineTriggered,
-    FName,  ExamineID,
-    FText,  DisplayText,
-    bool,   bHasCompanionComment);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnExamineTriggered, FName, ExamineID, FText, DisplayText, bool, bHasCompanionComment);
 
 // ------------------------------------------------------------------
 

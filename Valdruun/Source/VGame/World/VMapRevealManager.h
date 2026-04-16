@@ -64,9 +64,7 @@ enum class EVMapRevealState : uint8
  * @param RegionID    The region that changed.
  * @param NewState    The new reveal state (always higher than the old state).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnRegionRevealChanged,
-    FName, RegionID,
-    EVMapRevealState, NewState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnRegionRevealChanged, FName, RegionID, EVMapRevealState, NewState);
 
 /**
  * Broadcast when the player successfully purchases a map section from a Cartographer.
@@ -75,9 +73,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnRegionRevealChanged,
  * @param RegionID    The region that was purchased.
  * @param GoldSpent   How much gold was charged.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMapSectionPurchased,
-    FName, RegionID,
-    int32, GoldSpent);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMapSectionPurchased, FName, RegionID, int32, GoldSpent);
 
 
 // =============================================================================

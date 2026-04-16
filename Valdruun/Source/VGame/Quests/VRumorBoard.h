@@ -11,15 +11,11 @@ class UVChapterStateMachine;
 
 // Broadcast when the player reads a rumor from a city board.
 // RumorID: the rumor that was just read. CityID: the city board it was on.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnRumorRead,
-    FName, RumorID,
-    FName, CityID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnRumorRead, FName, RumorID, FName, CityID);
 
 // Broadcast when reading a rumor causes a topic's threshold to be crossed,
 // unlocking a Hidden Quest Chain. QuestFlag: the flag set in VQuestManager.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnHiddenQuestUnlocked,
-    FName, Topic,
-    FName, QuestFlag);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnHiddenQuestUnlocked, FName, Topic, FName, QuestFlag);
 
 // Broadcast when a city board is repopulated (after chapter transition or city entry).
 // CityID: which city's board changed.
@@ -238,7 +234,7 @@ private:
      * Key = CityID. Value = array of up to RumorBoardSlotCount rumor assets.
      * Cleared on chapter transition and repopulated by Blueprint/level designers.
      */
-    UPROPERTY()
+    // TMap<K,TArray<V>> cannot be a UPROPERTY. DataAsset refs kept alive by the DataRegistry.
     TMap<FName, TArray<TObjectPtr<UVRumorData>>> CityBoards;
 
     /**

@@ -25,8 +25,7 @@ class UVMomentumGauge;
  * VCombatComponent listens to block further Forbidden Technique use this battle.
  * VHUDWidget listens to show the "Forbidden Technique used" warning.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnForbiddenTechniqueUsed,
-    AVBaseCharacter*, Caster);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnForbiddenTechniqueUsed, AVBaseCharacter*, Caster);
 
 /**
  * Fires when Spiritcaller activates Spirit Confluence.
@@ -40,9 +39,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnConfluenceActivated);
  * Reports which enemy's skill set has been copied.
  * VSkillMenuWidget swaps displayed skills to the mirrored set.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMirrorActivated,
-    AVBaseCharacter*, MirroredEnemy,
-    const TArray<UVSkillNode*>&, CopiedSkills);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMirrorActivated, AVBaseCharacter*, MirroredEnemy, const TArray<UVSkillNode*>&, CopiedSkills);
 
 /**
  * Fires after every successful skill execution, with the full effect breakdown.
@@ -52,10 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnMirrorActivated,
  * @param SkillNode   The skill data asset that was executed.
  * @param Targets     All characters that were affected.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnSkillExecuted,
-    AVBaseCharacter*,          Caster,
-    const UVSkillNode*,        SkillNode,
-    const TArray<AVBaseCharacter*>&, Targets);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnSkillExecuted, AVBaseCharacter*, Caster, const UVSkillNode*, SkillNode, const TArray<AVBaseCharacter*>&, Targets);
 
 
 // =============================================================================

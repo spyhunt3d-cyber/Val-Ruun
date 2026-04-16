@@ -26,10 +26,7 @@ class UVAudioManager;
  * @param BattleCenter    World position to use as the camera focus point.
  * @param AmbushChance    Effective ambush probability (already includes night bonus).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnEncounterInitiated,
-    UVEncounterData*, EncounterData,
-    FVector, BattleCenter,
-    float, AmbushChance);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnEncounterInitiated, UVEncounterData*, EncounterData, FVector, BattleCenter, float, AmbushChance);
 
 /**
  * Broadcast when a combat encounter concludes.
@@ -37,9 +34,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnEncounterInitiated,
  * @param EncounterID   The ID of the encounter that just ended.
  * @param bPlayerWon    True if the party survived; false if game-over conditions fired.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEncounterComplete,
-    FName, EncounterID,
-    bool, bPlayerWon);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnEncounterComplete, FName, EncounterID, bool, bPlayerWon);
 
 
 // =============================================================================

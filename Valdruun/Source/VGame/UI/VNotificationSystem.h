@@ -80,8 +80,7 @@ struct FVNotificationEntry
 
 
 // Broadcast when a notification becomes the active toast (it is now showing).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnNotificationShown,
-    const FVNotificationEntry&, Entry);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnNotificationShown, const FVNotificationEntry&, Entry);
 
 // Broadcast when the active toast auto-dismisses and the queue is now empty.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnNotificationQueueEmpty);

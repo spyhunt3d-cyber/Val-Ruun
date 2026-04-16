@@ -1,8 +1,8 @@
 #pragma once
 
-// VDebugCommands is compiled and linked ONLY in non-shipping builds.
-// In a shipping build the entire class is removed from the binary.
-#if !UE_BUILD_SHIPPING
+// VDebugCommands registers debug console commands for rapid iteration.
+// ShouldCreateSubsystem() returns false in shipping builds so the subsystem
+// never instantiates — UHT requires UCLASS to be outside any #if block.
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -255,6 +255,19 @@ private:
      * @param World  The current game world.
      */
     void Exec_ListFlags(const TArray<FString>& Args, UWorld* World);
-};
 
-#endif // !UE_BUILD_SHIPPING
+public:
+
+    /**
+     * Prevents this subsystem from instantiating in shipping builds.
+     * UHT requires UCLASS outside any #if block, so we gate at runtime instead.
+     */
+    virtual bool ShouldCreateSubsystem(UObject* Outer) const override
+    {
+#if UE_BUILD_SHIPPING
+        return false;
+#else
+        return Super::ShouldCreateSubsystem(Outer);
+#endif
+    }
+};

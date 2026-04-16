@@ -21,8 +21,8 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–85+)
-- `docs/claude-phases-archive-*.md` — archived phases 1–40
+- `docs/claude-phases.md` — per-phase implementation record (phases 84–89+)
+- `docs/claude-phases-archive-*.md` — archived phases 1–83
 
 ## Critical Naming Conventions
 - Classes: `V` prefix — `VCombatComponent`, `VBaseCharacter`
@@ -43,8 +43,8 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~614 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
-- All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/` subdirectories are populated
+~625 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+- All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/`, `Dialogue/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
 1. Add phase notes to `docs/claude-phases.md` using the template at the top of that file
@@ -53,12 +53,25 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.**
+Phases 1–89 complete (including Blueprint Hook Audit polish pass). ~625 source files, ~181,500 lines C++. **Next phase: 90.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
 - Lookup pattern: `UVDataRegistry::Get(this)->GetItem(VItemIDs::Hearthvial)`
 - Namespaces: `VItemIDs`, `VWeaponTypeIDs`, `VSkillIDs`, `VQuestIDs`, `VEnemyIDs`, `VNPCIDs`, `VZoneIDs/VCityIDs`
+
+## Blueprint Accessibility Pattern (value-copy wrappers)
+Blueprint cannot pass structs by mutable reference, so several C++ pointer/ref APIs have BlueprintPure value-copy companions:
+- `VDialogueManager::GetCurrentNodeData()` → returns `FVDialogueNode` by value (BP reads DialogueText, SpeakerID, VoiceAsset, Expression, Choices); use alongside `IsDialogueActive()` to distinguish "no dialogue" from empty node
+- `VStatusEffectManager::GetStatsWithModifiers(FVCharacterStats BaseStats)` → returns modified copy; C++ callers should use `ApplyStatModifiers(InOutStats)` directly to avoid the copy overhead
+- When adding new C++ APIs, add a `UFUNCTION(BlueprintPure)` value-copy overload whenever the primary function takes a struct by mutable reference or returns a pointer
+
+## Voice Line Registry (VAudioManager — Phase 89 Polish)
+All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `VoiceLineID FName`. Blueprint resolves that ID to a playable asset via:
+- **`UVAudioManager::VoiceLineRegistry`** — `TMap<FName, TObjectPtr<USoundBase>>` UPROPERTY; populate in UE5 editor under `BP_VAudioManager → Audio|Voice → Voice Line Registry`
+- **`UVAudioManager::GetVoiceLineAsset(FName VoiceLineID)`** — BlueprintPure; returns null and logs Warning if ID is missing (treat as "VO not yet recorded", show subtitles only)
+- Blueprint VO routing: bind to `OnBossDialogueLine` / `OnBanterLineReady` → call `GetVoiceLineAsset(VoiceLineID)` → play via `PlaySound2D`; hold subtitle for `BossDialogueSubtitleHoldSeconds` (3.5s)
+- **Full dialogue tree lines** (`FVDialogueNode::VoiceAsset`) use a direct `TObjectPtr<USoundBase>` on the node — they do NOT use VoiceLineRegistry; registry is only for the ambient/boss/banter FName-based systems
 
 ## Key Subsystems (all UGameInstanceSubsystem unless noted)
 - `VDifficultySubsystem` — live difficulty multipliers
@@ -71,7 +84,7 @@ Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.
 - `VFettlewickScheduler` — global query API for Fettlewick's current city and per-chapter inventory seed; bridges actor-level schedule to quest/achievement systems
 - `VFirstBootManager` — first-launch detection + settings persistence; reads/writes `VSaveSlots::Settings` (`"SaveSlot_Settings"`); fires `OnFirstBootSequenceBegin` / `OnFirstBootSequenceComplete`; **never delete this slot via VSaveManager**
 - `VTacticalAdvisorSystem` — zone threat intelligence, companion recommendations, combat advisories; reads `UVZoneThreatData` DataAssets assigned to `UVZoneData::ThreatProfile`; advisory is info-only, never gameplay-gating; Nullborn difficulty suppresses combat advisory display
-- `VBanterManager` — companion banter selection and queueing; binds to 8 VGameEventDispatcher delegates; 6-gate eligibility filter (party, approval, context, quest flag, per-line cooldown, per-companion cooldown); staleness selection (least-recently-spoken companion first); `NullriftWarnedZones TSet<FName>` member (not local static) for debounce; banter is transient — cooldowns reset per session, no save data
+- `VBanterManager` — companion banter selection and queueing; binds to 8 VGameEventDispatcher delegates; 6-gate eligibility filter (party, approval, context, quest flag, per-line cooldown, per-companion cooldown); staleness selection (least-recently-spoken companion first); `NullriftWarnedZones TSet<FName>` member (not local static) for debounce; banter is transient — cooldowns reset per session, no save data; **Phase 89:** `TriggerAmbientLine(FVBanterLine)` BlueprintCallable fires ambient NPC lines through the same OnBanterLineReady pipeline — fires immediately if banter is not active, discards if banter is active (ambient = lowest priority)
 - `VCompanionRelationshipManager` — directional companion-to-companion relationship values; keyed by `"SubjectID|ObjectID"` **FString** (NOT FName — FName is case-insensitive, causing hash collisions on composite keys); tier thresholds at 20/50/80; `SaveToSaveData / RestoreFromSaveData` must be called by VSaveManager; `ResetAllRelationships()` called by VNewGamePlusManager
 - `VPartyReactionSystem` — fires companion reaction lines to party events; binds to 4 dispatcher delegates; 6-gate eligibility filter; global cooldown 20s, per-companion 45s; applies `RelationshipValueDelta` after each fired line; cooldowns are session-only
 - `VCompanionObservationSystem` — fires world-observation lines on zone/nullrift/anchor/day events; tracks `FirstVisitedZones TSet<FName>` (zone added BEFORE observation fires); nullrift threshold at 0.5 (crossing from below only); `FiredObservationAssetNames TSet<FName>` for once-per-playthrough tracking; 60s global cooldown
@@ -88,12 +101,15 @@ Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.
 - `VShopBuybackSystem` — per-shop FIFO ring of up to 10 sold items (`BuybackListMaxSize`); `NotifyItemSold()` called by VShopWidget on confirm-sell; `BuybackItem()` deducts gold and restores item; clears all lists on chapter announced event; buyback list persisted as `TMap<FName, TArray<FVBuybackEntry>>` in `FVProtagonistSaveData`
 - `VLootDespawnSystem` — time-based loot pickup cleanup; standard loot 300s, gold-only 60s, key items never despawn; zone transition clears all via `OnZoneTransitioned`; uses `TMap<TWeakObjectPtr<AVLootPickupActor>, FTimerHandle>` with lambda capture (never raw pointer)
 - `VPuzzleHintSystem` — opt-in puzzle hints; single repeating 30s timer ticks all active puzzles; tiers gate L2 on L1 delivered, L3 on L2; Nullborn returns FLT_MAX (hints never fire); hint state is transient (NOT saved — loading inside a puzzle resets timer by design)
+- `VBattleManager` — ATB combat orchestrator (Phase 86); zero-tick event-driven; bridges VEncounterManager → VCombatComponent → all combat subsystems; owns MomentumGauge + ChainSystem + InterruptSystem via `NewObject<>(this)`; turn loop: BeginNextTurn → OnTurnEnded → ChainCheck (0.15s) → StatusTick (0.10s) → CheckCombatEnd; Victory path calls `VLootManager::GenerateEncounterRewards` + `VExperienceManager::GrantCombatXP`; **Phase 89:** Victory path must also call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` on boss kill
 
 ## Key Components & Actors (not subsystems)
 - `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
 - `VArchonSkillComponent` (UActorComponent on `AVBossCharacter`) — dispatches by `ArchonIndex (1–7)` to per-Archon skill handlers; Blueprint wires VFX/audio via `On*` BIEs
 - `VCompanionExplorationAbility` (UActorComponent on each `AVCompanion`) — manages one exploration ability per companion; `PrimaryComponentTick.bStartWithTickEnabled = false` — enabled only for Passive/OnProximity triggers; 3-gate eligibility (party active, approval tier, quest flag); assign `DA_CompanionAbility_<CompanionID>` in component defaults
 - `VCompanionFollowFormation` (UActorComponent on `AVCompanion`) — exploration formation following; `PrimaryComponentTick.bCanEverTick = false`; parent AVCompanion calls `TickFollow(DeltaTime)` directly; slot 0 = right, slot 1 = left in Loose; auto-switches to SingleFile via `DetectNarrowCorridor()` (UNavigationSystemV1::ProjectPointToNavigation ±NavNarrowThreshold*0.5f from protagonist); emergency teleport after `FollowFormationTeleportSeconds` (3s) of NavMesh failure; fires `FVOnFormationTypeChanged` delegate on switch
+- `VAmbientDialogueBankComponent` (UActorComponent on NPC actors, Phase 89) — holds per-NPC-instance cooldown state (`TMap<int32, float> LineLastPlayedTime`); `TryGetLine(FText&, FName&)` does weighted-random pick after quest flag + cooldown eligibility; `PrimaryComponentTick.bCanEverTick = false`; cooldown state is NOT serialized (resets on load by design); `VNPCInteractable::Interact_Implementation()` lazily creates this component if missing
+- `UVBossDialogueComponent` (UActorComponent on `AVBossCharacter`, Phase 89) — scripted boss voice-lines; `TSet<FName> PlayedLineKeys` for one-shot session tracking (not serialized); `TryPlayOpeningLine()` / `TryPlayPhaseTransitionLine(NewPhaseIndex)` / `TryPlayDefeatLine(bTrueEndingEligible)`; broadcasts `FOnBossDialogueLine(BossID, LineText, VoiceLineID)`; **created by AVBossCharacter::BeginPlay() via NewObject<>** if BossDialogueData is assigned; `TryPlayDefeatLine` is NOT called from VBossCharacter — VBattleManager calls `BossChar->PlayDefeatDialogue()` on victory
 - `AVExamineSystem` (AActor + IVInteractable) — lore-tagged world objects; assign `DA_Examine_*` per instance; `CanInteract_Implementation` checks `RequiredChapter`; `ResolveDisplayText()` switches between normal and alternate text based on quest flags; `OnExaminePopupRequested` BIE fires after eligibility resolves; auto-dismiss timer uses `ExamineAutoDismissSeconds` (5.0s)
 
 ## Key UObjects (per-battle-manager instances, not subsystems)
@@ -113,12 +129,32 @@ Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.
 - `EnemyData->SkillSet != null` → new path: `VEnemyAIDecisionTree::SelectSkill()` + `ExecuteAISkill` BIE
 - Never assign a SkillSet to an enemy without also implementing `ExecuteAISkill` in that enemy's Blueprint
 
-## Banter System — Key Rules (Phase 74)
-- `VBanterManager::TriggerBanter()` is the only public entry point — do NOT call it for events already handled by the 8 auto-bound dispatcher events (double-fire)
+## Banter System — Key Rules (Phase 74 + 89)
+- `VBanterManager::TriggerBanter()` is the only public entry point for companion banter — do NOT call it for events already handled by the 8 auto-bound dispatcher events (double-fire)
+- `TriggerAmbientLine(FVBanterLine)` is the entry point for ambient NPC one-liners (Phase 89); fires immediately if banter channel is clear, discards otherwise (ambient = lowest priority)
 - `NullriftWarnedZones` is a `UPROPERTY TSet<FName>` member on VBanterManager — NOT a local static (must be clearable in Deinitialize and on NG+ reset)
 - Banter ≠ dialogue: no player input, no VDialogueManager involvement, no save state
-- `FVBanterLine` broadcast struct decouples Blueprint from DataAsset lifetime (same pattern as `FVCombatAdvisory`)
-- Blueprint must NOT call TriggerBanter for combat/world events — the dispatcher bindings handle those automatically
+
+## Dialogue System — Ambient Bank Pattern (Phase 89)
+- Generic NPCs (guards, shopkeepers, townsfolk) use `UVAmbientDialogueBank` (UDataAsset) + `UVAmbientDialogueBankComponent` (UActorComponent) instead of full VDialogueData node trees
+- Asset naming: `DA_AmbientBank_<NPCArchetype>_<Kingdom>` (e.g. `DA_AmbientBank_Guard_Selmyra`)
+- `VNPCInteractable::Interact_Implementation()` checks ambient path FIRST — before the `!DialogueAsset` guard; lazily creates the component if missing; falls through to full dialogue tree if no eligible line
+- Ambient lines route through `VBanterManager::TriggerAmbientLine()` → `OnBanterLineReady` → Blueprint VBanterWidget — **zero new UI wiring needed**
+- `AmbientLineDefaultCooldownSeconds = 60.0f` in `ValdruunConstants::`; overridden per-bank by `UVAmbientDialogueBank::CooldownSeconds`
+- `VDialogueManager::GetCurrentNodeData()` (BlueprintPure) — returns current node by value; use in `OnNodeDisplayed` handlers to read DialogueText, SpeakerID, VoiceAsset, Expression; returns empty `FVDialogueNode{}` if no dialogue is active; always pair with `IsDialogueActive()`
+
+## Boss Dialogue System — Key Rules (Phase 89)
+- `UVBossDialogueData` (DataAsset) naming: `DA_BossDialogue_<BossID>` (e.g. `DA_BossDialogue_Voryn`)
+- `AVBossCharacter::BeginPlay()` creates `UVBossDialogueComponent` via `NewObject<>` if `BossDialogueData` is assigned; immediately calls `TryPlayOpeningLine()`
+- `ExecutePhaseTransition()` calls `BossDialogueComp->TryPlayPhaseTransitionLine(CurrentPhaseIndex)` **after** `OnPhaseTransition()` BIE
+- **`TryPlayDefeatLine` is NOT called from VBossCharacter** — VBattleManager owns defeat; call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` from `VBattleManager::CheckCombatEnd()` victory path
+- `PhaseTransitionLines` index: `[0]` = entering Phase 2 (`NewPhaseIndex=1`); `ArrayIndex = NewPhaseIndex - 1`
+- Voryn audio bus routing: all lines → `VoiceBus_Voryn_Echo`; final True Ending defeat line (`VA_Voryn_Defeat_TE_Final`, text "Good.") → `VoiceBus_Clean`; Blueprint checks `VoiceLineID` in `OnBossDialogueLine` handler
+- `BossDialogueSubtitleHoldSeconds = 3.5f` in `ValdruunConstants::`
+
+## Campfire System — Key Rules (Phase 89 Polish)
+- `VCampfireSystem::TriggerInnRestFromCurrentParty()` (BlueprintCallable) — convenience overload that auto-queries `VCompanionManager::GetAllRecruitedCompanions()` and `GetActiveParty()` then calls `TriggerInnRest()`; use this from inn rest Blueprints to avoid manually querying VCompanionManager first
+- `TriggerInnRest(RecruitedCompanions, ActiveParty)` remains the primary C++ entry point for cases where the caller already has the party arrays
 
 ## Equipment System — Dual-Path Armor Storage (Phases 58 + 77)
 - **Legacy path** — `TObjectPtr<UVItemData> Armor/Accessory` on `VEquipmentComponent`; used by `Equip()`; backward-compat
@@ -130,7 +166,6 @@ Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.
 - `VInventoryComponent::AddItem()` delegates through `UVInventoryProtectionSystem::GetAddableCount()` before writing to `ItemStacks`; partial adds are allowed (adds as many as fit)
 - `IsProtectedKeyItem()` uses `ItemID.ToString().StartsWith("item_memory_stone_")` prefix check for memory stones (FName→FString required — FName comparison is case-insensitive but `StartsWith` on FString is correct)
 - `FVBuybackEntry.SoldAtGameTime` uses `VTimeSubsystem::GetTotalGameTimeSeconds()` float accumulator (NOT in-game days) for FIFO ordering
-- `UVShopBuybackSystem::BuybackItem()` also checks `IsProtectedKeyItem()` as a safety net (key items cannot be sold, so should never appear in buyback)
 - Quest expiry uses `ForceCompleteQuest()` + `SetFlag("{id}_expired", 1)` — there is no `FailQuest()` on VQuestManager
 
 ## Colorblind Widget — Key Rule (Phase 85)
@@ -140,16 +175,15 @@ Phases 1–85 complete. ~614 source files, ~179,500 lines C++. **Next phase: 86.
 - Track unlocks recorded by `VMusicCrossfadeManager` calling static `UVSoundTestWidget::UnlockTrack(World, TrackID, ZoneID)` on first-heard; unlock state stored in `FVSoundTestSaveData` on `FVProtagonistSaveData`; `StopTrack()` (and NativeDestruct) restores world music via `PreviewPreviousTrackID`
 
 ## VTypes.h Notable Additions (recent phases)
+- **Phase 86:** `EVBattleState` (Idle/Initializing/AwaitingInput/ResolvingAction/CheckingChains/ApplyingEffects/CheckingEndCondition/Victory/Defeat)
 - **Phase 85:** `EVFormationType` (Loose/VFormation[reserved]/SingleFile), `EVGalleryCategory` (StoryMoments/CompanionScenes/ArchonEncounters/MemoryStones/Endings), `EVLootDespawnReason` (TimerExpired/ZoneExited/Collected/ForceCleared)
 - **Phase 84:** `EVQuestJournalTab` (Active/Completed/Guild), `EVQuestSortFilter` (Default/ByTier/GuildOnly/MainQuestOnly)
 - **Phase 83:** `EVExplorationTrigger` (3: Passive/OnProximity/OnInteract), `EVTerrainModifierType` (8), `EVScheduleExceptionType` (4: HideNPC/ForceLocation/ForceDialogue/AddNPC)
 - **Phase 82:** `EVCharacterCombatState` (4: Active/Downed/Dead/Fled), `EVHazardType` (7), `EVEnemyDeathType` (6), `EVLogEntryType` (10)
 - **Phase 78:** `EVRelationshipTier` (4: Distant/Cordial/Close/Bonded), `EVPartyReactionTrigger` (9), `EVObservationTrigger` (8)
-- **Phase 77:** `EVEnhancementResult` (4: Success/AlreadyMaxLevel/InsufficientMaterials/InsufficientGold)
 - **Phase 75:** `EVInterruptType` (4: None/Delay/Advance/InsertNow)
 - **Phase 74:** `EVBanterTrigger` (11 values)
 - **Phase 73:** `EVEnemySkillType` (13), `EVEnemyTargetType` (9), `EVAIBehaviorMode` (6)
-- **Phase 70:** `EVCharacterStatID` (8) + `FullMasteryStat` on `FVCharacterStats`
 
 ## VValdruunSaveGame.h Notable Additions (recent phases)
 - **Phase 85:** `FVSoundTestSaveData` (UnlockedTrackIDs TArray<FName>, TrackFirstHeardZone TMap<FName,FName>); `FVPostGameStatsData` (combat/economy/guild/world/story int32 counters + MostKilledEnemyID FName) — both added to `FVProtagonistSaveData`; structs must be defined BEFORE FVProtagonistSaveData in the header

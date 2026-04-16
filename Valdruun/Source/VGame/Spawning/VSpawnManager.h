@@ -20,8 +20,7 @@ class UVValdruunSaveGame;
  *
  * @param ClearedVolume  The volume that was just fully cleared.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSpawnVolumeCleared,
-    AVSpawnVolume*, ClearedVolume);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnSpawnVolumeCleared, AVSpawnVolume*, ClearedVolume);
 
 
 // =============================================================================

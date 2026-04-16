@@ -11,10 +11,7 @@ class UVStatusEffectManager;
 // ─── Delegate Declarations ────────────────────────────────────────────────────
 
 /** Fires when a character enters or starts their turn on a hazard tile. */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnHazardTriggered,
-    AVBaseCharacter*, AffectedCharacter,
-    EVHazardType, HazardType,
-    bool, bEffectApplied);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnHazardTriggered, AVBaseCharacter*, AffectedCharacter, EVHazardType, HazardType, bool, bEffectApplied);
 
 // ─────────────────────────────────────────────────────────────────────────────
 

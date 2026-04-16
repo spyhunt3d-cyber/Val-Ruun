@@ -25,8 +25,7 @@ enum class EVTimeZone : uint8
 };
 
 // Broadcast when the time-of-day zone changes (e.g. Day → Dusk).
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTimezoneChanged,
-    EVTimeZone, OldZone, EVTimeZone, NewZone);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTimezoneChanged, EVTimeZone, OldZone, EVTimeZone, NewZone);
 
 // Broadcast at midnight when a new in-game day begins.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnNewDay, int32, DayNumber);

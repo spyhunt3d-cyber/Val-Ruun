@@ -21,9 +21,7 @@ class UVBattleManager;
  * OldState: the state we are leaving.
  * NewState: the state we are entering.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFlowStateChanged,
-    EVGameFlowState, OldState,
-    EVGameFlowState, NewState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFlowStateChanged, EVGameFlowState, OldState, EVGameFlowState, NewState);
 
 /**
  * Broadcast when the chapter number changes (chapter transition).
@@ -32,9 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFlowStateChanged,
  *
  * OldChapter / NewChapter use 0-based indexing (0=Prologue, 8=Finale).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChangedInLevel,
-    int32, OldChapter,
-    int32, NewChapter);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnChapterChangedInLevel, int32, OldChapter, int32, NewChapter);
 
 
 // =============================================================================

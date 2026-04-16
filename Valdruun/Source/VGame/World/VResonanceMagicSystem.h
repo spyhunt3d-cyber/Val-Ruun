@@ -25,9 +25,7 @@ class AVBaseCharacter;
  * @param AnchorID    The anchor that was weakened.
  * @param DiscCount   How many discs were used (1 base + any extras for bonus cleanse).
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnAnchorWeakened,
-    FName, AnchorID,
-    int32, DiscCount);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnAnchorWeakened, FName, AnchorID, int32, DiscCount);
 
 /**
  * Fired when ExecuteVethranCascade() successfully fires.

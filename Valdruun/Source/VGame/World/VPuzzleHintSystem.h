@@ -17,9 +17,7 @@
  * @param PuzzleID   The puzzle that has a hint ready.
  * @param HintLevel  The hint tier available: 1, 2, or 3.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnPuzzleHintAvailable,
-    FName, PuzzleID,
-    int32, HintLevel);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnPuzzleHintAvailable, FName, PuzzleID, int32, HintLevel);
 
 /**
  * Fires when DeliverHint() is called after the player accepts the offer.
@@ -29,10 +27,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnPuzzleHintAvailable,
  * @param HintLevel  Which tier of hint was delivered: 1, 2, or 3.
  * @param HintText   The localized hint text.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnPuzzleHintDelivered,
-    FName, PuzzleID,
-    int32, HintLevel,
-    FText, HintText);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnPuzzleHintDelivered, FName, PuzzleID, int32, HintLevel, FText, HintText);
 
 
 /**
