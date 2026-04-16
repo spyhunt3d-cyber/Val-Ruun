@@ -113,6 +113,35 @@ void UVBanterManager::RegisterAllBanterLines(const TArray<UVBanterData*>& AllLin
     }
 }
 
+// ── Ambient NPC one-liners ─────────────────────────────────────────────────────
+
+void UVBanterManager::TriggerAmbientLine(FVBanterLine Line)
+{
+    // The ambient bank component has already done flag/cooldown gating.
+    // Ambient lines are lowest priority — fire only if nothing is active.
+    // We don't queue them because the BanterQueue holds UVBanterData* pointers
+    // (registered assets), not FVBanterLine structs. Rather than re-architecting
+    // the queue, ambient lines simply fire when the channel is clear.
+    // A player who talks to an NPC mid-banter will see the line on the next interaction.
+
+    if (bBanterActive)
+    {
+        UE_LOG(LogTemp, VeryVerbose,
+            TEXT("VBanterManager: ambient line from '%s' discarded — banter already active."),
+            *Line.SpeakerID.ToString());
+        return;
+    }
+
+    bBanterActive = true;
+    ActiveLineTrigger = EVBanterTrigger::None;
+
+    UE_LOG(LogTemp, Log, TEXT("VBanterManager: firing ambient line — Speaker='%s' Voice='%s'"),
+        *Line.SpeakerID.ToString(),
+        *Line.VoiceLineID.ToString());
+
+    OnBanterLineReady.Broadcast(Line);
+}
+
 // ── Dismiss ───────────────────────────────────────────────────────────────────
 
 void UVBanterManager::DismissBanter()

@@ -6,9 +6,9 @@
 #include "VBossSkillPhaseData.h"
 #include "VBossCharacter.generated.h"
 
-// Forward declaration — full header in VBossCharacter.cpp only.
-// Avoids circular includes (VEnemyAIController → VEnemyAIDecisionTree → VEnemySkillSet).
+// Forward declarations — full headers in VBossCharacter.cpp only.
 class AVEnemyAIController;
+class UVBossDialogueComponent;
 
 
 /**
@@ -67,6 +67,30 @@ protected:
 
 
 public:
+
+    // ─────────────────────────────────────────────────────────────────────
+    // PHASE 89 — BOSS DIALOGUE
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Optional scripted dialogue component for boss voice-lines.
+     * Created in BeginPlay() from the BossDialogueData UPROPERTY.
+     * If null (no dialogue asset assigned), all TryPlay*() calls are silent.
+     *
+     * Blueprint binds to BossDialogueComp->OnBossDialogueLine to show subtitles
+     * and route audio. No C++ widget changes needed.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Boss Dialogue",
+        meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UVBossDialogueComponent> BossDialogueComp;
+
+    /**
+     * The dialogue script DataAsset for this boss encounter.
+     * Assign in the editor: DA_BossDialogue_<BossID>
+     * Null = no scripted lines (boss is silent).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss Dialogue")
+    TObjectPtr<class UVBossDialogueData> BossDialogueData;
 
     // ─────────────────────────────────────────────────────────────────────
     // PHASE 73 — PHASE PRESENTATION DATA
@@ -133,6 +157,16 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Boss")
     int32 GetCurrentPhase() const;
+
+    /**
+     * Fire the boss's defeat dialogue line (called by VBattleManager on kill).
+     *
+     * @param bTrueEndingEligible  Pass true when VQuestManager::GetFlag("TrueEnding_Eligible") >= 1.
+     *                              Routes to TrueEndingDefeatLines instead of DefeatLines.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Boss Dialogue")
+    void PlayDefeatDialogue(bool bTrueEndingEligible);
+
 
     /**
      * Returns the total number of phases this boss has.

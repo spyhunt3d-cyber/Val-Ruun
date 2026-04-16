@@ -9,6 +9,10 @@
 #include "World/VDifficultySubsystem.h"
 #include "Characters/VBaseCharacter.h"
 
+// Phase 89 — boss dialogue component and data asset.
+#include "Dialogue/VBossDialogueComponent.h"
+#include "Dialogue/VBossDialogueData.h"
+
 #include "Kismet/GameplayStatics.h"
 
 
@@ -36,6 +40,25 @@ void AVBossCharacter::BeginPlay()
             *GetNameSafe(this),
             *GetNameSafe(EnemyDataAsset),
             static_cast<int32>(EnemyDataAsset->Tier));
+    }
+
+    // Phase 89 — Create the dialogue component if a script asset is assigned.
+    // We create it here (not in the constructor) so the editor-assigned
+    // BossDialogueData property is already populated when we reference it.
+    if (BossDialogueData)
+    {
+        BossDialogueComp = NewObject<UVBossDialogueComponent>(this,
+            UVBossDialogueComponent::StaticClass(),
+            TEXT("BossDialogueComp"));
+        BossDialogueComp->DialogueData = BossDialogueData;
+        BossDialogueComp->RegisterComponent();
+
+        // Opening line fires at encounter start — same moment BeginPlay runs
+        // for the boss actor (VBattleManager calls InitiateCombat shortly after).
+        // For Voryn the opening lines are deliberately timed to play as the
+        // camera settles on the boss — Blueprint drives the exact timing via
+        // OnBossDialogueLine delegate rather than a C++ delay.
+        BossDialogueComp->TryPlayOpeningLine();
     }
 }
 
@@ -218,6 +241,14 @@ void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
     // ── Step 4: Notify Blueprint ──────────────────────────────────────────
     // Blueprint handles visual/audio reactions: cutscene, sprite swap, music change.
     OnPhaseTransition(CurrentPhaseIndex);
+
+    // ── Step 5: Phase dialogue line ───────────────────────────────────────
+    // Fires after OnPhaseTransition so Blueprint has already started any
+    // cutscene/camera shake before the spoken line begins.
+    if (BossDialogueComp)
+    {
+        BossDialogueComp->TryPlayPhaseTransitionLine(CurrentPhaseIndex);
+    }
 }
 
 void AVBossCharacter::ApplyStatusToParty(EVStatusEffect Effect)
@@ -289,6 +320,16 @@ int32 AVBossCharacter::GetTotalPhases() const
 {
     // Total phases = number of transitions + 1 (the opening phase).
     return TotalPhaseTransitions + 1;
+}
+
+void AVBossCharacter::PlayDefeatDialogue(bool bTrueEndingEligible)
+{
+    // VBattleManager calls this after the kill is confirmed so the line fires
+    // after HP hits zero rather than mid-combat.
+    if (BossDialogueComp)
+    {
+        BossDialogueComp->TryPlayDefeatLine(bTrueEndingEligible);
+    }
 }
 
 

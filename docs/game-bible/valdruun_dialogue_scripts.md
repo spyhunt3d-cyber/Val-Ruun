@@ -643,3 +643,782 @@ PROTAGONIST: What makes you say that?
 ESSA: [grinning, not entirely pleasantly] Because Cassin of Noxvael is standing two streets behind you pretending to read a map, and if Noxvael thinks you're worth following, that means you have something the Seraphveil don't want you to have.
 
 [She looks at your pack.] I think it's in there.
+
+---
+
+---
+
+## PHASE 89 — ADDITIONAL DIALOGUE CONTENT
+
+---
+
+## SECTION: Voryn Combat Dialogue
+
+### Voice Direction (Global)
+Voryn is voiced by the protagonist's VA with a 0.1 second delay imposed on the final consonant of each sentence. The delay becomes more pronounced with each phase — Phase 1 is subtle (almost a quirk), Phase 2 is noticeable, Phase 3 is deliberate and unsettling. The effect should feel like a signal echo, not a stutter.
+
+The final True Ending defeat line — **"Good."** — has NO delay. It must route to `VoiceBus_Clean`, not `VoiceBus_Voryn_Echo`. This is the only Voryn line with clean audio. Blueprint must handle this routing difference at the VoiceLineID level (`VA_Voryn_Defeat_TE_Final`).
+
+---
+
+### DA_BossDialogue_Voryn — Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Voryn_Opening_01`
+> "You found all nine. You actually — found all nine."
+
+*Direction: Not threatening. Genuinely surprised. Like hearing your own voice say something you thought was impossible.*
+
+**Line 02** — `VA_Voryn_Opening_02`
+> "Do you know what that makes you?"
+
+*Direction: Pause before the line. The question is real — he wants to know the answer. Not rhetorical.*
+
+---
+
+### DA_BossDialogue_Voryn — Phase Transition Lines
+
+#### Phase 2 Entry (~50% HP threshold)
+
+**Line 01** — `VA_Voryn_Phase2_01`
+> "You're not slowing down."
+
+*Direction: Observation, not complaint. Slightly impressed.*
+
+**Line 02** — `VA_Voryn_Phase2_02`
+> "Neither — am — I."
+
+*Direction: The delay is conspicuous here. Each word is separated. This is multiplication, not decay. He is becoming more himself, not less.*
+
+---
+
+#### Phase 3 Entry (~25% HP threshold)
+
+**Standard path** (ExcludesIfFlagName: TrueEnding_Eligible)
+
+**Line 01** — `VA_Voryn_Phase3_Standard_01`
+> "Stop. I want to ask you something."
+
+*Direction: Genuine. Not a stalling tactic. He actually stops for a moment.*
+
+**Line 02** — `VA_Voryn_Phase3_Standard_02`
+> "If you were me — if you had seen every version of this continent choosing the same — ending — would you have waited?"
+
+*Direction: This is the question that has defined his entire existence. He is not trying to justify himself. He is asking if the protagonist would have made the same choice.*
+
+---
+
+**True Ending path** (RequiredFlagName: TrueEnding_Eligible)
+
+**Line 01** — `VA_Voryn_Phase3_TE_01`
+> "Stop. I want to — ask you something."
+
+*Direction: The delay fractures mid-sentence here. Audible disorientation — the first sign the True Ending path is different. He wasn't expecting this.*
+
+**Line 02** — `VA_Voryn_Phase3_TE_02`
+> "You kept Kael's ember. You didn't destroy it. Why?"
+
+*Direction: This is not a rhetorical trap. He genuinely cannot model this decision.*
+
+**Line 03** — `VA_Voryn_Phase3_TE_03`
+> "...You believed he could still — be — something."
+
+*Direction: Long pause before this line. The delay pattern breaks briefly — the spaces between words are him processing, not a technical artifact. His voice is almost normal here. This is new information for Voryn.*
+
+---
+
+### DA_BossDialogue_Voryn — Defeat Lines
+
+#### Standard Defeat (ExcludesIfFlagName: TrueEnding_Eligible)
+
+**Line 01** — `VA_Voryn_Defeat_Standard_01`
+> "You won. And you'll — spend the rest of your life wondering if that was — right."
+
+*Direction: Not bitter. Almost matter-of-fact. He has seen this outcome before. He knows what comes next for the protagonist.*
+
+**Line 02** — `VA_Voryn_Defeat_Standard_02`
+> "That's fine. That's — very — human."
+
+*Direction: The word "human" is not an insult. It is a category he no longer belongs to, and he has made his peace with it. The delay on the final consonant is at its most pronounced here.*
+
+---
+
+#### True Ending Defeat (RequiredFlagName: TrueEnding_Eligible)
+
+**Line 01** — `VA_Voryn_Defeat_TE_01`
+> "You found — another way."
+
+*Direction: Slow. Unsteady. He is re-calculating something he had decided was fixed.*
+
+**Line 02** — `VA_Voryn_Defeat_TE_02` *(silence — 2.0 second hold before Line 03)*
+*(No text — handled as a timed subtitle gap in Blueprint)*
+
+**Line 03** — `VA_Voryn_Defeat_TE_03`
+> "I didn't think there — was one."
+
+*Direction: The delay is almost gone. The echo is fading. This is as close to a normal voice as Voryn gets.*
+
+**Line 04** — `VA_Voryn_Defeat_TE_Final` ⚠ ROUTE TO `VoiceBus_Clean`
+> "Good."
+
+*Direction: No delay. No echo. Clean audio bus. This is the only line Voryn speaks as himself — not as the echo of a choice made long ago. One word. Full stop.*
+
+---
+
+## SECTION: Kingdom Ambient One-Liners
+
+72 lines total. 3 NPC archetypes (Guards, Shopkeepers, Townsfolk) × 3 lines per kingdom × 8 kingdoms.
+
+**Tone reference per kingdom:**
+- **Selmyra** — contemporary city speech, clipped, professional
+- **Rimvael** — archaic honorifics ("thy", "dost", "hath"), measured pace
+- **Aethori** — trailing vowels, sentences that drift, slightly distracted
+- **Embral** — short punchy declaratives, no pleasantries
+- **Durmghal** — blunt, precise, transactional, clan-adjacent
+- **Lúmaveth** — elevated, graceful, long sentences with metaphor
+- **Noxvael** — implication-heavy, meaning between the lines
+- **Ferakhul** — clan-bond loyalty, direct, specific to purpose or strength
+
+---
+
+### Guards
+
+**Selmyra_Guard_01** — `VA_Guard_Selmyra_Ambient_01`
+> "Move along. Guild disputes are handled at the post."
+
+**Selmyra_Guard_02** — `VA_Guard_Selmyra_Ambient_02`
+> "Quiet night. Don't make it interesting."
+
+**Selmyra_Guard_03** — `VA_Guard_Selmyra_Ambient_03`
+> "If you've got business in the Vaults district, you'd better have a seal to match."
+
+---
+
+**Rimvael_Guard_01** — `VA_Guard_Rimvael_Ambient_01`
+> "The Archway doth not open after the third bell hath rung. Return at dawn."
+
+**Rimvael_Guard_02** — `VA_Guard_Rimvael_Ambient_02`
+> "Thy conduct within these halls reflects upon thee and upon those who sent thee."
+
+**Rimvael_Guard_03** — `VA_Guard_Rimvael_Ambient_03`
+> "This gate hath stood for four hundred years. It shall stand through thy passage as well."
+
+---
+
+**Aethori_Guard_01** — `VA_Guard_Aethori_Ambient_01`
+> "You're going to the resonance district? Take the outer path — the inner bridge has been... singing again."
+
+**Aethori_Guard_02** — `VA_Guard_Aethori_Ambient_02`
+> "We don't arrest people for drifting here. We just... redirect them."
+
+**Aethori_Guard_03** — `VA_Guard_Aethori_Ambient_03`
+> "The city runs on frequency, not law. Stay in tune and you'll have no trouble from me."
+
+---
+
+**Embral_Guard_01** — `VA_Guard_Embral_Ambient_01`
+> "Weapons sheathed in the market. You've been told."
+
+**Embral_Guard_02** — `VA_Guard_Embral_Ambient_02`
+> "Past curfew. Move faster."
+
+**Embral_Guard_03** — `VA_Guard_Embral_Ambient_03`
+> "You're not from here. Don't act like you are."
+
+---
+
+**Durmghal_Guard_01** — `VA_Guard_Durmghal_Ambient_01`
+> "The forge district closes at sixth hammer. If you need work done, come back."
+
+**Durmghal_Guard_02** — `VA_Guard_Durmghal_Ambient_02`
+> "State your clan name and your business or turn around."
+
+**Durmghal_Guard_03** — `VA_Guard_Durmghal_Ambient_03`
+> "We don't run outsiders out. We just don't help them either."
+
+---
+
+**Lumaveth_Guard_01** — `VA_Guard_Lumaveth_Ambient_01`
+> "The Canopy roads close when the lunar tide shifts — not before, not after. There is no appeal to the tide."
+
+**Lumaveth_Guard_02** — `VA_Guard_Lumaveth_Ambient_02`
+> "You may enter the Middlebough without a guide, but if you become lost, the trees will not lead you out. They will simply wait."
+
+**Lumaveth_Guard_03** — `VA_Guard_Lumaveth_Ambient_03`
+> "We have been asked why we stand guard here when the forest already guards itself. The answer is: courtesy."
+
+---
+
+**Noxvael_Guard_01** — `VA_Guard_Noxvael_Ambient_01`
+> "What you're looking for isn't on this street. I'm just mentioning that."
+
+**Noxvael_Guard_02** — `VA_Guard_Noxvael_Ambient_02`
+> "The city watches everyone, including itself. Keep that in mind."
+
+**Noxvael_Guard_03** — `VA_Guard_Noxvael_Ambient_03`
+> "You seem like someone who asks a lot of questions. That's fine here. Some answers cost more than others."
+
+---
+
+**Ferakhul_Guard_01** — `VA_Guard_Ferakhul_Ambient_01`
+> "You carry that blade with the blade edge out. Turn it around before you go any further."
+
+**Ferakhul_Guard_02** — `VA_Guard_Ferakhul_Ambient_02`
+> "We respect strength here. But only when you know whose strength you're standing next to."
+
+**Ferakhul_Guard_03** — `VA_Guard_Ferakhul_Ambient_03`
+> "This gate's been held by my bloodline for six generations. It'll be held by the seventh too."
+
+---
+
+### Shopkeepers
+
+**Selmyra_Shopkeeper_01** — `VA_Shopkeeper_Selmyra_Ambient_01`
+> "Anything else you need? I've got a shipment from Embral coming in by the week's end."
+
+**Selmyra_Shopkeeper_02** — `VA_Shopkeeper_Selmyra_Ambient_02`
+> "The Unveiled have been through twice this month. Whatever they're stocking up for, it's not cheap."
+
+**Selmyra_Shopkeeper_03** — `VA_Shopkeeper_Selmyra_Ambient_03`
+> "Trade's steady. Steadier than the news, anyway."
+
+---
+
+**Rimvael_Shopkeeper_01** — `VA_Shopkeeper_Rimvael_Ambient_01`
+> "Dost thou require the sealed variety, or the common stock? The sealed carries the blessing of the Archivist."
+
+**Rimvael_Shopkeeper_02** — `VA_Shopkeeper_Rimvael_Ambient_02`
+> "These wares hath been appraised by the Merchant Circle. Thou shalt not find better provenance in this city."
+
+**Rimvael_Shopkeeper_03** — `VA_Shopkeeper_Rimvael_Ambient_03`
+> "I thank thee for thy custom. Return when the bells next ring and I shall have fresh stock."
+
+---
+
+**Aethori_Shopkeeper_01** — `VA_Shopkeeper_Aethori_Ambient_01`
+> "The resonance-tuned items are over there — you'll know them by the hum. Or the lack of it, depending on what you're tuned to."
+
+**Aethori_Shopkeeper_02** — `VA_Shopkeeper_Aethori_Ambient_02`
+> "I don't always know what I have until someone picks it up. Sometimes the item chooses before the buyer does."
+
+**Aethori_Shopkeeper_03** — `VA_Shopkeeper_Aethori_Ambient_03`
+> "The prices aren't arbitrary. They reflect the resonance cost. Some things are expensive because carrying them is expensive."
+
+---
+
+**Embral_Shopkeeper_01** — `VA_Shopkeeper_Embral_Ambient_01`
+> "Buy it or don't. I've got a queue."
+
+**Embral_Shopkeeper_02** — `VA_Shopkeeper_Embral_Ambient_02`
+> "No discounts. No haggling. Posted price is the real price."
+
+**Embral_Shopkeeper_03** — `VA_Shopkeeper_Embral_Ambient_03`
+> "Best in Embral for edge work. That's not a boast — it's a category."
+
+---
+
+**Durmghal_Shopkeeper_01** — `VA_Shopkeeper_Durmghal_Ambient_01`
+> "The grade stamped on it is accurate. We don't inflate stamps here."
+
+**Durmghal_Shopkeeper_02** — `VA_Shopkeeper_Durmghal_Ambient_02`
+> "Ask me about the forge-bond warranty before you buy. It matters for anything you plan to put weight on."
+
+**Durmghal_Shopkeeper_03** — `VA_Shopkeeper_Durmghal_Ambient_03`
+> "Clan-forged or standard? Price is the same. Difference is who stands behind it."
+
+---
+
+**Lumaveth_Shopkeeper_01** — `VA_Shopkeeper_Lumaveth_Ambient_01`
+> "Each of these items was prepared on a specific day of the moon cycle. I can tell you which, if it matters to your purpose."
+
+**Lumaveth_Shopkeeper_02** — `VA_Shopkeeper_Lumaveth_Ambient_02`
+> "What you're looking for and what you need are sometimes different things. I stock both."
+
+**Lumaveth_Shopkeeper_03** — `VA_Shopkeeper_Lumaveth_Ambient_03`
+> "We don't wrap purchases here. The item should breathe on the walk home."
+
+---
+
+**Noxvael_Shopkeeper_01** — `VA_Shopkeeper_Noxvael_Ambient_01`
+> "I don't ask what it's for. That's not part of the transaction."
+
+**Noxvael_Shopkeeper_02** — `VA_Shopkeeper_Noxvael_Ambient_02`
+> "Some things I keep behind the counter. If you need to know if you qualify, you already know."
+
+**Noxvael_Shopkeeper_03** — `VA_Shopkeeper_Noxvael_Ambient_03`
+> "Standard stock in front. What I actually recommend is something I say to specific people."
+
+---
+
+**Ferakhul_Shopkeeper_01** — `VA_Shopkeeper_Ferakhul_Ambient_01`
+> "This blade's been tested on scar-wood. If it cuts that, it'll cut anything you're likely to face."
+
+**Ferakhul_Shopkeeper_02** — `VA_Shopkeeper_Ferakhul_Ambient_02`
+> "Clan discount applies if you can prove lineage. I don't take coin for what should be shared."
+
+**Ferakhul_Shopkeeper_03** — `VA_Shopkeeper_Ferakhul_Ambient_03`
+> "I won't sell you something you're not ready for. Come back when you've got more fights on you."
+
+---
+
+### Townsfolk
+
+**Selmyra_Townsfolk_01** — `VA_Townsfolk_Selmyra_Ambient_01`
+> "The Unveiled were asking about the northern road again. Third time this week."
+
+**Selmyra_Townsfolk_02** — `VA_Townsfolk_Selmyra_Ambient_02`
+> "I don't know what's in those crates the Guild's been moving but they're moving a lot of them."
+
+**Selmyra_Townsfolk_03** — `VA_Townsfolk_Selmyra_Ambient_03`
+> "Kids keep daring each other to touch the Nullrift cracks in the east wall. Guard cleared them out twice already."
+
+---
+
+**Rimvael_Townsfolk_01** — `VA_Townsfolk_Rimvael_Ambient_01`
+> "The Archivist hath not emerged from the Grand Vault in seven days. The scholars say this is normal. The scholars say many things."
+
+**Rimvael_Townsfolk_02** — `VA_Townsfolk_Rimvael_Ambient_02`
+> "My grandmother doth still speak of the last time the Null came this far north. I pray she hath nothing new to add to the story."
+
+**Rimvael_Townsfolk_03** — `VA_Townsfolk_Rimvael_Ambient_03`
+> "The bells rang different last night. Not the hour-bells. The other ones. They don't ring those unless something hath changed."
+
+---
+
+**Aethori_Townsfolk_01** — `VA_Townsfolk_Aethori_Ambient_01`
+> "The resonance wells have been humming at the wrong intervals for a week. The Windcallers say it's atmospheric. I say it's something else."
+
+**Aethori_Townsfolk_02** — `VA_Townsfolk_Aethori_Ambient_02`
+> "You ever just feel like the city is listening? Not a person — the city itself. That feeling's gotten stronger lately."
+
+**Aethori_Townsfolk_03** — `VA_Townsfolk_Aethori_Ambient_03`
+> "My neighbor packed everything last month and left for the coast. Didn't say why. We don't ask here — but I wonder."
+
+---
+
+**Embral_Townsfolk_01** — `VA_Townsfolk_Embral_Ambient_01`
+> "Work's good. Pay's fair. Not my business what they're making in the deep forge."
+
+**Embral_Townsfolk_02** — `VA_Townsfolk_Embral_Ambient_02`
+> "The guild's hiring. You look like you could swing something."
+
+**Embral_Townsfolk_03** — `VA_Townsfolk_Embral_Ambient_03`
+> "Supply shipments are late. That means someone on the road decided the shipment was worth taking."
+
+---
+
+**Durmghal_Townsfolk_01** — `VA_Townsfolk_Durmghal_Ambient_01`
+> "My clan's held that mining claim for eighty years. Someone's been staking new boundary markers near the eastern shaft. We'll have words."
+
+**Durmghal_Townsfolk_02** — `VA_Townsfolk_Durmghal_Ambient_02`
+> "The council meets when there's something worth deciding. They've met three times this month."
+
+**Durmghal_Townsfolk_03** — `VA_Townsfolk_Durmghal_Ambient_03`
+> "Stone remembers weight. That passage you came through? It's been walked by the same family since the first hammer strike."
+
+---
+
+**Lumaveth_Townsfolk_01** — `VA_Townsfolk_Lumaveth_Ambient_01`
+> "The great tree at the center of the Canopy has not bloomed in three seasons. The Elders say it is listening. Waiting for something to resolve."
+
+**Lumaveth_Townsfolk_02** — `VA_Townsfolk_Lumaveth_Ambient_02`
+> "A Seraphveil passed through two nights ago. They don't come here. We noticed."
+
+**Lumaveth_Townsfolk_03** — `VA_Townsfolk_Lumaveth_Ambient_03`
+> "The forest does not forget. It simply takes longer to respond than we find comfortable."
+
+---
+
+**Noxvael_Townsfolk_01** — `VA_Townsfolk_Noxvael_Ambient_01`
+> "I haven't seen Councillor Maeth in four days. But her office light has been on the whole time."
+
+**Noxvael_Townsfolk_02** — `VA_Townsfolk_Noxvael_Ambient_02`
+> "There's a rumor circulating that the Archon sighting near the Veil Wall was planned. I don't know what that means but someone does."
+
+**Noxvael_Townsfolk_03** — `VA_Townsfolk_Noxvael_Ambient_03`
+> "I heard what you did at the third anchor. You didn't hear it from me."
+
+---
+
+**Ferakhul_Townsfolk_01** — `VA_Townsfolk_Ferakhul_Ambient_01`
+> "My daughter earned her first clan-scar last week. She didn't cry. I did."
+
+**Ferakhul_Townsfolk_02** — `VA_Townsfolk_Ferakhul_Ambient_02`
+> "We sent six to the Veil Wall when it cracked. Three came back. We honor all six the same."
+
+**Ferakhul_Townsfolk_03** — `VA_Townsfolk_Ferakhul_Ambient_03`
+> "Strength isn't loud here. The loud ones are usually the ones who haven't been tested yet."
+
+---
+
+## SECTION: Party Campfire Scenes (Phase 89 — 5 New Scenes)
+
+Tone baseline: quiet, conversational, no monologue. These scenes breathe. Characters are not performing. The protagonist has 4 dialogue choices per scene; all paths converge to a shared ending.
+
+---
+
+### Keth_Scene_02 — After the Firstaria Questline
+
+**Prerequisite:** Q_Firstaria_Complete | **MinApprovalTier:** Open
+**Asset:** DA_Dialogue_Campfire_Keth_02 | **RootNodeID:** Keth_S2_01
+
+---
+
+*[Keth is sitting slightly away from the fire, not staring into it. He's sharpening a blade he doesn't need to sharpen.]*
+
+**Keth_S2_01** (Keth)
+> "You know what I keep thinking about? The look on Edrath's face when she figured out we weren't going to die."
+
+> "Not relief. Just — confusion. Like she'd already written the ending and now she had to start over."
+
+**Keth_S2_Choice** (PROTAGONIST — pick one)
+- A. "She's not the only one who had to start over."
+- B. "She underestimated you."
+- C. "She underestimated both of us."
+- D. *[Stay quiet — let him keep going.]*
+
+**Keth_S2_02** (Keth — shared)
+> "I've been doing this long enough that I stopped expecting to be surprised by people."
+
+> "Firstaria surprised me. You surprised me."
+
+> *[He puts the blade away.]*
+
+> "Don't take that as a compliment. I'm still deciding if it's one."
+
+**Keth_S2_Converge** (Keth)
+> "Get some sleep. You look like you've been carrying something heavy for longer than today."
+
+*[He settles back. He doesn't explain the comment. He doesn't need to.]*
+
+---
+
+### Voss_Scene_02 — After the Ironsound Vaults Questline
+
+**Prerequisite:** Q_IronsoundVaults_Complete | **MinApprovalTier:** Open
+**Asset:** DA_Dialogue_Campfire_Voss_02 | **RootNodeID:** Voss_S2_01
+
+---
+
+*[Voss is reading something — a letter, old, worn at the folds. She folds it again when you sit down but doesn't hide it.]*
+
+**Voss_S2_01** (Voss)
+> "My sister wrote that letter ten years ago. I've been carrying it since the Vaults job."
+
+> "She told me she understood why I left. She didn't understand. But she said it anyway because she wanted me to be able to go."
+
+**Voss_S2_Choice** (PROTAGONIST — pick one)
+- A. "Did you ever write back?"
+- B. "That was generous of her."
+- C. "Do you regret leaving?"
+- D. *[Don't say anything — just sit with her.]*
+
+**Voss_S2_02** (Voss — A, B, C response)
+> "I wrote back once. Seven years later. She never replied."
+
+> "I think she'd moved on by then. Found a way to stop waiting. That's the right thing to do."
+
+**Voss_S2_02D** (Voss — D response, if protagonist stays silent)
+> *[She looks at you for a moment.]*
+
+> "Thank you for not asking."
+
+**Voss_S2_Converge** (Voss — shared)
+> "The Vaults reminded me that what's buried stays buried for a reason. Doesn't mean you don't think about it."
+
+> "That's all."
+
+---
+
+### Essa_Scene_01 — First Campfire Scene
+
+**Prerequisite:** Q_Cloudfall_Arrival | **MinApprovalTier:** Guarded
+**Asset:** DA_Dialogue_Campfire_Essa_01 | **RootNodeID:** Essa_S1_01
+
+---
+
+*[Essa has her instruments out, calibrating them by firelight. She looks up when you sit down but keeps working.]*
+
+**Essa_S1_01** (Essa)
+> "I've been trying to figure out if Driftfall is moving on a predictable cycle or if I just got lucky with the sighting windows."
+
+> "Current theory: it moves like a tide. There's a pull it follows that isn't wind."
+
+**Essa_S1_Choice** (PROTAGONIST — pick one)
+- A. "What do you think is pulling it?"
+- B. "Can you predict when it'll be reachable?"
+- C. "What happens if it's not predictable?"
+- D. *[Look at the instrument — what does it do?]*
+
+**Essa_S1_02A** (Essa — A response)
+> "The Resonance Disc. It's not just a key — it's a signal. I think Driftfall responds to it."
+
+> "Which means it's been waiting for someone carrying that signal to come close enough."
+
+> "Which means you were always going to end up trying to reach it. Whether you knew it or not."
+
+**Essa_S1_02B** (Essa — B response)
+> "That's what I'm trying to calculate. Best case: three more sighting windows before the next long-absence cycle."
+
+> "Worst case: the cycle is already past and we're chasing something that won't surface for a decade."
+
+**Essa_S1_02C** (Essa — C response)
+> "Then I've wasted eight months of my life on an island that doesn't want to be found."
+
+> *[She says this without self-pity.]*
+
+> "Wouldn't be the first time. Wouldn't slow me down."
+
+**Essa_S1_02D** (Essa — D response)
+> "Resonance fork. It measures harmonic deviation in ley lines. The readings cluster around you, by the way."
+
+> "You don't have to be alarmed by that. I'm just noting it for the data."
+
+**Essa_S1_Converge** (Essa — shared)
+> "I'm not asking you to believe I'm right about this. I'm asking you to help me find out."
+
+> "That's a different thing."
+
+---
+
+### Cassin_Scene_02 — After Recruitment
+
+**Prerequisite:** Q_Cassin_Recruited | **MinApprovalTier:** Open
+**Asset:** DA_Dialogue_Campfire_Cassin_02 | **RootNodeID:** Cassin_S2_01
+
+---
+
+*[Cassin is watching the fire. Not meditating — just watching. He glances over when you sit down.]*
+
+**Cassin_S2_01** (Cassin)
+> "I want to say something before you start thinking you understand me."
+
+> "I came with you because it aligned with what Noxvael needs, and because I thought you had a chance. I still think those things."
+
+> "But that's not all of it."
+
+**Cassin_S2_Choice** (PROTAGONIST — pick one)
+- A. "What's the rest of it?"
+- B. "You don't have to explain yourself to me."
+- C. "I wasn't going to push."
+- D. *[Wait. Don't ask. Let him decide whether to continue.]*
+
+**Cassin_S2_02** (Cassin — all paths, slightly different tone)
+> "I've been watching the Veil Wall shift for three years. The calculations say it should have stabilized. It hasn't."
+
+> "Either my models are wrong, or something changed that my models don't account for."
+
+> *[He looks at you directly.]*
+
+> "You're the variable I couldn't account for."
+
+**Cassin_S2_Converge** (Cassin — shared)
+> "I don't trust easily. But I've decided you're worth watching closely enough to find out if I should."
+
+> "That's as close to faith as I get."
+
+---
+
+### Keth_Voss_Pair_01 — Joint Campfire Scene
+
+**Prerequisite:** Q_IronsoundVaults_Complete | **MinApprovalTier:** Open (both)
+**Asset:** DA_Dialogue_Campfire_KethVoss_01 | **RootNodeID:** KethVoss_P1_01
+
+*[Keth and Voss are already talking when you arrive. They stop when you sit down — but not awkwardly.]*
+
+**KethVoss_P1_01** (Voss)
+> "We were just saying — you don't have a tell."
+
+**KethVoss_P1_01b** (Keth)
+> "Most people do. Something they do when they're about to make a hard call. You don't."
+
+**KethVoss_P1_Choice** (PROTAGONIST — pick one)
+- A. "Maybe I do and you haven't found it yet."
+- B. "That sounds like a problem."
+- C. "I've had to make a lot of hard calls."
+- D. *[Shrug. Let them continue.]*
+
+**KethVoss_P1_02A** (Keth — A response)
+> "That's what Voss said."
+
+**KethVoss_P1_02A2** (Voss — A response)
+> "I like the answer. It's honest."
+
+**KethVoss_P1_02B** (Voss — B response)
+> "No. It means we can't prepare for what you're going to do."
+
+**KethVoss_P1_02B2** (Keth — B response)
+> "It also means the enemy can't."
+
+**KethVoss_P1_02C** (Keth — C response)
+> "We know."
+
+**KethVoss_P1_02C2** (Voss — C response)
+> "That's why we're watching."
+
+**KethVoss_P1_02D** (Voss — D response, protagonist shrugs)
+> "Fair."
+
+**KethVoss_P1_Converge** (Keth — shared)
+> "For what it's worth — we've both had partners with tells. It's better this way."
+
+**KethVoss_P1_Final** (Voss — shared)
+> "Get some sleep. Tomorrow's probably complicated."
+
+---
+
+## SECTION: Quest-Giver Dialogue Templates (Guild Contact)
+
+Standard 4-phase template for generic Guild Contact NPCs.
+Naming convention: `DA_Dialogue_GuildContact_<CityID>_Phase<N>`
+RootNodeID convention: `GC_<CityID>_<Phase>_01`
+
+---
+
+### Phase 1: First Interaction (Intro)
+
+**GC_Intro_01** (Guild Contact NPC)
+> "You looking for work or just looking?"
+
+**GC_Intro_Branch_A** (PROTAGONIST: Work.)
+> "Good. I'll make it simple: I post the contract, you complete it, I pay you. No heroics required."
+
+**GC_Intro_Branch_B** (PROTAGONIST: Depends on the work.)
+> "Sensible. The board's there. Read it yourself. If something fits, come back."
+
+**GC_Intro_Close** (Guild Contact NPC — shared close)
+> "Name's [ContactName]. Don't expect me to remember yours until you've done something worth remembering."
+
+---
+
+### Phase 2: Quest Offer
+
+*[Contact is holding a folded contract. They slide it across.]*
+
+**GC_Offer_01** (Guild Contact NPC)
+> "This one came in this morning. [Brief description — e.g. "Supply escort to Rimvael, missing cargo."]. Standard rate. Clean exit clause."
+
+**GC_Offer_Branch_Yes** (PROTAGONIST: I'll take it.)
+> "Good. Pick up the seal at the desk. Don't lose the seal."
+
+**GC_Offer_Branch_No** (PROTAGONIST: Not this one.)
+> "Board's open. Come back when something fits."
+
+**GC_Offer_Branch_Ask** (PROTAGONIST: Tell me more about the cargo.)
+> "What the cargo is isn't your concern. Getting it there is. If you need to know more, that means you're planning something other than the job."
+
+---
+
+### Phase 3: Quest Complete
+
+**GC_Complete_01** (Guild Contact NPC — on quest completion)
+> "Done?"
+
+**GC_Complete_02** (Guild Contact NPC — after player confirms)
+> "Good."
+
+*[Payment is handled automatically. One beat of silence.]*
+
+**GC_Complete_03** (Guild Contact NPC)
+> "Board's updated. More when you're ready."
+
+---
+
+### Phase 4: Board Empty (Daily Reset — Gated by Chapter Flag)
+
+**GC_Empty_01** (Guild Contact NPC — when board has no contracts)
+> "Nothing ready today. Check tomorrow."
+
+**GC_Empty_ChapterGate** (Fires when chapter flag >= 3)
+> "Board's light right now. The [chapter-relevant context — e.g. "Selmyra blockade"] has the whole trading network backed up. Give it a few days."
+
+---
+
+## SECTION: Data Asset Wiring Reference (89D)
+
+Editor instructions for wiring the Phase 89 assets. No code changes — these are DataAsset configuration notes.
+
+---
+
+### Elder Bram — DA_Dialogue_Bram_Quest3_Intro
+
+**DialogueID:** `Bram_Quest3_Intro` | **RootNodeID:** `Bram_01`
+
+**Node count:** 16 nodes, 4 branching paths converging at `Bram_Converge` → `Bram_Final` → terminal
+
+**Key wiring notes:**
+- All 4 choice paths on `Bram_ChoiceRoot` must set flag `BramsDisc_Accepted = 1`
+- Do NOT grant the Resonance Disc or the Unveiled Sigil through dialogue flags — these are granted by the quest system via the `OnDialogueEnded` delegate
+- Expressions: Neutral through `Bram_05`, Determined on `Bram_06`, Sad on `Bram_ChoiceRoot`
+
+**Speaker node order:**
+`Bram_01` → `Bram_02` → `Bram_03` → `Bram_04` → `Bram_05` → `Bram_06` → `Bram_ChoiceRoot` [4 branches] → `Bram_Converge` → `Bram_Final` → terminal
+
+---
+
+### Voryn — DA_BossDialogue_Voryn
+
+**BossID:** `VorynArchon`
+
+**Key wiring notes:**
+- Phase 3 standard and True Ending lines are mutually exclusive via `ExcludesIfFlagName: TrueEnding_Eligible` (standard) and `RequiredFlagName: TrueEnding_Eligible` (True Ending)
+- Final defeat line (`VA_Voryn_Defeat_TE_Final`, text "Good.") must be alone in the last True Ending DefeatLines entry with a UNIQUE VoiceLineID routed to `VoiceBus_Clean` — Blueprint must check for this VoiceLineID specifically when routing audio
+- All other Voryn VoiceLineIDs route to `VoiceBus_Voryn_Echo`
+- Phase 2 opening fires AFTER `OnPhaseTransition(1)` — Blueprint cutscene/music fires first, then the line
+- Opening line 01 fires immediately on BeginPlay — Blueprint should delay subtitle display until the encounter camera is settled (suggested: wait for `OnCombatCameraReady` before showing VSubtitleWidget)
+
+---
+
+### Campfire Scene Assets
+
+**Location:** `Content/Dialogue/Campfire/`
+**Naming:** `DA_Dialogue_Campfire_<CompanionID>_<SceneNum>`
+**RootNodeID convention:** `<CompanionID>_S<N>_01`
+
+**Scene list:**
+| Asset Name | RootNodeID | Prerequisite Quest | Min Approval |
+|---|---|---|---|
+| DA_Dialogue_Campfire_Keth_02 | Keth_S2_01 | Q_Firstaria_Complete | Open |
+| DA_Dialogue_Campfire_Voss_02 | Voss_S2_01 | Q_IronsoundVaults_Complete | Open |
+| DA_Dialogue_Campfire_Essa_01 | Essa_S1_01 | Q_Cloudfall_Arrival | Guarded |
+| DA_Dialogue_Campfire_Cassin_02 | Cassin_S2_01 | Q_Cassin_Recruited | Open |
+| DA_Dialogue_Campfire_KethVoss_01 | KethVoss_P1_01 | Q_IronsoundVaults_Complete | Open (both) |
+
+All scenes use the Campfire trigger type (`EVBanterTrigger::CampfireRest`). VCampfireSystem queries for available campfire dialogue and opens the appropriate `DA_Dialogue_Campfire_*` asset via VDialogueManager.
+
+---
+
+### Ambient Bank Assets
+
+**Location:** `Content/Dialogue/AmbientBanks/`
+**Naming:** `DA_AmbientBank_<NPCArchetype>_<Kingdom>`
+
+**Initial asset list (Phase 89):**
+
+| Asset Name | BankID | Lines Count |
+|---|---|---|
+| DA_AmbientBank_Guard_Selmyra | Guard_Selmyra | 3 |
+| DA_AmbientBank_Guard_Rimvael | Guard_Rimvael | 3 |
+| DA_AmbientBank_Guard_Aethori | Guard_Aethori | 3 |
+| DA_AmbientBank_Guard_Embral | Guard_Embral | 3 |
+| DA_AmbientBank_Guard_Durmghal | Guard_Durmghal | 3 |
+| DA_AmbientBank_Guard_Lumaveth | Guard_Lumaveth | 3 |
+| DA_AmbientBank_Guard_Noxvael | Guard_Noxvael | 3 |
+| DA_AmbientBank_Guard_Ferakhul | Guard_Ferakhul | 3 |
+| DA_AmbientBank_Shopkeeper_Selmyra | Shopkeeper_Selmyra | 3 |
+| DA_AmbientBank_Shopkeeper_Rimvael | Shopkeeper_Rimvael | 3 |
+| DA_AmbientBank_Shopkeeper_Aethori | Shopkeeper_Aethori | 3 |
+| DA_AmbientBank_Shopkeeper_Embral | Shopkeeper_Embral | 3 |
+| DA_AmbientBank_Shopkeeper_Durmghal | Shopkeeper_Durmghal | 3 |
+| DA_AmbientBank_Shopkeeper_Lumaveth | Shopkeeper_Lumaveth | 3 |
+| DA_AmbientBank_Shopkeeper_Noxvael | Shopkeeper_Noxvael | 3 |
+| DA_AmbientBank_Shopkeeper_Ferakhul | Shopkeeper_Ferakhul | 3 |
+| DA_AmbientBank_Townsfolk_Selmyra | Townsfolk_Selmyra | 3 |
+| DA_AmbientBank_Townsfolk_Rimvael | Townsfolk_Rimvael | 3 |
+| DA_AmbientBank_Townsfolk_Aethori | Townsfolk_Aethori | 3 |
+| DA_AmbientBank_Townsfolk_Embral | Townsfolk_Embral | 3 |
+| DA_AmbientBank_Townsfolk_Durmghal | Townsfolk_Durmghal | 3 |
+| DA_AmbientBank_Townsfolk_Lumaveth | Townsfolk_Lumaveth | 3 |
+| DA_AmbientBank_Townsfolk_Noxvael | Townsfolk_Noxvael | 3 |
+| DA_AmbientBank_Townsfolk_Ferakhul | Townsfolk_Ferakhul | 3 |
+
+CooldownSeconds: 60.0 (default) for all banks — override per-bank in the editor if specific archetypes need faster or slower repeats.

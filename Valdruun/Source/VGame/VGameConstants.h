@@ -3589,6 +3589,30 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Phase 89A — Ambient Dialogue Bank ────────────────────────────────────
+
+    /**
+     * Fallback cooldown (seconds) before a given ambient line can repeat on the
+     * same NPC instance. Overridden per-bank by UVAmbientDialogueBank::CooldownSeconds
+     * if that value is greater than zero. Using game time (World::GetTimeSeconds)
+     * so the cooldown pauses when the game is paused.
+     */
+    static constexpr float AmbientLineDefaultCooldownSeconds = 60.0f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ── Phase 89B — Boss Dialogue ─────────────────────────────────────────────
+
+    /**
+     * How long (seconds) a boss subtitle caption stays on screen after the
+     * OnBossDialogueLine delegate fires. Blueprint uses this value when setting
+     * the VSubtitleWidget dismiss timer. Not a hard-coded pause — just a
+     * recommended hold so voice and text timing align.
+     */
+    static constexpr float BossDialogueSubtitleHoldSeconds = 3.5f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
     // ── Phase 86 — VBattleManager (ATB Combat Orchestrator) ──────────────────
 
     /**

@@ -125,6 +125,23 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Banter|Registration")
     void RegisterAllBanterLines(const TArray<UVBanterData*>& AllLines);
 
+    // ── Ambient NPC one-liners ────────────────────────────────────────────────
+
+    /**
+     * Broadcast a pre-built banter line without the companion eligibility filters.
+     * Used by AVNPCInteractable when an ambient dialogue bank returns a line —
+     * the bank component already handled all flag/cooldown gating, so we just
+     * need the queue/display logic here.
+     *
+     * If a banter line is already active and the queue is not full
+     * (BanterQueueMaxDepth), the line is buffered. Otherwise it is discarded
+     * so generic NPCs never spam over active dialogue or each other.
+     *
+     * @param Line  The resolved line to broadcast (SpeakerID, BanterText, VoiceLineID).
+     */
+    UFUNCTION(BlueprintCallable, Category = "Banter|Ambient")
+    void TriggerAmbientLine(FVBanterLine Line);
+
     // ── Dismiss ───────────────────────────────────────────────────────────────
 
     /**

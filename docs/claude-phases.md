@@ -104,6 +104,41 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 89 — Dialogue Flesh-Out (Ambient Banks, Boss Dialogue, Scripts, Wiring)
+
+**Sub-Phase 89A — Ambient Dialogue Bank System**
+- `UVAmbientDialogueBank` (Dialogue/VAmbientDialogueBank.h) — UDataAsset; holds a pool of `FVAmbientLine` entries (LineText, VoiceLineID, RequiredFlag, RequiredFlagMinValue, ExcludeAfterFlag, Weight, CooldownSeconds); one asset shared across all NPCs of the same archetype+kingdom
+- `UVAmbientDialogueBankComponent` (Dialogue/VAmbientDialogueBankComponent.h/.cpp) — UActorComponent; per-NPC-instance cooldown tracking (`TMap<int32, float> LineLastPlayedTime`); `TryGetLine(FText&, FName&)` runs weighted-random selection after quest flag + cooldown eligibility filter; `MarkLinePlayed()` updates the map; PrimaryComponentTick.bCanEverTick = false
+- `VNPCData.h` — Added `TObjectPtr<UVAmbientDialogueBank> AmbientDialogueBank` UPROPERTY after LowStandingDialogue; forward declares `UVAmbientDialogueBank`
+- `VNPCInteractable.h/.cpp` — Added `AmbientDialogueBankAsset` and `AmbientSpeakerID` UPROPERTYs; `Interact_Implementation()` checks ambient path FIRST (before `!DialogueAsset` guard): lazily creates `UVAmbientDialogueBankComponent`, calls `TryGetLine()`, broadcasts via `VBanterManager::TriggerAmbientLine()`; falls through to full dialogue tree if no ambient line is available
+- `VBanterManager.h/.cpp` — Added `TriggerAmbientLine(FVBanterLine Line)` BlueprintCallable; fires immediately if no banter active (broadcasts `OnBanterLineReady`); discards if banter active (ambient lines are lowest priority; can't store `FVBanterLine` in the `UVBanterData*` queue)
+- **VGameConstants.h addition (Phase 89A):** `AmbientLineDefaultCooldownSeconds = 60.0f` (used when `UVAmbientDialogueBank::CooldownSeconds` is not set); constant is in `ValdruunConstants::` namespace
+
+**Sub-Phase 89B — Boss Dialogue Trigger System**
+- `FVBossDialogueLine` (Dialogue/VBossDialogueData.h) — USTRUCT; LineText, VoiceLineID, RequiredFlagName, RequiredFlagMinValue, ExcludesIfFlagName, bIsOneShot (default true)
+- `FVBossPhaseLineSet` (Dialogue/VBossDialogueData.h) — USTRUCT wrapper around `TArray<FVBossDialogueLine>` to support `TArray<TArray<T>>` pattern in UPROPERTY
+- `UVBossDialogueData` (Dialogue/VBossDialogueData.h) — UDataAsset; BossID, OpeningLines, PhaseTransitionLines (`TArray<FVBossPhaseLineSet>`, index 0 = entering Phase 2), DefeatLines, TrueEndingDefeatLines
+- `UVBossDialogueComponent` (Dialogue/VBossDialogueComponent.h/.cpp) — UActorComponent; `TSet<FName> PlayedLineKeys` for one-shot session tracking; `TryPlayOpeningLine()`, `TryPlayPhaseTransitionLine(int32 NewPhaseIndex)`, `TryPlayDefeatLine(bool bTrueEndingEligible)`; `TryFireFromArray()` scans array, picks first eligible+unplayed line; `IsLineEligible()` checks VQuestManager flags; `FireLine()` synthesizes key `"<BossID>_<Context>_<LineIndex>"`, broadcasts `FOnBossDialogueLine`
+- `AVBossCharacter.h/.cpp` — Added `BossDialogueComp (TObjectPtr<UVBossDialogueComponent>)` and `BossDialogueData (TObjectPtr<UVBossDialogueData>)` UPROPERTYs; `BeginPlay()` creates the component via `NewObject<>` if `BossDialogueData` is assigned, then immediately calls `TryPlayOpeningLine()`; `ExecutePhaseTransition()` calls `BossDialogueComp->TryPlayPhaseTransitionLine(CurrentPhaseIndex)` after `OnPhaseTransition()` BIE; added public `PlayDefeatDialogue(bool bTrueEndingEligible)` UFUNCTION for VBattleManager to call on boss kill
+- **VGameConstants.h addition (Phase 89B):** `BossDialogueSubtitleHoldSeconds = 3.5f`
+- IMPORTANT — `TryPlayDefeatLine` is NOT called from VBossCharacter itself — defeat detection is VBattleManager's responsibility; call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` from the Victory path in VBattleManager::CheckCombatEnd() after confirming all enemies dead
+- IMPORTANT — The final Voryn True Ending line (`VoiceLineID: VA_Voryn_Defeat_TE_Final`, text "Good.") must route to `VoiceBus_Clean` — Blueprint checks for this specific VoiceLineID in the `OnBossDialogueLine` handler and routes accordingly; all other Voryn lines use `VoiceBus_Voryn_Echo`
+- IMPORTANT — `FVBossPhaseLineSet[0]` = entering Phase 2 (NewPhaseIndex=1); `FVBossPhaseLineSet[1]` = entering Phase 3 (NewPhaseIndex=2); index mapping: `ArrayIndex = NewPhaseIndex - 1`
+
+**Sub-Phase 89C — Script Content**
+- Added 779 lines to `docs/game-bible/valdruun_dialogue_scripts.md` (645 → 1424 lines)
+- Voryn combat dialogue: Opening (2 lines), Phase 2 transition (2 lines), Phase 3 standard (2 lines), Phase 3 True Ending (3 lines), Standard defeat (2 lines), True Ending defeat (4 lines including the clean-bus "Good.")
+- 72 kingdom ambient one-liners: 3 archetypes (Guards, Shopkeepers, Townsfolk) × 8 kingdoms × 3 lines each; full VA convention IDs included
+- 5 campfire scenes: Keth_Scene_02, Voss_Scene_02, Essa_Scene_01, Cassin_Scene_02, Keth_Voss_Pair_01 — each with 4-choice protagonist branch converging to shared ending
+- Quest-giver template: 4-phase Guild Contact dialogue (Intro, Quest Offer, Quest Complete, Board Empty with chapter flag gate)
+
+**Sub-Phase 89D — Data Asset Wiring Reference**
+- Editor wiring notes appended to scripts doc: Elder Bram node table, Voryn BossID + audio bus routing, campfire asset naming table with prerequisite quests, ambient bank full asset list (24 banks × 3 lines)
+- IMPORTANT — All campfire scenes use `EVBanterTrigger::CampfireRest`; VCampfireSystem is the caller, not the player
+- IMPORTANT — BramsDisc_Accepted flag must be set on all 4 choice paths; items granted by quest system `OnDialogueEnded`, not by dialogue flags
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

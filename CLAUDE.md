@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility), 82 (Combat Systems Completion — Downed State, Flee, Hazard Zones, Boss Arena, Combat Log, Death Effects), 83 (Companion Exploration Abilities, Post-Boss World State, Elemental Terrain & NPC Schedule Exceptions), 84 (Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison), 85 (Follow Formation, Loot Despawn, Puzzle Hints, Cutscene Gallery, Sound Test, Post-Game Stats & Colorblind Test), 86 (VBattleManager — ATB Combat Orchestrator), 87 (Black Market Shop Wiring), 88 (QA Polish Pass — GDD Part 14 verification, no code changes)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility), 82 (Combat Systems Completion — Downed State, Flee, Hazard Zones, Boss Arena, Combat Log, Death Effects), 83 (Companion Exploration Abilities, Post-Boss World State, Elemental Terrain & NPC Schedule Exceptions), 84 (Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison), 85 (Follow Formation, Loot Despawn, Puzzle Hints, Cutscene Gallery, Sound Test, Post-Game Stats & Colorblind Test), 86 (VBattleManager — ATB Combat Orchestrator), 87 (Black Market Shop Wiring), 88 (QA Polish Pass — GDD Part 14 verification, no code changes), 89 (Dialogue Flesh-Out — Ambient Bank System, Boss Dialogue, Voryn Script, 72 Ambient Lines, Campfire Scenes, Quest-Giver Templates)
 
-**Next task:** Phase 89
+**Next task:** Phase 90
 
-Total: ~617 source files, ~180,400 lines of C++ (unchanged — Phase 88 was verification only).
+Total: ~625 source files, ~181,100 lines of C++ (Phase 89: +8 new files — ambient bank system, boss dialogue system, NPC interactable wiring).
 
 @docs/claude-phases.md
 
@@ -377,6 +377,10 @@ Valdruun/Source/VGame/Dialogue/VDialogueData.h/.cpp
 Valdruun/Source/VGame/Dialogue/VSpeakerDisplayData.h/.cpp
 Valdruun/Source/VGame/Dialogue/VDialogueManager.h/.cpp
 Valdruun/Source/VGame/Dialogue/VDialogueWidget.h/.cpp
+Valdruun/Source/VGame/Dialogue/VAmbientDialogueBank.h
+Valdruun/Source/VGame/Dialogue/VAmbientDialogueBankComponent.h/.cpp
+Valdruun/Source/VGame/Dialogue/VBossDialogueData.h
+Valdruun/Source/VGame/Dialogue/VBossDialogueComponent.h/.cpp
 
 Valdruun/Source/VGame/Audio/VMusicLayer.h
 Valdruun/Source/VGame/Audio/VAudioManager.h/.cpp

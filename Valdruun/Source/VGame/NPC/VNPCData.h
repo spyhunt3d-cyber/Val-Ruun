@@ -8,6 +8,7 @@
 
 // Forward declarations — full includes in files that use these.
 class UVDialogueData;
+class UVAmbientDialogueBank;
 
 
 // =============================================================================
@@ -143,6 +144,15 @@ public:
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
     TObjectPtr<UVDialogueData> LowStandingDialogue;
+
+    /**
+     * Optional ambient dialogue bank for generic NPCs (shopkeepers, guards, townsfolk).
+     * If set, interaction plays a weighted-random one-liner via VBanterWidget
+     * instead of opening the full VDialogueManager screen.
+     * Named NPCs with real dialogue trees: leave null.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
+    TObjectPtr<UVAmbientDialogueBank> AmbientDialogueBank;
 
 
     // ─────────────────────────────────────────────────────────────────────

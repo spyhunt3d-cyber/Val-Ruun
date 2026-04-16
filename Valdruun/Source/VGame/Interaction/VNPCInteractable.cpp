@@ -6,6 +6,12 @@
 // UVDialogueData  -  the asset we pass to StartDialogue.
 #include "Dialogue/VDialogueData.h"
 
+// VAmbientDialogueBankComponent  -  TryGetLine() for generic NPC one-liners.
+#include "Dialogue/VAmbientDialogueBankComponent.h"
+
+// UVBanterManager  -  TriggerAmbientLine() broadcasts the line to VBanterWidget.
+#include "Companions/VBanterManager.h"
+
 // AVValdruunPlayerController  -  the Interactor argument type.
 #include "Input/VPlayerController.h"
 
@@ -65,6 +71,58 @@ void AVNPCInteractable::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AVNPCInteractable::Interact_Implementation(AVValdruunPlayerController* Interactor)
 {
+    UGameInstance* GI = GetGameInstance();
+
+    // --- Ambient one-liner path (generic NPCs: guards, shopkeepers, townsfolk) ---
+    // Check this FIRST so that NPCs with only an AmbientDialogueBankAsset still
+    // respond even if DialogueAsset is null.
+    if (AmbientDialogueBankAsset)
+    {
+        // The component holds per-instance cooldown state so two guards sharing
+        // the same bank asset each track their own "I just said that" history.
+        UVAmbientDialogueBankComponent* AmbientComp =
+            FindComponentByClass<UVAmbientDialogueBankComponent>();
+
+        if (!AmbientComp)
+        {
+            // Lazily create the component if the actor was placed without one.
+            // BeginPlay on VNPCCharacter creates it; but VNPCInteractable stubs
+            // may not have BeginPlay wiring yet.
+            AmbientComp = NewObject<UVAmbientDialogueBankComponent>(this);
+            AmbientComp->BankAsset  = AmbientDialogueBankAsset;
+            AmbientComp->SpeakerID  = AmbientSpeakerID;
+            AmbientComp->RegisterComponent();
+        }
+        else
+        {
+            // Sync the asset reference in case it changed in the editor at runtime.
+            AmbientComp->BankAsset = AmbientDialogueBankAsset;
+            AmbientComp->SpeakerID = AmbientSpeakerID;
+        }
+
+        FText OutLineText;
+        FName OutVoiceLineID;
+
+        if (AmbientComp->TryGetLine(OutLineText, OutVoiceLineID))
+        {
+            // Route the line through VBanterManager so it arrives at VBanterWidget
+            // through the same pipeline as companion banter — zero new UI wiring needed.
+            if (UVBanterManager* BanterMgr = GI ? GI->GetSubsystem<UVBanterManager>() : nullptr)
+            {
+                FVBanterLine Line;
+                Line.SpeakerID    = AmbientSpeakerID;
+                Line.BanterText   = OutLineText;
+                Line.VoiceLineID  = OutVoiceLineID;
+                Line.TriggerEvent = EVBanterTrigger::None;   // ambient, not a game-event trigger
+
+                BanterMgr->TriggerAmbientLine(Line);
+            }
+            return; // ambient path handled — skip full dialogue tree
+        }
+        // No eligible line right now  -  fall through to DialogueAsset (or silent).
+    }
+
+    // --- Full dialogue tree path (named NPCs) ---
     if (!DialogueAsset)
     {
         UE_LOG(LogTemp, Error,
@@ -74,7 +132,6 @@ void AVNPCInteractable::Interact_Implementation(AVValdruunPlayerController* Inte
         return;
     }
 
-    UGameInstance* GI = GetGameInstance();
     UVDialogueManager* DlgMgr = GI ? GI->GetSubsystem<UVDialogueManager>() : nullptr;
 
     if (!DlgMgr)

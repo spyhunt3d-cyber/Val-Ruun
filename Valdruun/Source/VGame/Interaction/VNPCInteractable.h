@@ -7,6 +7,8 @@
 
 // Forward declarations — full headers in .cpp.
 class UVDialogueData;
+class UVAmbientDialogueBank;
+class UVAmbientDialogueBankComponent;
 class AVValdruunPlayerController;
 
 
@@ -47,9 +49,28 @@ public:
     /**
      * The dialogue conversation to run when the player talks to this NPC.
      * Assign in the editor. If null, Interact() logs an error and does nothing.
+     * For generic NPCs that only need one-liners, assign AmbientDialogueBank
+     * instead and leave this null — no node tree needed.
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC|Dialogue")
     TObjectPtr<UVDialogueData> DialogueAsset;
+
+    /**
+     * Optional ambient dialogue bank for generic NPCs (shopkeepers, guards, townsfolk).
+     * If set, interaction plays a weighted-random one-liner via VBanterManager
+     * rather than opening the full VDialogueManager screen.
+     * If both are set, the ambient path runs first (checked before DialogueAsset).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC|Dialogue")
+    TObjectPtr<UVAmbientDialogueBank> AmbientDialogueBankAsset;
+
+    /**
+     * Speaker ID used when broadcasting the ambient line through VBanterManager.
+     * Should match the NPC archetype (e.g. "Guard_Selmyra", "Shopkeeper_Embral").
+     * Only used when AmbientDialogueBankAsset is set.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC|Dialogue")
+    FName AmbientSpeakerID = NAME_None;
 
     /**
      * The name shown in the prompt (e.g. "Talk to Elder Bram").
