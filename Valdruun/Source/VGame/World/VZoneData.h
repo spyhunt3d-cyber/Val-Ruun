@@ -338,6 +338,32 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // ELEMENTAL TERRAIN MODIFIERS (Phase 83)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Elemental modifiers active throughout this zone during combat.
+     * VElementalTerrainSystem caches these on every zone transition.
+     *
+     * Effects per modifier type (constants in VGameConstants.h):
+     *   FireZone  — 15% chance to apply Burn at the start of each enemy turn
+     *   IceZone   — +1 movement cost when the player changes row (tactical penalty)
+     *   NullZone  — NullriftStack applied every 3 turns to all party members
+     *   WaterZone — +30% Water damage dealt; -20% Ice/Fire damage (condensation)
+     *   EarthZone — +20% DEF for all combatants (fortified ground)
+     *   LightZone — +15% healing effectiveness; Shadow enemies take -10% ATK
+     *   ShadowZone— +20% critical hit chance for enemies; stealth-type enemies appear
+     *
+     * Leave empty for safe zones, cities, and standard overworld areas.
+     * Multiple modifiers can be stacked (e.g. NullZone + ShadowZone for the Nullveil Rift).
+     *
+     * Phase 83 — Companion Exploration Abilities & World State Systems
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Zone|Elemental Terrain (Phase 83)")
+    TArray<EVTerrainModifierType> TerrainModifiers;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // HELPERS
     // ─────────────────────────────────────────────────────────────────────
 

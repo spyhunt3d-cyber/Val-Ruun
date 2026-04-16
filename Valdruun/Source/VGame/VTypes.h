@@ -1810,3 +1810,55 @@ enum class EVLogEntryType : uint8
 };
 
 // ────────────────────────────────────────────────────────────────────────────
+
+// ============================================================
+// Phase 83 — Companion Exploration Abilities & World State
+// ============================================================
+
+/**
+ * EVExplorationTrigger
+ * Determines how a companion exploration ability activates.
+ * Passive/OnProximity require tick; OnInteract is purely event-driven.
+ */
+UENUM(BlueprintType)
+enum class EVExplorationTrigger : uint8
+{
+    Passive         UMETA(DisplayName = "Passive"),      // fires automatically while in zone
+    OnProximity     UMETA(DisplayName = "On Proximity"), // fires when within ActivationRange
+    OnInteract      UMETA(DisplayName = "On Interact")   // fires on explicit player trigger
+};
+
+/**
+ * EVTerrainModifierType
+ * Elemental terrain tags attached to VZoneData assets.
+ * VElementalTerrainSystem exposes per-type query helpers.
+ * Battle manager reads these at turn start to apply environmental effects.
+ */
+UENUM(BlueprintType)
+enum class EVTerrainModifierType : uint8
+{
+    None        UMETA(DisplayName = "None"),
+    FireZone    UMETA(DisplayName = "Fire Zone"),
+    IceZone     UMETA(DisplayName = "Ice Zone"),
+    NullZone    UMETA(DisplayName = "Null Zone"),
+    WaterZone   UMETA(DisplayName = "Water Zone"),
+    EarthZone   UMETA(DisplayName = "Earth Zone"),
+    LightZone   UMETA(DisplayName = "Light Zone"),
+    ShadowZone  UMETA(DisplayName = "Shadow Zone")
+};
+
+/**
+ * EVScheduleExceptionType
+ * Action applied to an NPC by VNPCScheduleExceptionSystem during scripted events.
+ * Only HideNPC is handled in C++; ForceLocation/ForceDialogue/AddNPC delegate to Blueprint.
+ */
+UENUM(BlueprintType)
+enum class EVScheduleExceptionType : uint8
+{
+    HideNPC         UMETA(DisplayName = "Hide NPC"),
+    ForceLocation   UMETA(DisplayName = "Force Location"),
+    ForceDialogue   UMETA(DisplayName = "Force Dialogue"),
+    AddNPC          UMETA(DisplayName = "Add NPC")
+};
+
+// ────────────────────────────────────────────────────────────────────────────

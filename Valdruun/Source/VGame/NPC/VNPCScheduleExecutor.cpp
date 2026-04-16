@@ -1,5 +1,6 @@
 #include "VNPCScheduleExecutor.h"
 
+#include "VNPCScheduleExceptionSystem.h"
 #include "VNPCCharacter.h"
 #include "VNPCData.h"
 #include "VNPCManager.h"
@@ -196,6 +197,29 @@ void UVNPCScheduleExecutor::DispatchScheduleToNPC(AVNPCCharacter* NPC, EVTimeZon
     {
         // The NPC hasn't been initialized yet (BeginPlay hasn't run, or the
         // data asset was not assigned in the editor). Skip silently.
+        return;
+    }
+
+    // Check for schedule exceptions BEFORE applying normal schedule.
+    // VNPCScheduleExceptionSystem overrides the day/night schedule for scripted
+    // events (tribunals, celebrations, crises). HideNPC is handled here; all
+    // other exception types (ForceLocation, ForceDialogue, AddNPC) are handled
+    // by Blueprint via OnExceptionApplied.
+    UGameInstance* GI_Exception = UGameplayStatics::GetGameInstance(WorldContext.Get());
+    UVNPCScheduleExceptionSystem* ExceptionSys = GI_Exception
+        ? GI_Exception->GetSubsystem<UVNPCScheduleExceptionSystem>()
+        : nullptr;
+
+    if (ExceptionSys && ExceptionSys->IsNPCHidden(Data->NPCID))
+    {
+        // Reuse ApplyNightVisibility with bNight=true to hide + disable collision
+        // in exactly the same way night-hiding works for Generic NPCs.
+        ApplyNightVisibility(NPC, /*bNight=*/true);
+
+        UE_LOG(LogTemp, Log,
+               TEXT("[VNPCScheduleExecutor] NPC '%s' is hidden by an active schedule "
+                    "exception. Skipping normal schedule dispatch."),
+               *Data->NPCID.ToString());
         return;
     }
 
