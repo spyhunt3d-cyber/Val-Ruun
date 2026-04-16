@@ -10,7 +10,7 @@
 
 # TABLE OF CONTENTS
 
-1. The World — Valdruun
+1. The World — Val'Ruun
 2. The Nine Kingdoms
 3. The Seraphveil — Full Lore
 4. The Three Religions
@@ -38,7 +38,7 @@
 26. Achievement System
 27. Sound Design & Music
 28. Day/Night & Weather Systems
-29. Political Web of Valdruun
+29. Political Web of Val'Ruun
 
 ---
 
@@ -46,7 +46,7 @@
 
 ## The Continent
 
-Name: Valdruun
+Name: Val'Ruun
 Etymology: Val (many) + druun (roots) = "The Land of Many Roots"
 Landmass: A vast single continent of dramatically shifting biomes. The borders between kingdoms are not merely political lines — they are literal environmental transitions.
 
@@ -56,7 +56,7 @@ Beneath the continent runs the Ley Line Network — invisible rivers of elementa
 
 ## The Vethran Civilization
 
-Three thousand years before the current kingdoms existed, a civilization called the Vethrans occupied Valdruun. They were the root species from which all modern humanoid races partially descend. They did not use elemental magic — they used Resonance Magic, a completely different system that tunes to the natural vibrational frequency of matter itself rather than channeling elemental energy.
+Three thousand years before the current kingdoms existed, a civilization called the Vethrans occupied Val'Ruun. They were the root species from which all modern humanoid races partially descend. They did not use elemental magic — they used Resonance Magic, a completely different system that tunes to the natural vibrational frequency of matter itself rather than channeling elemental energy.
 
 What they built that survives:
 - The Ley Beacon Network (47 beacons, most dormant but intact)
@@ -67,7 +67,7 @@ What they built that survives:
 
 Why they disappeared: The Vethran-Vael-Shar war exhausted both civilizations. The Resonance Anchors the Vethrans built to contain the Vael-Shar void slowly drained the ley line network by 40% over 200 years. Without full ley power, Resonance Magic degraded. The civilization dissolved into the ancestor-populations that became all 8 modern races.
 
-The 31 Memory Stones scattered across Valdruun tell the complete story of the final 40 years of Vethran civilization. The last one contains a message from a Vethran engineer named Aveth who completed the Cascade mechanism alone. She addresses it to whoever finds it. She says the mechanism works. She says she didn't activate it because she didn't think the Vael-Shar deserved to lose their only home. She left the decision to the next people.
+The 31 Memory Stones scattered across Val'Ruun tell the complete story of the final 40 years of Vethran civilization. The last one contains a message from a Vethran engineer named Aveth who completed the Cascade mechanism alone. She addresses it to whoever finds it. She says the mechanism works. She says she didn't activate it because she didn't think the Vael-Shar deserved to lose their only home. She left the decision to the next people.
 
 ---
 
@@ -77,11 +77,11 @@ The 31 Memory Stones scattered across Valdruun tell the complete story of the fi
 
 Ruler Title: The Veiled Throne (monarch's face traditionally covered in ceremony)
 Capital: Fraterna ("First-Hearth") — heart of government, trade academies, magic institutes
-Second City: Traderna ("Trade-Hearth") — largest market in Valdruun, crossroads of all kingdoms
+Second City: Traderna ("Trade-Hearth") — largest market in Val'Ruun, crossroads of all kingdoms
 Starting City: Firstaria ("First-Rising") — first human settlement, humble, historic, warm
 
 Biome: Central fertile plains, river valleys, temperate forest — the most livable land on the continent
-Position: Dead geographic center of Valdruun. Every kingdom borders or nearly borders Selmyra.
+Position: Dead geographic center of Val'Ruun. Every kingdom borders or nearly borders Selmyra.
 
 Why "The Veiled One": Three competing theories. The first queen hid her face after a great tragedy. Selmyra's true military strength has never been revealed. The kingdom's founding magic was a secret pact with the Shadow Kingdom.
 
@@ -93,7 +93,7 @@ Ruler Title: The Frozen Sovereign
 Capital: Vethkarr ("Old-Stone-Hold") — carved downward into a living glacier
 Cities: Iceveil (glacial coast trade port), Frostmark (border crossing into Selmyra)
 Race: Rimvael — tall, pale-skinned, crystalline eyes, hair like frost silk
-Biome: Northern glacial tundra — entire top third of Valdruun
+Biome: Northern glacial tundra — entire top third of Val'Ruun
 
 Secret: The Frozen Sovereign is ancient and recognized the Silver Convergence immediately. Has been quietly sending Memory Stones with compressed intelligence to selected individuals. Vethkarr may be the only city where Nullrift cannot spread — extreme cold repels it.
 
@@ -155,7 +155,7 @@ Capital: Noxvael Depths — inverted city hanging from cavern ceiling
 Surface City: Duskfall (permanent twilight zone above-ground presence)
 Hidden: Veilwatch (location known only to Umbrel)
 Race: Umbrel — ink-dark, silver-coin eyes, voices echo slightly out of sync
-Biome: Vast underground cavern beneath the western half of Valdruun
+Biome: Vast underground cavern beneath the western half of Val'Ruun
 
 Secret: Has been actively fighting the Seraphveil since first contact while maintaining a false-flag appearance of collaboration. Has the most complete intelligence on the Ayakashi of any kingdom. Has been waiting for someone trustworthy to hand it to. The protagonist is the first candidate to pass their 6-month assessment in three years.
 
@@ -163,7 +163,7 @@ Secret: Has been actively fighting the Seraphveil since first contact while main
 
 Ruler Title: The Great Alpha (elected by multi-clan vote)
 Capital: Maulvast — city grown into and around a colossal ancient tree
-Cities: Thornreach (coastal trade city, most diverse in Valdruun), Pridefields (sacred gathering plains)
+Cities: Thornreach (coastal trade city, most diverse in Val'Ruun), Pridefields (sacred gathering plains)
 Race: Ferali — demi-human beastkin across 5+ clans: Lionmane, Graypack, Foxfen, Stonepaw, Swiftcrest
 Biome: Central-south savanna and jungle — vast grasslands transitioning to dense rainforest
 
@@ -175,7 +175,7 @@ Secret: Spiritborn shamans in full internal panic. Riftborn appearing in deep ju
 
 ## True Identity: The Vael-Shar
 
-The Seraphveil are not invaders from another world. They are the original inhabitants of Valdruun — the continent's first sentient species, existing 4,000 years before humans arrived, roughly contemporaneous with the Vethran civilization.
+The Seraphveil are not invaders from another world. They are the original inhabitants of Val'Ruun — the continent's first sentient species, existing 4,000 years before humans arrived, roughly contemporaneous with the Vethran civilization.
 
 They called themselves the Vael-Shar — "Those who carry the shape of light." Their biology was incompatible with elemental energy — they could not process it, benefit from it, or use it. In a world saturated with ley lines, they were functionally sterile. No magic. No elemental identity. In a world built around elemental attunement, they were wrong-shaped.
 
@@ -255,7 +255,7 @@ Hidden temples: Null Sanctums — concealed beneath existing temples or inside a
 
 ## Elemental Attunement
 
-The foundation of all magic in Valdruun. Most practitioners are attuned to a single primary element based on heritage, birthplace, or a defining life event. Magic is drawn from this attunement and channeled through trained gestures, spoken keys, or inscribed forms.
+The foundation of all magic in Val'Ruun. Most practitioners are attuned to a single primary element based on heritage, birthplace, or a defining life event. Magic is drawn from this attunement and channeled through trained gestures, spoken keys, or inscribed forms.
 
 ## The Ley Line Network
 
@@ -284,7 +284,7 @@ Crucially: Resonance Magic directly disrupts Nullrift. This is the key to defeat
 [Full narrated cinematic — 3m 20s]
 
 Six beats:
-1. Valdruun from above (0:00–0:28) — the continent in its beauty; ley lines briefly visible
+1. Val'Ruun from above (0:00–0:28) — the continent in its beauty; ley lines briefly visible
 2. The Arrival (0:28–1:05) — Seraphveil descend; 28 years of trust montage
 3. The Silver Convergence (1:05–1:48) — nine cities, nine acts, the corruption begins
 4. The Hush (1:48–2:18) — Firstaria's dead forest, Elder Bram counting the years
@@ -331,7 +331,7 @@ Half-Race Rule: Half-race passive always active. Inherit one skill from each par
 
 Reference the Technical GDD (Section 3) for complete mechanical specifications.
 
-**Damage Formula (Phase 49 — VDamageCalculator):** All damage in Valdruun passes through a single VDamageCalculator class to ensure consistent application of every modifier. The formula is:
+**Damage Formula (Phase 49 — VDamageCalculator):** All damage in Val'Ruun passes through a single VDamageCalculator class to ensure consistent application of every modifier. The formula is:
 
 ```
 Final Damage = Base ATK
@@ -535,7 +535,7 @@ Notable:
 - Mercy Break: Defeat Kael using only fire-element attacks in Phase 3
 - Voryn's Blind Spot: Defeat Voryn while using both half-race abilities simultaneously
 - True Ending: Unlock and complete the alternate final chapter
-- Valdruun's Chosen: Complete New Game+
+- Val'Ruun's Chosen: Complete New Game+
 
 ---
 

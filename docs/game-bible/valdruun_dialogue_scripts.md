@@ -1,4 +1,4 @@
-# Valdruun: The Waking Continent
+# Val'Ruun: The Waking Continent
 ## Full Dialogue Scripts — Key Scenes v1.0
 
 ---
@@ -18,9 +18,9 @@ BEAT 1 — THE CONTINENT (0:00–0:28)
 
 NARRATOR (V.O.): Before the war that no one will admit is happening. Before the silence spreading from the east. Before the silver wings and the beautiful voices and the forty-three seconds at a Foundation Stone —
 
-[Camera drifts over Valdruun continent, ley lines visible beneath.]
+[Camera drifts over Val'Ruun continent, ley lines visible beneath.]
 
-NARRATOR (V.O.): — there was a continent called Valdruun. And for a long time, it was enough.
+NARRATOR (V.O.): — there was a continent called Val'Ruun. And for a long time, it was enough.
 
 ---
 

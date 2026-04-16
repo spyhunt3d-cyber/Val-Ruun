@@ -1,4 +1,4 @@
-# Valdruun: The Waking Continent
+# Val'Ruun: The Waking Continent
 ## Art Direction Document v1.0
 
 ---
@@ -8,7 +8,7 @@
 ### Definition
 HD-2D combines hand-crafted pixel art character sprites with fully three-dimensional environments rendered in real-time. The technique was pioneered commercially by Square Enix in Octopath Traveler (2018) and Triangle Strategy (2022). Characters exist as 2D pixel sprites; the world around them has genuine depth, dynamic lighting, and real-time atmospheric effects.
 
-### Why HD-2D for Valdruun
+### Why HD-2D for Val'Ruun
 
 The Shadow Protagonist — the nameless silhouette figure who exists before character creation — is the single most compelling reason to choose HD-2D. A flat 2D silhouette sprite in a fully three-dimensional, dynamically lit world creates a visual disconnection that reads immediately as intentional and meaningful. When the character resolves into their full form at the moment of creation, the transition from 2D shadow to fully realized pixel sprite, still within the 3D world, carries enormous visual weight.
 
@@ -149,7 +149,7 @@ The game over screen intentionally contrasts with the game's normal dark-but-war
 **Visual Specification:**
 - Background: Full-screen solid #0A0C14 (the Shadow Protagonist's silhouette color — intentional callback)
 - Centered text: **"The Unveiled Fall"** in Druun Script at Large size (120% scale), color #E8E4D8 (off-white)
-- Subtext beneath after 1-second delay: a single line of flavor text from a pool of 12 rotating phrases (each references a different aspect of Valdruun's world — never generic "You Died" language)
+- Subtext beneath after 1-second delay: a single line of flavor text from a pool of 12 rotating phrases (each references a different aspect of Val'Ruun's world — never generic "You Died" language)
 - Ambient particle field: a slow-drifting field of silver-white (#E0DEDE) particles — identical to the Nullrift UI indicator color — filling the entire screen at very low density (approximately 40 particles visible at once). These are the same dark motes from the Shadow Protagonist, rendered in inverted color. The visual implication: the player's shadow has scattered.
 - No music. The adaptive audio system plays only the Nullrift ambient modifier at maximum corruption level — bass-stripped near-silence with faint resonance hum.
 - UI options (appear after 2 seconds): **Try Again** and **Return to Last Save** — both in standard body text, no buttons or borders. Pressing them is the only interaction available.
@@ -198,7 +198,7 @@ Reference aesthetic: Pompeii under siege. Basalt architecture, obsidian decorati
 Reference aesthetic: Mines reimagined as civilization. The deeper the ring, the grander the architecture — underground royalty, carved ceilings twelve stories high in the deepest rings. Crystal formations are the lighting system and the art simultaneously. Palette: deep brown-grey with blue-white crystal light.
 
 ### Lúmaveth
-Reference aesthetic: Miyazaki Hayao — organic structures, architecture that grew rather than was built. The palette is the warmest in the game: gold, green-gold, pale pink blossom. The Firstlight grove at the heart is the most saturated environment in Valdruun — the Nullrift corruption is shown as a sickly desaturation eating this saturation from the roots upward.
+Reference aesthetic: Miyazaki Hayao — organic structures, architecture that grew rather than was built. The palette is the warmest in the game: gold, green-gold, pale pink blossom. The Firstlight grove at the heart is the most saturated environment in Val'Ruun — the Nullrift corruption is shown as a sickly desaturation eating this saturation from the roots upward.
 
 ### Noxvael
 Reference aesthetic: An upside-down city. Everything the player expects architecturally is inverted — buildings hang from the ceiling, streets are overhead, the "ground" is empty air above. The visual language is deeply disorienting by design. Palette: near-black with ghost-light fungal blue-white. The most visually distinctive kingdom.
@@ -271,5 +271,5 @@ Consistent with Type B illustrated still panels (Section 5) — ukiyo-e-influenc
 4. Odin Sphere Leifthrasir (Vanillaware, 2016) — lush world, elemental combat aesthetics
 5. Chained Echoes (Matthias Linda, 2022) — indie HD sprite RPG with mature themes
 
-**What Valdruun does that none of these do:**
+**What Val'Ruun does that none of these do:**
 The Shadow Protagonist mechanic — a fully playable character who exists as a visual void until a story-driven moment of creation — has no direct commercial precedent. It is the visual centerpiece of the game's opening act and should be treated as the defining visual set piece of the project.

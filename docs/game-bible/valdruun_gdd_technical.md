@@ -1,11 +1,11 @@
-# Valdruun: The Waking Continent
+# Val'Ruun: The Waking Continent
 ## Technical Game Design Document (GDD) v1.0
 
 ---
 
 ## DOCUMENT HEADER
 
-Title: Valdruun: The Waking Continent
+Title: Val'Ruun: The Waking Continent
 Genre: Turn-based action RPG
 Platform: PC (primary), Console (secondary — PS5, Xbox Series X, Nintendo Switch)
 Engine: Unreal Engine 5 (recommended) / Unity HDRP (alternative)
@@ -20,7 +20,7 @@ Target Playtime: 50–65 hours (main story) / 90–120 hours (full completion) /
 
 ### 1.1 Concept Summary
 
-Valdruun is a single-player narrative-driven turn-based RPG. The player creates a half-race protagonist who begins as a literal shadow figure — a nameless, featureless silhouette — and resolves into their full chosen identity at a specific story-driven moment early in the game. They travel across the continent of Valdruun, uncovering the Seraphveil conspiracy, recruiting 8 companions, destroying 9 Null Anchors, and confronting 7 Archon bosses across a structured 8-chapter main story with an optional True Ending path.
+Val'Ruun is a single-player narrative-driven turn-based RPG. The player creates a half-race protagonist who begins as a literal shadow figure — a nameless, featureless silhouette — and resolves into their full chosen identity at a specific story-driven moment early in the game. They travel across the continent of Val'Ruun, uncovering the Seraphveil conspiracy, recruiting 8 companions, destroying 9 Null Anchors, and confronting 7 Archon bosses across a structured 8-chapter main story with an optional True Ending path.
 
 ### 1.2 Core Pillars
 
@@ -34,7 +34,7 @@ WORLD COHERENCE: Every lore element connects to every other lore element. Nothin
 
 ### 1.3 Setting Overview
 
-Continent: Valdruun ("The Land of Many Roots")
+Continent: Val'Ruun ("The Land of Many Roots")
 Nine kingdoms: Selmyra (human), Rimvael Ascendancy (ice), Aethori Concordat (air — sky islands), Maren Tidal Court (water), Embral Dominion (fire), Durmghal Underhome (earth/dwarven), Lúmaveth (light/fae), Noxvael (shadow/underground), Ferakhul (beastkin)
 
 Current crisis: The Seraphveil — a species called Vael-Shar who predate all other races on the continent — have infiltrated all nine kingdoms over 28 years of trusted presence. 14 years ago, in a coordinated act called the Silver Convergence, they installed nine Null Anchors at ley line intersections across the continent, releasing a corruption called Nullrift. Governments are suppressing the truth to prevent panic. An underground network called The Unveiled is piecing together what's actually happening.
@@ -49,7 +49,7 @@ PRESS START TO BEGIN appears on a black screen over the Sevenfold motif (Notes 1
 
 The opening cinematic runs 3 minutes 20 seconds and is divided into 6 beats:
 
-BEAT 1 (0:00–0:28): The continent of Valdruun viewed from above. Ley lines briefly visible beneath the surface. Narrator establishes the world as it was.
+BEAT 1 (0:00–0:28): The continent of Val'Ruun viewed from above. Ley lines briefly visible beneath the surface. Narrator establishes the world as it was.
 
 BEAT 2 (0:28–1:05): Fourteen years ago. The Seraphveil arrive. They are beautiful. They are welcomed. Rapid montage of 28 years of trusted integration compressed into 30 seconds.
 
@@ -302,7 +302,7 @@ Viewing all scenes requires different party configurations across the playthroug
 
 ### 7.1 Map & Fast Travel
 
-47 Ley Beacons across Valdruun: 31 accessible normally, 9 inside dungeons, 7 in Seraphveil-controlled territory (must be reclaimed)
+47 Ley Beacons across Val'Ruun: 31 accessible normally, 9 inside dungeons, 7 in Seraphveil-controlled territory (must be reclaimed)
 
 Fast travel: available between all previously visited cities, inns, and Ley Beacons
 Cost: 1 Waystone charge per journey (cap 6, upgradeable to 10 via Vethran artifact)
@@ -553,7 +553,7 @@ This section documents all UMG widget screens implemented across the 69-phase bu
 - **VChapterAnnouncementWidget** — Full-screen title card shown at the start of each chapter. Displays chapter number, chapter name, and the hosting kingdom's crest. Background uses a Type B illustrated still panel (see Art Direction § 5) with a soft Nullrift particle overlay for corrupted-zone chapters. Fades in over 1.5 seconds, holds for 3 seconds, fades out. Skippable with any button press.
 
 ### Loading Screen (Phase 63)
-- **VLoadingScreen** — Shown during zone transitions (async level streaming). Displays a kingdom-specific hand-painted art illustration (one per kingdom — see Art Direction § 7). Includes a progress bar at the bottom, a rotating Valdruun sigil, and a contextual lore tip drawn from a DataTable. If loading completes before the minimum display time (1.5 seconds), the screen holds until the timer expires to prevent flicker.
+- **VLoadingScreen** — Shown during zone transitions (async level streaming). Displays a kingdom-specific hand-painted art illustration (one per kingdom — see Art Direction § 7). Includes a progress bar at the bottom, a rotating Val'Ruun sigil, and a contextual lore tip drawn from a DataTable. If loading completes before the minimum display time (1.5 seconds), the screen holds until the timer expires to prevent flicker.
 
 ### Game Over Screen (Phase 67)
 - **VGameOverWidget** — Displays on full party death. Full-screen deep dark (#0A0C14). Centered text: **"The Unveiled Fall"** in Druun Script at Large text size. Soft silver-white Nullrift ambient particle field behind the text (matching the #E0DEDE Nullrift UI indicator color). Two options after a 2-second delay: **Try Again** (reload from last Beacon checkpoint) and **Return to Last Save** (load from most recent save slot). No music — only the Nullrift ambient audio modifier (bass-stripped silence). See Art Direction § 4 for full visual spec.
@@ -562,7 +562,7 @@ This section documents all UMG widget screens implemented across the 69-phase bu
 - **VFirstBootManager** — Manages first-launch behavior. On the very first run: the main menu is not shown immediately. Instead, an accessibility pre-screen appears (text size, subtitles, colorblind mode) before any gameplay begins. After the player confirms accessibility settings, the main menu loads and the opening cinematic is locked to play in full (skip disabled for this first playthrough). VFirstBootManager writes a flag to the settings save slot after cinematic completion to ensure this sequence only runs once.
 
 ### Button Prompt System (Phase 68)
-- **VButtonPromptWidget** — Inline widget placed wherever a button prompt is needed in the UI (e.g., "Press [A] to Confirm"). Automatically swaps between keyboard/mouse icon set and gamepad icon set based on the last active input device. Device detection is driven by AVValdruunPlayerController's input context events — a mouse movement or keyboard keypress switches to KB icons; any gamepad button press switches to controller icons. Swap is instantaneous (no animation).
+- **VButtonPromptWidget** — Inline widget placed wherever a button prompt is needed in the UI (e.g., "Press [A] to Confirm"). Automatically swaps between keyboard/mouse icon set and gamepad icon set based on the last active input device. Device detection is driven by AVVal'RuunPlayerController's input context events — a mouse movement or keyboard keypress switches to KB icons; any gamepad button press switches to controller icons. Swap is instantaneous (no animation).
 - **VButtonPromptLibrary** — A UDataAsset holding all button icon textures organized by device (Keyboard, Xbox Gamepad, PlayStation Gamepad) and action name. The library is queried by VButtonPromptWidget at construction time and whenever device type changes. Future platform-specific builds swap only the library asset.
 
 ### Quest Tracker HUD (Phase 69)
@@ -575,7 +575,7 @@ This section documents all UMG widget screens implemented across the 69-phase bu
 
 ## PART 16: BUILD ARCHITECTURE — 69 PHASES
 
-The complete C++ build sequence for Valdruun. Each phase depends on all prior phases.
+The complete C++ build sequence for Val'Ruun. Each phase depends on all prior phases.
 
 **Implemented phases (1–11)** are marked complete. Phases 12–69 are planned.
 
@@ -588,10 +588,10 @@ The complete C++ build sequence for Valdruun. Each phase depends on all prior ph
 | 5 | Classes & Skill Trees | VSkillNode, VSkillTree, VClassBase, VWeaponSkillTree | ✓ Complete |
 | 6 | Items & Economy | VItemData, VWeaponData, VInventoryComponent, VCraftingSystem, VQuestData, VQuestManager, VGuildPost, VCityStanding | ✓ Complete |
 | 7 | Companion System | VCompanionData, VCompanionManager, VApprovalSystem, VCampfireSystem | ✓ Complete |
-| 8 | Save System | VDecisionFlag, VValdruunSaveGame, VSaveManager | ✓ Complete |
+| 8 | Save System | VDecisionFlag, VVal'RuunSaveGame, VSaveManager | ✓ Complete |
 | 9 | UI Foundation | VHUD, VInventoryWidget, VSkillTreeWidget, VWorldMapWidget | ✓ Complete |
-| 10 | Menu System | VValdruunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget | ✓ Complete |
-| 11 | Input System | VInputConfig, VValdruunInputComponent, VPlayerController | ✓ Complete |
+| 10 | Menu System | VVal'RuunGameInstance, VMainMenuWidget, VPauseMenuWidget, VSettingsWidget, VSaveLoadWidget | ✓ Complete |
+| 11 | Input System | VInputConfig, VVal'RuunInputComponent, VPlayerController | ✓ Complete |
 | 12 | Chain Reaction System | VChainReactionSystem | Planned |
 | 13 | Companion Actor | VCompanion (actor class with approval/campfire wiring) | Planned |
 | 14 | Half-Race Component | VHalfRaceComponent (dual racial passives, Level 15 unlock) | Planned |
@@ -644,7 +644,7 @@ The complete C++ build sequence for Valdruun. Each phase depends on all prior ph
 | 61 | New Game Plus Manager | VNGPlusManager (carry-forward selection, NG+ flag, Level 50 cap unlock) | Planned |
 | 62 | Speedrun Mode | VSpeedrunComponent (opt-in timer, category selection, chapter splits, IGT display) | Planned |
 | 63 | Loading Screen | VLoadingScreen (kingdom art per zone, progress bar, lore tip from DataTable) | Planned |
-| 64 | Transition Screen | VTransitionWidget (black fade with Valdruun sigil for non-cinematic transitions) | Planned |
+| 64 | Transition Screen | VTransitionWidget (black fade with Val'Ruun sigil for non-cinematic transitions) | Planned |
 | 65 | Soft Lock Prevention | VSoftLockManager (gold floor guarantee, death-warp to last beacon, Exiled exit) | Planned |
 | 66 | Balance Pass II | Final difficulty curve audit, True Ending gate conditions, NG+ content sweep | Planned |
 | 67 | Game Over Screen & First Boot | VGameOverWidget ("The Unveiled Fall"), VFirstBootManager (first-launch flag, accessibility pre-screen, prologue lock) | Planned |
@@ -801,7 +801,7 @@ This section documents systems implemented beyond the original 69-phase plan. Ea
 
 **Dual-path armor storage in VEquipmentComponent:** Legacy path (`TObjectPtr<UVItemData> Armor`) preserved for backward compat; new path (`TMap<uint8, TObjectPtr<UVArmorData>> EquippedArmorData`) activated by `EquipArmor()`. `GetAggregateStatBonuses()` now reads live DEF/RES/SPD from VArmorData + enhancement bonuses.
 
-**VValdruunSaveGame.h addition:** `TMap<FName, int32> EquipmentEnhancementLevels` on `FVProtagonistSaveData`
+**VVal'RuunSaveGame.h addition:** `TMap<FName, int32> EquipmentEnhancementLevels` on `FVProtagonistSaveData`
 
 **Save impact:** Stale keys (items no longer owned) are kept — they reactivate if the item re-enters inventory.
 
@@ -820,5 +820,5 @@ This section documents systems implemented beyond the original 69-phase plan. Ea
 
 **VGameEventDispatcher additions:** 3 new delegates: `OnRelationshipTierChanged`, `OnPartyReactionFired`, `OnObservationFired`
 
-**VValdruunSaveGame.h additions on `FVProtagonistSaveData`:** `TMap<FString,int32> CompanionRelationshipValues`, `TMap<FString,int32> CompanionRelationshipEventFlags`, `TArray<FName> FirstTimeZonesVisited` (TSet at runtime, serialized as TArray)
+**VVal'RuunSaveGame.h additions on `FVProtagonistSaveData`:** `TMap<FString,int32> CompanionRelationshipValues`, `TMap<FString,int32> CompanionRelationshipEventFlags`, `TArray<FName> FirstTimeZonesVisited` (TSet at runtime, serialized as TArray)
 | 69 | Quest Tracker HUD | VQuestTrackerWidget (active quest overlay, objective text, distance indicator, context-hide) | Planned |

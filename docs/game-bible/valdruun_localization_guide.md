@@ -1,11 +1,11 @@
-# Valdruun: The Waking Continent
+# Val'Ruun: The Waking Continent
 ## Localization & Naming Convention Guide v1.0
 
 ---
 
 ## 1. Core Language Philosophy
 
-Valdruun uses a fictional linguistic framework called Old Druun — the root tongue from which all racial languages evolved. Old Druun words are built from consistent phoneme patterns, making the language feel learnable and internally consistent to players. Every proper noun in the game was constructed using these rules, ensuring the world feels linguistically coherent rather than randomly invented.
+Val'Ruun uses a fictional linguistic framework called Old Druun — the root tongue from which all racial languages evolved. Old Druun words are built from consistent phoneme patterns, making the language feel learnable and internally consistent to players. Every proper noun in the game was constructed using these rules, ensuring the world feels linguistically coherent rather than randomly invented.
 
 The key design principle: names should feel like they belong to a world, not like they were chosen for individual effect. A Rimvael city name and a Rimvael personal name should feel like they come from the same people. A Ferali warrior's name and a Ferali city name should share a sonic identity.
 
@@ -195,7 +195,7 @@ The Seraphveil word for themselves — Vael-Shar — translates to "those who ca
 
 | Old Druun | Modern Usage | Literal Meaning |
 |-----------|-------------|-----------------|
-| Val-druun | Valdruun (continent) | "Many roots" |
+| Val-druun | Val'Ruun (continent) | "Many roots" |
 | Vael-Shar | Seraphveil (external name only) | "Those who carry light-shape" |
 | Vothris | Vothris (the void entity) | "Where we belong" |
 | Aethos | Aethos (the Woven god) | "The weaving" |

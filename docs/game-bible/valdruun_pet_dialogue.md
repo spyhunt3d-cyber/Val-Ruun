@@ -1,4 +1,4 @@
-# Valdruun — Pet Companion Unlock Dialogue
+# Val'Ruun — Pet Companion Unlock Dialogue
 ## Scripts + Dialogue Data Asset Specification
 
 **Uses:** Phase 13 dialogue system (VDialogueData, VDialogueNode, VDialogueManager)
@@ -437,7 +437,7 @@ Text: "Barghest."
 NODE_02
 Speaker: Voss
 Expression: neutral
-Text: "English folklore — before Valdruun was named — described them as appearing after great events. Omens of destiny that had already been decided."
+Text: "English folklore — before Val'Ruun was named — described them as appearing after great events. Omens of destiny that had already been decided."
 [beat]
 
 NODE_03

@@ -1,13 +1,13 @@
-# CLAUDE.md — Valdruun: The Waking Continent
+# CLAUDE.md — Val'Ruun: The Waking Continent
 
-This file gives Claude Code full context about the Valdruun project.
+This file gives Claude Code full context about the Val'Ruun project.
 Read this entire file before writing or editing any code.
 
 ---
 
 ## Project Identity
 
-**Title:** Valdruun: The Waking Continent
+**Title:** Val'Ruun: The Waking Continent
 **Engine:** Unreal Engine 5 (latest stable)
 **Language:** C++ for all gameplay systems. Blueprints for visual/audio hooks only.
 **Genre:** Turn-based action RPG (HD-2D art style)
@@ -42,7 +42,7 @@ All design documents are in `/docs/game-bible/`. Read them before implementing a
 
 ### Combat
 DESIGN DECISION — No Player Command Queue:
-Valdruun's combat is read-and-react, not predict-and-plan.
+Val'Ruun's combat is read-and-react, not predict-and-plan.
 Do NOT implement a player command queue or move pre-planning
 system. This contradicts the fast-paced action design goal.
 
@@ -169,11 +169,11 @@ Cleared by Nullward Tonic or the Bloodrite Healer's Nulldrain skill.
 
 ## Current Build Status
 
-**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility), 82 (Combat Systems Completion — Downed State, Flee, Hazard Zones, Boss Arena, Combat Log, Death Effects), 83 (Companion Exploration Abilities, Post-Boss World State, Elemental Terrain & NPC Schedule Exceptions), 84 (Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison), 85 (Follow Formation, Loot Despawn, Puzzle Hints, Cutscene Gallery, Sound Test, Post-Game Stats & Colorblind Test)
+**Phases complete:** 1–9, 9B, 10–35, 36 (zones), 37 (dungeons), 38 (map reveal), 39 (Null Anchors), 40 (Cascade Finale), 41 (NG+), 42 (Chapter State Machine), 43 (True Ending Tracker), 44 (Veilbound Detection), 45 (Unveiled Rank), 46 (Fast Travel Screen), 47 (Overworld Encounter Zone), 48 (Data Asset Population), 49 (Damage Calc & Elemental Table), 50 (Skill Effect Executor), 52 (Half-Race Passive), 57 (Chapter Announcement), 58 (Equipment System), 59 (Blueprint Event Hook Library), 60 (Animation State Driver), 61 (NPC Navigation), 62 (Tutorial System), 63 (Loading Screen & Credits), 64 (Combat Utility Systems), 65 (Settings & DataTable Integration), 66 (Music Crossfade & Fettlewick Scheduler), 67 (Game Over Screen & First Boot), 68 (Button Prompt System & Inventory Sort), 69 (Quest HUD, Subtitle Sync & Platform Hooks), 70 (Character Page & Progression Display), 71 (Hotbar & Control Layout System), 72 (Companion Tactical Advisory & Zone Intelligence), 73 (Enemy Skill System & Archon AI), 74 (Combat Banter & World Reactivity), 75 (Target Lock, AOE Preview & Interrupts), 76 (Ambient Audio & World Audio Systems), 77 (Crafting UI & Equipment Enhancement), 78 (Companion Relationships & Party Reactions), 79 (Underwater Movement & Tidestone System), 80 (Guided Traversal System), 81 (Day/Night Visual Driver, Gold Sinks, Lore Reader, Dynamic Difficulty & Color Accessibility), 82 (Combat Systems Completion — Downed State, Flee, Hazard Zones, Boss Arena, Combat Log, Death Effects), 83 (Companion Exploration Abilities, Post-Boss World State, Elemental Terrain & NPC Schedule Exceptions), 84 (Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison), 85 (Follow Formation, Loot Despawn, Puzzle Hints, Cutscene Gallery, Sound Test, Post-Game Stats & Colorblind Test), 86 (VBattleManager — ATB Combat Orchestrator), 87 (Black Market Shop Wiring), 88 (QA Polish Pass — GDD Part 14 verification, no code changes)
 
-**Next task:** Phase 86
+**Next task:** Phase 89
 
-Total: ~614 source files, ~179,500 lines of C++ (estimate after Phase 85).
+Total: ~617 source files, ~180,400 lines of C++ (unchanged — Phase 88 was verification only).
 
 @docs/claude-phases.md
 
@@ -487,6 +487,9 @@ Valdruun/Source/VGame/UI/VCutsceneGalleryWidget.h/.cpp
 Valdruun/Source/VGame/UI/VSoundTestWidget.h/.cpp
 Valdruun/Source/VGame/UI/VPostGameStatsWidget.h/.cpp
 Valdruun/Source/VGame/UI/VColorblindTestWidget.h/.cpp
+
+Valdruun/Source/VGame/Combat/VBattleManagerData.h
+Valdruun/Source/VGame/Combat/VBattleManager.h/.cpp
 ```
 
 ---

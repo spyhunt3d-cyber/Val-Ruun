@@ -1,4 +1,4 @@
-# Valdruun — Completed Phase Reference
+# Val'Ruun — Completed Phase Reference
 
 This file is the per-phase implementation record for Claude Code.
 It is imported by CLAUDE.md via `@docs/claude-phases.md`.
@@ -56,6 +56,51 @@ and update the CLAUDE.md archive reference block.
 - IMPORTANT — `UVColorblindTestWidget` calls `GetElementColorForMode()` for preview; only `ApplyPreviewMode()` calls `ApplyColorblindMode()` — never call ApplyColorblindMode for preview as it broadcasts OnColorblindModeChanged and refreshes all live widgets
 - IMPORTANT — `UVPuzzleHintSystem` hint state is intentionally transient — NOT saved. Loading a save inside a puzzle resets the hint timer (fresh attempt design rule)
 - IMPORTANT — `UVCompanionFollowFormation::DetectNarrowCorridor` projects ±(NavNarrowThreshold * 0.5f) from protagonist position; returns true if EITHER side fails to project
+
+---
+
+### Phase 86 — VBattleManager: ATB Combat Orchestrator
+
+- `UVBattleManager` (UGameInstanceSubsystem, Combat/VBattleManager.h/.cpp) — the missing ATB conductor; bridges VEncounterManager → VCombatComponent → all combat subsystems; persists across level loads; zero-tick event-driven design
+- `FVCombatInitParams` (Combat/VBattleManagerData.h) — USTRUCT bundling encounter params: `UVEncounterData*`, `FVector BattleCenter`, `float AmbushChance`, `bool bIsBossEncounter`
+- **Core lifecycle:** `Initialize()` caches 5 subsystems, creates MomentumGauge + ChainSystem + InterruptSystem via `NewObject<>(this)`, binds to `VEncounterManager::OnEncounterInitiated` and `VChainReactionSystem::OnChainReactionDetected`
+- **InitiateCombat():** Collects protagonst via TActorIterator<AVProtagonist>, companions via VCompanionManager::IsInActiveParty(), enemies via "CombatEnemy" actor tag; calls SetTurnQueue/SortTurnQueueBySPD on canonical VCombatComponent; distributes MomentumGauge ref to all combatants; binds OnTurnEnded on each
+- **Turn loop (event-driven, no Tick):** BeginNextTurn → VCombatComponent::BeginTurn → OnTurnEnded fires → HandleTurnEnded → ChainCheckTimerHandle (0.15 s) → OnChainCheckDelayElapsed → StatusTickTimerHandle (0.10 s) → OnStatusTickDelayElapsed → TickEndOfTurnEffects → CheckCombatEnd → (loop or Victory/Defeat)
+- **End condition:** alive enemies == 0 → Victory (VLootManager::GenerateEncounterRewards + VExperienceManager::GrantCombatXP); alive party == 0 → Defeat (VGameFlowManager GameOver path)
+- **Delegates:** `FVOnBattleStateChanged`, `FVOnTurnQueueUpdated`, `FVOnTurnStarted`, `FVOnChainFiredInBattle` — all BlueprintAssignable; VHUD Blueprint calls VTurnOrderWidget::InitializeForBattle() via OnTurnQueueUpdated (no C++ widget changes needed)
+- **VTypes.h addition (Phase 86):** `EVBattleState` — Idle, Initializing, AwaitingInput, ResolvingAction, CheckingChains, ApplyingEffects, CheckingEndCondition, Victory, Defeat
+- **VGameConstants.h addition (Phase 86):** `BattleManagerMaxCombatants` (16), `BattleManagerChainCheckDelay` (0.15f), `BattleManagerStatusTickDelay` (0.10f)
+- **VValdruunGameState:** Added `GetBattleManager()` BlueprintPure convenience accessor — routes to `GetGameInstance()->GetSubsystem<UVBattleManager>()` so in-level actors never need to navigate up themselves
+- IMPORTANT — Enemy identification during AllCombatants collection uses `Actor->ActorHasTag("CombatEnemy")` — all spawned enemy characters must have this tag set at spawn time (VSpawnVolume responsibility)
+- IMPORTANT — MomentumGauge, ChainReactionSystem, and TurnInterruptSystem are all owned by the subsystem via `NewObject<>(this)` — they are NOT UGameInstanceSubsystems themselves; GC lifetime is tied to VBattleManager
+- IMPORTANT — `CanonicalCombatComponent` is the first combatant's VCombatComponent; VTurnInterruptSystem must be initialized with this same component (it stores the TurnQueue reference internally)
+- IMPORTANT — `ClearCombatState()` unbinds OnTurnEnded from every combatant to prevent stale delegate calls after combat ends; always call this on both Victory and Defeat paths
+
+---
+
+### Phase 87 — Black Market Shop Wiring
+
+- **`UVShopkeeperComponent`** (NPC/VShopkeeperComponent.h/.cpp) — extended with Black Market inventory tier; no new files created
+- **New UPROPERTY `BlackMarketStockIDs`** (`TArray<FName>`, EditAnywhere) — editor-assigned item IDs visible only to BlackMark operatives; empty by default on all non-Black-Market shopkeepers
+- **New private `CachedRankManager`** (`TObjectPtr<UVUnveiledRankManager>`) — cached in `BeginPlay()` alongside the existing `CachedCityStanding` pattern; null-safe in all paths
+- **`GetFilteredInventory()` extended** — after the Revered/SecretStockIDs check, appends `BlackMarketStockIDs` when `CachedRankManager->GetCurrentRank() == EVUnveiledRank::BlackMark`; guard on `BlackMarketStockIDs.Num() > 0` makes this a no-op for all standard shops
+- **No `EVShopFailReason` enum created** — the existing false + UE_LOG pattern is correct; Blueprint reads only what's in filtered inventory, so Black Market items simply don't appear for non-qualifying players
+- **`EVUnveiledRank::BlackMark`** defined in `VUnveiledRankDisplayData.h` (included transitively via `VUnveiledRankManager.h`)
+- **Architecture note:** Black Market gate is guild rank (`EVUnveiledRank`), NOT city standing (`EVStandingLevel`). These are orthogonal — a BlackMark operative in a Neutral city still sees Black Market stock. A Revered player without BlackMark does NOT.
+- IMPORTANT — `BlackMarketStockIDs` defaults to empty; `GetFilteredInventory()` guards on `Num() > 0` so standard shops have zero overhead from Phase 87 code
+- IMPORTANT — Include `VUnveiledRankManager.h` in the .cpp (not the .h); forward declare `UVUnveiledRankManager` in the .h to keep the header lightweight
+
+---
+
+### Phase 88 — QA Polish Pass (GDD Part 14 Verification)
+
+**No code changes made** — all three C++ gaps were verified correct upon inspection.
+
+- **Gap A — Pause/Unpause Subsystem Sync (GDD Item 19):** `VWeatherSystem` is a pure data store (`TMap<FName, EVWeatherType>`) with no timers or Tick — inherently pause-safe. `VSpawnManager` and `VSpawnVolume` are entirely event-driven via `HandleFlowStateChanged` and `HandleChapterTransition` delegates — no `FTimerHandle`, no delta-time accumulators. `VTimeSubsystem` was already confirmed ref-counted. All three pass the GDD requirement.
+- **Gap B — Voryn Copy-Skill Session vs. Lifetime (GDD Item 12):** The "copy-skill" is `VSkillEffectExecutor::ActivatePerfectMirror()` (Mirrorclad class ability). It reads `LastAttacker`'s currently equipped `UVSkillNode` slots from the live actor — inherently session-scoped (live actor refs cannot persist across saves). `VSkillStateTracker` tracks only per-battle cooldown state, reset by `ResetForNewBattle()`. `VSkillNode.h` has no lifetime usage counter. No persistent usage data exists anywhere. GDD requirement already satisfied.
+- **Gap C — Waystone Restore Timing (GDD Item 17):** `VInnInteractable::ConfirmRest()` step 4 calls `VWaystoneSubsystem::RestoreCharges()` — triggered on rest confirmation, not on inn entry. Already correct.
+- IMPORTANT — Mirrorclad's Perfect Mirror reads the last attacker's **currently equipped skill slots**, not a historical usage list; this is the intended session-scoped behavior per GDD
+- IMPORTANT — `VWeatherSystem` and `VSpawnManager` are `UGameInstanceSubsystem` objects (not world-bound Actors), so world-pause doesn't affect them — but neither has timers to pause anyway; they're pure reactive event handlers
 
 ---
 

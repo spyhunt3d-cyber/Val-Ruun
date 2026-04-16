@@ -1,4 +1,4 @@
-# Valdruun — Cosmetic Pet Companion System
+# Val'Ruun — Cosmetic Pet Companion System
 ## Design & Engineering Specification — Phase 15
 
 **Document version:** 1.0  
@@ -98,7 +98,7 @@ so she reads as *native to this cold* the same way Kenai reads as native to the 
 ### New Folder
 
 ```
-Source/Valdruun/Pets/
+Source/Val'Ruun/Pets/
 ├── VPetData.h                (UDataAsset — one per pet, editor-assigned)
 ├── VPetFollowerSubsystem.h   (UGameInstanceSubsystem — unlock/spawn/persist)
 ├── VPetFollowerSubsystem.cpp
@@ -183,7 +183,7 @@ static constexpr float PetNullriftFlickerAmplitude = 0.35f;
 
 ### 3. VPetData.h (New File — UDataAsset)
 
-**File:** `Source/Valdruun/Pets/VPetData.h`  
+**File:** `Source/Val'Ruun/Pets/VPetData.h`  
 **Inherits:** UDataAsset  
 **Purpose:** Defines one pet. Two assets created in editor: DA_Pet_Kenai, DA_Pet_Diesel.
 
@@ -285,7 +285,7 @@ public:
 
 ### 4. VPetCompanionActor.h/.cpp (New File — AActor)
 
-**File:** `Source/Valdruun/Pets/VPetCompanionActor.h/.cpp`  
+**File:** `Source/Val'Ruun/Pets/VPetCompanionActor.h/.cpp`  
 **Inherits:** AActor  
 **Purpose:** The actual in-world pet. Reads its configuration from UVPetData.
 Spawned by VPetFollowerSubsystem on level load if pet is unlocked and active.
@@ -455,7 +455,7 @@ These are declared in the header and implemented in Blueprint (BP_Pet_Kenai, BP_
 
 ### 5. VPetFollowerSubsystem.h/.cpp (New File — UGameInstanceSubsystem)
 
-**File:** `Source/Valdruun/Pets/VPetFollowerSubsystem.h/.cpp`  
+**File:** `Source/Val'Ruun/Pets/VPetFollowerSubsystem.h/.cpp`  
 **Inherits:** UGameInstanceSubsystem  
 **Purpose:** Single authority for pet unlock state, active state, and spawning.
 Lives for the entire game session. Persists through level transitions.
@@ -606,9 +606,9 @@ private:
 
 ---
 
-### 6. VValdruunSaveGame.h additions
+### 6. VVal'RuunSaveGame.h additions
 
-**Add to existing VValdruunSaveGame.h — DO NOT recreate. Append within the save data block.**
+**Add to existing VVal'RuunSaveGame.h — DO NOT recreate. Append within the save data block.**
 
 ```cpp
 // --- PET COMPANION SAVE DATA (Phase 15) ---
@@ -675,7 +675,7 @@ The player can toggle this off later in the menu.
 
 ### 9. Build.cs additions
 
-The Pets module needs Paper2D and Niagara. Add to `Valdruun.Build.cs`:
+The Pets module needs Paper2D and Niagara. Add to `Val'Ruun.Build.cs`:
 ```csharp
 PublicDependencyModuleNames.AddRange(new string[] {
     // ... existing entries ...
@@ -688,7 +688,7 @@ PublicDependencyModuleNames.AddRange(new string[] {
 
 ### 10. Module folder registration
 
-Add `Pets/` to the module structure in CLAUDE.md under `Source/Valdruun/`:
+Add `Pets/` to the module structure in CLAUDE.md under `Source/Val'Ruun/`:
 ```
 ├── Pets/
 │   ├── VPetData              Pet definition data asset
@@ -778,7 +778,7 @@ Add this entry to the phase log in CLAUDE.md:
 ```
 ### Phase 15 — Cosmetic Pet Companion System
 
-New folder: Source/Valdruun/Pets/
+New folder: Source/Val'Ruun/Pets/
 
 New files:
 - VPetData.h               (UDataAsset — one per pet)
@@ -788,9 +788,9 @@ New files:
 Existing file amendments:
 - VTypes.h         → Add EVPetType, EVPetState enums
 - VGameConstants.h → Add pet follow / particle constants
-- VValdruunSaveGame.h → Add UnlockedPetIDs, ActivePetIDs arrays
+- VVal'RuunSaveGame.h → Add UnlockedPetIDs, ActivePetIDs arrays
 - VSaveManager.cpp → Wire GetSaveData / ApplySaveData calls
-- Valdruun.Build.cs → Add "Paper2D", "Niagara" dependencies
+- Val'Ruun.Build.cs → Add "Paper2D", "Niagara" dependencies
 
 Pets defined:
 - Kenai (Nekomata three-tailed cat): unlocks in Maren early game
@@ -801,7 +801,7 @@ Pets defined:
 Key design rules:
 - No NavMesh dependency — breadcrumb position history trail follow
 - Max 2 pets active simultaneously
-- Pets persist through save/load via VValdruunSaveGame arrays
+- Pets persist through save/load via VVal'RuunSaveGame arrays
 - Diesel is Nullrift-immune (bFlickersNearNullrift = false)
 - Kenai flickers at Nullrift Stage 3+ (bFlickersNearNullrift = true)
 - All follow constants in VGameConstants.h — no magic numbers in actor code

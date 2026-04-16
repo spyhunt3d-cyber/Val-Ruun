@@ -1,4 +1,4 @@
-# Valdruun — Overworld Party Trail System
+# Val'Ruun — Overworld Party Trail System
 ## Phase 15B Engineering Specification
 
 **Depends on:** Phase 15 (VPetCompanionActor, VPetFollowerSubsystem, VPetData)
@@ -110,7 +110,7 @@ static constexpr float CompanionTeleportDistanceThreshold = 1800.0f;
 
 ## New File: VOverworldFollowSubsystem
 
-**File:** `Source/Valdruun/World/VOverworldFollowSubsystem.h/.cpp`
+**File:** `Source/Val'Ruun/World/VOverworldFollowSubsystem.h/.cpp`
 **Inherits:** UGameInstanceSubsystem
 **Purpose:** Owns the shared protagonist position history.
 Provides `GetTrailPosition(int32 SlotIndex, float LateralOffset)` to all followers.
@@ -303,7 +303,7 @@ private:
 
 ## VCompanion.cpp — Tick Follow Update
 
-**File:** `Source/Valdruun/Characters/VCompanion.h/.cpp`
+**File:** `Source/Val'Ruun/Characters/VCompanion.h/.cpp`
 **This is an AMENDMENT — do not recreate the file. Find the Tick function and replace the follow block only.**
 
 ### What changes in VCompanion.cpp
@@ -650,18 +650,18 @@ This gives the full 4-follower trail. Both pets active = fully intended and supp
 ## New File Summary for CLAUDE.md
 
 ```
-Source/Valdruun/World/VOverworldFollowSubsystem.h/.cpp
+Source/Val'Ruun/World/VOverworldFollowSubsystem.h/.cpp
 ```
 
 Amended files:
 ```
-Source/Valdruun/Characters/VCompanion.h/.cpp      — replace Tick follow block
-Source/Valdruun/Characters/VProtagonist.cpp       — add UpdateTrail() call in Tick
-Source/Valdruun/Companions/VCompanionManager.cpp  — add RefreshCompanionSlots() calls
-Source/Valdruun/Pets/VPetCompanionActor.cpp       — remove own PositionHistory, use subsystem
-Source/Valdruun/Pets/VPetFollowerSubsystem.cpp    — add RefreshPetSlots() calls
-Source/Valdruun/VGameFlowManager.cpp              — add trail clear/refresh in flow transitions
-Source/Valdruun/VGameConstants.h                  — add Phase 15B trail constants
+Source/Val'Ruun/Characters/VCompanion.h/.cpp      — replace Tick follow block
+Source/Val'Ruun/Characters/VProtagonist.cpp       — add UpdateTrail() call in Tick
+Source/Val'Ruun/Companions/VCompanionManager.cpp  — add RefreshCompanionSlots() calls
+Source/Val'Ruun/Pets/VPetCompanionActor.cpp       — remove own PositionHistory, use subsystem
+Source/Val'Ruun/Pets/VPetFollowerSubsystem.cpp    — add RefreshPetSlots() calls
+Source/Val'Ruun/VGameFlowManager.cpp              — add trail clear/refresh in flow transitions
+Source/Val'Ruun/VGameConstants.h                  — add Phase 15B trail constants
 ```
 
 ---

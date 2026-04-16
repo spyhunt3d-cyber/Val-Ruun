@@ -8,7 +8,7 @@
 ## 15. Cosmetic Pet Companion System
 
 ### UVPetData
-**File:** `Source/Valdruun/Pets/VPetData.h`
+**File:** `Source/Val'Ruun/Pets/VPetData.h`
 **Inherits from:** UDataAsset
 **Purpose:** Data definition for one cosmetic pet. Assigned in editor.
 Two assets: DA_Pet_Kenai, DA_Pet_Diesel.
@@ -33,7 +33,7 @@ Key fields:
 ---
 
 ### AVPetCompanionActor
-**File:** `Source/Valdruun/Pets/VPetCompanionActor.h/.cpp`
+**File:** `Source/Val'Ruun/Pets/VPetCompanionActor.h/.cpp`
 **Inherits from:** AActor
 **Purpose:** The in-world cosmetic pet sprite and behavior.
 
@@ -73,7 +73,7 @@ BlueprintImplementableEvents (animation hooks for BP_Pet_Kenai, BP_Pet_Diesel):
 ---
 
 ### UVPetFollowerSubsystem
-**File:** `Source/Valdruun/Pets/VPetFollowerSubsystem.h/.cpp`
+**File:** `Source/Val'Ruun/Pets/VPetFollowerSubsystem.h/.cpp`
 **Inherits from:** UGameInstanceSubsystem
 **Purpose:** Single authority for unlock, active, and spawn state. Persists all session.
 
@@ -107,7 +107,7 @@ Rules:
 ### Integration Points
 
 ```
-VValdruunSaveGame.h
+VVal'RuunSaveGame.h
   + UnlockedPetIDs: TArray<FName>
   + ActivePetIDs: TArray<FName>
 
@@ -141,7 +141,7 @@ VGameConstants.h additions:
   PetMoveSpeed, PetIdleTimeoutSeconds, PetTeleportDistanceThreshold,
   KenaiTailWispEmissionRate, DieselSpectralGlowIntensity, PetNullriftFlickerAmplitude
 
-Valdruun.Build.cs additions:
+Val'Ruun.Build.cs additions:
   "Paper2D", "Niagara"
 ```
 
