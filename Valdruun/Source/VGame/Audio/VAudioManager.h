@@ -99,6 +99,51 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio|Music")
     TArray<TObjectPtr<UVRegionalMusicData>> AllRegionalMusicData;
 
+    // ─────────────────────────────────────────────────────────────────────
+    // VOICE LINE REGISTRY
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Maps FName VoiceLineIDs → audio assets for ambient, boss, and banter lines.
+     *
+     * ALL FName-based VO systems (VBossDialogueComponent::OnBossDialogueLine,
+     * VBanterManager::OnBanterLineReady, VAmbientDialogueBankComponent) broadcast
+     * a VoiceLineID. Blueprint receives that ID and calls GetVoiceLineAsset() to
+     * resolve it to a USoundBase before playing.
+     *
+     * HOW TO POPULATE (in UE5 editor):
+     *   1. Open the Blueprint subclass of VAudioManager (e.g. BP_VAudioManager).
+     *   2. Find "Voice Line Registry" under "Audio|Voice".
+     *   3. Add a row for each VoiceLineID defined in valdruun_dialogue_scripts.md.
+     *      Key = the FName used in the DataAsset (e.g. VA_Voryn_Opening_01).
+     *      Value = the imported WAV/Ogg SoundWave asset from Content/Audio/VO/.
+     *
+     * NOTE: Full dialogue tree lines (FVDialogueNode::VoiceAsset) use a direct
+     * TObjectPtr<USoundBase> reference set on the node itself — they do NOT need
+     * to be in this registry. This registry is ONLY for the ambient/boss/banter
+     * systems that identify lines by FName rather than asset reference.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio|Voice")
+    TMap<FName, TObjectPtr<USoundBase>> VoiceLineRegistry;
+
+    /**
+     * Resolve a VoiceLineID to its audio asset.
+     *
+     * Blueprint VO routing pattern:
+     *   1. Bind to OnBossDialogueLine / OnBanterLineReady.
+     *   2. In the handler, call GetVoiceLineAsset(VoiceLineID).
+     *   3. If non-null, play it via PlaySound2D or PlaySoundAtLocation.
+     *   4. Hold the subtitle for BossDialogueSubtitleHoldSeconds (see VGameConstants).
+     *
+     * Returns null if the ID is not in the registry — treat as "VO not yet recorded"
+     * and show subtitles only. Logs a warning to remind designers to register assets.
+     *
+     * @param VoiceLineID  The FName broadcast by VBossDialogueComponent,
+     *                      VBanterManager, or VAmbientDialogueBankComponent.
+     */
+    UFUNCTION(BlueprintPure, Category = "Audio|Voice")
+    USoundBase* GetVoiceLineAsset(FName VoiceLineID) const;
+
     /**
      * Register a regional music data asset at runtime.
      * Called automatically for all entries in AllRegionalMusicData at Initialize().

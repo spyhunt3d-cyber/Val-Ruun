@@ -1,4 +1,4 @@
-# Val'Druun: The Waking Continent
+# Val'Ruun: The Waking Continent
 
 A turn-based action RPG built in Unreal Engine 5.7.
 
@@ -212,6 +212,11 @@ cd valdruun
 | 83 | Companion Exploration Abilities, Post-Boss World State, Elemental Terrain, Examine System & NPC Exceptions | ✅ Complete |
 | 84 | Quest Journal, Narrative Log, Buyback, Stack Limits, Key Item Protection & Loot Comparison | ✅ Complete |
 | 85 | Cutscene Gallery, Sound Test, Post-Game Stats, Colorblind Test, Follow Formation, Puzzle Hints & Loot Despawn | ✅ Complete |
+| 86 | VBattleManager — ATB Combat Orchestrator | ✅ Complete |
+| 87 | Black Market Shop Wiring | ✅ Complete |
+| 88 | QA Polish Pass (GDD Part 14 Verification) | ✅ Complete |
+| 89 | Dialogue Flesh-Out — Ambient Banks, Boss Dialogue, Voryn Script, 72 Ambient Lines, 5 Campfire Scenes & Wiring Reference | ✅ Complete |
+| 89 Polish | Blueprint Hook Audit — `GetCurrentNodeData`, `VoiceLineRegistry`, `TriggerInnRestFromCurrentParty`, `GetStatsWithModifiers` | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -221,11 +226,11 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~614 |
-| Total lines of C++ | ~179,500 |
+| C++ source files | ~625 |
+| Total lines of C++ | ~181,500 |
 | Game subsystems (UGameInstanceSubsystem) | 52 |
-| Actor components | 18 |
-| Data asset types (UDataAsset) | 54 |
+| Actor components | 20 |
+| Data asset types (UDataAsset) | 56 |
 | UUserWidget screens | 65 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
@@ -234,11 +239,12 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 86 — (next pending phase)
-2. Wire Blueprint visual implementations for all UI widgets once a clean compile is achieved (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
-3. Populate BP_DataRegistry Blueprint subclass with all DataAssets
-4. Level streaming and campfire trigger volumes
-5. First playable prototype: combat encounter in Firstaria
+1. Phase 90 — (next pending phase)
+2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
+3. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
+4. Populate BP_DataRegistry Blueprint subclass with all DataAssets
+5. Level streaming and campfire trigger volumes
+6. First playable prototype: combat encounter in Firstaria
 
 ---
 

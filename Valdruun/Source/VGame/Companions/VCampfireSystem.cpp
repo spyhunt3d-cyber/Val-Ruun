@@ -2,6 +2,7 @@
 #include "VApprovalSystem.h"
 #include "VGameConstants.h"
 #include "Quests/VQuestManager.h"
+#include "VCompanionManager.h"
 
 
 // =============================================================================
@@ -76,6 +77,25 @@ int32 UVCampfireSystem::GetRegisteredSceneCount() const
 // =============================================================================
 // INN REST TRIGGER
 // =============================================================================
+
+bool UVCampfireSystem::TriggerInnRestFromCurrentParty()
+{
+    // Gather the live party state from VCompanionManager so Blueprint callers
+    // don't have to query it manually before calling TriggerInnRest().
+    UVCompanionManager* CompMgr = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVCompanionManager>()
+        : nullptr;
+
+    if (!CompMgr)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCampfireSystem::TriggerInnRestFromCurrentParty  -  "
+                 "Could not get UVCompanionManager. No campfire scene will trigger."));
+        return false;
+    }
+
+    return TriggerInnRest(CompMgr->GetAllRecruitedCompanions(), CompMgr->GetActiveParty());
+}
 
 bool UVCampfireSystem::TriggerInnRest(const TArray<FName>& RecruitedCompanions,
                                       const TArray<FName>& ActiveParty)

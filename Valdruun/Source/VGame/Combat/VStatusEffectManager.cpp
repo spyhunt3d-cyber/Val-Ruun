@@ -439,3 +439,13 @@ int32 UVStatusEffectManager::GetDefaultDuration(EVStatusEffect Type)
 		return 0;
 	}
 }
+
+FVCharacterStats UVStatusEffectManager::GetStatsWithModifiers(FVCharacterStats BaseStats) const
+{
+    // Value-copy wrapper for Blueprint. Blueprint cannot pass structs by mutable
+    // reference, so we take BaseStats by value, run the in-place modifier on the
+    // copy, then return it. C++ callers should use ApplyStatModifiers() directly
+    // to avoid the copy overhead.
+    ApplyStatModifiers(BaseStats);
+    return BaseStats;
+}

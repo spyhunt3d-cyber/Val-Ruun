@@ -233,6 +233,18 @@ const FVDialogueNode* UVDialogueManager::GetCurrentNode() const
     return CurrentDialogueData->FindNode(CurrentNodeID);
 }
 
+FVDialogueNode UVDialogueManager::GetCurrentNodeData() const
+{
+    // Return a value copy of the current node so Blueprint can access all fields.
+    // If no dialogue is active (or the node lookup fails), return a default node.
+    const FVDialogueNode* Node = GetCurrentNode();
+    if (!Node)
+    {
+        return FVDialogueNode{};
+    }
+    return *Node;
+}
+
 TArray<FVDialogueChoice> UVDialogueManager::GetFilteredChoices() const
 {
     // Return the pre-built filtered list. It is rebuilt every DisplayNode() call.

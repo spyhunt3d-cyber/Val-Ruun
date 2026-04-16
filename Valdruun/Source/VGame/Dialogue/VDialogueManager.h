@@ -181,6 +181,19 @@ public:
     const FVDialogueNode* GetCurrentNode() const;
 
     /**
+     * Blueprint-accessible version of GetCurrentNode().
+     * Returns a VALUE COPY of the current node so Blueprint can read
+     * DialogueText, SpeakerID, VoiceAsset, Expression, Choices, and side effects
+     * without going through C++. Use this in OnNodeDisplayed handlers.
+     *
+     * Returns a default-constructed (empty) FVDialogueNode if no dialogue is active.
+     * Always pair with IsDialogueActive() when the caller needs to distinguish
+     * "no dialogue" from "dialogue with a default-ID node".
+     */
+    UFUNCTION(BlueprintPure, Category = "Dialogue")
+    FVDialogueNode GetCurrentNodeData() const;
+
+    /**
      * Returns the subset of choices from the current node that are visible to the player.
      * Filters out any choice whose RequiredFlag is not met in VQuestManager.
      * The order is preserved from FVDialogueNode::Choices.

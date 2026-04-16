@@ -172,6 +172,19 @@ public:
     bool TriggerInnRest(const TArray<FName>& RecruitedCompanions,
                         const TArray<FName>& ActiveParty);
 
+    /**
+     * Convenience overload — gathers recruited and active party IDs from
+     * VCompanionManager automatically, then calls TriggerInnRest().
+     *
+     * Use this from the inn rest Blueprint so you don't need to manually
+     * query VCompanionManager first. Identical behaviour to TriggerInnRest()
+     * with the data fetched from the live party state.
+     *
+     * Returns true if a campfire scene was triggered (same as TriggerInnRest).
+     */
+    UFUNCTION(BlueprintCallable, Category = "Campfire")
+    bool TriggerInnRestFromCurrentParty();
+
 
     // ─────────────────────────────────────────────────────────────────────
     // SCENE STATE QUERIES

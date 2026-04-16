@@ -189,6 +189,23 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Status Effects")
 	void ApplyStatModifiers(FVCharacterStats& InOutStats) const;
 
+	/**
+	 * Blueprint-accessible version of ApplyStatModifiers().
+	 * Takes BaseStats by value and returns a modified copy — Blueprint cannot
+	 * pass structs by mutable reference, so this overload is needed for BP graphs.
+	 *
+	 * Example Blueprint usage:
+	 *   Local Var "DisplayStats" = GetStatsWithModifiers(Character->GetBaseStats())
+	 *   → Use DisplayStats.ATK / DEF / SPD for UI display, damage preview, etc.
+	 *
+	 * The return value is always a fresh copy. This function has no side effects.
+	 *
+	 * @param BaseStats  The unmodified stats struct (e.g. from VCharacterStats->GetBaseStats()).
+	 * @return           A copy of BaseStats with all active status effect penalties applied.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Status Effects")
+	FVCharacterStats GetStatsWithModifiers(FVCharacterStats BaseStats) const;
+
 
 private:
 

@@ -591,3 +591,33 @@ int32 UVAudioManager::LayerEnumToIndex(EVMusicLayerIndex LayerIndex)
     // EVMusicLayerIndex is a uint8 enum starting at 0  -  cast is safe.
     return static_cast<int32>(LayerIndex);
 }
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VOICE LINE REGISTRY
+// ─────────────────────────────────────────────────────────────────────────────
+
+USoundBase* UVAudioManager::GetVoiceLineAsset(FName VoiceLineID) const
+{
+    if (VoiceLineID == NAME_None)
+    {
+        return nullptr;
+    }
+
+    // TMap::Find returns a pointer into the map — safe to dereference if non-null.
+    // We return the raw USoundBase* rather than TObjectPtr<> so Blueprint can consume it directly.
+    const TObjectPtr<USoundBase>* Found = VoiceLineRegistry.Find(VoiceLineID);
+    if (!Found || !(*Found))
+    {
+        // Log at Warning so designers know to register the asset.
+        // In production builds this will fire for any unrecorded VO line  -  treat as
+        // "audio not yet delivered" and fall back to subtitles-only display.
+        UE_LOG(LogAudioManager, Warning,
+            TEXT("UVAudioManager::GetVoiceLineAsset  -  VoiceLineID '%s' is not in VoiceLineRegistry. "
+                 "Open BP_VAudioManager → Audio|Voice → VoiceLineRegistry and add the asset."),
+            *VoiceLineID.ToString());
+        return nullptr;
+    }
+
+    return Found->Get();
+}
