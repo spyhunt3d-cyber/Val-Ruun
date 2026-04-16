@@ -1917,3 +1917,58 @@ IMPORTANT — Blueprint setup for Phase 82:
 
 ---
 
+### Phase 83 — Companion Exploration Abilities, Post-Boss World State, Elemental Terrain & NPC Schedule Exceptions
+
+**New files:**
+- `Source/VGame/Companions/VCompanionAbilityData.h` — header-only `UDataAsset`. Fields: `AbilityID`, `CompanionID`, `ExplorationTrigger (EVExplorationTrigger)`, `ProximityRangeBase/Bond`, `RequiredApprovalTier`, `RequiredQuestFlag`, `AbilityDescription (FText)`. One DataAsset per companion: `DA_CompanionAbility_<CompanionID>`. No ForcedPosition or ForceDialogue on this asset — runtime positioning handled by VCompanionExplorationAbility.
+- `Source/VGame/Companions/VCompanionExplorationAbility.h/.cpp` — `UActorComponent` attached to each `AVCompanion`. Manages ONE ability (reads from `AbilityDataAsset`). Tick disabled at construction; enabled only during active zone with valid data asset. `TickComponent` checks proximity (OnProximity), while Passive abilities fire via `NotifyZoneEntered()`. `OnInteract` abilities bound to companion's own `IVInteractable::Interact_Implementation`. Three-gate eligibility: (1) `VCompanionManager::IsCompanionActive(CompanionID)`, (2) `VApprovalSystem::IsAtLeastTier(CompanionID, RequiredApprovalTier)`, (3) `RequiredQuestFlag` check. Per-ability cooldown tracked in `LastFiredTime`. Global cooldown tracked via `VGameEventDispatcher` field `LastCompanionAbilityFiredTime`. `OnAbilityTriggered` DYNAMIC_MULTICAST delegate → Blueprint handles portrait indicator, minimap mark, audio.
+- `Source/VGame/World/VPostBossWorldState.h/.cpp` — `UGameInstanceSubsystem`. Binds to `VGameEventDispatcher::OnAnchorDestroyed` in `Initialize()`. `HandleAnchorDestroyed(FName AnchorID)` maps AnchorID → `EVKingdom` → `FVZoneWorldStateTransform` (struct with NPC exception set, ambient override, lore unlock, approval delta). `ApplyZoneTransform(Kingdom, Transform)` calls: `VNPCScheduleExceptionSystem::ApplyExceptionSet(...)` to reposition NPCs (celebration/grief positions), `VApprovalSystem::ModifyApproval(...)` for companion reactions, `VGameEventDispatcher::BroadcastZoneTransitioned(...)` to trigger ambient/music refresh. `GetZoneTransformForKingdom(EVKingdom)` — BlueprintPure for quest/dialogue flag checks. `OnZoneWorldStateChanged` DYNAMIC_MULTICAST delegate broadcasts `(EVKingdom, bIsPostBoss)` — Blueprint wires minimap atmosphere badge and campfire dialogue unlocks.
+- `Source/VGame/World/VElementalTerrainSystem.h/.cpp` — `UGameInstanceSubsystem`. Binds to `VZoneManager::OnZoneTransitioned` in `Initialize()`. `HandleZoneTransitioned(NewZone)` reads `UVZoneData::TerrainModifiers` and caches `TArray<EVTerrainModifierType> ActiveModifiers`. `NotifyTurnStarted(Character)` — called by battle manager each turn start; iterates `ActiveModifiers` and applies per-type passive effects (FireZone: 15% Burn, NullZone: stack every 3 turns via `NullZoneTurnCounter++`, IceZone: extra movement cost flag). `GetActiveModifiers()` — BlueprintPure for pre-battle advisory display. `HasModifier(EVTerrainModifierType)` — BlueprintPure for quick checks. `FVOnTerrainModifierChanged DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam` fires on zone change — Blueprint updates combat zone banner.
+- `Source/VGame/World/VExamineData.h` — header-only `UDataAsset`. Fields: `ExamineID (FName)`, `Title / BodyText / CompanionCommentText (FText)`, `CommentingCompanionID (FName, NAME_None = no companion)`, `RequiredApprovalTier`, `RequiredQuestFlag`, `bUnlocksCodexEntry`, `LinkedCodexEntryID`. Create `DA_Examine_<ExamineID>` for lore-tagged world objects.
+- `Source/VGame/World/VExamineSystem.h/.cpp` — `AActor + IVInteractable`. `AVExamineInteractable` placed in levels. `ExamineDataAsset (UVExamineData*)` assigned per-instance. `Interact_Implementation(PC)` — eligibility: data asset non-null, `CanInteract_Implementation` true; resolves companion comment gate (approval + active party); fires `OnExamineOpened(Title, BodyText, bHasCompanionComment, CommentText, CommentingCompanionID)` BIE; if `bUnlocksCodexEntry`: calls `VCodexManager::UnlockEntry(LinkedCodexEntryID)`; starts `ExamineAutoDismissSeconds` (5.0s) auto-dismiss timer. `GetInteractPromptText_Implementation()` — returns "Examine" (or "Examine [Title]" if title is short). `OnExamineOpened / OnExamineDismissed` BlueprintImplementableEvents — Blueprint shows examine popup widget.
+
+**Modified files:**
+- `VTypes.h` — Phase 83 block: `EVExplorationTrigger` (3 values: Passive/OnProximity/OnInteract), `EVTerrainModifierType` (8 values: None/FireZone/IceZone/NullZone/WaterZone/EarthZone/LightZone/ShadowZone), `EVScheduleExceptionType` (4 values: HideNPC/ForceLocation/ForceDialogue/AddNPC)
+- `VGameConstants.h` — Phase 83 block: `CassinVeilboundDetectionRange` (2000 cm), `CassinVeilboundDetectionRangeBond` (3500 cm), `KethHiddenEncounterRange` (3000 cm), `KethHiddenEncounterRangeBond` (5000 cm), `TalvaraSanctumDetectionRange` (4000 cm), `TerrainFireBurnChance` (0.15f), `TerrainNullZoneStackIntervalTurns` (3), `TerrainIceZoneExtraMovementCost` (1), `ExamineAutoDismissSeconds` (5.0f), `CompanionAbilityDefaultCooldownSeconds` (30.0f), `CompanionAbilityGlobalCooldownSeconds` (10.0f)
+- `World/VZoneData.h` — Phase 83 section: `TArray<EVTerrainModifierType> TerrainModifiers` UPROPERTY added (Category = "Zone|Terrain (Phase 83)")
+- `NPC/VNPCScheduleExecutor.cpp` — Phase 83: added `#include "VNPCScheduleExceptionSystem.h"`; added exception pre-check in `DispatchScheduleToNPC` (after `Data` null guard, before `ApplyNightVisibility`): queries `UVNPCScheduleExceptionSystem::IsNPCHidden(Data->NPCID)`; if true, calls `ApplyNightVisibility(NPC, true)` and returns early. Uses `Data->NPCID` — no `GetNPCID()` method exists on `AVNPCCharacter`.
+
+**New NPC subsystem:**
+- `Source/VGame/NPC/VNPCScheduleExceptionSystem.h/.cpp` — `UGameInstanceSubsystem`. Registry of named exception sets keyed by `FName ExceptionSetID`. `TMap<FName, TArray<FVScheduleException>> ActiveExceptions` — private, no external mutation except via API. `FVScheduleException` USTRUCT: `NPCID`, `ExceptionType (EVScheduleExceptionType)`, `ForcedPosition`, `ForcedDialogueID`, `DurationSeconds (0 = manual removal only)`. Three query methods: `IsExceptionSetActive()`, `GetExceptionsForNPC(NPCID)`, `IsNPCHidden(NPCID)` — last one is the hot path called by VNPCScheduleExecutor. Two mutation methods: `ApplyExceptionSet(ExceptionSetID, ZoneID, Exceptions)` (idempotent re-apply, broadcasts `OnExceptionApplied`), `ClearExceptionSet(ExceptionSetID)` (broadcasts `OnExceptionCleared`). Exception state is NOT saved — re-applied by VPostBossWorldState and quest systems on load.
+
+**VTypes.h additions (Phase 83):**
+- `EVExplorationTrigger` — `Passive` (tick-driven, always active), `OnProximity` (fires once on range-enter, resets on exit), `OnInteract` (player presses Interact near tagged actor)
+- `EVTerrainModifierType` — multiple values can coexist in one zone's `TerrainModifiers` array; `None` is the zero-value sentinel
+- `EVScheduleExceptionType` — C++ only auto-processes `HideNPC`; `ForceLocation/ForceDialogue/AddNPC` are delegated to Blueprint via `OnExceptionApplied` delegate because they require actor references (nav component, dialogue manager) unsafe to hold across zone transitions
+
+**VGameConstants.h additions (Phase 83):**
+- Detection ranges are in cm with `≈ meters` annotation so designers understand scale ("20 units" in spec = 20m = 2000 cm)
+- `TerrainNullZoneStackIntervalTurns` (3) — NullriftStack fires every 3rd turn in a NullZone, not every turn; prevents trivially unavoidable corruption accumulation
+- `ExamineAutoDismissSeconds` (5.0f) — examine popup closes automatically; player can close early via Interact
+
+#### VNPCScheduleExceptionSystem — Layering Architecture
+
+IMPORTANT — C++ handles **only** `HideNPC`. This is intentional: `HideNPC` requires only `SetActorHiddenInGame + SetActorEnableCollision` which C++ can safely call on any `AVNPCCharacter` without actor reference lifecycle risk. `ForceLocation` requires `UVNPCNavigationComponent`, `ForceDialogue` requires `VDialogueManager`, `AddNPC` requires a character class and spawn point — all of these reference live actor systems that may not be valid across zone transitions. Blueprint binds `OnExceptionApplied` and handles these three types with the full actor context available.
+
+IMPORTANT — Exception state is transient (not saved). `VPostBossWorldState::HandleAnchorDestroyed` re-applies exception sets when the subsystem initializes from a loaded save. Quest systems that use exceptions must re-apply them the same way. This keeps `UVNPCScheduleExceptionSystem` stateless and avoids save-version complexity.
+
+IMPORTANT — NPC identifier path: `VNPCScheduleExecutor::DispatchScheduleToNPC` uses `Data->NPCID` (from `NPC->NPCDataAsset`), NOT a hypothetical `NPC->GetNPCID()` — that method does not exist on `AVNPCCharacter`. The null-guard for `Data` already exists before the exception check, so `Data->NPCID` is always safe at that call site.
+
+#### VCompanionExplorationAbility — Tick Discipline
+
+`PrimaryComponentTick.bStartWithTickEnabled = false`. Tick is enabled only when `InitializeForZone(ZoneData)` is called with a valid data asset, and disabled again in `Deinitialize()`. This mirrors the `VUnderwaterMovementComponent` pattern — zero per-frame overhead for companions not in exploration zones. `OnProximity` abilities check distance every tick; `Passive` abilities fire once on `NotifyZoneEntered()` via the eligibility gate.
+
+#### VPostBossWorldState — One Subsystem Per Archon
+
+`HandleAnchorDestroyed` maps `AnchorID FName` (e.g. `"anchor_selmyra"`) → `EVKingdom` via a switch. Each of the 9 kingdoms gets a `FVZoneWorldStateTransform` struct specifying which NPC exception set to apply, which approval values to adjust, and which lore entries to unlock. The mapping is hardcoded in .cpp — no DataAsset needed since Archon anchor IDs are fixed by GDD § 7 and will not change at runtime.
+
+IMPORTANT — Blueprint setup for Phase 83:
+1. Create `DA_CompanionAbility_<CompanionID>` DataAssets for Cassin (Veilbound detection, OnProximity), Keth (hidden encounter detection, OnProximity), Sylara (grove attunement, Passive), Voss (Durmghal passage/ore, OnInteract), Talvara (Null Sanctum detection, OnProximity). Attach `BP_VCompanionExplorationAbility` components to each `BP_VCompanion_*` class; assign ability DataAsset in component defaults.
+2. Bind `VCompanionExplorationAbility::OnAbilityTriggered` → show companion portrait indicator; for Keth, also add minimap marker via `VMapRevealManager`.
+3. `VPostBossWorldState` is a GameInstanceSubsystem — no Blueprint creation needed. Bind `OnZoneWorldStateChanged` → update minimap zone atmosphere badge + unlock campfire dialogue scenes.
+4. Battle manager: call `VElementalTerrainSystem::NotifyTurnStarted(ActiveCharacter)` at turn start. Read `GetActiveModifiers()` in the pre-battle advisory panel to warn player of terrain effects.
+5. Place `BP_VExamineInteractable` actors in levels. Assign `DA_Examine_<ID>` DataAssets per instance. Implement `OnExamineOpened` BIE to show examine popup widget (ZOrder above HUD, below tutorial at 145). Wire player Interact binding to `VInteractionComponent` as normal — examine interactables implement `IVInteractable` directly.
+6. `VNPCScheduleExceptionSystem` is a GameInstanceSubsystem — no Blueprint creation needed. Blueprint quest scripts call `ApplyExceptionSet(SetID, ZoneID, Exceptions)` for scripted events. `VPostBossWorldState` calls it automatically on anchor destruction. Bind `OnExceptionApplied` for `ForceLocation/ForceDialogue/AddNPC` handling in the zone Level Blueprint.
+
+---
+

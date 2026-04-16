@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–78+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 41–82+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–40
 
 ## Critical Naming Conventions
@@ -43,7 +43,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~523 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+~563 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
@@ -53,7 +53,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–78 complete. ~523 source files, ~159,000 lines C++. **Next phase: TBD.**
+Phases 1–82 complete. ~563 source files, ~168,100 lines C++. **Next phase: TBD.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -76,6 +76,11 @@ Phases 1–78 complete. ~523 source files, ~159,000 lines C++. **Next phase: TBD
 - `VPartyReactionSystem` — fires companion reaction lines to party events; binds to 4 dispatcher delegates; 6-gate eligibility filter; global cooldown 20s, per-companion 45s; applies `RelationshipValueDelta` after each fired line; cooldowns are session-only
 - `VCompanionObservationSystem` — fires world-observation lines on zone/nullrift/anchor/day events; tracks `FirstVisitedZones TSet<FName>` (zone added BEFORE observation fires); nullrift threshold at 0.5 (crossing from below only); `FiredObservationAssetNames TSet<FName>` for once-per-playthrough tracking; 60s global cooldown
 - `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI
+- `VBossArenaSystem` — **UGameInstanceSubsystem** (NOT UObject); seals/unseals boss arenas globally; `SealArena(ArenaID, BossID)` locks `VWaystoneSubsystem` fast travel; `UnsealArena()` called by `VEnemyDeathSystem` on Archon death; Blueprint gates zone transitions via `IsAnySealActive()`; `Deinitialize()` force-unseals with Warning if still active
+- `VDayNightVisualDriver` — C++→Blueprint data bridge for sky sphere; 7 BlueprintPure getters (sun angle/color, moon intensity, fog, sky tint, nullrift desaturation); `OnVisualStateChanged` delegate replaces per-frame polling; `SetKingdomColorOverride()` blends per-kingdom palette tints
+- `VGoldSinkSystem` — 4 structured spend pipelines (ley beacon restore, temple donation, Fae Grove, intel report); all follow 5-step `GOLD_SPEND_PATTERN` (null guard → AlreadyCompleted → CanAfford → SpendGold → return `FVGoldSinkResult`)
+- `VDynamicDifficultyAdjuster` — WovenPath-only invisible cushion; activates at 3 consecutive wipes; ATK floor 60%, HP cap 140%; `NotifyPartyWipe()` / `NotifyCombatVictory()`; no UI, no save flag, transient per-encounter
+- `VColorAccessibilitySystem` — single authority for element→color under colorblind modes; static `GetElementColor(WorldContext, EVElementType)` — zero allocation, safe in Tick; `DECLARE_DYNAMIC_MULTICAST_DELEGATE` must appear BEFORE `UCLASS()` macro
 
 ## Key Components & Actors (not subsystems)
 - `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
@@ -84,6 +89,11 @@ Phases 1–78 complete. ~523 source files, ~159,000 lines C++. **Next phase: TBD
 ## Key UObjects (per-battle-manager instances, not subsystems)
 - `VTargetLockSystem` — tracks focused enemy; `InitializeTargets` / `CycleTargetForward/Back` / `NotifyEnemyDied`; `OnTargetLockChanged` delegate; wraps array as `TWeakObjectPtr` list; battle manager calls `NewObject<>(this)` at combat start
 - `VTurnInterruptSystem` — validates and applies Delay/Advance/InsertNow to `VCombatComponent` turn queue; `Initialize(CanonicalComponent)` + `Shutdown()`; `GetInterruptPreviewText()` is BlueprintPure static for skill preview panel
+- `VDownedStateSystem` — companion downed state (0 HP, removed from turn queue, revivable); protagonist blocked (routes to game-over path); WovenPath auto-revive once at 20% MaxHP; `IsWholePartyDowned()` triggers game-over check; `TMap<AVBaseCharacter*, EVCharacterCombatState>` tracks all combatant states
+- `VEnemyFleeSystem` — F/E/D tier enemies may flee below HP threshold (25/15/10%); VeilboundCultist + boss encounters hard-blocked; one flee attempt per enemy; SPD delta modifies 60% base chance; partial loot (50%) and XP (25%) on success
+- `VEnvironmentalHazardSystem` — 7 hazard types (LeyWeb/NullLabyrinth/ResonanceChamber/FireTerrain/IceTerrain/NullriftPatch/VoidCrack); `ApplyHazardOnEntry()` vs `ApplyHazardOnTurnStart()` for entry vs per-turn effects; `GetResonanceDamageMultiplier()` read by damage calculator
+- `VCombatTextLog` — stateless entry builder; `BuildDamageEntry/HealEntry/StatusEntry/DeathEntry/FleeEntry/RevivalEntry/HazardEntry()`; `GetColorForEntryType()` static; `FVLogEntry` USTRUCT with type, text, color, timestamp, source/target IDs
+- `VEnemyDeathSystem` — routes enemy death to `EVEnemyDeathType` via `ResolveDeathType()`; Archon detection by `EnemyID.StartsWith("archon_")`; `HandleArchonDeath()` calls `VBossArenaSystem::UnsealArena()`; fires `OnDeathEffectTriggered` BIE for Blueprint VFX dispatch
 
 ## Key Controllers & Input
 - `AVValdruunPlayerController` — `OnInputContextChanged` (Phase 69) fires on every context switch (Exploration/Combat/Cutscene/Menu); `OnInputDeviceChanged` (Phase 68) fires on KB↔Gamepad swap; `GetCurrentInputContext()` never returns `EVInputContext::Menu` — use the delegate stream for menu open/close signals
@@ -107,6 +117,10 @@ Phases 1–78 complete. ~523 source files, ~159,000 lines C++. **Next phase: TBD
 - `GetAggregateStatBonuses()` reads live DEF/RES/SPD from VArmorData PLUS enhancement bonuses from `VEquipmentEnhancementSystem`
 
 ## VTypes.h Notable Additions (recent phases)
+- `EVCharacterCombatState` (4: Active/Downed/Dead/Fled) — Phase 82; Downed is companion-only (0 HP, revivable); protagonist at 0 HP routes directly to Dead
+- `EVHazardType` (7: LeyWeb/NullLabyrinth/ResonanceChamber/FireTerrain/IceTerrain/NullriftPatch/VoidCrack) — Phase 82; ResonanceChamber is beneficial (+25% magic damage)
+- `EVEnemyDeathType` (6: StandardPhysical/Dissolve/Shatter/Explode/Vanish/ArchonDestruction) — Phase 82; set on `UVEnemyData::DeathType` UPROPERTY (default StandardPhysical)
+- `EVLogEntryType` (10 values: Damage/Healing/StatusApplied/StatusCleared/HazardEffect/ShieldBreak/BurstActivated/FleeAttempt/DeathEvent/TurnMarker) — Phase 82
 - `EVRelationshipTier` (4 values: Distant/Cordial/Close/Bonded) — Phase 78; thresholds at 20/50/80
 - `EVPartyReactionTrigger` (9 values) — Phase 78; `AllyUsedSignatureSkill/BossDefeated/AllyResurrected` require Blueprint to call `TriggerReactionCheck()` manually
 - `EVObservationTrigger` (8 values) — Phase 78; `RareLootFound/InnRestComplete/BossArenaEntered` require Blueprint to call `TriggerObservationCheck()` manually

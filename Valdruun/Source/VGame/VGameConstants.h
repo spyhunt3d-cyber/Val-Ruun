@@ -3428,4 +3428,46 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // =========================================================
+    // Phase 83 — Companion Exploration Abilities & World State
+    // =========================================================
+
+    // -- Companion ability detection ranges (in cm; 1 unit = 1 cm) --
+
+    /** Detection range for Cassin's Veilbound presence sense (normal). */
+    constexpr float CassinVeilboundDetectionRange     = 2000.0f;
+    /** Detection range for Cassin's Veilbound sense at Bond approval tier. */
+    constexpr float CassinVeilboundDetectionRangeBond = 3500.0f;
+
+    /** Detection range for Keth's hidden encounter reveal (normal). */
+    constexpr float KethHiddenEncounterRange          = 3000.0f;
+    /** Detection range for Keth's hidden encounter reveal at Bond tier. */
+    constexpr float KethHiddenEncounterRangeBond      = 5000.0f;
+
+    /** Detection range for Talvara's sanctum detection ability. */
+    constexpr float TalvaraSanctumDetectionRange      = 4000.0f;
+
+    // -- Elemental terrain modifiers --
+
+    /** Chance (0–1) for FireZone terrain to apply Burn at turn start. */
+    constexpr float TerrainFireBurnChance             = 0.15f;
+    /** Turns between NullZone terrain NullriftStack applications (every N turns). */
+    constexpr int32 TerrainNullZoneStackIntervalTurns = 3;
+    /** Extra AP/movement cost when moving through IceZone terrain. */
+    constexpr int32 TerrainIceZoneExtraMovementCost   = 1;
+
+    // -- Examine system --
+
+    /** Seconds before an examine popup auto-dismisses (single-page entries). */
+    constexpr float ExamineAutoDismissSeconds         = 5.0f;
+
+    // -- Companion ability cooldowns --
+
+    /** Default cooldown in seconds for exploration abilities with no per-asset override. */
+    constexpr float CompanionAbilityDefaultCooldownSeconds = 30.0f;
+    /** Global cooldown shared across all companion abilities after any fires. */
+    constexpr float CompanionAbilityGlobalCooldownSeconds  = 10.0f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
 } // namespace ValdruunConstants
