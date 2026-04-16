@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 41–82+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 41–83+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–40
 
 ## Critical Naming Conventions
@@ -43,7 +43,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
 ## DO NOT Recreate
-~563 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+~579 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
@@ -53,7 +53,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–82 complete. ~563 source files, ~168,100 lines C++. **Next phase: TBD.**
+Phases 1–83 complete. ~579 source files, ~170,800 lines C++. **Next phase: TBD.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -81,10 +81,15 @@ Phases 1–82 complete. ~563 source files, ~168,100 lines C++. **Next phase: TBD
 - `VGoldSinkSystem` — 4 structured spend pipelines (ley beacon restore, temple donation, Fae Grove, intel report); all follow 5-step `GOLD_SPEND_PATTERN` (null guard → AlreadyCompleted → CanAfford → SpendGold → return `FVGoldSinkResult`)
 - `VDynamicDifficultyAdjuster` — WovenPath-only invisible cushion; activates at 3 consecutive wipes; ATK floor 60%, HP cap 140%; `NotifyPartyWipe()` / `NotifyCombatVictory()`; no UI, no save flag, transient per-encounter
 - `VColorAccessibilitySystem` — single authority for element→color under colorblind modes; static `GetElementColor(WorldContext, EVElementType)` — zero allocation, safe in Tick; `DECLARE_DYNAMIC_MULTICAST_DELEGATE` must appear BEFORE `UCLASS()` macro
+- `VPostBossWorldState` — tracks defeated Archon bosses; binds to `VGameEventDispatcher::OnCombatEnded`; maps BossID → affected zones; broadcasts `OnBossWorldStateApplied(BossID, AffectedZones)` and `OnAllArchonsDefeated`; exception state NOT saved — re-applied via `VNPCScheduleExceptionSystem` on save load; `RestoreDefeatedBosses()` called by VSaveManager after load
+- `VElementalTerrainSystem` — zone-wide passive elemental terrain modifiers distinct from per-tile `VEnvironmentalHazardSystem` hazards; binds to `OnZoneTransitioned`; caches `TArray<EVTerrainModifierType>` from `VZoneData::TerrainModifiers`; `GetFireZoneBurnChance()`, `GetIceZoneExtraMovementCost()`, `GetNullZoneStackInterval()` read by battle manager each turn
+- `VNPCScheduleExceptionSystem` — registry of named temporary NPC schedule overrides; `ApplyExceptionSet(SetID, ZoneID, Exceptions)` (idempotent re-apply); C++ auto-processes only `HideNPC` type — `ForceLocation/ForceDialogue/AddNPC` require Blueprint to bind `OnExceptionApplied` (those types need live actor references unsafe to hold in C++); exception state is transient (NOT saved); re-applied on load by VPostBossWorldState and quest scripts
 
 ## Key Components & Actors (not subsystems)
 - `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
 - `VArchonSkillComponent` (UActorComponent on `AVBossCharacter`) — dispatches by `ArchonIndex (1–7)` to per-Archon skill handlers; Blueprint wires VFX/audio via `On*` BIEs
+- `VCompanionExplorationAbility` (UActorComponent on each `AVCompanion`) — manages one exploration ability per companion; `PrimaryComponentTick.bStartWithTickEnabled = false` — enabled only for Passive/OnProximity triggers; 3-gate eligibility (party active, approval tier, quest flag); `OnAbilityTriggered` / `OnBondAbilityTriggered` delegates; Blueprint handles animation/voice via `OnAbilityAnimationRequested` / `OnAbilityVoiceRequested` BIEs; assign `DA_CompanionAbility_<CompanionID>` in component defaults
+- `AVExamineSystem` (AActor + IVInteractable) — lore-tagged world objects; assign `DA_Examine_*` per instance; `CanInteract_Implementation` checks `RequiredChapter`; `ResolveDisplayText()` switches between normal and alternate text based on quest flags; `OnExaminePopupRequested` BIE fires after eligibility resolves; auto-dismiss timer uses `ExamineAutoDismissSeconds` (5.0s); NativeDestruct cancels timer
 
 ## Key UObjects (per-battle-manager instances, not subsystems)
 - `VTargetLockSystem` — tracks focused enemy; `InitializeTargets` / `CycleTargetForward/Back` / `NotifyEnemyDied`; `OnTargetLockChanged` delegate; wraps array as `TWeakObjectPtr` list; battle manager calls `NewObject<>(this)` at combat start
@@ -117,6 +122,9 @@ Phases 1–82 complete. ~563 source files, ~168,100 lines C++. **Next phase: TBD
 - `GetAggregateStatBonuses()` reads live DEF/RES/SPD from VArmorData PLUS enhancement bonuses from `VEquipmentEnhancementSystem`
 
 ## VTypes.h Notable Additions (recent phases)
+- `EVExplorationTrigger` (3: Passive/OnProximity/OnInteract) — Phase 83; drives whether `VCompanionExplorationAbility` enables its tick
+- `EVTerrainModifierType` (8: None/FireZone/IceZone/NullZone/WaterZone/EarthZone/LightZone/ShadowZone) — Phase 83; multiple values can coexist in one zone's `TerrainModifiers` array
+- `EVScheduleExceptionType` (4: HideNPC/ForceLocation/ForceDialogue/AddNPC) — Phase 83; C++ only auto-handles HideNPC; others require Blueprint via `OnExceptionApplied`
 - `EVCharacterCombatState` (4: Active/Downed/Dead/Fled) — Phase 82; Downed is companion-only (0 HP, revivable); protagonist at 0 HP routes directly to Dead
 - `EVHazardType` (7: LeyWeb/NullLabyrinth/ResonanceChamber/FireTerrain/IceTerrain/NullriftPatch/VoidCrack) — Phase 82; ResonanceChamber is beneficial (+25% magic damage)
 - `EVEnemyDeathType` (6: StandardPhysical/Dissolve/Shatter/Explode/Vanish/ArchonDestruction) — Phase 82; set on `UVEnemyData::DeathType` UPROPERTY (default StandardPhysical)
@@ -133,4 +141,4 @@ Phases 1–82 complete. ~563 source files, ~168,100 lines C++. **Next phase: TBD
 - `EVCharacterStatID` (8 values) + `FullMasteryStat` field on `FVCharacterStats` — Phase 70
 
 ---
-**Last Updated:** 2026-04-13
+**Last Updated:** 2026-04-16

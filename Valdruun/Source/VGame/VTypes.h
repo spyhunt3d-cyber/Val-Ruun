@@ -1861,4 +1861,32 @@ enum class EVScheduleExceptionType : uint8
     AddNPC          UMETA(DisplayName = "Add NPC")
 };
 
+// ── Phase 84 ──────────────────────────────────────────────────────────────
+
+/**
+ * EVQuestJournalTab
+ * Active tab selection in VQuestJournalWidget.
+ * Active = in-progress quests; Completed = finished quests; Log = narrative choices.
+ */
+UENUM(BlueprintType)
+enum class EVQuestJournalTab : uint8
+{
+    Active      UMETA(DisplayName = "Active"),
+    Completed   UMETA(DisplayName = "Completed"),
+    Log         UMETA(DisplayName = "Narrative Log")
+};
+
+/**
+ * EVQuestSortFilter
+ * Sort/filter modes available in the Active tab of VQuestJournalWidget.
+ */
+UENUM(BlueprintType)
+enum class EVQuestSortFilter : uint8
+{
+    Default             UMETA(DisplayName = "Default"),
+    ByTier              UMETA(DisplayName = "By Tier"),
+    GuildOnly           UMETA(DisplayName = "Guild Only"),
+    MainQuestOnly       UMETA(DisplayName = "Main Quest Only")
+};
+
 // ────────────────────────────────────────────────────────────────────────────

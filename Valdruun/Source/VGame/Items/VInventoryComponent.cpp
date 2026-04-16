@@ -2,6 +2,8 @@
 #include "VItemData.h"
 #include "VWeaponData.h"
 #include "VGameConstants.h"
+#include "Items/VInventoryProtectionSystem.h"  // Phase 84: stack limits + key item protection
+#include "Data/VDataRegistry.h"                // Phase 84: item DataAsset lookup for stack limit checks
 
 
 // =============================================================================
@@ -38,18 +40,36 @@ void UVInventoryComponent::AddItem(FName ItemID, int32 Count)
         return;
     }
 
-    const int32 CurrentCount = GetItemCount(ItemID);
-    const int32 NewCount     = CurrentCount + Count;
+    // Phase 84: Clamp Count through VInventoryProtectionSystem stack limits.
+    // GetAddableCount() reads the per-type cap from designer-assigned DataAssets
+    // and reduces Count so we never exceed the slot's maximum.
+    // Falls back to DefaultMaxStackSize if the protection system is unavailable.
+    int32 EffectiveCount = Count;
+    if (UGameInstance* GI = GetOwner() ? GetOwner()->GetGameInstance() : nullptr)
+    {
+        if (UVInventoryProtectionSystem* Protection =
+                GI->GetSubsystem<UVInventoryProtectionSystem>())
+        {
+            const int32 CurrentForLimit = GetItemCount(ItemID);
 
-    // Key Items cannot stack beyond 1. They are unique quest objects.
-    // We can't query the DataAsset here without a registry, so we cap any item
-    // that already has count 1 and is flagged as a Key Item through convention:
-    // the caller is responsible for not adding a Key Item twice, but we clamp
-    // to DefaultMaxStackSize as a safety net for non-key items.
-    //
-    // If you need per-item stack caps, call GetItemCount() before AddItem()
-    // and compare against UVItemData::MaxStackSize yourself. VInventoryComponent
-    // intentionally stays free of a DataAsset registry to keep it lightweight.
+            // Look up the item's DataAsset for type-specific cap (may be null — graceful).
+            UVDataRegistry* Registry  = GI->GetSubsystem<UVDataRegistry>();
+            const UVItemData* ItemData = Registry ? Registry->GetItem(ItemID) : nullptr;
+
+            EffectiveCount = Protection->GetAddableCount(ItemData, CurrentForLimit, Count);
+
+            if (EffectiveCount <= 0)
+            {
+                UE_LOG(LogTemp, Log,
+                    TEXT("UVInventoryComponent::AddItem  -  Stack full for '%s' (limit reached). Ignoring."),
+                    *ItemID.ToString());
+                return;
+            }
+        }
+    }
+
+    const int32 CurrentCount = GetItemCount(ItemID);
+    const int32 NewCount     = CurrentCount + EffectiveCount;
     const int32 ClampedCount = FMath::Min(NewCount, ValdruunConstants::DefaultMaxStackSize);
 
     ItemStacks.FindOrAdd(ItemID) = ClampedCount;
@@ -76,6 +96,20 @@ bool UVInventoryComponent::RemoveItem(FName ItemID, int32 Count)
             TEXT("UVInventoryComponent::RemoveItem  -  Count must be >= 1. Got %d. Ignoring."),
             Count);
         return false;
+    }
+
+    // Phase 84: Block removal of protected key items.
+    if (UGameInstance* GI = GetOwner() ? GetOwner()->GetGameInstance() : nullptr)
+    {
+        if (UVInventoryProtectionSystem* Protection =
+                GI->GetSubsystem<UVInventoryProtectionSystem>())
+        {
+            if (!Protection->CanRemoveItem(ItemID))
+            {
+                // CanRemoveItem already logs the warning.
+                return false;
+            }
+        }
     }
 
     const int32 CurrentCount = GetItemCount(ItemID);

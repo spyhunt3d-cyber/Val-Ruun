@@ -3468,6 +3468,63 @@ namespace ValdruunConstants
     /** Global cooldown shared across all companion abilities after any fires. */
     constexpr float CompanionAbilityGlobalCooldownSeconds  = 10.0f;
 
+    // ── Phase 84 ──────────────────────────────────────────────────────────────
+
+    // -- Stack limits --
+
+    /** Maximum stack size for consumable items (potions, tonics, etc.). */
+    constexpr int32 StackLimitConsumable            = 99;
+    /** Maximum stack size for crafting materials. */
+    constexpr int32 StackLimitCraftingMaterial       = 99;
+    /** Key items never stack; exactly one may be held. */
+    constexpr int32 StackLimitKeyItem                = 1;
+    /** Equipment pieces are unique; only one per slot type may be stacked. */
+    constexpr int32 StackLimitEquipment              = 1;
+    /** Null Anchor Fragments drop in limited quantities and cap at 9. */
+    constexpr int32 StackLimitNullAnchorFragment     = 9;
+    /** Resonance Discs — one per kingdom + 3 bonus = 12 max. */
+    constexpr int32 StackLimitResonanceDisc          = 12;
+    /** Memory Stones — one per zone (31 collectible zones). */
+    constexpr int32 StackLimitMemoryStone            = 31;
+
+    // -- Buyback --
+
+    /** Maximum number of entries retained in the per-shop buyback list (FIFO). */
+    constexpr int32 BuybackListMaxSize               = 10;
+
+    // -- Quest journal widget Z-order --
+
+    /** Z-order for VQuestJournalWidget — same tier as character page (60). */
+    constexpr int32 QuestJournalWidgetZOrder          = 60;
+
+    // -- Narrative choices log --
+
+    /** Maximum number of narrative decision entries shown in the choices log. */
+    constexpr int32 NarrativeLogMaxEntries            = 6;
+    /** Z-order for VNarrativeChoicesLogWidget — same tier as pause-menu overlays. */
+    constexpr int32 NarrativeLogWidgetZOrder          = 60;
+
+    // -- Companion quick status --
+
+    /** Z-order for VCompanionQuickStatusWidget — just above the hotbar (30). */
+    constexpr int32 CompanionQuickStatusWidgetZOrder  = 33;
+
+    // -- Loot comparison --
+
+    /** Seconds of hover delay before the loot comparison panel appears. */
+    constexpr float LootComparisonHoverDelaySeconds   = 0.3f;
+    /** Z-order for VLootComparisonWidget — above inventory/equipment (50). */
+    constexpr int32 LootComparisonWidgetZOrder         = 52;
+
+    // -- Guild quest timer --
+
+    /** Z-order for VGuildQuestTimerWidget — inside the quest journal layer. */
+    constexpr int32 GuildQuestTimerWidgetZOrder        = 60;
+    /** Seconds remaining at which the timer bar turns yellow (caution state). */
+    constexpr float GuildQuestTimerWarnSeconds         = 300.0f;   // 5 minutes
+    /** Seconds remaining at which the timer bar turns red (critical state). */
+    constexpr float GuildQuestTimerCriticalSeconds     = 60.0f;    // 1 minute
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants
