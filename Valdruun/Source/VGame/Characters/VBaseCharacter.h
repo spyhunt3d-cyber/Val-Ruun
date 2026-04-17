@@ -14,6 +14,10 @@ class UVBreakSystem;
 class UVBurstSystem;
 class UVBuffStackManager;  // Phase 51 — Party Buff Stack Manager
 
+// Phase 97: VClassBase data asset holds stat growth grades and mastery info.
+// Forward-declared here; included in VBaseCharacter.cpp where it is used.
+class UVClassBase;
+
 /**
  * AVBaseCharacter
  *
@@ -151,6 +155,27 @@ public:
 	 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UVBuffStackManager> BuffStackManager;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// CLASS DATA (Phase 97)
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * DataAsset defining the class this character belongs to.
+	 * Assign in the editor (or from CompleteCharacterCreation for the protagonist).
+	 *
+	 * Used by:
+	 *   • GetStatWithModifiers() — to apply the Level 20 Class Mastery bonus (+15% to
+	 *     the class's primary stat identified by StatGrowthProfile grade).
+	 *   • ApplyStatGrowth() in VProtagonist and VCompanion — to call
+	 *     ClassDataAsset->ApplyStatGrowth(BaseStats) with the correct grade table.
+	 *
+	 * Null is safe: the mastery bonus and grade-based growth are simply skipped
+	 * when ClassDataAsset is not assigned (e.g., generic enemies).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Class")
+	TObjectPtr<UVClassBase> ClassDataAsset;
 
 
 	// ─────────────────────────────────────────────────────────────────────

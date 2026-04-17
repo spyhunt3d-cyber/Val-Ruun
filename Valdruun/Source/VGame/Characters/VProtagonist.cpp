@@ -27,6 +27,13 @@
 // can call AddXP() on this actor and detect level-ups (Phase 16).
 #include "Progression/VExperienceManager.h"
 
+// Phase 97: OriginChoice reputation wiring (CompleteCharacterCreation).
+#include "Quests/VCityStanding.h"
+#include "Quests/VUnveiledRankManager.h"
+
+// Phase 97: ApplyStatGrowth uses the class data asset's grade table.
+#include "Classes/VClassBase.h"
+
 // Niagara TODO: Add "Niagara" to PrivateDependencyModuleNames in Valdruun.Build.cs,
 // then uncomment the include below to use UNiagaraComponent at runtime.
 // #include "NiagaraComponent.h"
@@ -311,12 +318,49 @@ void AVProtagonist::CompleteCharacterCreation(
 		HalfRacePassiveManager->InitializePassives(SecondaryRace);
 	}
 
-	// Phase 6 TODO: Apply OriginChoice reputation bonuses via VCityStanding or VQuestManager.
-	// The four bonuses are:
-	//   0 = +5 Selmyra Standing    (VCityIDs::Fraterna)
-	//   1 = +5 Unveiled Rank       (VQuestManager flag)
-	//   2 = +5 Ferakhul Standing   (VCityIDs::Maulvast)
-	//   3 = +5 Maren Contact Access (VCityIDs::Tidegate)
+	// ── Phase 97: Apply OriginChoice reputation bonus ────────────────────────────
+	// Called once from CompleteCharacterCreation() after race/class are committed.
+	// Each origin represents the protagonist's life before the shadow transformation.
+	// VCityStanding and VUnveiledRankManager are GameInstance subsystems — always safe
+	// to get here (we are in-game at this point, not in a menu or loading screen).
+	{
+		UVCityStanding*       CityStanding = GetWorld()->GetGameInstance()->GetSubsystem<UVCityStanding>();
+		UVUnveiledRankManager* RankMgr     = GetWorld()->GetGameInstance()->GetSubsystem<UVUnveiledRankManager>();
+
+		switch (OriginChoice)
+		{
+		case 0:
+			// Fraterna Guild Contact — arrived with letters of introduction.
+			// +5 standing in Fraterna (Selmyra capital, diplomatic hub).
+			if (CityStanding) { CityStanding->ModifyStanding(VCityIDs::Fraterna, 5); }
+			break;
+
+		case 1:
+			// Unveiled Operative — prior covert field work on record.
+			// +5 Unveiled Marks (advances guild rank without quest completion).
+			if (RankMgr) { RankMgr->NotifyMarksAwarded(5); }
+			break;
+
+		case 2:
+			// Ferakhul Merchant — commercial ties to the Beastkin trade capital.
+			// +5 standing in Maulvast (Ferakhul capital, ancient tree city).
+			if (CityStanding) { CityStanding->ModifyStanding(VCityIDs::Maulvast, 5); }
+			break;
+
+		case 3:
+			// Maren Coastal Contact — surface-side trade connections in Tidegate.
+			// Phase 6 TODO: define the full Maren-origin mechanic (deep-diver access flag, etc.).
+			// Temporary implementation: +3 Tidegate standing as a placeholder.
+			if (CityStanding) { CityStanding->ModifyStanding(VCityIDs::Tidegate, 3); }
+			break;
+
+		default:
+			UE_LOG(LogTemp, Warning,
+			    TEXT("AVProtagonist::CompleteCharacterCreation: Unknown OriginChoice %d — "
+			         "no reputation bonus applied."), OriginChoice);
+			break;
+		}
+	}
 
 	// Shadow resolution begins immediately after creation is committed.
 	ResolveFromShadow();
@@ -329,30 +373,30 @@ void AVProtagonist::CompleteCharacterCreation(
 
 void AVProtagonist::ApplyStatGrowth()
 {
-	// Phase 4 TODO: Implement protagonist stat growth using the chosen class's
-	// grade table from GDD Technical § 5.4.
+	// ── Phase 97: Class-grade stat growth using UVClassBase data asset ───────────
+	// ClassDataAsset is now a UPROPERTY on VBaseCharacter. It must be assigned in the
+	// editor (or from CompleteCharacterCreation via the class selection screen) before
+	// this function does anything meaningful.
 	//
-	// Grade → per-level HP/MP gain (example values  -  confirm with GDD):
-	//   S = +12 HP or +8 non-HP stat
-	//   A = +9 HP or +6 non-HP stat
-	//   B = +7 HP or +4 non-HP stat
-	//   C = +5 HP or +3 non-HP stat
-	//   D = +3 HP or +1 non-HP stat
-	//
-	// Example for Ruinedge (HP: A, MP: C, ATK: S, DEF: C, SPD: B, MAG: D, RES: C):
-	//   BaseStats.MaxHP  += 9;
-	//   BaseStats.MaxMP  += 5;
-	//   BaseStats.ATK    += 8;
-	//   BaseStats.DEF    += 3;
-	//   BaseStats.SPD    += 4;
-	//   BaseStats.MAG    += 1;
-	//   BaseStats.RES    += 3;
-	//   BaseStats.CurrentHP = BaseStats.MaxHP; // Fully heal on level-up (standard RPG convention)
-	//   BaseStats.CurrentMP = BaseStats.MaxMP;
+	// UVClassBase::ApplyStatGrowth() increments MaxHP, MaxMP, ATK, DEF, SPD, MAG, and RES
+	// by grade-appropriate flat amounts (GDD § 5.4). It also bumps CurrentHP/MP by the
+	// same delta so the level-up feels rewarding (character is not stuck at 30% HP
+	// after gaining 30 MaxHP).
+	if (!ClassDataAsset)
+	{
+		UE_LOG(LogTemp, Warning,
+		    TEXT("AVProtagonist [%s]: ApplyStatGrowth() — ClassDataAsset is null. "
+		         "Assign the class DataAsset in the editor or from CompleteCharacterCreation."),
+		    *GetName());
+		return;
+	}
+
+	ClassDataAsset->ApplyStatGrowth(BaseStats);
 
 	UE_LOG(LogTemp, Verbose,
-		TEXT("AVProtagonist [%s]: ApplyStatGrowth()  -  Phase 4 TODO: apply class growth grades."),
-		*GetName());
+	    TEXT("AVProtagonist [%s]: ApplyStatGrowth() — Level %d, Class %s."),
+	    *GetName(), BaseStats.Level,
+	    *UEnum::GetValueAsString(ClassDataAsset->ClassType));
 }
 
 

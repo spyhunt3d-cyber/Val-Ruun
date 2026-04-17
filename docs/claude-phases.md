@@ -358,6 +358,41 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 97 — Stat TODO Closure, Skill Menu Accuracy & Origin Wiring
+
+**Sub-Phase 97A — VBaseCharacter ClassDataAsset + Stat Wiring**
+- `TObjectPtr<UVClassBase> ClassDataAsset` (VBaseCharacter.h) — new `EditAnywhere/BlueprintReadWrite` UPROPERTY in "Class" category; null-safe in all callers; forward-declared in .h, included in .cpp; enables mastery + growth wiring
+- `AVBaseCharacter::GetStatWithModifiers()` (VBaseCharacter.cpp) — two Phase 4 TODO stubs replaced:
+  1. **Lv20 Class Mastery bonus:** if `Modified.Level >= LandmarkLevel_ClassMastery (20)` and `ClassDataAsset`, find which stat in `StatGrowthProfile` matches `MasteryPrimaryStat` grade and apply `ClassMasteryStatBonus (+15%)` to that stat; HP/MP excluded (Lv30 `SetMasteryStatChoice` permanently bakes those into BaseStats to avoid double-scaling)
+  2. **Difficulty HP multiplier:** reads `DS->GetEnemyHPMultiplier()` for `IsA<AVEnemyCharacter>() || IsA<AVBossCharacter>()`, otherwise `GetPartyHPMultiplier()`; `CurrentHP` clamped to new `MaxHP`; ALWAYS live-read, never cached
+- **NullriftStack scaling** (VBaseCharacter.cpp ~line 110): Null hits now apply `Max(1, Round(NullriftMult × (1 + ZoneCorruption)))` stacks; `NullriftMult` from `VDifficultySubsystem::GetNullriftAccumulationMultiplier()`; `ZoneCorruption` from `VZoneManager::GetCurrentZoneNullriftLevel()`; both live-read
+- **New includes in VBaseCharacter.cpp:** `Classes/VClassBase.h`, `World/VDifficultySubsystem.h`, `World/VZoneManager.h`, `AI/VEnemyCharacter.h`, `AI/VBossCharacter.h` (all in .cpp only — no circular header dependency)
+
+**Sub-Phase 97B — VProtagonist::ApplyStatGrowth() wired**
+- `AVProtagonist::ApplyStatGrowth()` (VProtagonist.cpp) — replaced the Phase 4 TODO stub with `ClassDataAsset->ApplyStatGrowth(BaseStats)`; null-guards with UE_LOG Warning if `ClassDataAsset` not assigned; logs class type on success via `UEnum::GetValueAsString(ClassDataAsset->ClassType)`
+- **New includes in VProtagonist.cpp:** `Quests/VCityStanding.h`, `Quests/VUnveiledRankManager.h`, `Classes/VClassBase.h`
+
+**Sub-Phase 97C — OriginChoice reputation wiring**
+- `AVProtagonist::CompleteCharacterCreation()` (VProtagonist.cpp ~line 314) — Phase 6 TODO comment replaced with full switch block; accesses `UVCityStanding` and `UVUnveiledRankManager` via `GetWorld()->GetGameInstance()->GetSubsystem<>()`
+  - case 0: `ModifyStanding(VCityIDs::Fraterna, 5)` — Fraterna Guild Contact
+  - case 1: `NotifyMarksAwarded(5)` — Unveiled Operative with prior covert field marks
+  - case 2: `ModifyStanding(VCityIDs::Maulvast, 5)` — Ferakhul Merchant ties
+  - case 3: `ModifyStanding(VCityIDs::Tidegate, 3)` — Maren Coastal Contact stub (TODO Phase 6: define full mechanic)
+  - default: `UE_LOG Warning` with OriginChoice value
+
+**Sub-Phase 97D — VInCombatSkillMenuWidget stub replacement**
+- `FillDamagePreview()` (VInCombatSkillMenuWidget.cpp) — three stubs replaced:
+  1. **Damage estimate:** builds `FVDamageParams` (AttackerStats, DefenderStats, SkillMultiplier, AttackElement, DefenderElement, AttackerRow); calls `CalculateDamage()` twice (`bIsCritical=false` → min, `bIsCritical=true` → max); `DifficultyMultiplier=1.0` for previews (shows base skill math regardless of active difficulty); `DefenderElement` read from `Cast<AVEnemyCharacter>->GetEnemyData()->PrimaryElement` (non-enemies default to `EVElementType::None`)
+  2. **Weakness/resist color:** `bIsElementWeakness/bIsElementResisted` now from `FVDamageResult::bWasWeakness/bWasResisted`; green = weakness, dim gray = resisted, white = neutral
+  3. **AoE bWouldBreakShield heuristic:** replaced text-string parsing with direct `BreakSys->ShieldLayers.Contains(SkillElem)` query; Null always sets `bWouldBreakShield = true`
+- **New includes in VInCombatSkillMenuWidget.cpp:** `Combat/VDamageCalculator.h`, `AI/VEnemyCharacter.h`, `AI/VEnemyData.h`
+- IMPORTANT — `ClassDataAsset` must be assigned in the editor on all protagonist and companion Blueprint subclasses; `ApplyStatGrowth()` logs a Warning and returns early when it is null — the character still levels up, just without grade-based growth
+- IMPORTANT — `MasteryPrimaryStat` on `UVClassBase` is typed `EVStatGrowthGrade` (S/A/B/C/D), not `EVStatType`; the mastery implementation iterates all 5 combat stats and applies the bonus to whichever stat's growth grade matches `MasteryPrimaryStat`; HP/MP are explicitly excluded (handled by Lv30 `SetMasteryStatChoice`)
+- IMPORTANT — Difficulty HP scaling in `GetStatWithModifiers()` multiplies `MaxHP` but does NOT change `BaseStats.MaxHP` — it is a live modifier recalculated every call; `BaseStats.MaxHP` retains the growth-table value
+- IMPORTANT — `FillDamagePreview()` uses `DifficultyMultiplier = 1.0` by design; the preview panel shows the "pure" skill damage value regardless of current difficulty; this matches the VSkillPreviewSystem (Phase 94) precedent
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

@@ -8,6 +8,11 @@
 #include "UI/VValdruunGameInstance.h"
 #include "Engine/GameInstance.h"
 
+// Phase 97: Replace simplified damage formula + heuristic shield check with authoritative systems.
+#include "Combat/VDamageCalculator.h"  // UVDamageCalculator::CalculateDamage, FVDamageParams, FVDamageResult
+#include "AI/VEnemyCharacter.h"        // Cast to read GetEnemyData()->PrimaryElement
+#include "AI/VEnemyData.h"             // UVEnemyData::PrimaryElement
+
 
 // =============================================================================
 // LIFECYCLE
@@ -204,46 +209,67 @@ void UVInCombatSkillMenuWidget::BuildPreviewForSkill(UVSkillNode* SkillNode)
 void UVInCombatSkillMenuWidget::FillDamagePreview(
     UVSkillNode* SkillNode, FVSkillPreviewData& OutPreview) const
 {
-    // ── Damage estimate ──────────────────────────────────────────────────
-    // Phase 49 (VDamageCalculator) will provide the authoritative estimate function.
-    // Until then, use a simplified ATK/MAG vs DEF/RES calculation as a placeholder
-    // so the panel shows meaningful numbers rather than zeros.
-
-    float AttackerStat = 10.0f;  // Baseline fallback.
-    float TargetDef    = 5.0f;   // Baseline fallback.
-
-    if (CachedActiveCharacter.IsValid())
+    // ── Damage estimate via VDamageCalculator ────────────────────────────────────
+    // Phase 97: replaced the simplified ATK−DEF*0.5 placeholder with the authoritative
+    // damage formula used by the actual combat system. The preview shows a ±10% band
+    // (non-crit as min, crit as max) so players see the full potential range.
+    //
+    // DifficultyMultiplier = 1.0 for previews — the preview reflects base damage
+    // math, not difficulty-scaled. The player already feels difficulty through HP/ATK
+    // scaling on enemies; the preview should show the "pure" skill value.
     {
-        const FVCharacterStats Stats = CachedActiveCharacter->GetStatWithModifiers();
-        // Physical skills use ATK; magic/elemental skills use MAG.
-        AttackerStat = SkillNode->bIsMagicSkill ? Stats.MAG : Stats.ATK;
+        FVDamageParams Params;
+        Params.SkillMultiplier = SkillNode->PowerMultiplier;
+        Params.AttackElement   = SkillNode->SkillElement;
+        Params.DifficultyMultiplier = 1.0f;  // Preview: base math only
+
+        if (CachedActiveCharacter.IsValid())
+        {
+            Params.AttackerStats = CachedActiveCharacter->GetStatWithModifiers();
+            Params.AttackerRow   = CachedActiveCharacter->BattleRow;
+        }
+
+        if (CachedTarget.IsValid())
+        {
+            Params.DefenderStats = CachedTarget->GetStatWithModifiers();
+
+            // Read the defender's primary element for elemental multiplier lookup.
+            // Non-enemy targets (allies) have no element — defaults to None.
+            if (const AVEnemyCharacter* EnemyCast = Cast<AVEnemyCharacter>(CachedTarget.Get()))
+            {
+                if (const UVEnemyData* EData = EnemyCast->GetEnemyData())
+                {
+                    Params.DefenderElement = EData->PrimaryElement;
+                }
+            }
+        }
+
+        // Normal hit → min estimate; crit hit → max estimate.
+        Params.bIsCritical = false;
+        const FVDamageResult ResultNormal = UVDamageCalculator::CalculateDamage(Params);
+        Params.bIsCritical = true;
+        const FVDamageResult ResultCrit   = UVDamageCalculator::CalculateDamage(Params);
+
+        OutPreview.EstimatedDamageMin = FMath::RoundToInt(ResultNormal.FinalDamage);
+        OutPreview.EstimatedDamageMax = FMath::RoundToInt(ResultCrit.FinalDamage);
+
+        // ── Damage color based on actual elemental result ─────────────────────
+        OutPreview.bIsElementWeakness = ResultNormal.bWasWeakness;
+        OutPreview.bIsElementResisted = ResultNormal.bWasResisted;
+
+        if (ResultNormal.bWasWeakness)
+        {
+            OutPreview.DamageEstimateColor = FLinearColor(0.0f, 1.0f, 0.0f);  // green — weakness
+        }
+        else if (ResultNormal.bWasResisted)
+        {
+            OutPreview.DamageEstimateColor = FLinearColor(0.55f, 0.55f, 0.55f);  // dim — resisted
+        }
+        else
+        {
+            OutPreview.DamageEstimateColor = FLinearColor::White;  // neutral
+        }
     }
-
-    if (CachedTarget.IsValid())
-    {
-        const FVCharacterStats TargetStats = CachedTarget->GetStatWithModifiers();
-        // Physical damage countered by DEF; magic countered by RES.
-        TargetDef = SkillNode->bIsMagicSkill ? TargetStats.RES : TargetStats.DEF;
-    }
-
-    // Simplified formula: BaseDamage = (AttackerStat - TargetDef/2) * SkillPower
-    // ±10% variance applied for the display range.
-    // Phase 49 TODO: replace with VDamageCalculator::CalculateDamage().
-    const float BaseDamage = FMath::Max(1.0f,
-        (AttackerStat - (TargetDef * 0.5f)) * SkillNode->PowerMultiplier);
-
-    constexpr float VarianceFactor = 0.10f;   // ±10% per GDD § 3.2
-    OutPreview.EstimatedDamageMin =
-        FMath::RoundToInt(BaseDamage * (1.0f - VarianceFactor));
-    OutPreview.EstimatedDamageMax =
-        FMath::RoundToInt(BaseDamage * (1.0f + VarianceFactor));
-
-    // ── Damage color based on elemental interaction ───────────────────────
-    // Phase 49 TODO: read actual weakness/resistance tables from VDamageCalculator.
-    // Stub: no weakness or resistance assumed.
-    OutPreview.bIsElementWeakness  = false;
-    OutPreview.bIsElementResisted  = false;
-    OutPreview.DamageEstimateColor = FLinearColor::White;
 
     // ── Status effect applied by this skill ───────────────────────────────
     OutPreview.AppliedStatusEffect      = SkillNode->AppliedStatusEffect;
@@ -296,12 +322,29 @@ void UVInCombatSkillMenuWidget::FillDamagePreview(
 
             TargetPreview.EstimatedDamageMin = TempPreview.EstimatedDamageMin;
             TargetPreview.EstimatedDamageMax = TempPreview.EstimatedDamageMax;
-            // Heuristic: if ShieldInteractionText doesn't contain "No shield",
-            // assume this hit would break a layer. Fragile — see TODO above.
-            TargetPreview.bWouldBreakShield =
-                !TempPreview.ShieldInteractionText.IsEmpty() &&
-                !TempPreview.ShieldInteractionText.ToString().Contains(TEXT("No shield"));
             TargetPreview.ElementColor = TempPreview.ShieldElementColor;
+
+            // ── Phase 97: Direct VBreakSystem check (replaces text heuristic) ──────
+            // Use VBreakSystem::ShieldLayers directly instead of parsing the text
+            // returned by BuildShieldInteractionText. Null always bypasses shields;
+            // other elements break if the skill's element is present in any layer.
+            {
+                bool bWouldBreak = false;
+                const EVElementType SkillElem = SkillNode->SkillElement;
+
+                if (SkillElem == EVElementType::Null)
+                {
+                    // Null bypasses all shields unconditionally (GDD §3.4).
+                    bWouldBreak = true;
+                }
+                else if (UVBreakSystem* BreakSys = Enemy->FindComponentByClass<UVBreakSystem>())
+                {
+                    // Break if the skill's element matches any remaining shield layer.
+                    bWouldBreak = BreakSys->ShieldLayers.Contains(SkillElem);
+                }
+
+                TargetPreview.bWouldBreakShield = bWouldBreak;
+            }
 
             // Restore the original target before adding the entry.
             CachedTarget = SavedTarget;

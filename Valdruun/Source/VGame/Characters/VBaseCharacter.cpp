@@ -6,6 +6,18 @@
 #include "Combat/VBurstSystem.h"
 #include "Combat/VBuffStackManager.h"   // Phase 51 — buff/debuff stat modifiers
 
+// Phase 97: class mastery bonus uses the class data asset's growth profile.
+#include "Classes/VClassBase.h"
+
+// Phase 97: difficulty HP multiplier + Nullrift accumulation scaling.
+#include "World/VDifficultySubsystem.h"
+#include "World/VZoneManager.h"
+
+// Phase 97: IsA<> checks on VEnemyCharacter / VBossCharacter to route difficulty HP scaling.
+// These are included in the .cpp only — VBaseCharacter.h never depends on its derived classes.
+#include "AI/VEnemyCharacter.h"
+#include "AI/VBossCharacter.h"
+
 
 // =============================================================================
 // CONSTRUCTOR
@@ -107,11 +119,38 @@ void AVBaseCharacter::TakeDamage(float Amount, EVElementType Element, AActor* Da
 		}
 	}
 
-	// Phase 4 TODO: VLeyLineSubsystem  -  scale NullriftStack accumulation rate by
-	// the zone's current Nullrift level. For now, Null hits add one stack directly.
+	// ── Phase 97: NullriftStack accumulation scaled by difficulty + zone corruption ──
+	// In heavily corrupted zones or on Hard (Nullborn) difficulty, a single Null hit
+	// can apply multiple stacks. Zone corruption (0.0–1.0) from VZoneManager amplifies
+	// stacks independently of difficulty so corrupted zones always feel threatening.
+	// Difficulty multiplier: WovenPath = 0.5, Unveiled = 1.0, Nullborn = 1.4.
 	if (Element == EVElementType::Null && StatusEffectManager)
 	{
-		StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, DamageInstigator);
+		// Gather live multipliers — never cache, difficulty can change at any inn.
+		float NullriftMult   = 1.0f;
+		float ZoneCorruption = 0.0f;
+
+		if (GetWorld())
+		{
+			if (UVDifficultySubsystem* DS = GetWorld()->GetGameInstance()->GetSubsystem<UVDifficultySubsystem>())
+			{
+				NullriftMult = DS->GetNullriftAccumulationMultiplier();
+			}
+			if (UVZoneManager* ZoneMgr = GetWorld()->GetGameInstance()->GetSubsystem<UVZoneManager>())
+			{
+				// Returns 0.0 when no zone is active (safe to use directly).
+				ZoneCorruption = ZoneMgr->GetCurrentZoneNullriftLevel();
+			}
+		}
+
+		// base 1 stack × difficulty × (1 + corruption).  Always at least 1.
+		const int32 StacksToApply = FMath::Max(1,
+		    FMath::RoundToInt(NullriftMult * (1.0f + ZoneCorruption)));
+
+		for (int32 i = 0; i < StacksToApply; ++i)
+		{
+			StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, DamageInstigator);
+		}
 	}
 
 	// Notify BurstSystem that this character took a hit.
@@ -349,19 +388,49 @@ FVCharacterStats AVBaseCharacter::GetStatWithModifiers() const
 		Modified.RES = FMath::Max(1.0f, Modified.RES);
 	}
 
-	// Phase 4 TODO: Apply equipment bonuses (VInventoryComponent):
+	// Phase 22 TODO: Apply equipment bonuses (VInventoryComponent):
 	//   Modified.ATK += WeaponData->AttackBonus;
 	//   Modified.DEF += ArmorData->DefenseBonus; etc.
+	// Blocked until VEquipmentComponent is wired as a UPROPERTY on VBaseCharacter.
 
-	// Phase 4 TODO: Apply class mastery bonus at Level 20+ (VClassBase):
-	//   if (Modified.Level >= 20) { /* boost primary stat by ClassMasteryStatBonus */ }
-	//   See ValdruunConstants::ClassMasteryStatBonus (0.15).
+	// ── Phase 97: Class Mastery bonus at Level 20+ ────────────────────────────────
+	// ClassDataAsset->MasteryPrimaryStat stores the EVStatGrowthGrade (e.g. S) that
+	// identifies the class's primary stat. We find which combat stat has that grade
+	// and apply a flat +15% multiplier. This is a live modifier — recalculated every
+	// call — so it does not permanently inflate BaseStats (no double-boosting on save).
+	if (Modified.Level >= ValdruunConstants::LandmarkLevel_ClassMastery && ClassDataAsset)
+	{
+		const EVStatGrowthGrade MastGrade = ClassDataAsset->MasteryPrimaryStat;
+		const FVStatGrowthProfile& GP     = ClassDataAsset->StatGrowthProfile;
+		constexpr float MastBonus         = 1.0f + ValdruunConstants::ClassMasteryStatBonus;
 
-	// Phase 4 TODO: Apply difficulty HP multiplier from VDifficultySubsystem.
-	//   IMPORTANT: Read from the subsystem every call  -  never cache difficulty
-	//   at spawn time. Players can change difficulty at any inn (CLAUDE.md).
-	//   UVDifficultySubsystem* DS = GetWorld()->GetGameInstance()->GetSubsystem<...>();
-	//   Modified.MaxHP *= DS->GetPartyHPMultiplier(); // for player characters
+		if (GP.ATK == MastGrade) { Modified.ATK *= MastBonus; }
+		if (GP.DEF == MastGrade) { Modified.DEF *= MastBonus; }
+		if (GP.SPD == MastGrade) { Modified.SPD *= MastBonus; }
+		if (GP.MAG == MastGrade) { Modified.MAG *= MastBonus; }
+		if (GP.RES == MastGrade) { Modified.RES *= MastBonus; }
+		// HP mastery is handled by SetMasteryStatChoice at Lv30 (permanently baked
+		// into BaseStats) — not applied here to avoid re-scaling an already-saved value.
+	}
+
+	// ── Phase 97: Difficulty HP scaling ──────────────────────────────────────────
+	// IMPORTANT: Read from the subsystem every call — difficulty can change at any
+	// inn at any time. Never cache this value at spawn.
+	// Party members (protagonist + companions) scale UP on Easy and DOWN on Hard.
+	// Enemy characters scale DOWN on Easy and UP on Hard.
+	if (GetWorld())
+	{
+		if (UVDifficultySubsystem* DS = GetWorld()->GetGameInstance()->GetSubsystem<UVDifficultySubsystem>())
+		{
+			const bool bIsEnemy = IsA<AVEnemyCharacter>() || IsA<AVBossCharacter>();
+			const float HPMult  = bIsEnemy ? DS->GetEnemyHPMultiplier()
+			                               : DS->GetPartyHPMultiplier();
+			Modified.MaxHP *= HPMult;
+
+			// Clamp CurrentHP so it never exceeds the newly scaled MaxHP.
+			Modified.CurrentHP = FMath::Min(Modified.CurrentHP, Modified.MaxHP);
+		}
+	}
 
 	return Modified;
 }
