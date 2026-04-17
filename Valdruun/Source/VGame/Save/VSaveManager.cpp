@@ -8,6 +8,8 @@
 
 // All subsystem headers  -  VSaveManager is the integration point for every system.
 #include "Quests/VQuestManager.h"
+#include "Quests/VPersonalQuestTracker.h"
+#include "Quests/VRumorBoard.h"
 #include "Quests/VCityStanding.h"
 #include "Quests/VUnveiledRankManager.h"
 #include "Companions/VApprovalSystem.h"
@@ -475,6 +477,29 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
                  "Quest data NOT saved."));
     }
 
+    // ── Personal Quest Tracker ────────────────────────────────────────────────
+    // Each companion has a multi-stage personal quest. We save both the active
+    // stage per companion and the list of companions whose quests are fully done.
+    UVPersonalQuestTracker* PQT = GI->GetSubsystem<UVPersonalQuestTracker>();
+    if (PQT)
+    {
+        SaveGame->PersonalQuestActiveStages.Reset();
+        for (const FName& CompID : PQT->GetActivePersonalQuestCompanionIDs())
+        {
+            SaveGame->PersonalQuestActiveStages.Add(CompID, PQT->GetCurrentStage(CompID).StageID);
+        }
+        SaveGame->PersonalQuestCompleted = PQT->GetCompletedPersonalQuestCompanionIDs();
+    }
+
+    // ── Rumor Board ───────────────────────────────────────────────────────────
+    // Rumor read-history drives hidden quest chain unlock (3 same-topic reads).
+    // Saving this prevents players from repeatedly triggering hidden quests.
+    UVRumorBoard* RumorBoard = GI->GetSubsystem<UVRumorBoard>();
+    if (RumorBoard)
+    {
+        SaveGame->ReadRumorIDs = RumorBoard->GetAllReadRumorIDs();
+    }
+
     // ── City Standing ─────────────────────────────────────────────────────────
     UVCityStanding* CityStanding = GI->GetSubsystem<UVCityStanding>();
     if (CityStanding)
@@ -779,6 +804,21 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
             SaveGame->CompletedQuestIDs,
             SaveGame->DecisionFlags,
             SaveGame->FirstCityVisitIDs);
+    }
+
+    // ── Personal Quest Tracker ────────────────────────────────────────────────
+    UVPersonalQuestTracker* PQT = GI->GetSubsystem<UVPersonalQuestTracker>();
+    if (PQT)
+    {
+        PQT->RestoreFromSaveData(SaveGame->PersonalQuestActiveStages,
+                                 SaveGame->PersonalQuestCompleted);
+    }
+
+    // ── Rumor Board ───────────────────────────────────────────────────────────
+    UVRumorBoard* RumorBoard = GI->GetSubsystem<UVRumorBoard>();
+    if (RumorBoard)
+    {
+        RumorBoard->RestoreFromSaveData(SaveGame->ReadRumorIDs);
     }
 
     // ── City Standing ─────────────────────────────────────────────────────────

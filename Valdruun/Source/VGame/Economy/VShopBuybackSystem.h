@@ -38,6 +38,20 @@ struct VGAME_API FVBuybackEntry
     /** True if the sold item was a weapon (UVWeaponData), false for UVItemData. */
     UPROPERTY(BlueprintReadOnly, Category = "Buyback")
     bool bIsWeapon = false;
+
+    /**
+     * FArchive serialization for FMemoryWriter / FMemoryReader.
+     * Required because GENERATED_BODY() USTRUCTs do not auto-generate
+     * FArchive operator<< — only NetSerialize does that.
+     */
+    friend FArchive& operator<<(FArchive& Ar, FVBuybackEntry& Entry)
+    {
+        Ar << Entry.ItemID;
+        Ar << Entry.Quantity;
+        Ar << Entry.GoldReceived;
+        Ar << Entry.bIsWeapon;
+        return Ar;
+    }
 };
 
 /**

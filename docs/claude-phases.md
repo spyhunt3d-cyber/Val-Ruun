@@ -201,6 +201,13 @@ and update the CLAUDE.md archive reference block.
 - IMPORTANT — BuybackDataBlob FMemoryWriter writes with `bIsPersistent = true`; FMemoryReader reads with `bIsPersistent = true`; omitting the flag causes the reader to start at a non-zero offset and corrupt deserialization
 - IMPORTANT — NoxvaelDossier_Delivered is read from `SaveGame->DecisionFlags` on the DistributeLoadedData path — NOT from VQuestManager — because QuestManager flags are restored in a separate block that may execute after VVeilboundDetectionSystem restore
 
+**Phase 91 Gap Fix (post-audit, wired during Phase 92 session):**
+- Two subsystems discovered missing after Phase 91 shipped:
+  1. `UVPersonalQuestTracker` — companion multi-stage quest progress; save fields `PersonalQuestActiveStages TMap<FName,FName>` + `PersonalQuestCompleted TArray<FName>`; API: `GetActivePersonalQuestCompanionIDs()`, `GetCurrentStage(CompID).StageID`, `RestoreFromSaveData()`
+  2. `UVRumorBoard` — rumor read-history driving 3-read hidden quest unlock; save field `ReadRumorIDs TArray<FName>`; API: `GetAllReadRumorIDs()`, `RestoreFromSaveData()`
+- `FVBuybackEntry` (VShopBuybackSystem.h) — added `friend FArchive& operator<<` — required for `FMemoryWriter << TMap<FName, TArray<FVBuybackEntry>>` to compile; GENERATED_BODY() USTRUCTs do NOT auto-generate FArchive operator<< (only NetSerialize does); build error was latent in Phase 91 but surfaced here
+- IMPORTANT — include order in VSaveManager.cpp: `Quests/VPersonalQuestTracker.h` and `Quests/VRumorBoard.h` inserted immediately after `Quests/VQuestManager.h`; restore blocks inserted after VQuestManager restore block in DistributeLoadedData (quest flags must be stable before PQT restores stage validity)
+
 ---
 
 ### Phase 92 — Encounter Tuning & Spawn Population
