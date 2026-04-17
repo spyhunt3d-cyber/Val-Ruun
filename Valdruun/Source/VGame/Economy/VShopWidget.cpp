@@ -18,6 +18,10 @@
 // GameInstance  -  entry point for GetSubsystem.
 #include "Engine/GameInstance.h"
 
+// Phase 99: DataRegistry + VItemData for gold value lookups.
+#include "Data/VDataRegistry.h"
+#include "Items/VItemData.h"
+
 
 // =============================================================================
 // LIFECYCLE
@@ -221,9 +225,23 @@ void UVShopWidget::SelectShopItem(FName ItemID)
         NewSlot->SetSelected(true);
     }
 
-    // Calculate the buy price (0 until Phase 48 DataTable integration).
-    // BaseValue is 0 as a Phase 48 placeholder  -  price will be DT_Items lookup later.
-    const int32 BaseValue = 0; // TODO Phase 48: replace with ItemDataTable->GetRow(ItemID)->BaseGoldValue
+    // ── Phase 99: Read item base gold value from DataRegistry ─────────────
+    // GoldValue on UVItemData is the base sell price (player → shop).
+    // GetBuyPrice() will apply the ×2 shop markup and city-standing modifier.
+    int32 BaseValue = 0;
+    if (UVDataRegistry* DR = UVDataRegistry::Get(this))
+    {
+        if (UVItemData* ItemDef = DR->GetItem(ItemID))
+        {
+            BaseValue = ItemDef->GoldValue;
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("[VShopWidget] DataRegistry returned null for item '%s' — buy price defaults to 0."),
+                *ItemID.ToString());
+        }
+    }
     const int32 BuyPrice  = GetBuyPrice(ItemID, BaseValue);
     const bool  bAfford   = CanAffordItem(ItemID, BaseValue, 1);
 
@@ -251,7 +269,21 @@ void UVShopWidget::SelectPlayerItem(FName ItemID)
     }
 
     // Calculate sell price and owned count for the detail popup.
-    const int32 BaseValue  = 0; // TODO Phase 48: DataTable lookup
+    // ── Phase 99: Read item base gold value from DataRegistry ─────────────
+    int32 BaseValue = 0;
+    if (UVDataRegistry* DR = UVDataRegistry::Get(this))
+    {
+        if (UVItemData* ItemDef = DR->GetItem(ItemID))
+        {
+            BaseValue = ItemDef->GoldValue;
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("[VShopWidget] DataRegistry returned null for item '%s' — sell price defaults to 0."),
+                *ItemID.ToString());
+        }
+    }
     const int32 SellPrice  = GetSellPrice(BaseValue);
     const int32 OwnedCount = GetPlayerItemCount(ItemID);
 
@@ -526,9 +558,17 @@ void UVShopWidget::RefreshSlotAffordability()
             continue;
         }
 
-        // BaseValue is 0 until Phase 48  -  all prices are 0 so all items are affordable.
-        // The structure is correct; only the actual values are placeholder.
-        const int32 BaseValue    = 0; // TODO Phase 48: DT_Items lookup
+        // ── Phase 99: Read item base gold value from DataRegistry ─────────────
+        // No warning log here — we're inside a loop and missing items are expected
+        // for shop stock that hasn't been populated in the editor yet.
+        int32 BaseValue = 0;
+        if (UVDataRegistry* DR = UVDataRegistry::Get(this))
+        {
+            if (UVItemData* ItemDef = DR->GetItem(Pair.Key))
+            {
+                BaseValue = ItemDef->GoldValue;
+            }
+        }
         const bool  bNowAfford   = CanAffordItem(Pair.Key, BaseValue, 1);
 
         Slot->SetCanAfford(bNowAfford);

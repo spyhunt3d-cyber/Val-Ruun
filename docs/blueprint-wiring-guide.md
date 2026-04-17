@@ -939,6 +939,37 @@ function HandleRelTierChanged(SubjectID, ObjectID, NewTier):
 
 ---
 
+## Part 8 — Phase 98 Blueprint Events (Dungeon Lock Gate)
+
+### OnDungeonZoneLocked — Locked Dungeon Door Response
+
+**What fires it:** `AVDungeonZone::OnZoneBoundaryOverlap()` — when a player enters a VDungeonZone
+trigger volume and `bIsLocked == true` AND `VQuestManager::GetFlag(LockFlagID) == 0`.
+
+**Pattern:** BlueprintImplementableEvent (not a delegate). Override this in the Blueprint
+subclass of your VDungeonZone Actor (or a child Blueprint of BP_VDungeonZone).
+
+**Signature:**
+```cpp
+void OnDungeonZoneLocked(FName InZoneName, FName InLockFlagID)
+```
+
+**What Blueprint should do:**
+- Play a door-rattle or sealed-gate animation on the dungeon entrance mesh
+- Show a brief UI prompt explaining the unlock condition (read `InLockFlagID` to look
+  up the relevant quest via `VQuestManager::GetQuestByID`)
+- Optionally: play a short VO hint ("The gate won't budge…")
+
+**Important notes:**
+- `OnDungeonZoneEntered` does NOT fire when the zone is locked — the gate blocks entry
+  entirely; both events are mutually exclusive for a given overlap
+- Once the lock flag is set (quest completed), the overlap fires normally and
+  `OnDungeonZoneEntered` broadcasts instead
+- `bIsLocked` and `LockFlagID` are both `EditAnywhere` UPROPERTYs — set them per
+  dungeon zone instance in the Details panel of each placed VDungeonZone actor
+
+---
+
 ## Updated Summary — Total Asset Count (Phase 90)
 
 | Category | Count |

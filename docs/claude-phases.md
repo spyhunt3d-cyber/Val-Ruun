@@ -438,6 +438,34 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+---
+
+### Phase 99 — Economy Integration (Shop Gold + Enemy Gold Drop)
+
+**No new files created.** Four targeted edits across four existing files. Phase 99 connects shop pricing and enemy gold rewards — both structural stubs since Phases 28/29 — to the systems that now exist.
+
+**Sub-Phase 99A — Shop Gold Value Wiring**
+- `UVShopWidget::SelectShopItem()` (Economy/VShopWidget.cpp ~line 224) — replaced `const int32 BaseValue = 0; // TODO Phase 48` with `UVDataRegistry::Get(this)->GetItem(ItemID)->GoldValue` lookup; Warning log on null item; `GetBuyPrice()` now receives the actual gold value and applies the correct ×2 markup + city-standing modifier
+- `UVShopWidget::SelectPlayerItem()` (Economy/VShopWidget.cpp ~line 253) — same DataRegistry lookup pattern; `GetSellPrice()` now returns 50% of actual gold value instead of 0
+- `UVShopWidget::RefreshSlotAffordability()` (Economy/VShopWidget.cpp ~line 531) — same lookup per `Pair.Key` in `for (auto& Pair : ShopSlots)` loop; NO Warning log (would spam on every affordability pass); affordability check now uses real buy price
+- `UVTradeWidget::ConfirmSell()` (Economy/VTradeWidget.cpp ~line 116) — replaced `const int32 BaseValue = 0; // TODO Phase 48: DT_Items lookup` with DataRegistry lookup; `FettlewickPay` (75%) and `StandardPay` (50%) now calculated from real `GoldValue`; Fettlewick bonus (`FettlewickPay - StandardPay`) paid correctly via `CachedCurrencyMgr->AddGold(BonusGold)`
+- **Includes added to VShopWidget.cpp and VTradeWidget.cpp:** `#include "Data/VDataRegistry.h"` and `#include "Items/VItemData.h"`
+- **Access pattern used:** `UVDataRegistry::Get(this)` static accessor (established in CLAUDE.md — same as `UVDataRegistry::Get(this)->GetItem(VItemIDs::Hearthvial)` example); `UVItemData::GoldValue` int32 UPROPERTY confirmed at VItemData.h ~line 138
+
+**Sub-Phase 99B — Enemy Gold Drop via VCurrencyManager**
+- `AVEnemyCharacter::Die()` (AI/VEnemyCharacter.cpp) — replaced the `// TODO (Phase 12B - Battle Manager): route gold through VInventoryComponent` log-only stub with a real `UVCurrencyManager::AddGold(EnemyDataAsset->GoldReward)` call; zero-reward enemies (GoldReward == 0) silently skipped; VCurrencyManager unavailable logs a Warning with the lost amount
+- `#include "Economy/VCurrencyManager.h"` added after `#include "Kismet/GameplayStatics.h"`
+- **Access pattern:** `GetWorld()->GetGameInstance()->GetSubsystem<UVCurrencyManager>()` — null-safe via nested ternary guards on GetWorld() and GetGameInstance(); matches the pattern already used for VExperienceManager in the same function
+- Log line now reads `[VEnemyCharacter] %s dropped %d Vethri.` (currency unit is Vethri per GDD)
+
+**Sub-Phase 99D — Stale TODO Removal**
+- `UVInCombatSkillMenuWidget::FillDamagePreview()` (UI/VInCombatSkillMenuWidget.cpp ~line 316) — removed misleading `// TODO: Replace bWouldBreakShield heuristic with VBreakSystem::HasElementShield().`; `HasElementShield()` was never designed and does not exist on VBreakSystem; Phase 97's `ShieldLayers.Contains(SkillElem)` query IS the correct final implementation; replaced with an explanatory comment confirming this
+- IMPORTANT — `VBreakSystem::HasElementShield()` does NOT exist; never add it; `ShieldLayers.Contains(Element)` (TSet direct lookup) is the canonical shield-presence query
+- IMPORTANT — `UVDataRegistry::Get(this)` may return null in PIE before `BP_DataRegistry` Blueprint subclass is configured in Project Settings → Game Instance; all three VShopWidget paths and the VTradeWidget path null-guard correctly and default to 0 gold (existing behavior) rather than crashing
+- IMPORTANT — Enemy gold is routed exclusively through `VCurrencyManager::AddGold()` from this phase forward; do NOT add a parallel path through VInventoryComponent (the old Phase 12B TODO mentioned this — it was incorrect; VCurrencyManager IS the gold entry point per Phase 28)
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

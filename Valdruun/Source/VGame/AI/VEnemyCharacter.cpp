@@ -18,6 +18,9 @@
 // UE5 helper to reach the game instance from any actor.
 #include "Kismet/GameplayStatics.h"
 
+// Phase 99: VCurrencyManager — the single authoritative gold entry point.
+#include "Economy/VCurrencyManager.h"
+
 
 AVEnemyCharacter::AVEnemyCharacter()
 {
@@ -178,19 +181,30 @@ void AVEnemyCharacter::Die()
                 EnemyDataAsset->XPReward);
         }
 
-        // ── Grant Gold ────────────────────────────────────────────────────
-        // Gold is added to the protagonist's inventory via VInventoryComponent (Phase 6).
-        // The inventory component doesn't have a direct "AddGold" function  -  gold is
-        // tracked as an item stack. Log the amount for now until the battle reward
-        // screen (Phase 12B) wires the gold display properly.
-        //
-        // TODO (Phase 12B  -  Battle Manager): route gold through VInventoryComponent
-        //   by adding it as a stack of GoldCoin item (DA_Item_GoldCoin).
-        UE_LOG(LogTemp, Log,
-            TEXT("AVEnemyCharacter::Die  -  '%s' dropped %d gold (Vethri). "
-                 "Gold reward pending VInventoryComponent integration in Phase 12B."),
-            *GetNameSafe(this),
-            EnemyDataAsset->GoldReward);
+        // ── Phase 99: Route gold drop through VCurrencyManager ─────────────
+        // VCurrencyManager is the single authoritative gold entry point — it updates
+        // the inventory component, broadcasts OnGoldChanged, and marks the save dirty.
+        // Zero-reward enemies (e.g. story constructs) are silently skipped.
+        if (EnemyDataAsset->GoldReward > 0)
+        {
+            UVCurrencyManager* CurrencyMgr = GetWorld()
+                ? GetWorld()->GetGameInstance()
+                    ? GetWorld()->GetGameInstance()->GetSubsystem<UVCurrencyManager>()
+                    : nullptr
+                : nullptr;
+            if (CurrencyMgr)
+            {
+                CurrencyMgr->AddGold(EnemyDataAsset->GoldReward);
+                UE_LOG(LogTemp, Log, TEXT("[VEnemyCharacter] %s dropped %d Vethri."),
+                       *GetName(), EnemyDataAsset->GoldReward);
+            }
+            else
+            {
+                UE_LOG(LogTemp, Warning,
+                    TEXT("[VEnemyCharacter] VCurrencyManager not found — %d Vethri from '%s' were lost."),
+                    EnemyDataAsset->GoldReward, *GetName());
+            }
+        }
 
         // ── Notify bestiary defeat counter ────────────────────────────────
         // Must be called BEFORE Super::Die() so the EnemyDataAsset is still valid.
@@ -225,6 +239,107 @@ float AVEnemyCharacter::GetHPPercent() const
     // Clamp to [0, 1] to prevent out-of-range percentages if CurrentHP was
     // modified outside of the normal TakeDamage/Heal flow.
     return FMath::Clamp(BaseStats.CurrentHP / BaseStats.MaxHP, 0.0f, 1.0f);
+}
+
+
+// =============================================================================
+// BESTIARY INTEGRATION (Phase 22)
+// =============================================================================
+
+// =============================================================================
+// INTENT TELEGRAPH (Phase 98)
+// =============================================================================
+
+void AVEnemyCharacter::SetPendingIntent(UVEnemySkillData* SelectedSkill)
+{
+    if (!SelectedSkill)
+    {
+        // Null skill (e.g., fallback failed): hide the icon.
+        PendingIntentType = EVActionIntentType::Unknown;
+        return;
+    }
+
+    // Map EVEnemySkillType (AI categorisation) → EVActionIntentType (HUD icon).
+    switch (SelectedSkill->SkillType)
+    {
+        case EVEnemySkillType::PhysicalAttack:
+            // Standard melee / ranged physical damage — sword icon.
+            PendingIntentType = EVActionIntentType::PhysicalAttack;
+            break;
+
+        case EVEnemySkillType::ElementalAttack:
+            // Single-target elemental damage. Null element bypasses resistances
+            // and gets its own distinct icon; everything else uses the magic icon.
+            PendingIntentType = (SelectedSkill->ElementType == EVElementType::Null)
+                ? EVActionIntentType::NullAttack
+                : EVActionIntentType::MagicAttack;
+            break;
+
+        case EVEnemySkillType::AoEAttack:
+            // Multi-target damage — expanding circle icon.
+            PendingIntentType = EVActionIntentType::AoEAttack;
+            break;
+
+        case EVEnemySkillType::StatusApplication:
+            // Inflicts a debuff without dealing damage — magic circle icon.
+            PendingIntentType = EVActionIntentType::MagicAttack;
+            break;
+
+        case EVEnemySkillType::SelfBuff:
+            // Enemy buffs itself — upward arrow icon.
+            PendingIntentType = EVActionIntentType::Buff;
+            break;
+
+        case EVEnemySkillType::PartyDebuff:
+            // Debuffs the whole player party — magic circle icon.
+            PendingIntentType = EVActionIntentType::MagicAttack;
+            break;
+
+        case EVEnemySkillType::Shield:
+            // Re-applies Null Shield layers — shield icon.
+            PendingIntentType = EVActionIntentType::Guard;
+            break;
+
+        case EVEnemySkillType::Summon:
+            // Spawns additional enemy units — spawn icon.
+            PendingIntentType = EVActionIntentType::Summon;
+            break;
+
+        case EVEnemySkillType::PhaseTransition:
+            // Boss phase change — always shown regardless of difficulty gating.
+            PendingIntentType = EVActionIntentType::PhaseTransition;
+            break;
+
+        case EVEnemySkillType::Signature:
+            // Boss-unique named ability (e.g. Archon Rend) — skull icon.
+            // These are powerful enough that the skull telegraph is warranted.
+            PendingIntentType = EVActionIntentType::HighDamage;
+            break;
+
+        case EVEnemySkillType::NullAbility:
+            // Seraphveil: bypasses resistances, causes NullriftStack — null pulse icon.
+            PendingIntentType = EVActionIntentType::NullAttack;
+            break;
+
+        case EVEnemySkillType::MirrorAbility:
+            // Seraphveil: reflects the last player skill — magic circle icon.
+            PendingIntentType = EVActionIntentType::MagicAttack;
+            break;
+
+        case EVEnemySkillType::GravityAbility:
+            // HP-percent damage that cannot KO — skull icon (dangerous but non-lethal).
+            PendingIntentType = EVActionIntentType::HighDamage;
+            break;
+
+        default:
+            UE_LOG(LogTemp, Warning,
+                TEXT("AVEnemyCharacter::SetPendingIntent  -  '%s': unhandled "
+                     "EVEnemySkillType %d. Defaulting to PhysicalAttack icon."),
+                *GetNameSafe(this),
+                static_cast<int32>(SelectedSkill->SkillType));
+            PendingIntentType = EVActionIntentType::PhysicalAttack;
+            break;
+    }
 }
 
 

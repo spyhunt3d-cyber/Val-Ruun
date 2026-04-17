@@ -225,6 +225,8 @@ cd valdruun
 | 95 | Gap Closure & Save Audit — Inn HP/MP restore difficulty-scaled, VDownedStateSystem + VEscapeSystem wired into VBattleManager loop, EVMasteryStatChoice Lv30 delegate + persistence, Easy companion AI aggressiveness, inventory/hotbar/companion/achievement save blocks | ✅ Complete |
 | 96 | Character Creation Save + Bond Items — CharacterName/race/class/origin wired in VSaveManager; 8 companion bond item definitions added to VAllItemsData.h | ✅ Complete |
 | 97 | Stat TODO Closure — ClassDataAsset UPROPERTY on VBaseCharacter, difficulty HP scaling, Lv20 class mastery, NullriftStack zone scaling, ApplyStatGrowth via grade table, OriginChoice 4-path switch, VInCombatSkillMenuWidget 3 stubs replaced | ✅ Complete |
+| 98 | Codebase Audit — VStatBreakdownWidget mastery+difficulty display, VActiveBuffPanelWidget VBuffStackManager wiring, VBaseCharacter NG+ cap live, VDungeonZone lock gate + `OnDungeonZoneLocked` BIE, VHalfRaceComponent + VBuffStackManager RecalculateAll hookups | ✅ Complete |
+| 99 | Economy Integration — shop gold wired to VDataRegistry (4 stubs), enemy gold drop through VCurrencyManager, stale HasElementShield() TODO removed | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -247,8 +249,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 98 — Codebase Audit: TODO drift closure (VStatBreakdownWidget mastery/difficulty display, VActiveBuffPanelWidget VBuffStackManager wiring, VBaseCharacter NG+ cap, VDungeonZone lock gate, VHalfRaceComponent + VBuffStackManager RecalculateAll hookups) ✓
-2. Phase 99 — (next pending phase)
+1. Phase 100 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

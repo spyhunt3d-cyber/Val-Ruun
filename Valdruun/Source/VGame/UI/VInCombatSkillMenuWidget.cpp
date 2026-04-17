@@ -313,7 +313,8 @@ void UVInCombatSkillMenuWidget::FillDamagePreview(
             // Reuse the single-target damage estimate by temporarily pointing
             // CachedTarget at this enemy. Save and restore around the recursive call.
             // This is safe: one level deep, and CachedTarget is always restored.
-            // TODO: Replace bWouldBreakShield heuristic with VBreakSystem::HasElementShield().
+            // VBreakSystem::HasElementShield() was never designed — ShieldLayers.Contains()
+            // below is the correct final approach (Phase 97). No further change needed.
             AVBaseCharacter* SavedTarget = CachedTarget.Get();
             CachedTarget = Enemy;
 

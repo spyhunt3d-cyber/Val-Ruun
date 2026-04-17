@@ -17,6 +17,10 @@
 // GameInstance  -  used to get subsystems for the bonus gold payment.
 #include "Engine/GameInstance.h"
 
+// Phase 99: DataRegistry + VItemData for gold value lookups.
+#include "Data/VDataRegistry.h"
+#include "Items/VItemData.h"
+
 
 // =============================================================================
 // OPEN
@@ -113,7 +117,21 @@ void UVTradeWidget::ConfirmSell(FName ItemID, int32 Quantity)
     //
     // BaseValue is 0 until Phase 48  -  so both 50% (standard) and the bonus below
     // are 0 as well. The payment structure is fully implemented.
-    const int32 BaseValue    = 0; // TODO Phase 48: DT_Items lookup
+    // ── Phase 99: Read item base gold value from DataRegistry ─────────────
+    int32 BaseValue = 0;
+    if (UVDataRegistry* DR = UVDataRegistry::Get(this))
+    {
+        if (UVItemData* ItemDef = DR->GetItem(ItemID))
+        {
+            BaseValue = ItemDef->GoldValue;
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("[VTradeWidget] DataRegistry returned null for item '%s' — sell price defaults to 0."),
+                *ItemID.ToString());
+        }
+    }
     const int32 StandardPay  = CachedShopComp->CalculateBuyBackPrice(BaseValue) * Quantity;
     const int32 FettlewickPay = GetSellPrice(BaseValue) * Quantity;
 
