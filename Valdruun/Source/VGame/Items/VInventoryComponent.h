@@ -279,6 +279,17 @@ public:
     UFUNCTION(BlueprintPure, Category = "Economy")
     int32 GetFavor(FName NPCID) const;
 
+    /**
+     * Returns the full favor map for save serialization.
+     * Called by VSaveManager::CollectSaveData() — not intended for gameplay logic.
+     * FavorValues is stored privately to prevent accidental direct mutation;
+     * this getter exposes a const copy for the save system only.
+     *
+     * Phase 95 — VSaveManager completeness audit.
+     */
+    UFUNCTION(BlueprintPure, Category = "Economy")
+    TMap<FName, int32> GetAllFavorValues() const { return FavorValues; }
+
 
     // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT

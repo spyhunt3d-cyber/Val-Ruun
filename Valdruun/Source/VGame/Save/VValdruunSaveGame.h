@@ -348,6 +348,18 @@ struct FVProtagonistSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     FVPostGameStatsData PostGameStats;
+
+    /**
+     * The permanent stat bonus the player chose at Level 30 (Lv30 Full Mastery).
+     * GDD § 5 — Progression: at Level 30 the protagonist permanently picks one stat
+     * for an S-tier boost (+10% ATK/DEF/MAG/RES/SPD or +15% MaxHP/MaxMP).
+     * Default = None (choice not yet made — player is below Level 30 or haven't
+     * confirmed the screen).
+     * The actual stat modifier is applied by VExperienceManager when the choice is confirmed.
+     * Phase 95 — Lv30 Mastery Stat Choice
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    EVMasteryStatChoice SelectedMasteryBonus = EVMasteryStatChoice::None;
 };
 
 

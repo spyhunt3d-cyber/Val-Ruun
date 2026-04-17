@@ -2024,4 +2024,35 @@ enum class EVBattleState : uint8
     Defeat                UMETA(DisplayName = "Defeat")
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// EVMasteryStatChoice
+// Phase 95 — Lv30 permanent stat bonus choice.
+//
+// At level 30, the GDD (§ 5 — Progression) grants the protagonist a one-time
+// permanent stat bonus chosen from this list. The selection is stored in
+// FVProtagonistSaveData::SelectedMasteryBonus as a uint8 cast and applied by
+// VExperienceManager when the choice is confirmed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+UENUM(BlueprintType)
+enum class EVMasteryStatChoice : uint8
+{
+    /** No choice made yet — default value used for freshly-created saves. */
+    None   UMETA(DisplayName = "None"),
+    /** +10% base ATK permanently. */
+    ATK    UMETA(DisplayName = "+ATK"),
+    /** +10% base DEF permanently. */
+    DEF    UMETA(DisplayName = "+DEF"),
+    /** +10% base MAG permanently. */
+    MAG    UMETA(DisplayName = "+MAG"),
+    /** +10% base RES permanently. */
+    RES    UMETA(DisplayName = "+RES"),
+    /** +10% base SPD permanently. */
+    SPD    UMETA(DisplayName = "+SPD"),
+    /** +15% base MaxHP permanently. */
+    MaxHP  UMETA(DisplayName = "+MaxHP"),
+    /** +15% base MaxMP permanently. */
+    MaxMP  UMETA(DisplayName = "+MaxMP")
+};
+
 // ────────────────────────────────────────────────────────────────────────────

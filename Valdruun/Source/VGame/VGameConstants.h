@@ -2767,6 +2767,14 @@ namespace ValdruunConstants
     constexpr int32 AdvisoryScoreBenchPenalty = -2;
 
     /**
+     * Phase 95D — WovenPath (Easy) extra offensive scoring bonus.
+     * Added on top of AdvisoryScoreClassAffinity when difficulty is WovenPath
+     * and the companion's element matches the zone's RecommendedElements.
+     * GDD: "Easy: aggressive companion AI."
+     */
+    constexpr int32 AdvisoryScoreEasyOffensiveBonus = 1;
+
+    /**
      * Cassin approval threshold for Full briefing quality (value 31).
      * Matches ApprovalThresholdOpen in VGameConstants.h — same design value by intent.
      * Cassin approval >= BriefingQualityFullThreshold → EVBriefingQuality::Full.
@@ -3648,6 +3656,14 @@ namespace ValdruunConstants
      * Keeps the DoT/buff countdown visually distinct from the action resolution.
      */
     static constexpr float BattleManagerStatusTickDelay = 0.10f;
+
+    // ── Phase 95 — VBattleManager Downed Window + Inn Rest Scaling ───────────
+
+    /**
+     * Maximum turns a companion can remain in the Downed state before they
+     * transition to permanently Dead. GDD § 3.4 — Downed State Window.
+     */
+    static constexpr int32 MaxDownedTurns = 3;
 
     // ─────────────────────────────────────────────────────────────────────────
 

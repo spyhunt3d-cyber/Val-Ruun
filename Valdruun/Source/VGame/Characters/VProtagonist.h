@@ -2,7 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "VBaseCharacter.h"
+#include "VTypes.h"          // EVMasteryStatChoice — for the Lv30 delegate parameter
 #include "VProtagonist.generated.h"
+
+// Broadcast when the protagonist reaches Level 30 and must choose a permanent stat bonus.
+// Blueprint UI opens the Full Mastery selection screen when this fires.
+// The selection is confirmed by calling SetMasteryStatChoice().
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FVOnMasteryChoiceRequired);
 
 // Forward declaration for the half-race basic stat modifier component (Phase 5).
 class UVHalfRaceComponent;
@@ -190,6 +196,15 @@ public:
 	bool bCreationComplete = false;
 
 	/**
+	 * The Level 30 permanent stat bonus choice.
+	 * Default = None (not yet chosen). Set once via SetMasteryStatChoice().
+	 * Persisted through VSaveManager → FVProtagonistSaveData::SelectedMasteryBonus.
+	 * Phase 95 — Lv30 Mastery Stat Choice.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Progression")
+	EVMasteryStatChoice SelectedMasteryBonus = EVMasteryStatChoice::None;
+
+	/**
 	 * Called by the character creation screen to commit all creation choices.
 	 * Sets bCreationComplete = true and triggers ResolveFromShadow().
 	 *
@@ -208,6 +223,41 @@ public:
 		EVClassType    Class,
 		EVWeaponType   Weapon,
 		int32          Origin);
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// LV30 MASTERY STAT CHOICE (Phase 95)
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Fires when the protagonist reaches Level 30 for the first time.
+	 * Blueprint Full Mastery selection UI binds this and calls SetMasteryStatChoice()
+	 * when the player confirms their selection.
+	 *
+	 * Only fires once per playthrough — if the player has already made their choice
+	 * (SelectedMasteryBonus != None), the Level 30 handler is skipped entirely.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Progression")
+	FVOnMasteryChoiceRequired OnMasteryChoiceRequired;
+
+	/**
+	 * Confirm the player's Level 30 stat bonus selection.
+	 *
+	 * Called by Blueprint after the player confirms the Full Mastery selection screen.
+	 * Applies the permanent bonus to BaseStats, stores the choice in SelectedMasteryBonus,
+	 * and logs the selection. Does nothing if a choice has already been applied.
+	 *
+	 * @param Choice  The stat the player chose to permanently boost.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Progression")
+	void SetMasteryStatChoice(EVMasteryStatChoice Choice);
+
+	/**
+	 * Returns the stat choice made at Level 30. EVMasteryStatChoice::None if not yet chosen.
+	 * Blueprint uses this to initialise the UI when entering the selection screen.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Progression")
+	EVMasteryStatChoice GetMasteryStatChoice() const { return SelectedMasteryBonus; }
 
 
 	// ─────────────────────────────────────────────────────────────────────

@@ -27,9 +27,13 @@ class UVTurnOrderWidget;
 class UVEncounterData;
 class UVLootManager;
 class UVExperienceManager;
-class AVBossCharacter;   // for boss dialogue on victory
-class AVCameraManager;   // for combat camera transitions
-class UVQuestManager;    // for True Ending eligibility check
+class AVBossCharacter;       // for boss dialogue on victory
+class AVCameraManager;       // for combat camera transitions
+class UVQuestManager;        // for True Ending eligibility check
+class UVDownedStateSystem;   // companion downed-state window management
+class UVEscapeSystem;        // flee-from-combat mechanic
+struct FVEscapeResult;       // returned by AttemptEscape()
+class UVInventoryComponent;  // AttemptEscape() checks for SmokeBomb
 
 
 // =============================================================================
@@ -284,6 +288,38 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Battle Manager")
     UVChainReactionSystem* GetChainReactionSystem() const { return ChainSystem; }
+
+    /**
+     * Returns the VDownedStateSystem for this encounter.
+     * Blueprint skill menus query this to show the Revive action when a companion
+     * is downed and to read GetDownedTurnsRemaining().
+     * Returns null when no battle is active.
+     */
+    UFUNCTION(BlueprintPure, Category = "Battle Manager")
+    UVDownedStateSystem* GetDownedStateSystem() const { return DownedStateSystem; }
+
+    /**
+     * Returns the VEscapeSystem for this encounter.
+     * Blueprint can call GetEscapeChance() or IsBossEncounter() to set up the
+     * Flee button tooltip before the player commits.
+     * Returns null when no battle is active.
+     */
+    UFUNCTION(BlueprintPure, Category = "Battle Manager")
+    UVEscapeSystem* GetEscapeSystem() const { return EscapeSystem; }
+
+    /**
+     * Attempt to flee the current combat encounter.
+     *
+     * Call this when the player selects "Flee" from the combat action menu.
+     * Delegates to VEscapeSystem::AttemptEscape(). On success, EndCombat(false)
+     * is called so the defeat path fires (no rewards, world stays hostile).
+     * On failure, one random enemy gets a free action — VBattleManager handles
+     * the free turn routing.
+     *
+     * Returns an empty default-constructed FVEscapeResult if no battle is active.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Battle Manager")
+    FVEscapeResult AttemptEscape();
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -552,6 +588,24 @@ private:
      */
     UPROPERTY()
     TObjectPtr<UVTurnInterruptSystem> InterruptSystem;
+
+    /**
+     * Tracks downed companions (HP == 0 but still revivable).
+     * Created via NewObject<>(this) in InitiateCombat().
+     * Ticked each turn via TickDownedTimers() in TickEndOfTurnEffects().
+     * Shut down in ClearCombatState().
+     */
+    UPROPERTY()
+    TObjectPtr<UVDownedStateSystem> DownedStateSystem;
+
+    /**
+     * Handles the flee-from-combat mechanic.
+     * Created via NewObject<>(this) in InitiateCombat().
+     * Called via AttemptEscape() (exposed to Blueprint).
+     * Nulled in ClearCombatState().
+     */
+    UPROPERTY()
+    TObjectPtr<UVEscapeSystem> EscapeSystem;
 
 
     // ─────────────────────────────────────────────────────────────────────

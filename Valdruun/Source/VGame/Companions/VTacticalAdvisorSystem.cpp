@@ -225,6 +225,19 @@ FVCompanionRecommendation UVTacticalAdvisorSystem::ScoreCompanion(
             FText::FromName(CompanionID));
     }
 
+    // Phase 95D — WovenPath (Easy): aggressive companion AI.
+    // GDD: "Easy: aggressive companion AI" — companions whose class element matches
+    // the zone's recommended elements receive an extra +1 score on top of the base
+    // affinity bonus, making offensive picks rank above neutrals more consistently.
+    // This only fires when both conditions are already true: WovenPath + element match.
+    if (CachedDifficultySubsystem &&
+        CachedDifficultySubsystem->GetCurrentDifficulty() == EVDifficulty::WovenPath &&
+        ClassElem != EVElementType::None &&
+        ThreatData->RecommendedElements.Contains(ClassElem))
+    {
+        Result.Score += ValdruunConstants::AdvisoryScoreEasyOffensiveBonus;
+    }
+
     // -1: class element is in AvoidElements — less effective against zone enemies.
     if (ClassElem != EVElementType::None &&
         ThreatData->AvoidElements.Contains(ClassElem))

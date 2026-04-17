@@ -294,6 +294,45 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 95 — Gap Closure & Save Audit
+
+**Sub-Phase 95A — Inn/Rest HP+MP Restore (difficulty-scaled)**
+- `VInnInteractable::ConfirmRest()` (Interaction/VInnInteractable.cpp) — replaced hardcoded full HP/MP restore with `VDifficultySubsystem::GetCampRestorePercent()` scaling; protagonist and all active companions restore HP+MP to `ceil(MaxHP/MaxMP * RestorePercent)`, clamped to max; Normal/Easy = 1.0 (full), Hard reads from subsystem
+- IMPORTANT — Restore uses `FMath::CeilToInt` so fractional restores never leave characters at 0 HP when MaxHP is small
+
+**Sub-Phase 95B — VDownedStateSystem + VEscapeSystem wired into VBattleManager**
+- `UVBattleManager` (Combat/VBattleManager.h/.cpp) — added `TObjectPtr<UVDownedStateSystem> DownedStateSystem` and `TObjectPtr<UVEscapeSystem> EscapeSystem` private UPROPERTYs
+- `InitiateCombat()` — creates both systems via `NewObject<>(this)` with party/enemy member arrays; party = non-"CombatEnemy" AllCombatants; enemies = Cast<AVEnemyCharacter> on "CombatEnemy" combatants
+- `CheckCombatEnd()` — when a character hits 0 HP and `GetCombatState() == Active`, routes through `DownedStateSystem->NotifyCharacterKnockedOut()` instead of counting as immediately dead; Active/Downed/Revived all count as "alive" for end-condition
+- `TickEndOfTurnEffects()` — calls `DownedStateSystem->TickDownedTimers(CurrentRound, ValdruunConstants::MaxDownedTurns)` each turn
+- `ClearCombatState()` — calls `DownedStateSystem->Shutdown()` then nulls both system pointers
+- `AttemptEscape()` UFUNCTION — delegates to `EscapeSystem->AttemptEscape(ProtagInventory)`, calls `EndCombat(false)` on success
+- **VGameConstants.h addition (Phase 95B):** `MaxDownedTurns = 3`
+- IMPORTANT — `EVCharacterCombatState::Active` is the check for "newly dead this turn" in CheckCombatEnd — a character routed to DownedStateSystem retains its old combat state until DownedStateSystem updates it; do NOT also increment the dead-party count for those characters
+
+**Sub-Phase 95C — Lv30 Mastery Stat Choice**
+- **VTypes.h addition:** `EVMasteryStatChoice` enum — None, ATK, DEF, MAG, RES, SPD, MaxHP, MaxMP
+- **VValdruunSaveGame.h addition:** `EVMasteryStatChoice SelectedMasteryBonus = EVMasteryStatChoice::None` on `FVProtagonistSaveData`
+- **AVProtagonist** (Characters/VProtagonist.h/.cpp) — added `FVOnMasteryChoiceRequired` delegate + `OnMasteryChoiceRequired` BlueprintAssignable; `SelectedMasteryBonus` private UPROPERTY; `SetMasteryStatChoice(EVMasteryStatChoice)` applies permanent stat bonus (+10% for ATK/DEF/MAG/RES/SPD, +15% for MaxHP/MaxMP, also raises CurrentHP/MP proportionally); fires delegate at Level 30 landmark if choice not yet made
+- **VSaveManager.cpp** — `CollectSaveData`: `SelectedMasteryBonus = Proto->GetMasteryStatChoice()`; `DistributeLoadedData`: `Proto->SelectedMasteryBonus = SaveGame->ProtagonistData.SelectedMasteryBonus` (direct assignment — NOT SetMasteryStatChoice, to avoid double-applying the bonus to already-saved stats)
+- IMPORTANT — Always restore SelectedMasteryBonus via direct member assignment on load, never via SetMasteryStatChoice(); the saved stat values already include the one-time bonus
+
+**Sub-Phase 95D — Easy Companion Tactical AI Aggressiveness**
+- `UVTacticalAdvisorSystem::ScoreCompanion()` (Companions/VTacticalAdvisorSystem.cpp) — added WovenPath check after the class affinity block; if difficulty is WovenPath AND companion element is in ThreatData->RecommendedElements, adds `AdvisoryScoreEasyOffensiveBonus` (+1) on top of the existing class affinity score
+- **VGameConstants.h addition (Phase 95D):** `AdvisoryScoreEasyOffensiveBonus = 1`
+- IMPORTANT — The bonus is additive with `AdvisoryScoreClassAffinity` (+3), giving WovenPath offensive-match companions a total of +4 vs. +3 on Normal; unmatched companions are unaffected
+
+**VSaveManager Completeness Audit — Remaining Gaps Closed**
+- **Inventory**: `FVInventorySaveData` was populated on save (`GetAllItems`, `GetGold`, `GetUnveiledMarks`, `GetAllFavorValues`) but restore called wrong signature; fixed to `RestoreFromSaveData(ItemStacks, Gold, UnveiledMarks, FavorValues)` matching the 4-param signature
+- **FavorValues getter**: `VInventoryComponent::GetAllFavorValues()` inline getter added to expose private `FavorValues` map for save collection
+- **Hotbar**: `VHotbarComponent::SaveToSaveData/LoadFromSaveData` wired in protagonist block
+- **Protagonist runtime stats**: `CurrentHP`, `CurrentMP`, `SkillPointsAvailable` now saved and restored from `Proto->BaseStats`
+- **Companion stats**: loop over `TActorIterator<AVCompanion>` collects Level/XP/HP/MP/SkillPoints per companion into `SaveGame->CompanionData`; restore matches by CompanionID
+- **Achievements**: `AchMgr->SaveToSaveGame(SaveGame)` and `AchMgr->LoadFromSaveGame(SaveGame)` — uses the existing save/load API on VAchievementManager (NOT GetAllUnlockedIDs/RestoreFromSaveData which don't exist)
+- IMPORTANT — Achievement save/restore uses `SaveToSaveGame` / `LoadFromSaveGame` on `UVAchievementManager` — these are the correct API names; `RestoreFromSaveData` does NOT exist on that class
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

@@ -389,19 +389,96 @@ void AVProtagonist::ApplyLandmarkBonus(int32 NewLevel)
 		break;
 
 	case 30:
-		// Lv30: Full Mastery  -  protagonist chooses one stat for permanent S treatment.
-		// Phase 5 TODO: Open VSkillTreeWidget's Full Mastery selection screen.
-		// (This is protagonist-only  -  companions use a fixed Mastery bonus.)
-		UE_LOG(LogTemp, Log,
-			TEXT("AVProtagonist [%s]: Lv30  -  Full Mastery selection screen should open here. "
-			     "(Phase 5: VSkillTreeWidget integration pending.)"),
-			*GetName());
+		// Lv30: Full Mastery  -  protagonist chooses one stat for a permanent S-tier boost.
+		// GDD § 5 — Progression: one-time choice from ATK/DEF/MAG/RES/SPD/MaxHP/MaxMP.
+		// Only broadcast if a choice hasn't been made yet — this guard prevents the screen
+		// from reopening on NG+ restores where SelectedMasteryBonus is already set.
+		if (SelectedMasteryBonus == EVMasteryStatChoice::None)
+		{
+			UE_LOG(LogTemp, Log,
+				TEXT("AVProtagonist [%s]: Lv30  -  Broadcasting OnMasteryChoiceRequired. "
+				     "Blueprint UI should open the Full Mastery selection screen."),
+				*GetName());
+			OnMasteryChoiceRequired.Broadcast();
+		}
+		else
+		{
+			// Already chose — this fires on load when Level == 30 is restored from save.
+			UE_LOG(LogTemp, Verbose,
+				TEXT("AVProtagonist [%s]: Lv30 milestone hit but mastery choice already set (%d). "
+				     "Skipping delegate broadcast."),
+				*GetName(), static_cast<uint8>(SelectedMasteryBonus));
+		}
 		break;
 
 	default:
 		// All other milestone bonuses are handled by the base class.
 		break;
 	}
+}
+
+
+// =============================================================================
+// PHASE 95 — LV30 MASTERY STAT CHOICE
+// =============================================================================
+
+void AVProtagonist::SetMasteryStatChoice(EVMasteryStatChoice Choice)
+{
+	// Guard: ignore if already set — can only be chosen once per playthrough.
+	if (SelectedMasteryBonus != EVMasteryStatChoice::None)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("AVProtagonist [%s]: SetMasteryStatChoice called but choice already set (%d). Ignoring."),
+			*GetName(), static_cast<uint8>(SelectedMasteryBonus));
+		return;
+	}
+
+	if (Choice == EVMasteryStatChoice::None)
+	{
+		UE_LOG(LogTemp, Warning,
+			TEXT("AVProtagonist [%s]: SetMasteryStatChoice called with None — ignored."),
+			*GetName());
+		return;
+	}
+
+	SelectedMasteryBonus = Choice;
+
+	// Apply the permanent stat bonus immediately to BaseStats.
+	// Percentage values from GDD § 5 — Progression (Full Mastery table).
+	// ATK/DEF/MAG/RES/SPD: +10%. MaxHP/MaxMP: +15%.
+	switch (Choice)
+	{
+	case EVMasteryStatChoice::ATK:
+		BaseStats.ATK = FMath::RoundToInt(BaseStats.ATK * 1.10f);
+		break;
+	case EVMasteryStatChoice::DEF:
+		BaseStats.DEF = FMath::RoundToInt(BaseStats.DEF * 1.10f);
+		break;
+	case EVMasteryStatChoice::MAG:
+		BaseStats.MAG = FMath::RoundToInt(BaseStats.MAG * 1.10f);
+		break;
+	case EVMasteryStatChoice::RES:
+		BaseStats.RES = FMath::RoundToInt(BaseStats.RES * 1.10f);
+		break;
+	case EVMasteryStatChoice::SPD:
+		BaseStats.SPD = FMath::RoundToInt(BaseStats.SPD * 1.10f);
+		break;
+	case EVMasteryStatChoice::MaxHP:
+		BaseStats.MaxHP = FMath::RoundToInt(BaseStats.MaxHP * 1.15f);
+		// Also raise CurrentHP proportionally so the protagonist isn't suddenly below max.
+		BaseStats.CurrentHP = FMath::Min(BaseStats.CurrentHP + (BaseStats.MaxHP * 0.15f), BaseStats.MaxHP);
+		break;
+	case EVMasteryStatChoice::MaxMP:
+		BaseStats.MaxMP = FMath::RoundToInt(BaseStats.MaxMP * 1.15f);
+		BaseStats.CurrentMP = FMath::Min(BaseStats.CurrentMP + (BaseStats.MaxMP * 0.15f), BaseStats.MaxMP);
+		break;
+	default:
+		break;
+	}
+
+	UE_LOG(LogTemp, Log,
+		TEXT("AVProtagonist [%s]: Lv30 Mastery choice confirmed — stat boost %d applied."),
+		*GetName(), static_cast<uint8>(Choice));
 }
 
 

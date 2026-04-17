@@ -32,6 +32,12 @@
 #include "Camera/VCameraManager.h"     // NotifyCombatStarted, NotifyBossEncounterStarted
 #include "Quests/VQuestManager.h"      // GetFlag for NoxvaelDossier_Delivered
 
+// Phase 95 — downed state window + flee mechanic
+#include "Combat/VDownedStateSystem.h"  // companion downed-state management
+#include "Combat/VEscapeSystem.h"       // flee-from-combat mechanic
+#include "Items/VInventoryComponent.h"  // AttemptEscape() checks for SmokeBomb
+#include "AI/VEnemyCharacter.h"         // Cast<AVEnemyCharacter> for EscapeSystem init
+
 // UE5 engine
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -277,6 +283,44 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     InterruptSystem = NewObject<UVTurnInterruptSystem>(this);
     InterruptSystem->Initialize(FirstComp);
 
+    // ── Step 8b: Initialize VDownedStateSystem ────────────────────────────────
+    // Separate party members from enemies for the downed system — only party
+    // members can enter the Downed state (enemies simply die on HP == 0).
+    DownedStateSystem = NewObject<UVDownedStateSystem>(this);
+    {
+        TArray<AVBaseCharacter*> PartyMembers;
+        for (AVBaseCharacter* C : AllCombatants)
+        {
+            if (!C->ActorHasTag(FName("CombatEnemy")))
+            {
+                PartyMembers.Add(C);
+            }
+        }
+        DownedStateSystem->InitializeCombatants(PartyMembers, this);
+    }
+
+    // ── Step 8c: Initialize VEscapeSystem ────────────────────────────────────
+    EscapeSystem = NewObject<UVEscapeSystem>(this);
+    {
+        TArray<AVBaseCharacter*> PartyMembers;
+        TArray<AVEnemyCharacter*> EnemyMembers;
+        for (AVBaseCharacter* C : AllCombatants)
+        {
+            if (C->ActorHasTag(FName("CombatEnemy")))
+            {
+                if (AVEnemyCharacter* E = Cast<AVEnemyCharacter>(C))
+                {
+                    EnemyMembers.Add(E);
+                }
+            }
+            else
+            {
+                PartyMembers.Add(C);
+            }
+        }
+        EscapeSystem->InitializeCombatants(PartyMembers, EnemyMembers, this);
+    }
+
     // ── Step 9: Bind OnTurnEnded on all combatants ───────────────────────────
     for (AVBaseCharacter* C : AllCombatants)
     {
@@ -498,27 +542,82 @@ void UVBattleManager::TickEndOfTurnEffects(AVBaseCharacter* Character)
     {
         StatusMgr->TickEffects();
     }
+
+    // Tick the downed timers for all downed companions.
+    // This must run each turn so the 3-turn window expires correctly.
+    // MaxDownedTurns = 3 (VGameConstants, added in Phase 95).
+    if (DownedStateSystem)
+    {
+        DownedStateSystem->TickDownedTimers(CurrentRound, ValdruunConstants::MaxDownedTurns);
+    }
 }
 
 void UVBattleManager::CheckCombatEnd()
 {
-    // Count surviving enemies and party members.
+    // ── Route newly-dead party members through DownedStateSystem first ────────
+    // When a companion reaches 0 HP, VBaseCharacter::Die() sets bIsDead = true.
+    // Before counting alive/dead, intercept any companion that died THIS turn and
+    // enter them into the downed window instead of letting them immediately count
+    // as permanently dead. The protagonist bypasses this — protagonist death = game over.
+    if (DownedStateSystem)
+    {
+        for (AVBaseCharacter* C : AllCombatants)
+        {
+            // Only companions (non-enemies, non-protagonist) can be downed.
+            // Protagonist is AVProtagonist — we distinguish via bIsDead + party tag.
+            if (!C || C->ActorHasTag(FName("CombatEnemy")))
+            {
+                continue; // Enemies die permanently; skip them
+            }
+            if (!C->IsAlive() &&
+                DownedStateSystem->GetCombatState(C) == EVCharacterCombatState::Active)
+            {
+                // Character just died this turn and has not yet been registered as downed.
+                // Route them into the downed window — bIsDead may be reset if Easy auto-revive fires.
+                DownedStateSystem->NotifyCharacterKnockedOut(C, CurrentRound);
+            }
+        }
+    }
+
+    // ── Count surviving enemies and party members ─────────────────────────────
+    // A downed companion counts as "alive enough" to continue combat — they are
+    // still revivable. Only permanently Dead characters (downed timer expired) count as gone.
     int32 AliveEnemies = 0;
     int32 AliveParty   = 0;
 
     for (AVBaseCharacter* C : AllCombatants)
     {
-        if (!C || !C->IsAlive())
+        if (!C)
         {
             continue;
         }
         if (C->ActorHasTag(FName("CombatEnemy")))
         {
-            ++AliveEnemies;
+            // Enemies: alive = IsAlive() (no downed state for enemies)
+            if (C->IsAlive())
+            {
+                ++AliveEnemies;
+            }
         }
         else
         {
-            ++AliveParty;
+            // Party members: count as alive if Active or Downed (revivable window).
+            // Only permanently Dead state (downed window expired) removes them from the count.
+            if (DownedStateSystem)
+            {
+                const EVCharacterCombatState State = DownedStateSystem->GetCombatState(C);
+                if (State == EVCharacterCombatState::Active ||
+                    State == EVCharacterCombatState::Downed ||
+                    State == EVCharacterCombatState::Revived)
+                {
+                    ++AliveParty;
+                }
+            }
+            else if (C->IsAlive())
+            {
+                // Fallback if DownedStateSystem is somehow null — use raw IsAlive().
+                ++AliveParty;
+            }
         }
     }
 
@@ -646,6 +745,17 @@ void UVBattleManager::ClearCombatState()
         InterruptSystem = nullptr;
     }
 
+    // Shut down the downed state system — clears all downed entries and
+    // prevents stale delegate callbacks from firing after the encounter ends.
+    if (DownedStateSystem)
+    {
+        DownedStateSystem->Shutdown();
+        DownedStateSystem = nullptr;
+    }
+
+    // Null the escape system — it is per-encounter and has no explicit Shutdown.
+    EscapeSystem = nullptr;
+
     // Clear chain patterns so the next battle starts fresh.
     if (ChainSystem)
     {
@@ -724,6 +834,55 @@ void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseChar
     {
         Comp->NotifyBreakCompleted();
     }
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Escape (flee from combat)
+// ─────────────────────────────────────────────────────────────────────────────
+
+FVEscapeResult UVBattleManager::AttemptEscape()
+{
+    // Guard: no active battle or no escape system means no result.
+    if (!EscapeSystem || CurrentBattleState == EVBattleState::Idle)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("VBattleManager::AttemptEscape — called with no active battle or missing EscapeSystem."));
+        return FVEscapeResult{};
+    }
+
+    // Find the protagonist's inventory — VEscapeSystem needs it to check for SmokeBomb.
+    UVInventoryComponent* ProtagInventory = nullptr;
+    UWorld* World = GetWorld();
+    if (World)
+    {
+        for (TActorIterator<AVProtagonist> It(World); It; ++It)
+        {
+            ProtagInventory = (*It)->FindComponentByClass<UVInventoryComponent>();
+            break; // Only one protagonist
+        }
+    }
+
+    FVEscapeResult Result = EscapeSystem->AttemptEscape(ProtagInventory);
+
+    if (Result.bEscapeSucceeded)
+    {
+        // Escape succeeded — end combat without rewards (bVictory = false uses defeat path).
+        // This intentionally fires the defeat flow since the player is fleeing, not winning.
+        UE_LOG(LogTemp, Log, TEXT("VBattleManager: Escape succeeded. Ending combat."));
+        EndCombat(false);
+    }
+    else
+    {
+        // Escape failed — the free attack enemy index is in Result.FreeAttackEnemyIndex.
+        // Blueprint reads this and triggers the enemy's free action. No C++ wiring needed
+        // here — the enemy AI fires through the normal turn-resolution pipeline.
+        UE_LOG(LogTemp, Log,
+            TEXT("VBattleManager: Escape failed. FreeAttackEnemyIndex=%d."),
+            Result.FreeAttackEnemyIndex);
+    }
+
+    return Result;
 }
 
 

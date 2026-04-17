@@ -41,6 +41,10 @@
 
 // Actor lookups for protagonist save/restore (TActorIterator requires EngineUtils.h)
 #include "Characters/VProtagonist.h"
+#include "Characters/VCompanion.h"          // Phase 95: companion stats save/restore
+#include "Characters/VHotbarComponent.h"    // Phase 95: hotbar save/restore
+#include "Items/VInventoryComponent.h"      // Phase 95: inventory save/restore
+#include "Achievements/VAchievementManager.h" // Phase 95: achievement IDs save/restore
 #include "EngineUtils.h"
 
 
@@ -771,11 +775,63 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         for (TActorIterator<AVProtagonist> It(World); It; ++It)
         {
             AVProtagonist* Proto = *It;
+
+            // ── Core stats (Level, XP, shadow state) ────────────────────────
             // Level and XP live in FVCharacterStats BaseStats on AVBaseCharacter.
             SaveGame->ProtagonistData.Level     = Proto->BaseStats.Level;
             SaveGame->ProtagonistData.CurrentXP = Proto->BaseStats.CurrentXP;
             SaveGame->ProtagonistData.bIsShadow = Proto->bIsShadow;
+
+            // ── Phase 95: Additional protagonist stats ───────────────────────
+            // CurrentHP, CurrentMP, and SkillPointsAvailable were defined in the
+            // struct (FVProtagonistSaveData) but never populated until now.
+            SaveGame->ProtagonistData.CurrentHP           = Proto->BaseStats.CurrentHP;
+            SaveGame->ProtagonistData.CurrentMP           = Proto->BaseStats.CurrentMP;
+            SaveGame->ProtagonistData.SkillPointsAvailable = Proto->BaseStats.SkillPointsAvailable;
+
+            // ── Phase 95: Lv30 Mastery stat choice ──────────────────────────
+            SaveGame->ProtagonistData.SelectedMasteryBonus = Proto->GetMasteryStatChoice();
+
+            // ── Phase 95: Hotbar ─────────────────────────────────────────────
+            // HotbarData field exists on ProtagonistData but was never populated.
+            // VHotbarComponent has a dedicated SaveToSaveData() API.
+            if (UVHotbarComponent* Hotbar = Proto->FindComponentByClass<UVHotbarComponent>())
+            {
+                Hotbar->SaveToSaveData(SaveGame->ProtagonistData.HotbarData);
+            }
+
+            // ── Phase 95: Inventory ──────────────────────────────────────────
+            // FVInventorySaveData was defined but VSaveManager never wrote to it.
+            if (UVInventoryComponent* Inv = Proto->FindComponentByClass<UVInventoryComponent>())
+            {
+                SaveGame->InventoryData.ItemStacks    = Inv->GetAllItems();
+                SaveGame->InventoryData.Gold          = Inv->GetGold();
+                SaveGame->InventoryData.UnveiledMarks = Inv->GetUnveiledMarks();
+                SaveGame->InventoryData.FavorValues   = Inv->GetAllFavorValues();
+            }
+
             break; // Only one protagonist
+        }
+
+        // ── Phase 95: Companion stats ────────────────────────────────────────
+        // FVCompanionSaveData (Level/XP/HP/MP/SkillPoints) was defined but never
+        // collected. Iterate spawned companion actors; use CompanionID as key.
+        SaveGame->CompanionData.Reset();
+        for (TActorIterator<AVCompanion> It(World); It; ++It)
+        {
+            AVCompanion* Comp = *It;
+            if (!Comp)
+            {
+                continue;
+            }
+            FVCompanionSaveData Entry;
+            Entry.CompanionID            = Comp->CompanionID;
+            Entry.Level                  = Comp->BaseStats.Level;
+            Entry.CurrentXP              = Comp->BaseStats.CurrentXP;
+            Entry.CurrentHP              = Comp->BaseStats.CurrentHP;
+            Entry.CurrentMP              = Comp->BaseStats.CurrentMP;
+            Entry.SkillPointsAvailable   = Comp->BaseStats.SkillPointsAvailable;
+            SaveGame->CompanionData.Add(Entry);
         }
     }
     else
@@ -783,6 +839,13 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         UE_LOG(LogTemp, Warning,
             TEXT("UVSaveManager::CollectSaveData  -  GetWorld() null; "
                  "protagonist actor data not collected."));
+    }
+
+    // ── Phase 95: Achievement Manager ────────────────────────────────────────
+    // UnlockedAchievementIDs field was defined on SaveGame but never populated.
+    if (UVAchievementManager* AchMgr = GI->GetSubsystem<UVAchievementManager>())
+    {
+        AchMgr->SaveToSaveGame(SaveGame);
     }
 
     return SaveGame;
@@ -1090,10 +1153,42 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
         for (TActorIterator<AVProtagonist> It(World); It; ++It)
         {
             AVProtagonist* Proto = *It;
+
+            // ── Core stats ────────────────────────────────────────────────
             // Level and XP live in FVCharacterStats BaseStats on AVBaseCharacter.
             Proto->BaseStats.Level     = SaveGame->ProtagonistData.Level;
             Proto->BaseStats.CurrentXP = SaveGame->ProtagonistData.CurrentXP;
             Proto->bIsShadow           = SaveGame->ProtagonistData.bIsShadow;
+
+            // ── Phase 95: Additional stats ─────────────────────────────────
+            Proto->BaseStats.CurrentHP            = SaveGame->ProtagonistData.CurrentHP;
+            Proto->BaseStats.CurrentMP            = SaveGame->ProtagonistData.CurrentMP;
+            Proto->BaseStats.SkillPointsAvailable = SaveGame->ProtagonistData.SkillPointsAvailable;
+
+            // ── Phase 95: Lv30 Mastery choice ──────────────────────────────
+            // Restore the stored choice directly onto the member variable.
+            // We do NOT call SetMasteryStatChoice() here because that would
+            // re-apply the stat bonus on top of already-restored stat values.
+            // The stats themselves were serialized post-bonus, so they're already correct.
+            Proto->SelectedMasteryBonus = SaveGame->ProtagonistData.SelectedMasteryBonus;
+
+            // ── Phase 95: Hotbar ───────────────────────────────────────────
+            if (UVHotbarComponent* Hotbar = Proto->FindComponentByClass<UVHotbarComponent>())
+            {
+                Hotbar->LoadFromSaveData(SaveGame->ProtagonistData.HotbarData);
+            }
+
+            // ── Phase 95: Inventory ────────────────────────────────────────
+            if (UVInventoryComponent* Inv = Proto->FindComponentByClass<UVInventoryComponent>())
+            {
+                Inv->RestoreFromSaveData(
+                    SaveGame->InventoryData.ItemStacks,
+                    SaveGame->InventoryData.Gold,
+                    SaveGame->InventoryData.UnveiledMarks,
+                    SaveGame->InventoryData.FavorValues);
+            }
+
+            // ── Shadow resolution ──────────────────────────────────────────
             // If shadow was already resolved, trigger the resolution again so the
             // MPC and character-creation flag state match the loaded save.
             // ResolveFromShadow() is idempotent — safe to call even if already resolved.
@@ -1103,12 +1198,43 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
             }
             break; // Only one protagonist
         }
+
+        // ── Phase 95: Companion stats ────────────────────────────────────────
+        // Restore per-companion Level/XP/HP/MP/SkillPoints from CompanionData array.
+        // Match by CompanionID — ordering may differ between save and current world.
+        for (TActorIterator<AVCompanion> It(World); It; ++It)
+        {
+            AVCompanion* Comp = *It;
+            if (!Comp)
+            {
+                continue;
+            }
+            // Find the saved entry for this companion.
+            for (const FVCompanionSaveData& Entry : SaveGame->CompanionData)
+            {
+                if (Entry.CompanionID == Comp->CompanionID)
+                {
+                    Comp->BaseStats.Level                  = Entry.Level;
+                    Comp->BaseStats.CurrentXP              = Entry.CurrentXP;
+                    Comp->BaseStats.CurrentHP              = Entry.CurrentHP;
+                    Comp->BaseStats.CurrentMP              = Entry.CurrentMP;
+                    Comp->BaseStats.SkillPointsAvailable   = Entry.SkillPointsAvailable;
+                    break;
+                }
+            }
+        }
     }
     else
     {
         UE_LOG(LogTemp, Warning,
             TEXT("UVSaveManager::DistributeLoadedData  -  GetWorld() null; "
                  "protagonist actor data not restored."));
+    }
+
+    // ── Phase 95: Achievement Manager ────────────────────────────────────────
+    if (UVAchievementManager* AchMgr = GI->GetSubsystem<UVAchievementManager>())
+    {
+        AchMgr->LoadFromSaveGame(SaveGame);
     }
 
     UE_LOG(LogTemp, Log,

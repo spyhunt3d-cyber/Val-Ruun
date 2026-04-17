@@ -27,6 +27,9 @@
 // VCompanion  -  for iterating active companions and restoring their HP/MP.
 #include "Characters/VCompanion.h"
 
+// VDifficultySubsystem  -  GetCampRestorePercent() scales HP/MP on rest.
+#include "World/VDifficultySubsystem.h"
+
 // VGameConstants  -  inn rest cost constants, morning time constant.
 #include "VGameConstants.h"
 
@@ -151,21 +154,29 @@ void AVInnInteractable::ConfirmRest(AVValdruunPlayerController* Interactor)
         }
     }
 
-    // ── Step 2: Fully restore HP/MP for the protagonist ──────────────────
+    // ── Step 2: Restore HP/MP for the protagonist (difficulty-scaled) ───
+    // GetCampRestorePercent() returns 1.0 on Normal and Easy (full restore),
+    // and a reduced fraction on Hard (Nullborn). We multiply MaxHP/MaxMP by
+    // that percentage and clamp so we never exceed the maximum.
+    UVDifficultySubsystem* DiffSub = GI->GetSubsystem<UVDifficultySubsystem>();
+    const float RestorePercent = DiffSub ? DiffSub->GetCampRestorePercent() : 1.0f;
+
     if (Protagonist)
     {
-        // Heal() takes an amount  -  passing MaxHP guarantees a full heal regardless
-        // of how Heal() clamps internally.
-        Protagonist->Heal(Protagonist->BaseStats.MaxHP);
+        // Heal() takes a damage amount and clamps internally — pass scaled amount.
+        const int32 HPToRestore = FMath::CeilToInt(
+            Protagonist->BaseStats.MaxHP * RestorePercent);
+        Protagonist->Heal(HPToRestore);
 
-        // VBaseCharacter has no RestoreMP method, so we write CurrentMP directly.
-        // Inn rest is always a full restore  -  this is intentional.
-        Protagonist->BaseStats.CurrentMP = Protagonist->BaseStats.MaxMP;
+        // VBaseCharacter has no RestoreMP, so we write CurrentMP directly.
+        Protagonist->BaseStats.CurrentMP = FMath::Clamp(
+            FMath::CeilToInt(Protagonist->BaseStats.MaxMP * RestorePercent),
+            0,
+            Protagonist->BaseStats.MaxMP);
     }
 
-    // ── Step 3: Fully restore HP/MP for all active companions ────────────
-    // We iterate AVCompanion actors in the world and heal those in the active party.
-    // VCompanionManager::GetActiveParty() returns FName IDs; we match by CompanionID.
+    // ── Step 3: Restore HP/MP for all active companions (difficulty-scaled)
+    // Same RestorePercent as the protagonist — difficulty applies party-wide.
     UVCompanionManager* CompMgr = GI->GetSubsystem<UVCompanionManager>();
     if (CompMgr)
     {
@@ -174,8 +185,14 @@ void AVInnInteractable::ConfirmRest(AVValdruunPlayerController* Interactor)
             AVCompanion* Companion = *It;
             if (Companion && CompMgr->IsInParty(Companion->CompanionID))
             {
-                Companion->Heal(Companion->BaseStats.MaxHP);
-                Companion->BaseStats.CurrentMP = Companion->BaseStats.MaxMP;
+                const int32 CompHPToRestore = FMath::CeilToInt(
+                    Companion->BaseStats.MaxHP * RestorePercent);
+                Companion->Heal(CompHPToRestore);
+
+                Companion->BaseStats.CurrentMP = FMath::Clamp(
+                    FMath::CeilToInt(Companion->BaseStats.MaxMP * RestorePercent),
+                    0,
+                    Companion->BaseStats.MaxMP);
             }
         }
     }
