@@ -766,7 +766,7 @@ The final True Ending defeat line — **"Good."** — has NO delay. It must rout
 
 ## SECTION: Kingdom Ambient One-Liners
 
-72 lines total. 3 NPC archetypes (Guards, Shopkeepers, Townsfolk) × 3 lines per kingdom × 8 kingdoms.
+81 lines (Phase 89–90B). 135 lines with Phase 93 expansion. 3 NPC archetypes (Guards, Shopkeepers, Townsfolk) × 5 lines per kingdom × 9 kingdoms.
 
 **Tone reference per kingdom:**
 - **Selmyra** — contemporary city speech, clipped, professional
@@ -1472,6 +1472,271 @@ Add the following 3 banks to the ambient bank table (appendix):
 | DA_AmbientBank_Townsfolk_Maren | Townsfolk_Maren | 3 |
 
 CooldownSeconds: 60.0 (default). All 9 kingdoms now have ambient bank coverage (81 lines total).
+
+---
+
+## Section: Kingdom Ambient One-Liners — Expansion (Phase 93)
+
+54 additional lines. 2 new entries per archetype per kingdom across all 9 kingdoms.
+All ambient banks updated: **3 → 5 lines per bank** (27 banks × 5 = 135 total).
+
+---
+
+### Guards — Expansion
+
+**Selmyra_Guard_04** — `VA_Guard_Selmyra_Ambient_04`
+> "Don't loiter near the registry. Makes people nervous."
+
+**Selmyra_Guard_05** — `VA_Guard_Selmyra_Ambient_05`
+> "Pass's expired? The reissue office is two blocks east. Tell them I sent you — it won't help, but tell them."
+
+---
+
+**Rimvael_Guard_04** — `VA_Guard_Rimvael_Ambient_04`
+> "Thy passage hath been noted in the ledger. Step not beyond the marked stones without further leave."
+
+**Rimvael_Guard_05** — `VA_Guard_Rimvael_Ambient_05`
+> "The Archivist's seal grants entry to the scriptorium. Without it, thou dost not enter."
+
+---
+
+**Aethori_Guard_04** — `VA_Guard_Aethori_Ambient_04`
+> "The morning frequency tends to run flat. If things look slightly sideways — that's normal. Probably."
+
+**Aethori_Guard_05** — `VA_Guard_Aethori_Ambient_05`
+> "We had a traveler once who walked into the resonance district with iron boots on. The instruments didn't recover for a week."
+
+---
+
+**Embral_Guard_04** — `VA_Guard_Embral_Ambient_04`
+> "Fire district is off-limits to tourists. I don't care what your reason is."
+
+**Embral_Guard_05** — `VA_Guard_Embral_Ambient_05`
+> "That's the third time you've looked at that door. There's nothing behind it worth what it would cost you."
+
+---
+
+**Durmghal_Guard_04** — `VA_Guard_Durmghal_Ambient_04`
+> "If you're here about the boundary survey, that's handled by Stonekeep Hall. Not by me."
+
+**Durmghal_Guard_05** — `VA_Guard_Durmghal_Ambient_05`
+> "Two warnings before I stop warning."
+
+---
+
+**Lumaveth_Guard_04** — `VA_Guard_Lumaveth_Ambient_04`
+> "The deeper paths of the Canopy are not forbidden — they are reserved for those who have earned the silence to walk them."
+
+**Lumaveth_Guard_05** — `VA_Guard_Lumaveth_Ambient_05`
+> "Visitors often ask how we know when the forest is displeased. The same way you know when a conversation has gone wrong — you feel it before you understand it."
+
+---
+
+**Noxvael_Guard_04** — `VA_Guard_Noxvael_Ambient_04`
+> "If you're going where I think you're going, you won't need directions from me."
+
+**Noxvael_Guard_05** — `VA_Guard_Noxvael_Ambient_05`
+> "The last person who asked me that question isn't someone you should know about."
+
+---
+
+**Ferakhul_Guard_04** — `VA_Guard_Ferakhul_Ambient_04`
+> "You're not clan-marked but you move like someone who's been tested. I'll give you the gate."
+
+**Ferakhul_Guard_05** — `VA_Guard_Ferakhul_Ambient_05`
+> "Don't confuse our courtesy for softness. We've cleared heavier things than you from this pass."
+
+---
+
+**Maren_Guard_04** — `VA_Maren_Guard_04`
+> "The lower gates close when the depth-tide rises. Not a schedule — the water decides."
+
+**Maren_Guard_05** — `VA_Maren_Guard_05`
+> "Surface markers are for you. Deep markers are for us. Don't mistake them."
+
+---
+
+### Shopkeepers — Expansion
+
+**Selmyra_Shopkeeper_04** — `VA_Shopkeeper_Selmyra_Ambient_04`
+> "Prices are what they are. I don't set them. The Guild does."
+
+**Selmyra_Shopkeeper_05** — `VA_Shopkeeper_Selmyra_Ambient_05`
+> "Not on the shelf? I'd need a three-day order. Come back Thursday."
+
+---
+
+**Rimvael_Shopkeeper_04** — `VA_Shopkeeper_Rimvael_Ambient_04`
+> "I shall hold this item until the second bell. After that, it returns to common stock."
+
+**Rimvael_Shopkeeper_05** — `VA_Shopkeeper_Rimvael_Ambient_05`
+> "Certain wares require a signed provenance from the Merchant Circle. Hath thou that documentation?"
+
+---
+
+**Aethori_Shopkeeper_04** — `VA_Shopkeeper_Aethori_Ambient_04`
+> "This one keeps — I don't know how to describe it. Rotating? Not visibly. You'd feel it if you carried it long enough."
+
+**Aethori_Shopkeeper_05** — `VA_Shopkeeper_Aethori_Ambient_05`
+> "I set this aside for someone who never came back for it. I think it prefers you, though. Some things do that."
+
+---
+
+**Embral_Shopkeeper_04** — `VA_Shopkeeper_Embral_Ambient_04`
+> "Quality or speed. You're getting one."
+
+**Embral_Shopkeeper_05** — `VA_Shopkeeper_Embral_Ambient_05`
+> "That one's not for sale. It's here to show what we're capable of. Keep walking."
+
+---
+
+**Durmghal_Shopkeeper_04** — `VA_Shopkeeper_Durmghal_Ambient_04`
+> "That piece is a second. Functionally identical. The price reflects the imperfection, not the use."
+
+**Durmghal_Shopkeeper_05** — `VA_Shopkeeper_Durmghal_Ambient_05`
+> "I keep a record of what I sell and to whom. Just so you know."
+
+---
+
+**Lumaveth_Shopkeeper_04** — `VA_Shopkeeper_Lumaveth_Ambient_04`
+> "This came from a region of the Canopy where trees grow inward rather than up. The wood holds a different kind of quiet."
+
+**Lumaveth_Shopkeeper_05** — `VA_Shopkeeper_Lumaveth_Ambient_05`
+> "I do not place a value on what I offer — I ask what the offering asks of me. Today, this asks very little."
+
+---
+
+**Noxvael_Shopkeeper_04** — `VA_Shopkeeper_Noxvael_Ambient_04`
+> "What you're asking about isn't something I discuss at the counter."
+
+**Noxvael_Shopkeeper_05** — `VA_Shopkeeper_Noxvael_Ambient_05`
+> "You've been here three times this week. That either means you trust me or you're being paid to watch me. Either is fine."
+
+---
+
+**Ferakhul_Shopkeeper_04** — `VA_Shopkeeper_Ferakhul_Ambient_04`
+> "This weapon's got six kills in the family that owned it. I'll tell you who, if that matters to how you carry it."
+
+**Ferakhul_Shopkeeper_05** — `VA_Shopkeeper_Ferakhul_Ambient_05`
+> "You want something built for endurance or something built for decisive moments? Those aren't the same item."
+
+---
+
+**Maren_Shopkeeper_04** — `VA_Maren_Shopkeeper_04`
+> "If it's got a Thymerel brine-stamp, I can vouch for the depth-rating. Without that, I can't promise what holds."
+
+**Maren_Shopkeeper_05** — `VA_Maren_Shopkeeper_05`
+> "Trade moves slower down here. The current doesn't hurry. Neither do I."
+
+---
+
+### Townsfolk — Expansion
+
+**Selmyra_Townsfolk_04** — `VA_Townsfolk_Selmyra_Ambient_04`
+> "Ley-line maintenance crew was out again last night. Third time this week, same stretch of road."
+
+**Selmyra_Townsfolk_05** — `VA_Townsfolk_Selmyra_Ambient_05`
+> "My brother works the Vault district. Says the paperwork alone has doubled since spring."
+
+---
+
+**Rimvael_Townsfolk_04** — `VA_Townsfolk_Rimvael_Ambient_04`
+> "The scholars hath been copying texts through the night. Whatever they're preserving, they believe time is short."
+
+**Rimvael_Townsfolk_05** — `VA_Townsfolk_Rimvael_Ambient_05`
+> "My grandfather sayeth Rimvael hath weathered worse. He sayeth this with the confidence of someone who hath not lived through worse."
+
+---
+
+**Aethori_Townsfolk_04** — `VA_Townsfolk_Aethori_Ambient_04`
+> "The frequencies have been shifting since last month. Some people hear it as music. Some hear it as something else."
+
+**Aethori_Townsfolk_05** — `VA_Townsfolk_Aethori_Ambient_05`
+> "I was walking the bridge and I thought I saw two of myself. Different choices, I think. Or the same one, twice."
+
+---
+
+**Embral_Townsfolk_04** — `VA_Townsfolk_Embral_Ambient_04`
+> "The forge ran all night. Whatever they're making for the Guild order, they're in a hurry."
+
+**Embral_Townsfolk_05** — `VA_Townsfolk_Embral_Ambient_05`
+> "Don't ask what the smoke is. Just don't breathe it."
+
+---
+
+**Durmghal_Townsfolk_04** — `VA_Townsfolk_Durmghal_Ambient_04`
+> "My clan's been in this vein for four generations. We'll be here for four more, or we'll know why not."
+
+**Durmghal_Townsfolk_05** — `VA_Townsfolk_Durmghal_Ambient_05`
+> "The deep echoes have been off since the tremor last week. Something shifted. We're still mapping it."
+
+---
+
+**Lumaveth_Townsfolk_04** — `VA_Townsfolk_Lumaveth_Ambient_04`
+> "The Elders have begun marking certain trees. Not for harvest — they mark the ones that are listening more carefully than usual."
+
+**Lumaveth_Townsfolk_05** — `VA_Townsfolk_Lumaveth_Ambient_05`
+> "There is a story about a visitor who left a gift at the root of the great tree. The tree gave it back. They did not find this encouraging."
+
+---
+
+**Noxvael_Townsfolk_04** — `VA_Townsfolk_Noxvael_Ambient_04`
+> "I've heard the name you're looking for. I haven't decided what knowing that is worth yet."
+
+**Noxvael_Townsfolk_05** — `VA_Townsfolk_Noxvael_Ambient_05`
+> "The city moves differently at night. Things that don't happen in daylight don't necessarily not happen."
+
+---
+
+**Ferakhul_Townsfolk_04** — `VA_Townsfolk_Ferakhul_Ambient_04`
+> "The Riftborn came close to the village last night. We sent twelve. All twelve came back. That's a good night."
+
+**Ferakhul_Townsfolk_05** — `VA_Townsfolk_Ferakhul_Ambient_05`
+> "I don't judge how someone fights. I judge what they fight for."
+
+---
+
+**Maren_Townsfolk_04** — `VA_Maren_Townsfolk_04`
+> "My father was a deep-ell diver. He taught me that silence underwater means something different than on the surface. One means safe. One means the opposite."
+
+**Maren_Townsfolk_05** — `VA_Maren_Townsfolk_05`
+> "The Sunken Wound draws traders and scholars and people I can't categorize. All of them leave quieter than they arrived."
+
+---
+
+### Ambient Bank Asset Table — Phase 93 Update
+
+All 27 banks updated from 3 → 5 lines each.
+
+| Asset Name | NPCID | LineCount (prev) | LineCount (now) |
+|------------|-------|-----------------|-----------------|
+| DA_AmbientBank_Guard_Selmyra | Guard_Selmyra | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Selmyra | Shopkeeper_Selmyra | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Selmyra | Townsfolk_Selmyra | 3 | 5 |
+| DA_AmbientBank_Guard_Rimvael | Guard_Rimvael | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Rimvael | Shopkeeper_Rimvael | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Rimvael | Townsfolk_Rimvael | 3 | 5 |
+| DA_AmbientBank_Guard_Aethori | Guard_Aethori | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Aethori | Shopkeeper_Aethori | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Aethori | Townsfolk_Aethori | 3 | 5 |
+| DA_AmbientBank_Guard_Embral | Guard_Embral | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Embral | Shopkeeper_Embral | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Embral | Townsfolk_Embral | 3 | 5 |
+| DA_AmbientBank_Guard_Durmghal | Guard_Durmghal | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Durmghal | Shopkeeper_Durmghal | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Durmghal | Townsfolk_Durmghal | 3 | 5 |
+| DA_AmbientBank_Guard_Lumaveth | Guard_Lumaveth | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Lumaveth | Shopkeeper_Lumaveth | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Lumaveth | Townsfolk_Lumaveth | 3 | 5 |
+| DA_AmbientBank_Guard_Noxvael | Guard_Noxvael | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Noxvael | Shopkeeper_Noxvael | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Noxvael | Townsfolk_Noxvael | 3 | 5 |
+| DA_AmbientBank_Guard_Ferakhul | Guard_Ferakhul | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Ferakhul | Shopkeeper_Ferakhul | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Ferakhul | Townsfolk_Ferakhul | 3 | 5 |
+| DA_AmbientBank_Guard_Maren | Guard_Maren | 3 | 5 |
+| DA_AmbientBank_Shopkeeper_Maren | Shopkeeper_Maren | 3 | 5 |
+| DA_AmbientBank_Townsfolk_Maren | Townsfolk_Maren | 3 | 5 |
 
 ---
 
@@ -3823,4 +4088,724 @@ KORREN: "Scorchwall square. The projection crystal ran for six minutes before th
 "Embral doesn't forget what it sees."
 [Pause. Grins — barely.]
 "Hot work. Good work."
+
+---
+
+## SECTION: Archon Boss Dialogue Assets (Phase 93)
+
+All non-Voryn Archons. Voryn's dialogue is defined in Phase 89B (above).
+Each DA_BossDialogue_* asset feeds into UVBossDialogueComponent on AVBossCharacter.
+Follow Phase 89B implementation rules: TryPlayOpeningLine() on BeginPlay, phase transitions via ExecutePhaseTransition(), defeat via PlayDefeatDialogue() from VBattleManager.
+
+Note: Kael has a full cinematic scene (Scene 3 above). DA_BossDialogue_Kael provides combat-phase banter only — the cinematic runs on its own trigger before Phase 2. The "Please" line in Scene 3 is NOT in this asset; it fires via VBossDialogueComponent's custom "SurfacingLine" event, which VBattleManager triggers at 40% HP.
+
+---
+
+### DA_BossDialogue_Syreth
+
+**BossID:** `SyrethArchon`
+**Zone:** Driftfall (Cloudfall approach) | **Chapter:** 3 | **Element:** Air / Void Wind
+**VoiceBus:** `VoiceBus_Syreth`
+
+Voice Direction: Syreth is named after Syreth-Prime, the Vael-Shar philosopher who discovered Vothris 3,200 years ago — this may be that same individual. Speak from altitude. Not threatening — observational. Like someone watching weather move across a continent below them. Lines should feel windswept: long exhales on terminal consonants, slight airy spacing between phrases.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Syreth_Opening_01`
+> "You found Driftfall. Nobody finds Driftfall — it doesn't want to be found."
+
+*Direction: Genuine surprise, not alarm. Three thousand years of isolation has made them genuinely curious about anomalies.*
+
+**Line 02** — `VA_Syreth_Opening_02`
+> "So you are the resonance. I wondered what you would look like."
+
+*Direction: The word "resonance" refers to the Resonance Disc — Syreth can sense it. Not a threat. A calibration.*
+
+---
+
+#### Phase 2 Transition (~50% HP)
+
+**Line 01** — `VA_Syreth_Phase2_01`
+> "You move like someone who knows it will hurt and continues anyway."
+
+*Direction: Clinical. Not a compliment — an observation from altitude, the way you'd note weather patterns.*
+
+**Line 02** — `VA_Syreth_Phase2_02`
+> "Interesting."
+
+*Direction: One word. Flat delivery. This is the most Syreth has been engaged in centuries.*
+
+---
+
+#### Phase 3 Transition (~25% HP)
+
+**Line 01** — `VA_Syreth_Phase3_01`
+> "I have been above this continent for three thousand years. I have watched every kingdom make every choice that led to this moment. None of them made the one you are making now."
+
+*Direction: This is not flattery. It is a reported fact. Delivered with the mild amazement of a researcher observing something genuinely outside the dataset.*
+
+---
+
+#### Defeat Lines
+
+**Line 01** — `VA_Syreth_Defeat_01`
+> "The Void Wind finds no purchase on you."
+
+*Direction: Quiet. Matter-of-fact. Not bitter. They are reporting what the wind told them.*
+
+**Line 02** — `VA_Syreth_Defeat_02`
+> "Good. Vothris deserved better than certainty."
+
+*Direction: Ambiguous. Syreth is not entirely sure they wanted to win. Three thousand years of anything can erode conviction.*
+
+---
+
+### DA_BossDialogue_Valdris
+
+**BossID:** `ValdrisArchon`
+**Zone:** Vethkarr | **Chapter:** 6 | **Element:** Ice / Frozen Null
+**VoiceBus:** `VoiceBus_Valdris`
+
+Voice Direction: Valdris does not speak in metaphors or emotion. Every sentence is a calculation stated as fact. Slow deliberate pacing — each word placed like a measurement. Cold vowels, clipped consonants. No warmth. Not cruel — indifferent. The difference between ice and hatred is that ice has no preference.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Valdris_Opening_01`
+> "Calculation complete. You are the final variable."
+
+*Direction: Flat statement. He has been running this calculation for six hundred years. This is the confirmation of a result, not the beginning of a conflict.*
+
+**Line 02** — `VA_Valdris_Opening_02`
+> "The formula has never been wrong. I am interested to observe whether it remains so."
+
+*Direction: No irony. Genuinely interested in seeing if his models hold. The protagonist is data.*
+
+---
+
+#### Phase 2 Transition (~50% HP)
+
+**Line 01** — `VA_Valdris_Phase2_01`
+> "Adjustment."
+
+*Direction: One word. Valdris is recalculating. No alarm — this is within acceptable variance.*
+
+**Line 02** — `VA_Valdris_Phase2_02`
+> "You remain outside the predicted range. I am noting this."
+
+*Direction: Clinical. Being outside the predicted range is not flattering — it is anomalous. Anomalies require notation.*
+
+---
+
+#### Phase 3 Transition (~25% HP)
+
+**Line 01** — `VA_Valdris_Phase3_01`
+> "Imprecision is not a quality I have encountered before. It is not — comfortable."
+
+*Direction: The closest Valdris gets to admitting vulnerability. Not emotional — observational. He has run models for six centuries; encountering something that resists the model is genuinely novel.*
+
+---
+
+#### Defeat Lines
+
+**Line 01** — `VA_Valdris_Defeat_01`
+> "The outcome was within the acceptable range. One of the acceptable ranges."
+
+*Direction: He had models that included losing. He is not distressed. He is noting which model was correct.*
+
+**Line 02** — `VA_Valdris_Defeat_02`
+> "The Cascade will still happen. I simply will not see it."
+
+*Direction: Perfectly flat. No resignation, no regret. A factual statement about a future data point he will not be present to collect.*
+
+---
+
+### DA_BossDialogue_Thessan
+
+**BossID:** `ThessanArchon`
+**Zone:** Sunken Wound (Maren depths) | **Chapter:** 7 | **Element:** Water / Drowned Mirror
+**VoiceBus:** `VoiceBus_Thessan`
+
+Voice Direction: Thessan speaks in reflections — paired statements, mirrored images, things described as their surface and their depth simultaneously. The voice should have a slight reverb quality (the Sunken Wound acoustics). Not sinister — mournful. Something that has been underwater a very long time learns the patience of tides.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Thessan_Opening_01`
+> "You carry the surface world on you. I can see it — the weight of light and air."
+
+*Direction: Observation without judgment. Surface-dwellers always carry something the deep doesn't. Thessan finds this remarkable rather than pitiable.*
+
+**Line 02** — `VA_Thessan_Opening_02`
+> "Everything that has ever drowned believed it would not. You have that look."
+
+*Direction: Not a threat. A pattern recognition. Said with the quiet of someone who has seen the pattern many times and feels something close to sadness about it.*
+
+---
+
+#### Phase 2 Transition (~50% HP)
+
+**Line 01** — `VA_Thessan_Phase2_01`
+> "The mirror is cracking."
+
+*Direction: Quiet. Personal. Thessan's Drowned Mirror aspect is literal — there is a mirror, and it is breaking.*
+
+**Line 02** — `VA_Thessan_Phase2_02`
+> "What breaks does not mend. What drowns does not return. These are the first laws."
+
+*Direction: Stated as ancient truth, not threat. The first laws of the deep — physics, not malice.*
+
+---
+
+#### Phase 3 Transition (~25% HP)
+
+**Line 01** — `VA_Thessan_Phase3_01`
+> "Below the surface, nothing reflects accurately. What you see of me now is not what I am. What you see of yourself, either."
+
+*Direction: Almost gentle. The caveat applies to both of them. Thessan is showing you the limitation of the mirror even as it shatters.*
+
+---
+
+#### Defeat Lines
+
+**Line 01** — `VA_Thessan_Defeat_01`
+> "The depth remembers everything."
+
+*Direction: This is not a threat or a promise. It is the only fact Thessan knows for certain. The water at the Sunken Wound will carry the memory of this fight for as long as it is water.*
+
+**Line 02** — `VA_Thessan_Defeat_02`
+> "This water has been here longer than your world had a name. It will be here after. That is enough."
+
+*Direction: Peace. Thessan is not afraid of being defeated. They are a process, not a person. The water continues.*
+
+---
+
+### DA_BossDialogue_Kael
+
+**BossID:** `KaelArchon`
+**Zone:** Cinderhollow — The Bargain Chambers | **Chapter:** 7 | **Element:** Fire / Null-corrupted
+**VoiceBus:** `VoiceBus_Kael` (warm baritone base; Null doubling layer added by audio middleware)
+
+Note: Kael's full recruitment/True Ending scene is in Scene 3 (above). This asset contains Phase 1 opening lines only — Phase 2 and 3 are handled by the cinematic trigger system per Scene 3's script. The "Please" line at 40% HP fires via a custom VBattleManager hook outside this DataAsset.
+
+Voice Direction: Phase 1 Kael has control. The Null doubling is present but subtle — a slight layering on final syllables. Kael is fully aware of what is about to happen and has accepted it. They are not afraid — they are tired. Twelve years of being the Null's host while still being themselves underneath.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Kael_Opening_01`
+> "I know who sent you. I know what you're carrying."
+
+*Direction: Measured. Kael has seen every party that reached this point — none of them had the Resonance Disc. This one does. That's different and they know it.*
+
+**Line 02** — `VA_Kael_Opening_02`
+> "Don't stop. Whatever happens — don't stop."
+
+*Direction: Urgent. Not threatening — requesting. Kael knows what Phase 2 looks like from the inside. They are telling the protagonist not to hesitate when it begins.*
+
+---
+
+#### Phase Transition Lines
+
+*Phase 2 and 3 are cinematic-driven per Scene 3. The SurfacingLine event at 40% HP plays VA_Kael_Surfacing_01 ("Please.") — this is registered separately in AVBossCharacter's custom delegate, NOT in PhaseTransitionLines.*
+
+*No DA_BossDialogue entries for Phase 2/3 — the cinematic script is authoritative.*
+
+---
+
+#### Defeat Lines
+
+*Defeat dialogue is part of the Scene 3 post-combat node tree. PlayDefeatDialogue() triggers Scene 3 continuation (CHOICE PROMPT), not this asset's DefeatLines array. Leave DefeatLines empty in the DataAsset.*
+
+---
+
+### DA_BossDialogue_Morruth
+
+**BossID:** `MorruthArchon`
+**Zone:** Ring Seven | **Chapter:** 7 | **Element:** Earth / Unmade Foundation
+**VoiceBus:** `VoiceBus_Morruth`
+
+Voice Direction: Morruth speaks in geological time. Not slow as stupidity — slow as certainty. The voice of something that has watched mountain ranges form. Deep register. Every sentence lands like a stratum being laid down. No hurry. No anger. The earth does not hurry and it is never wrong about where it goes.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Morruth_Opening_01`
+> "You are standing on stone that belongs to the unmade. All foundation here is mine."
+
+*Direction: Factual statement about property. Not a boast — a geological survey. This ground has been Morruth's for longer than kingdoms existed.*
+
+**Line 02** — `VA_Morruth_Opening_02`
+> "What holds you up also holds what I send against you."
+
+*Direction: Informational. The floor is Morruth. The walls are Morruth. This is not dramatic — it is structural.*
+
+---
+
+#### Phase 2 Transition (~50% HP)
+
+**Line 01** — `VA_Morruth_Phase2_01`
+> "The stone is listening."
+
+*Direction: The stone is not metaphor. Ring Seven's rock formation actively responds to Morruth. This is a statement of fact about the combat environment changing.*
+
+**Line 02** — `VA_Morruth_Phase2_02`
+> "What is beneath you is deciding."
+
+*Direction: The ground under the protagonist is now an active participant. Short sentence — weight of it lands slowly after it ends.*
+
+---
+
+#### Phase 3 Transition (~25% HP)
+
+**Line 01** — `VA_Morruth_Phase3_01`
+> "Three thousand years of foundation, unmade layer by layer. I am almost finished."
+
+*Direction: Patient. Morruth is not panicking — they are reporting progress on a long project. The protagonist's interference is a delay in a process that has been running for millennia.*
+
+---
+
+#### Defeat Lines
+
+**Line 01** — `VA_Morruth_Defeat_01`
+> "The stone will settle."
+
+*Direction: Certainty. Not acceptance — geological inevitability. Stone settles. It always does. Morruth is not referring to themselves — they are referring to what the battle disturbed.*
+
+**Line 02** — `VA_Morruth_Defeat_02`
+> "What is unmade will be rebuilt. What is rebuilt will be unmade again. This is not defeat. This is geology."
+
+*Direction: No bitterness. No defeat. Morruth operates on a timeline where what just happened is a small interruption in a very long process. The unmade foundation will resume.*
+
+---
+
+### DA_BossDialogue_Elareth
+
+**BossID:** `ElarethArchon`
+**Zone:** Firstlight | **Chapter:** 7 | **Element:** Light / Hollow Radiance
+**VoiceBus:** `VoiceBus_Elareth`
+
+Voice Direction: Elareth is the most performative of the Archons. The Hollow Radiance is a constructed performance — all light, no interior. The voice is theatrical: precise diction, conscious musicality, the cadence of someone who has been speaking for an audience for a very long time and no longer remembers how to stop. As Phase 3 approaches, the performance starts to thin. By defeat, only the shell remains.
+
+#### Opening Lines (Phase 1 Entry)
+
+**Line 01** — `VA_Elareth_Opening_01`
+> "Oh. You made it past the others. I genuinely didn't think you would."
+
+*Direction: Theatrical surprise. Not quite sincere — Elareth knew this was possible. But they perform the surprise because it's the correct beat for this kind of entrance.*
+
+**Line 02** — `VA_Elareth_Opening_02`
+> "Let me show you what the light looks like from inside it."
+
+*Direction: Invitation. Not threat. Elareth genuinely believes the Hollow Radiance is beautiful — they want you to see it before they destroy you. This is not ironic.*
+
+---
+
+#### Phase 2 Transition (~50% HP)
+
+**Line 01** — `VA_Elareth_Phase2_01`
+> "All right. Stop doing that."
+
+*Direction: The first crack in the performance. Someone has gotten through. The theatrical register drops slightly here — this is an unscripted line.*
+
+**Line 02** — `VA_Elareth_Phase2_02`
+> "I have not had to try in a very long time. This is — unexpectedly good."
+
+*Direction: The performance recovers. Elareth reframes the situation as entertainment. But there's a real edge under it now. They ARE trying.*
+
+---
+
+#### Phase 3 Transition (~25% HP)
+
+**Line 01** — `VA_Elareth_Phase3_01`
+> "The light is mine. The dark beneath it has always been yours. This was always going to end here."
+
+*Direction: The performance is thinner. The line is almost genuine — almost. Elareth has known this weakness (Shadow element) exists. They have performed around it for centuries. The performance is ending.*
+
+---
+
+#### Defeat Lines
+
+**Line 01** — `VA_Elareth_Defeat_01`
+> "There it is."
+
+*Direction: Flat. Not theatrical. This is the only fully unperformed line Elareth delivers. The radiance is gone; what remains is just the fact of the outcome.*
+
+**Line 02** — `VA_Elareth_Defeat_02`
+> "Do you know what's underneath hollow radiance when it finally goes out? Nothing. Just dark. That was the point."
+
+*Direction: Quiet. Almost confessional. Elareth is not pretending anymore. The Hollow Radiance was always a performance of something that wasn't there — that was the Seraphveil's design for this Archon specifically. They knew. They performed anyway.*
+
+---
+
+## SECTION: Companion Recruitment Scenes (Phase 93 — Voss, Essa, Cassin)
+
+These complete the 8-companion recruitment roster. Keth, Seriva, Sylara, Talvara, Davan were scripted in Phase 90C.
+All scenes: ~6 nodes, 4-choice branch at node 3, YES/NO recruitment offer at node 5.
+
+---
+
+### DA_Dialogue_Voss_Intro — Brother Voss Recruitment (Irongate, Ch. 2)
+
+**DialogueID:** `Voss_Intro_Scene` | **RootNodeID:** `Voss_Intro_01`
+**PrerequisiteQuest:** IrongateLongPath_Started | **SpeakerID:** Voss
+**Zone:** Irongate (Durmghal) | **Approval Start:** Guarded
+
+```
+Voss_Intro_01 [Voss — standing in the back of the guild post, in plainclothes, watching the board]
+  "You're looking at the Null-corruption work orders."
+  [Beat.] "So was I. I've been looking at them for four days."
+
+Voss_Intro_02 [Voss — turns, unhurried]
+  "They keep reposting them. Completed mark goes on. New one goes up three hours later."
+  "Whatever's generating the corruption in the lower shaft — it's not a creature. It doesn't respond to removal."
+  "The guild doesn't want to write that on the board."
+
+Voss_Intro_03 [CHOICE — protagonist response]
+  A) "You've been in the shaft?"
+  B) "How do you know what it responds to?"
+  C) "What are you suggesting we do about it?"
+  D) [Look at the work order] "This commission is worth a lot of coin."
+
+  [A → Voss_Intro_03A] "Three times. The third time I came back without my kit.
+                         Left it down there on purpose — the readings were more useful than the tools."
+                         "My name is Voss. I was with the Order of the Sixth Weight before I wasn't."
+
+  [B → Voss_Intro_03B] "I've seen Nullrift in fourteen different configurations. This one isn't feeding — it's anchoring."
+                         "Something below the shaft wants to stay there."
+                         [Pauses] "I'm Voss. I used to study this for a living. Then I studied it for other reasons."
+
+  [C → Voss_Intro_03C] "Go deeper than they've gone. Map it properly. Then decide."
+                         "The guild wants removal. Removal is the wrong question."
+                         "I'm Voss. I was a scholar once. I'm good at wrong questions."
+
+  [D → Voss_Intro_03D] "It is." [quiet] "That's not why I'm still standing here."
+                         [He looks at you.] "I'm Voss."
+
+Voss_Intro_04 [Voss — all paths converge]
+  "The Order studies weight — physical, spiritual, existential.
+   Six years of it. Then Nullrift started appearing in places it shouldn't,
+   and the Order decided the answer was prayer."
+  [Pause] "I disagreed."
+
+Voss_Intro_05 [CHOICE — recruitment offer]
+  "I've been working alone since Irongate. The shaft work is too deep for one person
+   and I've run out of ways to be cautious by myself."
+  "You seem like someone who goes into things deliberately. That's rare."
+  ---
+  A) "Let's go look at the shaft together." → [Voss joins party]
+  B) "I'll find you after I've looked at it myself." → [Node 06, deferred join at shaft entrance]
+  C) "I work alone." → [Voss_Intro_06_Decline, leaves opening for later recruitment]
+
+Voss_Intro_06 [Voss — join path]
+  "Good." [short, not effusive]
+  "I'll warn you: I ask a lot of questions and I don't always tell you what the answers are yet.
+   That's not secrecy — I'm still working through them."
+  [He picks up a small pack — already ready to go]
+  "The shaft entrance is half an hour east."
+```
+
+**VoiceBus:** `VoiceBus_Standard` — warm baritone, deliberate pacing, slight hitch on personal disclosures.
+**AssetNote:** RequiredFlag for Path A and B: `IrongateLongPath_Started=1`; `Voss_Joined=1` sets on node 06 and 06_Deferred.
+
+---
+
+### DA_Dialogue_Essa_Intro — Essa Windcall Recruitment (Cloudfall, Ch. 3)
+
+**DialogueID:** `Essa_Intro_Scene` | **RootNodeID:** `Essa_Intro_01`
+**PrerequisiteQuest:** CloudfallReach_Started | **SpeakerID:** Essa
+**Zone:** Cloudfall signal ridge | **Approval Start:** Guarded
+
+```
+Essa_Intro_01 [Essa — instrument in hand, triangulating something on the ridge, doesn't look up]
+  "If you're going to stand there, stand still. You're creating interference."
+
+Essa_Intro_02 [Essa — finishes reading, finally looks up]
+  "Driftfall passed this ridge three hours ago. You missed it."
+  [She looks at the Resonance Disc if the protagonist carries it.]
+  "...You're carrying a Resonance Disc. A real one."
+  "How do you have a Resonance Disc."
+
+Essa_Intro_03 [CHOICE — protagonist response]
+  A) "Elder Bram gave it to me."
+  B) "I found it."
+  C) "It's a long story."
+  D) [Show her without explaining]
+
+  [A → Essa_Intro_03A] "Bram. Of course. He's been trying to get that to the right hands for twelve years."
+                         [She makes a sound — not quite a laugh]
+                         "He sent it with a Shadow and said nothing. Very him."
+
+  [B → Essa_Intro_03B] "You didn't find it. It found a position near you and held still long enough for you to pick it up."
+                         "The Disc isn't passive. It responds to — I don't have a better word — proximity to purpose."
+
+  [C → Essa_Intro_03C] "Yes, I can see that."
+                         [She starts recalibrating her instrument] "Give me the short version."
+
+  [D → Essa_Intro_03D] [She looks at it for a long moment]
+                         "This is the Vethran primary resonance key."
+                         [Quieter] "It works. It's actually working."
+
+Essa_Intro_04 [Essa — all paths converge]
+  "Driftfall is in a predictable approach window. Three passes remaining before the long cycle."
+  "I have eight months of tracking data, a signal map, and no way to get to the approach point in time without someone who knows the Nullrift zones between here and there."
+  [She looks at you directly for the first time] "You've been navigating Nullrift."
+
+Essa_Intro_05 [CHOICE — recruitment offer]
+  "I'm not offering partnership. I'm offering shared purpose for a defined window."
+  "You need to reach Driftfall. I need to reach Driftfall. The Disc in your hands requires the resonance chamber I mapped at the summit."
+  "When it's done, we evaluate whether this continues."
+  ---
+  A) "That's a reasonable arrangement." → [Essa joins party]
+  B) "What happens if Driftfall doesn't behave the way you predicted?" → [Node 06A, she respects the question; joins]
+  C) "You can come with us." → [Node 06B, she corrects the framing mildly; joins]
+  D) "I work alone." → [Essa_Intro_06_Decline, deferred recruitment at Syreth fight]
+
+Essa_Intro_06A [Essa — path B]
+  "Then I'm wrong, and I need to update eight months of models."
+  [Beat] "That's happened before. It's not comfortable but it's correct."
+  [She packs her instruments with practiced efficiency]
+  "I prefer to know when I'm wrong. Traveling with someone who causes anomalies helps with that."
+
+Essa_Intro_06B [Essa — path C]
+  "With you. Not for you. I want to be clear about that distinction."
+  [She doesn't wait for a response — starts walking toward the ridgeline]
+  "Keep up. The window recalculates in forty minutes."
+
+Essa_Intro_06_Join [shared]
+  [Essa Windcall joins party]
+```
+
+**VoiceBus:** `VoiceBus_Standard` — precise diction, fast delivery on technical content, brief pauses when something surprises her.
+**AssetNote:** If protagonist doesn't have the Resonance Disc flag, Essa_Intro_02 alt: "You're carrying a Disc fragment. Incomplete — you'll need the primary housing before it reads."
+
+---
+
+### DA_Dialogue_Cassin_Intro — Cassin Recruitment (Duskfall, Ch. 3)
+
+**DialogueID:** `Cassin_Intro_Scene` | **RootNodeID:** `Cassin_Intro_01`
+**PrerequisiteQuest:** DuskfallContact_Started | **SpeakerID:** Cassin
+**Zone:** Duskfall — The Suspended Quarter | **Approval Start:** Guarded
+
+Note: This scene covers the initial reveal and party join. The full intelligence handoff (Noxvael dossier scene) is a separate asset that triggers later after Cassin's trust tier reaches Open. The party join happens here; the dossier transfer happens at the Hollow Throne approach.
+
+```
+Cassin_Intro_01 [Cassin — materializes from a doorway the protagonist was not watching]
+  "Three weeks in Duskfall. Six questions at three guild posts."
+  "You are not subtle."
+
+Cassin_Intro_02 [Cassin — calm, no weapon, no threat posture]
+  "I am not going to explain how I've been following you. I am going to explain why."
+  "Noxvael needs the thing you are building. You need what Noxvael knows."
+  "This is either the beginning of something functional or the longest waste of both our time."
+
+Cassin_Intro_03 [CHOICE — protagonist response]
+  A) "Who are you?"
+  B) "How long have you been following me?"
+  C) "What does Noxvael want?"
+  D) "What do you know?"
+
+  [A → Cassin_Intro_03A] "Cassin. I work for the Unlit Monarch."
+                           "That's either a very short answer or a very long one depending on whether you know what that means."
+
+  [B → Cassin_Intro_03B] "Since before Firstaria, technically. Firstaria is where you became interesting."
+                           [Pause] "The market district. During a lockdown. Alone. No backup. You won."
+                           "That's not common."
+
+  [C → Cassin_Intro_03C] "Confirmation that the thing causing the Nullrift acceleration is coordinated, not random."
+                           "We have the coordination map. You have the means to act on it."
+                           "One is not useful without the other."
+
+  [D → Cassin_Intro_03D] "Enough to know you don't yet know enough."
+                           [She waits. Not condescending — genuine. She is determining what you can receive.]
+                           "Start with a question I can answer completely."
+
+Cassin_Intro_04 [Cassin — all paths converge]
+  "The Unlit Monarch has one requirement for the intelligence transfer. Six months of observation minimum."
+  "You have been observed. The minimum is met."
+  [She tilts her head slightly]
+  "The rest of the requirement is that I judge whether the information will be used correctly."
+  [Pause] "I'm still deciding."
+
+Cassin_Intro_05 [CHOICE — recruitment offer]
+  "I can continue following you — or I can travel with you."
+  "Following is slower and uses resources I'd rather spend elsewhere."
+  "I am proposing that we make this official."
+  ---
+  A) "Official." → [Cassin joins party]
+  B) "What does 'official' mean to Noxvael?" → [Node 06A, she explains; joins]
+  C) "I have questions first." → [Node 06B, abbreviated Q&A; joins]
+  D) "I don't want anyone watching me." → [Cassin_Intro_06_Decline — she follows anyway, deferred join at Hollow Throne]
+
+Cassin_Intro_06A [Cassin — path B]
+  "It means you have access to what I know. It means I have access to where you go."
+  "It means if you die, I report the method to Noxvael so the next person is better prepared."
+  [Beat] "That last part was meant to be reassuring."
+
+Cassin_Intro_06B [Cassin — path C]
+  "You have forty seconds. After that I will start answering before you finish asking, which neither of us will enjoy."
+  [She waits. Whatever you ask, she answers it. Then:]
+  "Anything else can wait until we're moving."
+
+Cassin_Intro_06_Join [shared]
+  [Cassin joins party]
+  [She produces a small folded card — a cipher key — and hands it over without ceremony]
+  "For later. When I give you something written."
+```
+
+**VoiceBus:** `VoiceBus_Standard` — even delivery, no telegraphing, brief sentences, occasional unexpected warmth that she doesn't acknowledge.
+**AssetNote:** Path D decline — Cassin stays in Duskfall; she reappears at Hollow Throne approach and joins at that point without a second scene. `Cassin_DeclinedFirstOffer=1` sets on path D.
+
+---
+
+## SECTION: Post-Null-Anchor Ambient Reactions (Phase 93)
+
+After each kingdom's Null Anchor is destroyed, NPCs in that region update to one of these lines.
+RequiredFlag pattern: `{KingdomID}_NullAnchor_Defeated = 1`
+These supplement (not replace) existing ambient banks — existing lines remain active; post-anchor lines have higher Weight so they surface more often while the flag is fresh.
+
+Implementation: Add these entries to each kingdom's ambient bank DataAsset with RequiredFlag set.
+VoiceLineID convention: `VA_{Archetype}_{Kingdom}_PostAnchor_01`
+
+---
+
+### Selmyra — Post-Anchor Lines (RequiredFlag: Selmyra_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The east wall cracks stopped spreading this morning. First time in three years. I checked twice."
+`VA_Guard_Selmyra_PostAnchor_01`
+
+**Shopkeeper:**
+> "The trade road north has been passable for two days straight. Whatever changed — it matters for business."
+`VA_Shopkeeper_Selmyra_PostAnchor_01`
+
+**Townsfolk:**
+> "My neighbor's kid was born under the blight. She's three. She's never seen the ley-path lights working. She saw them last night and cried. So did I, honestly."
+`VA_Townsfolk_Selmyra_PostAnchor_01`
+
+---
+
+### Rimvael — Post-Anchor Lines (RequiredFlag: Rimvael_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The Archway hath opened at the first bell for the first time in eleven years. The Archivist emerged. Did not explain why. Seemed lighter."
+`VA_Guard_Rimvael_PostAnchor_01`
+
+**Shopkeeper:**
+> "The sealed stock hath begun selling again. People are buying ahead. That is the best sign I know."
+`VA_Shopkeeper_Rimvael_PostAnchor_01`
+
+**Townsfolk:**
+> "The bells rang the hour-ring last night. Not the other ones. Just the hours. My grandmother wept. She said she had forgotten what only the hours sounded like."
+`VA_Townsfolk_Rimvael_PostAnchor_01`
+
+---
+
+### Aethori — Post-Anchor Lines (RequiredFlag: Aethori_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The resonance district has been quiet for thirty hours. Good quiet. The kind that means something stabilized rather than something stopped."
+`VA_Guard_Aethori_PostAnchor_01`
+
+**Shopkeeper:**
+> "The items in the back room have stopped rotating. Whatever they were responding to — it's settled."
+`VA_Shopkeeper_Aethori_PostAnchor_01`
+
+**Townsfolk:**
+> "I saw only one of myself on the bridge this morning. I hadn't realized how much I missed that."
+`VA_Townsfolk_Aethori_PostAnchor_01`
+
+---
+
+### Maren — Post-Anchor Lines (RequiredFlag: Maren_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "Tide gates haven't needed resetting since yesterday. The depth-current is running clean for the first time in a decade."
+`VA_Guard_Maren_PostAnchor_01`
+
+**Shopkeeper:**
+> "The Thymerel traders came up from the deep this morning. First surface visit in two years. They didn't say why. They traded well and went back."
+`VA_Shopkeeper_Maren_PostAnchor_01`
+
+**Townsfolk:**
+> "The Sunken Wound is quieter. My father taught me what that feels like — he said when the deep goes quiet after being loud, something that was suffering has stopped."
+`VA_Townsfolk_Maren_PostAnchor_01`
+
+---
+
+### Embral — Post-Anchor Lines (RequiredFlag: Embral_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "Fire district opened ahead of schedule. The air tests came back clean. That hasn't happened in eight years."
+`VA_Guard_Embral_PostAnchor_01`
+
+**Shopkeeper:**
+> "Orders are up. People are buying for next season. That means they think there'll be a next season."
+`VA_Shopkeeper_Embral_PostAnchor_01`
+
+**Townsfolk:**
+> "The deep forge went quiet yesterday. Not broken-quiet — finished-quiet. Whatever they were making down there is done."
+`VA_Townsfolk_Embral_PostAnchor_01`
+
+---
+
+### Durmghal — Post-Anchor Lines (RequiredFlag: Durmghal_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The eastern shaft re-opened. My clan's survey team went in yesterday. They came back. All of them."
+`VA_Guard_Durmghal_PostAnchor_01`
+
+**Shopkeeper:**
+> "Forge-bond warranty holds again in Ring Seven material. That's the first clean test in four years."
+`VA_Shopkeeper_Durmghal_PostAnchor_01`
+
+**Townsfolk:**
+> "The deep echoes are clean. Stone remembers what it hears. What it heard before is gone now. That matters."
+`VA_Townsfolk_Durmghal_PostAnchor_01`
+
+---
+
+### Lumaveth — Post-Anchor Lines (RequiredFlag: Lumaveth_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The great tree bloomed this morning. One branch. The Elders say it is listening to something that isn't the Null anymore."
+`VA_Guard_Lumaveth_PostAnchor_01`
+
+**Shopkeeper:**
+> "The items I set aside during the corruption period — they've started to settle again. Some of them I hadn't touched in months. They're ready now."
+`VA_Shopkeeper_Lumaveth_PostAnchor_01`
+
+**Townsfolk:**
+> "The forest hasn't forgotten. But I think it has decided what to do with what it remembers. There's a difference. You can feel it."
+`VA_Townsfolk_Lumaveth_PostAnchor_01`
+
+---
+
+### Noxvael — Post-Anchor Lines (RequiredFlag: Noxvael_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "Councillor Maeth's office light went off last night. For the first time. She came out this morning. She looked — like someone who had finished something."
+`VA_Guard_Noxvael_PostAnchor_01`
+
+**Shopkeeper:**
+> "The back counter items have moved to the front. Make of that what you will."
+`VA_Shopkeeper_Noxvael_PostAnchor_01`
+
+**Townsfolk:**
+> "The rumor I heard about the Archon sighting being planned — I think I understand what it means now. I'm not going to say it out loud. But I understand it."
+`VA_Townsfolk_Noxvael_PostAnchor_01`
+
+---
+
+### Ferakhul — Post-Anchor Lines (RequiredFlag: Ferakhul_NullAnchor_Defeated = 1)
+
+**Guard:**
+> "The Riftborn haven't come near the village in four days. The scouts say the eastern pass is clear to the ridge. We sent two anyway — just to be certain."
+`VA_Guard_Ferakhul_PostAnchor_01`
+
+**Shopkeeper:**
+> "I've started taking commissions past the next moon cycle. Haven't been able to do that in years."
+`VA_Shopkeeper_Ferakhul_PostAnchor_01`
+
+**Townsfolk:**
+> "Six came back from the Veil Wall this time. All six. I've been waiting to say that."
+`VA_Townsfolk_Ferakhul_PostAnchor_01`
+
+---
 

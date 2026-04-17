@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 84–89+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 84–92+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–83
 
 ## Critical Naming Conventions
@@ -51,7 +51,7 @@ UHT parses headers before clang; violations cause build failure at parse time, n
 - **TObjectPtr only for UPROPERTY members** — raw pointers are fine for locals and function params; `TObjectPtr<T>` is UHT-required for reflected GC-tracked references
 
 ## DO NOT Recreate
-~625 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
+~626 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/`, `Dialogue/` subdirectories are populated
 
 ## Phase Workflow (when completing a phase)
@@ -61,12 +61,20 @@ UHT parses headers before clang; violations cause build failure at parse time, n
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–89 complete (including Blueprint Hook Audit polish pass). ~625 source files, ~181,500 lines C++. **Next phase: 90.**
+Phases 1–92 complete. ~626 source files, ~181,780 lines C++. **Next phase: 93.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
 - Lookup pattern: `UVDataRegistry::Get(this)->GetItem(VItemIDs::Hearthvial)`
 - Namespaces: `VItemIDs`, `VWeaponTypeIDs`, `VSkillIDs`, `VQuestIDs`, `VEnemyIDs`, `VNPCIDs`, `VZoneIDs/VCityIDs`
+- **Phase 92:** `VEncounterIDs` namespace tree in `Data/VAllEncountersData.h`; sub-namespaces per kingdom (e.g. `VEncounterIDs::Rimvael::ArchonValdris`); use these constants when calling `VEncounterManager::InitiateEncounter()` — never raw string literals
+
+## Encounter & Enemy Data Pattern (Phase 92)
+- `VAllEncountersData.h` — 43 named encounters; `FVEncounterEntry` POD struct + `VEncounterIDs` + `VEncounterDefs` (mirrors VAllEnemiesData.h pattern); reference-only, not loaded at runtime
+- `FVEncounterEntry.EnemyGroup0–3` are `const TCHAR*` **designer note strings** ("EnemyID × Count (Row)") — NOT FName arrays; actual enemy arrays live in `UVEncounterData::EnemyGroups[]` DataAssets in the editor
+- `VAllEnemiesData.h` `FVEnemyDef` now has 6 stat budget fields (BaseHP/ATK/DEF/SPD/MAG/RES) — Chapter 1 Normal baselines; use these when filling in `DA_Enemy_*` DataAssets
+- **Difficulty scaling rule (GDD §12.3):** `VDifficultySubsystem` multiplies HP and ATK at spawn; DEF and RES are **NOT scaled** (difficulty increases offense, not enemy tankiness)
+- `LRD_TheUnlitMonarch` encounter (`VEncounterIDs::Noxvael::UnlitMonarchAlliance`) has `bBossEncounter = false` by design — it is an alliance dialogue encounter; combat only triggers if the player attacks first
 
 ## Blueprint Accessibility Pattern (value-copy wrappers)
 Blueprint cannot pass structs by mutable reference, so several C++ pointer/ref APIs have BlueprintPure value-copy companions:
@@ -88,12 +96,12 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - `VDataTableRegistry` — balance DataTables (XP curve, gold multiplier, shop price)
 - `VMusicCrossfadeManager` — click-free kingdom music transitions; wraps VAudioManager with timer-sequenced fade pipeline; replaces direct `SetCurrentKingdom()` calls; calls `UVSoundTestWidget::UnlockTrack()` on first-heard to record unlock state
 - `VAmbientAudioManager` — zone-based environmental ambient audio; A/B crossfade pair + weather channel; components hosted on a spawned RF_Transient anchor AActor (subsystems cannot own components directly); binds to 5 dispatcher events; reference-counted PauseCount for combat mute
-- `VEquipmentEnhancementSystem` — tracks enhancement levels keyed by `DataAsset::GetFName()`; max level 5; costs scale by `Base + (Level × PerLevel)`; `SaveToSaveData / RestoreFromSaveData` must be called by VSaveManager
+- `VEquipmentEnhancementSystem` — tracks enhancement levels keyed by `DataAsset::GetFName()`; max level 5; costs scale by `Base + (Level × PerLevel)`; `SaveToSaveData / RestoreFromSaveData` called by VSaveManager (wired Phase 91)
 - `VFettlewickScheduler` — global query API for Fettlewick's current city and per-chapter inventory seed; bridges actor-level schedule to quest/achievement systems
 - `VFirstBootManager` — first-launch detection + settings persistence; reads/writes `VSaveSlots::Settings` (`"SaveSlot_Settings"`); fires `OnFirstBootSequenceBegin` / `OnFirstBootSequenceComplete`; **never delete this slot via VSaveManager**
 - `VTacticalAdvisorSystem` — zone threat intelligence, companion recommendations, combat advisories; reads `UVZoneThreatData` DataAssets assigned to `UVZoneData::ThreatProfile`; advisory is info-only, never gameplay-gating; Nullborn difficulty suppresses combat advisory display
 - `VBanterManager` — companion banter selection and queueing; binds to 8 VGameEventDispatcher delegates; 6-gate eligibility filter (party, approval, context, quest flag, per-line cooldown, per-companion cooldown); staleness selection (least-recently-spoken companion first); `NullriftWarnedZones TSet<FName>` member (not local static) for debounce; banter is transient — cooldowns reset per session, no save data; **Phase 89:** `TriggerAmbientLine(FVBanterLine)` BlueprintCallable fires ambient NPC lines through the same OnBanterLineReady pipeline — fires immediately if banter is not active, discards if banter is active (ambient = lowest priority)
-- `VCompanionRelationshipManager` — directional companion-to-companion relationship values; keyed by `"SubjectID|ObjectID"` **FString** (NOT FName — FName is case-insensitive, causing hash collisions on composite keys); tier thresholds at 20/50/80; `SaveToSaveData / RestoreFromSaveData` must be called by VSaveManager; `ResetAllRelationships()` called by VNewGamePlusManager
+- `VCompanionRelationshipManager` — directional companion-to-companion relationship values; keyed by `"SubjectID|ObjectID"` **FString** (NOT FName — FName is case-insensitive, causing hash collisions on composite keys); tier thresholds at 20/50/80; `SaveToSaveData / RestoreFromSaveData` called by VSaveManager (wired Phase 91); `ResetAllRelationships()` called by VNewGamePlusManager; **Phase 90:** `OnRelationshipTierChanged` (`FOnRelationshipTierChangedBP`, BlueprintAssignable) fires in `ApplyDelta()` BEFORE the VGameEventDispatcher path — Blueprint campfire managers bind here directly; fires once per direction (bBidirectional=true → fires twice); pair scene wiring must gate on EITHER direction reaching Close
 - `VPartyReactionSystem` — fires companion reaction lines to party events; binds to 4 dispatcher delegates; 6-gate eligibility filter; global cooldown 20s, per-companion 45s; applies `RelationshipValueDelta` after each fired line; cooldowns are session-only
 - `VCompanionObservationSystem` — fires world-observation lines on zone/nullrift/anchor/day events; tracks `FirstVisitedZones TSet<FName>` (zone added BEFORE observation fires); nullrift threshold at 0.5 (crossing from below only); `FiredObservationAssetNames TSet<FName>` for once-per-playthrough tracking; 60s global cooldown
 - `VSaveManager` — 3 manual slots + 1 auto-save + 1 settings-only slot (`VSaveSlots::Settings`); settings slot is never shown in the save/load UI
@@ -145,7 +153,7 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 
 ## Dialogue System — Ambient Bank Pattern (Phase 89)
 - Generic NPCs (guards, shopkeepers, townsfolk) use `UVAmbientDialogueBank` (UDataAsset) + `UVAmbientDialogueBankComponent` (UActorComponent) instead of full VDialogueData node trees
-- Asset naming: `DA_AmbientBank_<NPCArchetype>_<Kingdom>` (e.g. `DA_AmbientBank_Guard_Selmyra`)
+- Asset naming: `DA_AmbientBank_<NPCArchetype>_<Kingdom>` (e.g. `DA_AmbientBank_Guard_Selmyra`); Phase 90B added 3 Maren banks (total: 27)
 - `VNPCInteractable::Interact_Implementation()` checks ambient path FIRST — before the `!DialogueAsset` guard; lazily creates the component if missing; falls through to full dialogue tree if no eligible line
 - Ambient lines route through `VBanterManager::TriggerAmbientLine()` → `OnBanterLineReady` → Blueprint VBanterWidget — **zero new UI wiring needed**
 - `AmbientLineDefaultCooldownSeconds = 60.0f` in `ValdruunConstants::`; overridden per-bank by `UVAmbientDialogueBank::CooldownSeconds`
@@ -160,9 +168,16 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - Voryn audio bus routing: all lines → `VoiceBus_Voryn_Echo`; final True Ending defeat line (`VA_Voryn_Defeat_TE_Final`, text "Good.") → `VoiceBus_Clean`; Blueprint checks `VoiceLineID` in `OnBossDialogueLine` handler
 - `BossDialogueSubtitleHoldSeconds = 3.5f` in `ValdruunConstants::`
 
-## Campfire System — Key Rules (Phase 89 Polish)
+## Campfire System — Key Rules (Phase 89 Polish + Phase 90)
 - `VCampfireSystem::TriggerInnRestFromCurrentParty()` (BlueprintCallable) — convenience overload that auto-queries `VCompanionManager::GetAllRecruitedCompanions()` and `GetActiveParty()` then calls `TriggerInnRest()`; use this from inn rest Blueprints to avoid manually querying VCompanionManager first
 - `TriggerInnRest(RecruitedCompanions, ActiveParty)` remains the primary C++ entry point for cases where the caller already has the party arrays
+- **Phase 90 approval-tier scenes:** 32 scenes (8 companions × 4 tiers); all registered in `AVValdruunGameMode::BeginPlay()` via `RegisterScene()`; triggered by `OnApprovalTierChanged`; see `docs/blueprint-wiring-guide.md` Part 5 for full asset table
+- **Phase 90 pair scenes:** 4 pair scenes (`SerivaEssa`, `CassinSylara`, `TalvaraVoss`, `DavanKeth`); triggered by `VCompanionRelationshipManager::OnRelationshipTierChanged` at ≥ Close; see `docs/blueprint-wiring-guide.md` Part 7 for Blueprint pseudo-code
+
+## Quest Dialogue Phase Wiring (Phase 90)
+- 36 quest dialogue assets (`DA_Dialogue_Quest_<QuestID>`); root node selected by VDialogueManager based on flags: `{ID}_Complete=1` → Complete node; `{ID}_Started=1` → Repeat node; no flag → Intro/Offer node
+- `MillerChoice` flag uses int values 1=Report, 2=Bribe, 3=TurnIn (NOT a 0/1 flag); read with `GetFlag() == 1/2/3` in downstream quest checks
+- See `docs/blueprint-wiring-guide.md` Part 6 for full 36-quest asset table
 
 ## Equipment System — Dual-Path Armor Storage (Phases 58 + 77)
 - **Legacy path** — `TObjectPtr<UVItemData> Armor/Accessory` on `VEquipmentComponent`; used by `Equip()`; backward-compat
@@ -182,6 +197,15 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 ## Sound Test — Key Rule (Phase 85)
 - Track unlocks recorded by `VMusicCrossfadeManager` calling static `UVSoundTestWidget::UnlockTrack(World, TrackID, ZoneID)` on first-heard; unlock state stored in `FVSoundTestSaveData` on `FVProtagonistSaveData`; `StopTrack()` (and NativeDestruct) restores world music via `PreviewPreviousTrackID`
 
+## VSaveManager — Integration Conventions (Phase 91)
+- All subsystem headers in `VSaveManager.cpp` use **full path prefixes**: `#include "World/VZoneManager.h"`, `#include "Economy/VShopBuybackSystem.h"` — bare includes (`"VZoneManager.h"`) still compile but are banned in this file for clarity
+- All subsystem access pattern: `GI->GetSubsystem<UVSubsystem>()` where `GI` is the `UGameInstance*` already resolved at the top of `CollectSaveData` / `DistributeLoadedData`
+- **Enum TMaps** — USaveGame cannot serialize `TMap<FName, EVWeatherType>` directly; cast enum values to/from `uint8` and store as `TMap<FName, uint8>` (ZoneWeather pattern); same for TMap keys that are enums (cast to int32, as in QuestCountsPerTier)
+- **Complex type blobs** — serialize `TMap<FName, TArray<T>>` to `TArray<uint8>` via `FMemoryWriter(Blob, /*bIsPersistent=*/true)`; deserialize via `FMemoryReader(Blob, /*bIsPersistent=*/true)`; omitting `bIsPersistent` corrupts the reader offset; guard restore with `Blob.Num() > 0` (BuybackDataBlob pattern); **`T` must have `friend FArchive& operator<<` defined** — `GENERATED_BODY()` USTRUCTs do NOT auto-generate this (only NetSerialize does); see `FVBuybackEntry` in `Economy/VShopBuybackSystem.h` for the pattern
+- **Restore-order dependency** — if subsystem A needs a flag that subsystem B restores, read the flag directly from `SaveGame->DecisionFlags.Find(FName("..."))` instead of querying B; this avoids order-of-restore bugs (NoxvaelDossier_Delivered / VVeilboundDetectionSystem pattern)
+- **PQT/RumorBoard restore order** — `UVPersonalQuestTracker` and `UVRumorBoard` restore blocks must come AFTER the VQuestManager restore block; PQT validates stage IDs against live quest flags, so quest flags must be stable first
+- **Intentionally NOT saved** (by design): puzzle hint state (transient), formation state (reconstructed from actor positions), loot despawn timers (cleared on zone exit)
+
 ## VTypes.h Notable Additions (recent phases)
 - **Phase 86:** `EVBattleState` (Idle/Initializing/AwaitingInput/ResolvingAction/CheckingChains/ApplyingEffects/CheckingEndCondition/Victory/Defeat)
 - **Phase 85:** `EVFormationType` (Loose/VFormation[reserved]/SingleFile), `EVGalleryCategory` (StoryMoments/CompanionScenes/ArchonEncounters/MemoryStones/Endings), `EVLootDespawnReason` (TimerExpired/ZoneExited/Collected/ForceCleared)
@@ -194,8 +218,10 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - **Phase 73:** `EVEnemySkillType` (13), `EVEnemyTargetType` (9), `EVAIBehaviorMode` (6)
 
 ## VValdruunSaveGame.h Notable Additions (recent phases)
+- **Phase 91 (FVWorldSaveData):** `VisitedZoneIDs TArray<FName>`; `CurrentZoneID FName`; `DefeatedBossIDs TArray<FName>`; `ZoneBossMap TMap<FName,FName>`; `ExposedVeilboundIDs TArray<FName>`; `ZoneWeather TMap<FName,uint8>` — **USaveGame cannot serialize `TMap<FName, EVWeatherType>` directly; cast to/from uint8 in VSaveManager on both save and load** (same pattern as RegionRevealStates)
+- **Phase 91 (UVValdruunSaveGame):** `PersonalQuestActiveStages TMap<FName,FName>` (CompanionID → active stage ID); `PersonalQuestCompleted TArray<FName>`; `ReadRumorIDs TArray<FName>` (board contents NOT saved — only read history); `CumulativeUnveiledMarks int32`; `QuestCountsPerTier TMap<int32,int32>` — **key is EVQuestTier cast to int32** (USaveGame cannot serialize enum TMap keys directly)
 - **Phase 85:** `FVSoundTestSaveData` (UnlockedTrackIDs TArray<FName>, TrackFirstHeardZone TMap<FName,FName>); `FVPostGameStatsData` (combat/economy/guild/world/story int32 counters + MostKilledEnemyID FName) — both added to `FVProtagonistSaveData`; structs must be defined BEFORE FVProtagonistSaveData in the header
 - **Phase 84:** `BuybackDataBlob TArray<uint8>` on `FVProtagonistSaveData` (byte-blob serialization avoids circular header dependency with VShopBuybackSystem.h)
 
 ---
-**Last Updated:** 2026-04-16
+**Last Updated:** 2026-04-17
