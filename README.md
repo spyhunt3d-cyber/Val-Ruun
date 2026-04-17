@@ -220,6 +220,8 @@ cd valdruun
 | 90 | Content Completion & BP Surface Area — Maren ambient lines, 37 companion scenes, 36 quest dialogues, BP wiring guide Parts 5–7, `OnRelationshipTierChanged` BlueprintAssignable | ✅ Complete |
 | 91 | Save System Completeness Audit — 17 missing subsystem save/load paths wired in VSaveManager (ZoneManager, WeatherSystem, Buyback, Veilbound, UnveiledRank, RelationshipManager, etc.) | ✅ Complete |
 | 92 | Encounter Tuning & Spawn Population — `FVEnemyDef` stat budgets for all 38 enemies; `VAllEncountersData.h` with 43 named encounters across all 9 kingdoms + dungeon zones | ✅ Complete |
+| 93 | Integration Correctness Pass — VBattleManager boss dialogue/BossID/camera wiring, VProtagonist shadow MPC else-branch, VSaveManager protagonist actor save/restore | ✅ Complete |
+| 94 | Pre-Confirm Skill Preview + NG+ Phase Gates + Difficulty AI Audit — `VSkillPreviewSystem`, `VSkillPreviewWidget`, `bRequiresNGPlus` gate in VBossCharacter, VBurstSystem live difficulty wiring, VDownedStateSystem Easy auto-revive | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -229,12 +231,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~626 |
-| Total lines of C++ | ~181,780 |
+| C++ source files | ~630 |
+| Total lines of C++ | ~182,380 |
 | Game subsystems (UGameInstanceSubsystem) | 52 |
 | Actor components | 20 |
 | Data asset types (UDataAsset) | 56 |
-| UUserWidget screens | 65 |
+| UUserWidget screens | 66 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
 
@@ -242,12 +244,13 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 93 — (next pending phase)
+1. Phase 95 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
-3. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
-4. Populate BP_DataRegistry Blueprint subclass with all DataAssets
-5. Level streaming and campfire trigger volumes
-6. First playable prototype: combat encounter in Firstaria
+3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
+4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
+5. Populate BP_DataRegistry Blueprint subclass with all DataAssets
+6. Level streaming and campfire trigger volumes
+7. First playable prototype: combat encounter in Firstaria
 
 ---
 
