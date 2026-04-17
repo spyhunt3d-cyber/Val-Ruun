@@ -789,6 +789,19 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
             SaveGame->ProtagonistData.CurrentMP           = Proto->BaseStats.CurrentMP;
             SaveGame->ProtagonistData.SkillPointsAvailable = Proto->BaseStats.SkillPointsAvailable;
 
+            // ── Phase 96: Character creation fields ──────────────────────────
+            // CharacterName, race, class, and origin choice are set once during
+            // CompleteCharacterCreation() and must survive a save/load cycle.
+            // Previously only bIsShadow and stats were wired; these identity fields
+            // existed in both AVProtagonist and FVProtagonistSaveData but were
+            // silently dropped on every save — meaning every load reset the player
+            // to "unnamed Rimvael Ruinedge with origin 0".
+            SaveGame->ProtagonistData.CharacterName  = Proto->CharacterName;
+            SaveGame->ProtagonistData.ChosenRace     = Proto->PrimaryRace;
+            SaveGame->ProtagonistData.ChosenHalfRace = Proto->SecondaryRace;
+            SaveGame->ProtagonistData.ChosenClass    = Proto->ChosenClass;
+            SaveGame->ProtagonistData.OriginChoice   = Proto->OriginChoice;
+
             // ── Phase 95: Lv30 Mastery stat choice ──────────────────────────
             SaveGame->ProtagonistData.SelectedMasteryBonus = Proto->GetMasteryStatChoice();
 
@@ -1164,6 +1177,16 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
             Proto->BaseStats.CurrentHP            = SaveGame->ProtagonistData.CurrentHP;
             Proto->BaseStats.CurrentMP            = SaveGame->ProtagonistData.CurrentMP;
             Proto->BaseStats.SkillPointsAvailable = SaveGame->ProtagonistData.SkillPointsAvailable;
+
+            // ── Phase 96: Character creation fields restore ──────────────────
+            // Assign directly — these are identity fields, not derived values.
+            // No side-effects (CompleteCharacterCreation is NOT called here; that
+            // path is for first-time creation only and would fire delegates again).
+            Proto->CharacterName  = SaveGame->ProtagonistData.CharacterName;
+            Proto->PrimaryRace    = SaveGame->ProtagonistData.ChosenRace;
+            Proto->SecondaryRace  = SaveGame->ProtagonistData.ChosenHalfRace;
+            Proto->ChosenClass    = SaveGame->ProtagonistData.ChosenClass;
+            Proto->OriginChoice   = SaveGame->ProtagonistData.OriginChoice;
 
             // ── Phase 95: Lv30 Mastery choice ──────────────────────────────
             // Restore the stored choice directly onto the member variable.

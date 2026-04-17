@@ -333,6 +333,31 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 96 — Character Creation Save + Bond Items
+
+**Sub-Phase 96A — Character Creation Fields Wired in VSaveManager**
+- **Problem solved:** `CharacterName`, `PrimaryRace`, `SecondaryRace`, `ChosenClass`, `OriginChoice` existed in both `AVProtagonist` and `FVProtagonistSaveData` since character creation was built, but VSaveManager's `CollectSaveData` never read them and `DistributeLoadedData` never wrote them back. Every load silently reset the protagonist's identity to defaults.
+- **Sole file changed:** `Save/VSaveManager.cpp` — two blocks added, one in `CollectSaveData` (after Phase 95 stats block) and one in `DistributeLoadedData` (after Phase 95 additional stats, before shadow resolution)
+- **Collect block:** `SaveGame->ProtagonistData.CharacterName = Proto->CharacterName`, `ChosenRace = Proto->PrimaryRace`, `ChosenHalfRace = Proto->SecondaryRace`, `ChosenClass = Proto->ChosenClass`, `OriginChoice = Proto->OriginChoice`
+- **Restore block:** Direct member assignment on all 5 fields — `Proto->CharacterName = SaveGame->ProtagonistData.CharacterName`, etc. `CompleteCharacterCreation()` is NOT called on restore (that path fires delegates and is for first-time creation only); shadow resolution fires separately via the existing `ResolveFromShadow()` block below
+- No new includes needed — `Characters/VProtagonist.h` was already included in Phase 93
+
+**Deferred (confirmed blocked by missing C++ prerequisites):**
+- `UnlockedClassSkillNodeIDs / UnlockedWeaponSkillNodeIDs` — VSkillTree not yet attached to AVProtagonist (Phase 4 TODO on VBaseCharacter.cpp:356)
+- `EquippedWeaponSlot0/1` — VEquipmentComponent not yet a UPROPERTY on AVProtagonist or AVBaseCharacter (Phase 22 TODO); companion fields same dependency
+- These save fields exist in `FVProtagonistSaveData` and `FVCompanionSaveData` and will be wired when the underlying Phase 4/22 work is completed
+
+**Sub-Phase 96B — Companion Bond Items Added to VAllItemsData.h**
+- **8 new FName constants** in `VItemIDs` namespace: `BondItem_Keth`, `BondItem_Seriva`, `BondItem_Voss`, `BondItem_Sylara`, `BondItem_Cassin`, `BondItem_Talvara`, `BondItem_Essa`, `BondItem_Davan`
+- **8 new FVItemDef entries** in `VItemDefs` namespace: all `EVItemType::KeyItem`, `bIsStackable=false`, `StackLimit=1`, `bCanBeSold=false`, `bCanBeDiscarded=false`, `GoldValue=0`, `BlackMarketPrice=0`
+- Each item is the keepsake given at the Bond-tier campfire scene for its companion (per Phase 90 scripts)
+- GDD §22 True Ending requirement: "Kael's Ember + 2 companion Bond items + Noxvael dossier" — `KaelsEmber` and `NoxvaelIntelligenceDossier` already existed; the 8 bond items were the missing piece
+- No DataAsset editor work required — FName IDs are defined; Brenden assigns display names, icons, and lore text in UE5 Editor as `UVItemData` DataAssets named `DA_Item_BondItem_<Companion>`
+- IMPORTANT — Bond items are granted by `VCampfireSystem` / Blueprint at the Bond tier campfire scene trigger; they are NOT auto-granted by VSaveManager or VCompanionRelationshipManager — the campfire scene dialogue tree is the grant point (per Phase 90C scripts: "bond keepsake item at Bond tier")
+- IMPORTANT — `VInventoryProtectionSystem::bCanBeDiscarded = false` prevents the player from accidentally dropping a bond item; no extra code needed since that field is already set in the FVItemDef entry
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

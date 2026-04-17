@@ -199,6 +199,35 @@ namespace VItemIDs
      */
     inline const FName VeilboundIDKit         = TEXT("VeilboundIDKit");
 
+    // ─── COMPANION BOND ITEMS ─────────────────────────────────────────────────
+    // One keepsake per companion. Awarded at the Bond-tier campfire scene.
+    // GDD §22 True Ending: "Kael's Ember + 2 companion Bond items + Noxvael dossier."
+    // All are KeyItem type — cannot be sold, dropped, or stacked beyond 1.
+
+    /** A braided cord from Keth's first hunt. He says it's just rope. */
+    inline const FName BondItem_Keth          = TEXT("BondItem_Keth");
+
+    /** Seriva's handwritten tide chart — inaccurate in exactly the ways she likes. */
+    inline const FName BondItem_Seriva        = TEXT("BondItem_Seriva");
+
+    /** A page torn from a journal Voss claims he doesn't keep. */
+    inline const FName BondItem_Voss          = TEXT("BondItem_Voss");
+
+    /** A pressed fern from the grove where Sylara learned to stop apologizing. */
+    inline const FName BondItem_Sylara        = TEXT("BondItem_Sylara");
+
+    /** A cracked monocle Cassin insists still works fine. */
+    inline const FName BondItem_Cassin        = TEXT("BondItem_Cassin");
+
+    /** A cooling coal Talvara has kept since the Scorchwall siege. */
+    inline const FName BondItem_Talvara       = TEXT("BondItem_Talvara");
+
+    /** A ring etched by a Null Anchor that Essa survived alone. */
+    inline const FName BondItem_Essa          = TEXT("BondItem_Essa");
+
+    /** A letter Davan never sent, written to someone still in Fraterna. */
+    inline const FName BondItem_Davan         = TEXT("BondItem_Davan");
+
 
     // ─── CRAFTING MATERIALS ───────────────────────────────────────────────────
 
@@ -329,6 +358,19 @@ namespace VItemDefs
      * bCanBeSold=false: Black Market items cannot be re-sold.
      */
     inline const FVItemDef VeilboundIDKit       = { VItemIDs::VeilboundIDKit,    EVItemType::KeyItem, false, 3, false, false, 0, 300, false };
+
+    // ─── COMPANION BOND ITEMS ─────────────────────────────────────────────────
+    // Companion keepsakes awarded at Bond-tier campfire scenes.
+    // bIsStackable=false, bCanBeSold=false, bCanBeDiscarded=false, GoldValue=0.
+    // Stack limit 1 — player can only ever receive one per companion.
+    inline const FVItemDef BondItem_Keth        = { VItemIDs::BondItem_Keth,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Seriva      = { VItemIDs::BondItem_Seriva,   EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Voss        = { VItemIDs::BondItem_Voss,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Sylara      = { VItemIDs::BondItem_Sylara,   EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Cassin      = { VItemIDs::BondItem_Cassin,   EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Talvara     = { VItemIDs::BondItem_Talvara,  EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Essa        = { VItemIDs::BondItem_Essa,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef BondItem_Davan       = { VItemIDs::BondItem_Davan,    EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
 
 
     // ─── CRAFTING MATERIALS ───────────────────────────────────────────────────

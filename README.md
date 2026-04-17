@@ -223,6 +223,7 @@ cd valdruun
 | 93 | Integration Correctness Pass — VBattleManager boss dialogue/BossID/camera wiring, VProtagonist shadow MPC else-branch, VSaveManager protagonist actor save/restore | ✅ Complete |
 | 94 | Pre-Confirm Skill Preview + NG+ Phase Gates + Difficulty AI Audit — `VSkillPreviewSystem`, `VSkillPreviewWidget`, `bRequiresNGPlus` gate in VBossCharacter, VBurstSystem live difficulty wiring, VDownedStateSystem Easy auto-revive | ✅ Complete |
 | 95 | Gap Closure & Save Audit — Inn HP/MP restore difficulty-scaled, VDownedStateSystem + VEscapeSystem wired into VBattleManager loop, EVMasteryStatChoice Lv30 delegate + persistence, Easy companion AI aggressiveness, inventory/hotbar/companion/achievement save blocks | ✅ Complete |
+| 96 | Character Creation Save + Bond Items — CharacterName/race/class/origin wired in VSaveManager; 8 companion bond item definitions added to VAllItemsData.h | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -233,19 +234,19 @@ cd valdruun
 | Metric | Count |
 |--------|-------|
 | C++ source files | ~630 |
-| Total lines of C++ | ~182,570 |
+| Total lines of C++ | ~182,670 |
 | Game subsystems (UGameInstanceSubsystem) | 52 |
 | Actor components | 20 |
 | Data asset types (UDataAsset) | 56 |
 | UUserWidget screens | 66 |
 | Save structs | 14 |
-| Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 307 |
+| Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 315 |
 
 ---
 
 ## Next Steps
 
-1. Phase 96 — (next pending phase)
+1. Phase 97 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
