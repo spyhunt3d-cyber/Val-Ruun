@@ -39,6 +39,10 @@
 #include "Progression/VNewGamePlusManager.h"
 #include "UI/VTutorialManager.h"
 
+// Actor lookups for protagonist save/restore (TActorIterator requires EngineUtils.h)
+#include "Characters/VProtagonist.h"
+#include "EngineUtils.h"
+
 
 // =============================================================================
 // LIFECYCLE
@@ -758,19 +762,28 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         EnhSys->SaveToSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
     }
 
-    // ── Protagonist & Companions ──────────────────────────────────────────────
-    // These require the protagonist AVBaseCharacter and companion actors, which
-    // are found via the world context. In this phase we log warnings if they
-    // are not available  -  full wiring happens when character actors are set up.
-    // The inventory is read from VInventoryComponent if it can be found.
-    //
-    // This is intentionally a stub  -  it prevents crashes when saving before
-    // characters are fully wired up. Replace these warnings with real lookups
-    // once VProtagonist and companion actors are spawned by the game mode.
-    UE_LOG(LogTemp, Warning,
-        TEXT("UVSaveManager::CollectSaveData  -  Protagonist and companion actor data "
-             "not yet collected (requires VCharacterRegistry or GameMode reference). "
-             "These will be empty in this save. Wire up in Phase 9."));
+    // ── Protagonist actor data ────────────────────────────────────────────────
+    // Collect Level, XP, and shadow state from the live protagonist actor.
+    // TActorIterator finds the actor in the current world. There is always exactly
+    // one AVProtagonist; break after the first match to avoid unnecessary iteration.
+    if (UWorld* World = GetWorld())
+    {
+        for (TActorIterator<AVProtagonist> It(World); It; ++It)
+        {
+            AVProtagonist* Proto = *It;
+            // Level and XP live in FVCharacterStats BaseStats on AVBaseCharacter.
+            SaveGame->ProtagonistData.Level     = Proto->BaseStats.Level;
+            SaveGame->ProtagonistData.CurrentXP = Proto->BaseStats.CurrentXP;
+            SaveGame->ProtagonistData.bIsShadow = Proto->bIsShadow;
+            break; // Only one protagonist
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSaveManager::CollectSaveData  -  GetWorld() null; "
+                 "protagonist actor data not collected."));
+    }
 
     return SaveGame;
 }
@@ -1067,13 +1080,36 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
         EnhSys->RestoreFromSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
     }
 
-    // ── Protagonist & Companions ──────────────────────────────────────────────
-    // Restoring protagonist/companion actor data (FVCharacterStats, skills,
-    // inventory) requires finding the actor instances in the world.
-    // This is left as a stub until Phase 9 (UI/GameMode wiring).
-    UE_LOG(LogTemp, Warning,
-        TEXT("UVSaveManager::DistributeLoadedData  -  Protagonist and companion actor "
-             "restore is stubbed. Wire up VCharacterRegistry in Phase 9."));
+    // ── Protagonist actor data ────────────────────────────────────────────────
+    // Push saved Level, XP, and shadow state back onto the live protagonist actor.
+    // BeginPlay has already run at this point; we call ResolveFromShadow() if
+    // the save says the shadow was resolved, which drives the MPC transition and
+    // fires OnShadowResolved() for Blueprint to show the character creation screen.
+    if (UWorld* World = GetWorld())
+    {
+        for (TActorIterator<AVProtagonist> It(World); It; ++It)
+        {
+            AVProtagonist* Proto = *It;
+            // Level and XP live in FVCharacterStats BaseStats on AVBaseCharacter.
+            Proto->BaseStats.Level     = SaveGame->ProtagonistData.Level;
+            Proto->BaseStats.CurrentXP = SaveGame->ProtagonistData.CurrentXP;
+            Proto->bIsShadow           = SaveGame->ProtagonistData.bIsShadow;
+            // If shadow was already resolved, trigger the resolution again so the
+            // MPC and character-creation flag state match the loaded save.
+            // ResolveFromShadow() is idempotent — safe to call even if already resolved.
+            if (!Proto->bIsShadow)
+            {
+                Proto->ResolveFromShadow();
+            }
+            break; // Only one protagonist
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVSaveManager::DistributeLoadedData  -  GetWorld() null; "
+                 "protagonist actor data not restored."));
+    }
 
     UE_LOG(LogTemp, Log,
         TEXT("UVSaveManager: Loaded data distributed to all subsystems. "

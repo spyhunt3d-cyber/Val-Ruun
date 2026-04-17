@@ -27,6 +27,9 @@ class UVTurnOrderWidget;
 class UVEncounterData;
 class UVLootManager;
 class UVExperienceManager;
+class AVBossCharacter;   // for boss dialogue on victory
+class AVCameraManager;   // for combat camera transitions
+class UVQuestManager;    // for True Ending eligibility check
 
 
 // =============================================================================
@@ -497,6 +500,15 @@ private:
      * EndCombat() uses this to route to BossReward instead of standard Exploring.
      */
     bool bCurrentEncounterIsBoss = false;
+
+    /**
+     * Weak ref to the boss actor for the current encounter, or null for standard fights.
+     * Set in InitiateCombat() by scanning AllCombatants for AVBossCharacter.
+     * Used in EndCombat() to call PlayDefeatDialogue() and resolve BossID.
+     * Cleared in ClearCombatState().
+     */
+    UPROPERTY()
+    TWeakObjectPtr<AVBossCharacter> BattleBossActor;
 
     /**
      * Round counter — incremented each time CurrentTurnIndex wraps to 0.

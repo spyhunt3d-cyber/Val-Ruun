@@ -113,6 +113,18 @@ void AVProtagonist::BeginPlay()
 			}
 		}
 	}
+	else if (ShadowMPC)
+	{
+		// Shadow has already been resolved (loaded from a save where bIsShadow == false,
+		// or after character creation). Explicitly zero the MPC parameter so a stale
+		// editor default or a previous scene value does not leave the protagonist
+		// rendering as a silhouette on level reload.
+		if (UMaterialParameterCollectionInstance* MPC_Instance =
+		        GetWorld()->GetParameterCollectionInstance(ShadowMPC))
+		{
+			MPC_Instance->SetScalarParameterValue(TEXT("ShadowIntensity"), 0.0f);
+		}
+	}
 }
 
 void AVProtagonist::EndPlay(const EEndPlayReason::Type EndPlayReason)

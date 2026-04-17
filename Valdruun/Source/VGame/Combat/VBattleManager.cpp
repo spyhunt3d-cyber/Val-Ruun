@@ -26,6 +26,12 @@
 #include "Progression/VExperienceManager.h"
 #include "Companions/VCompanionManager.h"
 
+// Phase 93 integration — boss dialogue, camera, True Ending check
+#include "AI/VBossCharacter.h"          // PlayDefeatDialogue, BossDialogueData
+#include "Dialogue/VBossDialogueData.h" // UVBossDialogueData::BossID (VBossCharacter.h only forward-declares it)
+#include "Camera/VCameraManager.h"     // NotifyCombatStarted, NotifyBossEncounterStarted
+#include "Quests/VQuestManager.h"      // GetFlag for NoxvaelDossier_Delivered
+
 // UE5 engine
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -307,6 +313,32 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
         AllCombatants.Num(),
         bCurrentEncounterIsBoss ? TEXT("true") : TEXT("false"));
 
+    // ── Step 12b: Identify boss actor and trigger camera transition ───────────
+    // Scan AllCombatants for any AVBossCharacter so EndCombat can fire boss VO.
+    // VBossCharacter is a subclass of AVBaseCharacter — Cast<> is safe here.
+    BattleBossActor.Reset();
+    for (AVBaseCharacter* C : AllCombatants)
+    {
+        if (AVBossCharacter* Boss = Cast<AVBossCharacter>(C))
+        {
+            BattleBossActor = Boss;
+            break;
+        }
+    }
+
+    // Notify VCameraManager to transition from exploration to combat framing.
+    // VCameraManager is a level actor (not a subsystem) — find it via TActorIterator.
+    for (TActorIterator<AVCameraManager> It(World); It; ++It)
+    {
+        (*It)->NotifyCombatStarted(Params.BattleCenter);
+        if (BattleBossActor.IsValid())
+        {
+            // Boss encounter triggers a tighter, more dramatic camera preset.
+            (*It)->NotifyBossEncounterStarted();
+        }
+        break; // Only one AVCameraManager per level
+    }
+
     // ── Step 13: Start the ATB loop ───────────────────────────────────────────
     SetBattleState(EVBattleState::AwaitingInput);
     BeginNextTurn();
@@ -557,10 +589,22 @@ void UVBattleManager::EndCombat(bool bVictory)
         {
             // Boss victories notify the flow manager so BossReward/TrueEndingCheck logic runs.
             // Standard victories return to Exploring automatically — Blueprint handles the transition.
-            if (bCurrentEncounterIsBoss)
+            if (bCurrentEncounterIsBoss && BattleBossActor.IsValid())
             {
-                // BossID is resolved by Blueprint from the actor — pass NAME_None as fallback.
-                CachedFlowManager->NotifyBossDefeated(NAME_None);
+                // Fire boss defeat VO before clearing combat state.
+                // True Ending eligibility requires the NoxvaelDossier_Delivered quest flag.
+                UVQuestManager* QuestMgr = GetGameInstance()->GetSubsystem<UVQuestManager>();
+                const bool bTrueEndingEligible = QuestMgr &&
+                    QuestMgr->GetFlag(FName("NoxvaelDossier_Delivered")) > 0;
+                BattleBossActor->PlayDefeatDialogue(bTrueEndingEligible);
+
+                // Resolve BossID from the boss's dialogue DataAsset for the flow manager.
+                FName BossID = NAME_None;
+                if (BattleBossActor->BossDialogueData)
+                {
+                    BossID = BattleBossActor->BossDialogueData->BossID;
+                }
+                CachedFlowManager->NotifyBossDefeated(BossID);
             }
             // No action needed for standard victories — Blueprint reacts to OnCombatEnded.
         }
@@ -611,6 +655,7 @@ void UVBattleManager::ClearCombatState()
     AllCombatants.Reset();
     CanonicalCombatComponent.Reset();
     PendingTurnCharacter.Reset();
+    BattleBossActor.Reset();     // Release boss actor ref so GC can collect it.
     bCurrentEncounterIsBoss = false;
     CurrentRound = 0;
 

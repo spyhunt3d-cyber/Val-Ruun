@@ -233,6 +233,32 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 93 — Integration Correctness Pass
+
+**No new files created.** Four correctness gaps closed across three existing files.
+
+**Gap 1 — VBattleManager: Boss Dialogue + Camera (VBattleManager.h/.cpp)**
+- Added `AVBossCharacter` and `AVCameraManager` forward declarations to VBattleManager.h
+- Added `TWeakObjectPtr<AVBossCharacter> BattleBossActor` private UPROPERTY — set in InitiateCombat by scanning AllCombatants for the first AVBossCharacter; cleared in ClearCombatState
+- Added includes: `AI/VBossCharacter.h`, `Dialogue/VBossDialogueData.h` (required because VBossCharacter.h only forward-declares UVBossDialogueData — accessing `->BossID` requires the full type), `Camera/VCameraManager.h`, `Quests/VQuestManager.h`
+- InitiateCombat Step 12b: boss scan + TActorIterator<AVCameraManager> → `NotifyCombatStarted(BattleCenter)` + `NotifyBossEncounterStarted()` on boss fights
+- EndCombat victory path: `BattleBossActor->PlayDefeatDialogue(bTrueEndingEligible)` fires boss VO before ClearCombatState; BossID resolved from `BattleBossActor->BossDialogueData->BossID` for `NotifyBossDefeated()` (was hardcoded NAME_None)
+- ClearCombatState: `BattleBossActor.Reset()` added alongside the other weak-ptr clears
+
+**Gap 2 — VProtagonist: Shadow MPC else-branch (VProtagonist.cpp)**
+- BeginPlay was missing an `else if (ShadowMPC)` clause — on any level reload with a save where `bIsShadow == false`, ShadowIntensity stayed at the editor default instead of being explicitly zeroed
+- Added `else if (ShadowMPC)` branch that calls `GetParameterCollectionInstance(ShadowMPC)->SetScalarParameterValue(TEXT("ShadowIntensity"), 0.0f)` — mirrors the existing true-branch pattern; both branches now explicit
+
+**Gap 3 — VSaveManager: Protagonist actor save/restore (VSaveManager.cpp)**
+- Replaced long-standing "Wire up in Phase 9" stub warnings with real TActorIterator<AVProtagonist> blocks in both CollectSaveData and DistributeLoadedData
+- CollectSaveData: reads `Proto->BaseStats.Level`, `Proto->BaseStats.CurrentXP`, `Proto->bIsShadow` → `FVProtagonistSaveData`
+- DistributeLoadedData: writes Level/XP back to `BaseStats`, restores `bIsShadow`, then calls `Proto->ResolveFromShadow()` if shadow is already resolved (so MPC and Blueprint-visible state match the save)
+- Added includes: `Characters/VProtagonist.h`, `EngineUtils.h`
+- IMPORTANT — `Level` and `CurrentXP` are on `FVCharacterStats BaseStats`, NOT direct members of AVProtagonist; access as `Proto->BaseStats.Level`
+- IMPORTANT — Companion Level/XP are NOT restored here — per-companion data is tracked by VCompanionManager; scoped to protagonist only to avoid unbounded scope creep
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```
