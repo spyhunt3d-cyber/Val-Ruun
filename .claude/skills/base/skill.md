@@ -42,6 +42,14 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 7. **Difficulty is live** — always read from `VDifficultySubsystem` at runtime; never cache at spawn time
 8. **Read before editing** — never rewrite a completed file; read it first and edit only what's needed
 
+## UHT Rules (Unreal Header Tool — stricter than the compiler)
+UHT parses headers before clang; violations cause build failure at parse time, not compile time:
+- **Delegate macros must be single-line** — `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMyDelegate, int32, Value);` never split across lines
+- **`DECLARE_DYNAMIC_MULTICAST_DELEGATE` must appear BEFORE `UCLASS()`** in the header — placing it inside or after the class body causes a UHT parse error
+- **No nested containers in UPROPERTY** — `TArray<TArray<T>>` is not allowed; wrap the inner array in a USTRUCT (`FVBossPhaseLineSet` pattern used in VBossDialogueData.h)
+- **No `#if` / `#ifdef` guards inside USTRUCT or UCLASS bodies** — preprocessor conditionals inside reflected types confuse UHT; move guards outside the struct or use a separate non-reflected helper
+- **TObjectPtr only for UPROPERTY members** — raw pointers are fine for locals and function params; `TObjectPtr<T>` is UHT-required for reflected GC-tracked references
+
 ## DO NOT Recreate
 ~625 source files already exist. Full list in `CLAUDE.md` under "DO NOT RECREATE". Key roots:
 - All `Combat/`, `Characters/`, `Classes/`, `World/`, `Quests/`, `Items/`, `UI/`, `Save/`, `Audio/`, `NPC/`, `Economy/`, `Core/`, `Data/`, `Companions/`, `AI/`, `Dialogue/` subdirectories are populated

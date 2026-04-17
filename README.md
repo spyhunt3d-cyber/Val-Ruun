@@ -217,6 +217,7 @@ cd valdruun
 | 88 | QA Polish Pass (GDD Part 14 Verification) | ✅ Complete |
 | 89 | Dialogue Flesh-Out — Ambient Banks, Boss Dialogue, Voryn Script, 72 Ambient Lines, 5 Campfire Scenes & Wiring Reference | ✅ Complete |
 | 89 Polish | Blueprint Hook Audit — `GetCurrentNodeData`, `VoiceLineRegistry`, `TriggerInnRestFromCurrentParty`, `GetStatsWithModifiers` | ✅ Complete |
+| 90 | Content Completion & BP Surface Area — Maren ambient lines, 37 companion scenes, 36 quest dialogues, BP wiring guide Parts 5–7, `OnRelationshipTierChanged` BlueprintAssignable | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -239,7 +240,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 90 — (next pending phase)
+1. Phase 91 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
 4. Populate BP_DataRegistry Blueprint subclass with all DataAssets

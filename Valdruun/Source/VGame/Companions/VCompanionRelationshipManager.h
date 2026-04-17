@@ -29,6 +29,21 @@
 class UVRelationshipData;
 struct FVProtagonistSaveData;
 
+// ─── Delegate Declarations ─────────────────────────────────────────────────────
+
+/**
+ * Fires when two companions' relationship crosses a tier boundary.
+ * Blueprint campfire managers and party-reaction widgets bind to this to
+ * trigger pair campfire scenes when both companions reach Warm tier.
+ * Broadcasts for Subject→Object (and again for Object→Subject if bBidirectional).
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnRelationshipTierChangedBP,
+    FName, SubjectCompanionID,
+    FName, ObjectCompanionID,
+    EVRelationshipTier, NewTier);
+
+// ──────────────────────────────────────────────────────────────────────────────
+
 /**
  * UVCompanionRelationshipManager
  *
@@ -55,6 +70,18 @@ class VGAME_API UVCompanionRelationshipManager : public UGameInstanceSubsystem
     GENERATED_BODY()
 
 public:
+
+    // ── Delegates ─────────────────────────────────────────────────────────────
+
+    /**
+     * Fires when a relationship tier changes (e.g., Cordial → Close).
+     * Blueprint campfire managers bind here to check pair scene eligibility
+     * without needing to go through VGameEventDispatcher.
+     * Always fires; use IsAtLeastTier() inside the handler to gate scene triggers.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Valdruun|Relationships")
+    FOnRelationshipTierChangedBP OnRelationshipTierChanged;
+
 
     // ── Subsystem lifecycle ───────────────────────────────────────────────────
 

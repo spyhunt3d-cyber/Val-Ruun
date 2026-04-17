@@ -3,9 +3,8 @@
 #include "CoreMinimal.h"
 #include "UObject/NoExportTypes.h"
 #include "VTypes.h"
+#include "Characters/VBaseCharacter.h"
 #include "VDownedStateSystem.generated.h"
-
-class AVBaseCharacter;
 
 // ─── Delegate Declarations ────────────────────────────────────────────────────
 

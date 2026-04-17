@@ -11,6 +11,7 @@
 #include "VGameFlowManager.h"               // GetCurrentFlowState()
 #include "VGameConstants.h"                 // BanterGlobal/Combat/PerCompanion/LineCooldown
 #include "Engine/GameInstance.h"
+#include "GameFramework/GameModeBase.h"
 #include "Kismet/GameplayStatics.h"
 
 // ── USubsystem lifecycle ──────────────────────────────────────────────────────

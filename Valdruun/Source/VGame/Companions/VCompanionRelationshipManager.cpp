@@ -338,7 +338,11 @@ void UVCompanionRelationshipManager::ApplyDelta(FName SubjectID, FName ObjectID,
     const EVRelationshipTier NewTier = ValueToTier(NewValue);
     if (NewTier != OldTier)
     {
-        // Find the dispatcher and broadcast the tier change.
+        // Broadcast via the direct BlueprintAssignable delegate first — this is
+        // the primary path for Blueprint campfire managers binding on this subsystem.
+        OnRelationshipTierChanged.Broadcast(SubjectID, ObjectID, NewTier);
+
+        // Also broadcast via VGameEventDispatcher for C++ systems and legacy bindings.
         UGameInstance* GI = GetGameInstance();
         if (GI)
         {

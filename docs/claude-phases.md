@@ -139,6 +139,39 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 90 — Content Completion & Blueprint Surface Area
+
+**Sub-Phase 90A — C++ Blueprint Surface Area Fix**
+- `VCompanionRelationshipManager` (Companions/VCompanionRelationshipManager.h/.cpp) — added `FOnRelationshipTierChangedBP` `DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams` and `UPROPERTY(BlueprintAssignable)` `OnRelationshipTierChanged` delegate; `ApplyDelta()` now broadcasts this delegate BEFORE the existing `VGameEventDispatcher` path so Blueprint campfire managers can bind directly without routing through the dispatcher
+- **Compile fixes also in this phase:** `VDownedStateSystem.h` replaced `class AVBaseCharacter;` forward declaration with `#include "Characters/VBaseCharacter.h"` (TWeakObjectPtr needs complete type); `VBanterManager.cpp` added `#include "GameFramework/GameModeBase.h"` (AGameModeBase was incomplete for Cast<>)
+- IMPORTANT — `OnRelationshipTierChanged` fires **per direction**; bBidirectional=true triggers it twice; pair scene wiring must gate on EITHER direction reaching the threshold, not both
+
+**Sub-Phase 90B — Maren Ambient Lines**
+- Added 9 Maren ambient lines to `docs/game-bible/valdruun_dialogue_scripts.md` — 3 Guard (VA_Maren_Guard_01-03), 3 Shopkeeper (VA_Maren_Shopkeeper_01-03), 3 Townsfolk (VA_Maren_Townsfolk_01-03)
+- Voice pillars: resonant consonants (TH, M, R, D), water-adjacent vocabulary, surface-dweller (-an/-en) vs deep-dweller (-al/-ell) class distinction
+- 3 new ambient bank assets: `DA_AmbientBank_Guard_Maren`, `DA_AmbientBank_Shopkeeper_Maren`, `DA_AmbientBank_Townsfolk_Maren` (total banks now 27)
+
+**Sub-Phase 90C — Companion Dialogue (37 scenes)**
+- 5 companion recruitment scenes added to scripts: `DA_Dialogue_Quest_AKitNamedKeth` (Keth, Firstaria), `DA_Dialogue_Seriva_Intro` (Tidegate dockside), `DA_Dialogue_Sylara_Intro` (Dawnmere grove), `DA_Dialogue_Talvara_Intro` (Scorchwall ember-forge), `DA_Dialogue_Davan_Intro` (Fraterna ruins); each ~6 nodes, 4-choice branch at node 3, YES/NO recruitment at node 5
+- 32 approval-tier campfire scenes: all 8 companions × 4 tiers (Guarded→Open, Open→Trusted, Trusted→Bond, Bond milestone); Keth _S03-_S06, Seriva _S01-_S04, Voss _S03-_S06, Sylara _S01-_S04, Cassin _S03-_S06, Talvara _S01-_S04, Essa _S02-_S05, Davan _S01-_S04; each with bond keepsake item at Bond tier
+- 4 pair campfire scenes: `DA_Dialogue_Campfire_SerivaEssa_01`, `CassinSylara_01`, `TalvaraVoss_01`, `DavanKeth_01`; triggered by `OnRelationshipTierChanged` at ≥ Close tier
+- IMPORTANT — Asset numbering continues Phase 89: Keth starts at _S03 (not _S01), Voss at _S03, Essa at _S02; check CLAUDE.md Phase 89 notes for existing scene numbers
+
+**Sub-Phase 90D — Quest Chain Dialogue (36 quests)**
+- 5 story quests with full node trees added to scripts: SmokeOnTheRidge (8 nodes, Pelrath contact), TheMissingMiller (12 nodes, MillerChoice flag = Report/Bribe/TurnIn), IntoTheHush (8 nodes, Aldric contact), TheRoadOpens (6 nodes, Verel cartographer), AKitNamedKeth acceptance beat (4 nodes, Keth rules scene)
+- 20 side quests × 4 dialogue phases each: Intro, Offer (YES/NO sets {QuestID}_Started=1), Complete, Repeat; kingdom voice applied per contact city
+- 10 Black Board quests × 3 phases: Board Description (clinical, gated by prerequisite flag), Contact Intro (anonymous operative, sets BB_{QuestID}_Started=1), Complete (terse); BB_DossierDelivery sets `NoxvaelDossier_Delivered=1` on complete (True Ending flag)
+- Asset naming: `DA_Dialogue_Quest_<QuestID>` for all 36 — IDs match `VQuestIDs` namespace exactly
+- IMPORTANT — `MillerChoice` flag is not a 0/1 flag; it takes string-equivalent values Report/Bribe/TurnIn stored as FName; VQuestManager `SetFlag` using value 1=Report, 2=Bribe, 3=TurnIn; read with `GetFlag() == 1/2/3` in downstream quest checks
+
+**Sub-Phase 90E — Blueprint Wiring Guide Expansion**
+- `docs/blueprint-wiring-guide.md`: appended Parts 5–7 (+249 lines, 714 → 963 lines total)
+- Part 5: Companion approval scene wiring — full event chain `OnApprovalTierChanged → HasScenePlayed → IsCompanionActive → GetFlag → QueueScene → TriggerInnRestFromCurrentParty`; complete 32-scene asset table with MinApprovalTier and prerequisite quest flags; `RegisterScene()` call site is `AVValdruunGameMode::BeginPlay()`
+- Part 6: Quest giver dialogue phase wiring — flag-switching mechanism (Complete > Started > none), full 36-quest asset table, VNPCInteractable assignment notes
+- Part 7: Pair scene relationship wiring — `OnRelationshipTierChanged` → 4 pair DataAssets; Blueprint pseudo-code for BP_VCampfireManager handler; note on bidirectional firing
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```
