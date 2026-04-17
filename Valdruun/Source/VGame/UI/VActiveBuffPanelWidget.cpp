@@ -1,6 +1,8 @@
 #include "VActiveBuffPanelWidget.h"
 #include "../Characters/VBaseCharacter.h"
 #include "../Combat/VStatusEffectManager.h"
+#include "../Combat/VBuffStackManager.h"   // FVBuffData, ActiveBuffs (Phase 98)
+#include "../Combat/VBuffData.h"           // EVStatType (Phase 98)
 #include "../VGameConstants.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,12 +33,33 @@ void UVActiveBuffPanelWidget::RefreshFromCharacter()
         return;
     }
 
-    // ── Active Buffs (Phase TODO: VBuffStackManager) ─────────────────────────
-    // VBuffStackManager does not exist yet. We fire an empty buffs array so
-    // Blueprint can display "No active buffs" in the top section.
-    // When VBuffStackManager is implemented, replace this empty array with
-    // a call to that manager's GetActiveBuffEntries() function.
+    // ── Active Buffs (VBuffStackManager — Phase 51, wired in Phase 98) ────────
+    // VBuffStackManager holds all active stat-modifying buffs and debuffs on the
+    // character as FVBuffData entries. We filter to positive entries (bIsDebuff=false)
+    // and convert each to an FVActiveBuffEntry for the Blueprint row widgets.
     TArray<FVActiveBuffEntry> Buffs;
+
+    UVBuffStackManager* BuffMgr = Character->FindComponentByClass<UVBuffStackManager>();
+    if (BuffMgr)
+    {
+        for (const FVBuffData& Buff : BuffMgr->ActiveBuffs)
+        {
+            // Only show positive buffs in the top section.
+            // Debuffs (stat penalties) are shown in the debuff section via VStatusEffectManager.
+            if (Buff.bIsDebuff)
+            {
+                continue;
+            }
+
+            FVActiveBuffEntry Entry;
+            Entry.BuffName       = FText::FromName(Buff.BuffID);
+            Entry.TurnsRemaining = Buff.DurationTurns; // 0 = permanent (Frenzy, racial)
+            Entry.SourceName     = FText::FromName(Buff.Source);
+            Entry.RowColor       = FLinearColor(0.4f, 0.9f, 0.5f, 1.0f); // green
+
+            Buffs.Add(Entry);
+        }
+    }
 
     // ── Active Debuffs (from VStatusEffectManager) ───────────────────────────
     TArray<FVStatusEffectDisplayEntry> Debuffs;

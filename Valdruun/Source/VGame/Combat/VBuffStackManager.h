@@ -333,4 +333,13 @@ private:
      * @return           True if the entry contributes to this stat.
      */
     static bool StatMatches(const FVBuffData& BuffEntry, EVStatType QueryStat);
+
+    /**
+     * Trigger a full stat recalculation via VStatRecalculationSystem.
+     * Called after any change to ActiveBuffs (apply or expire) so stat panels
+     * and GetStatWithModifiers() callers see an up-to-date value immediately.
+     *
+     * Phase 98 hookup — no-op if OwnerCharacter is invalid or subsystem not found.
+     */
+    void TriggerStatRecalculation();
 };

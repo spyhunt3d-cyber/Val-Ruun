@@ -2,6 +2,10 @@
 #include "VGameConstants.h"
 #include "Characters/VBaseCharacter.h"   // Used for owner pointer type and log names
 
+// Phase 98: trigger stat recalculation after buff apply/expire so cached modifier
+// values (used by stat panel widgets) reflect the current active buff set immediately.
+#include "Items/VStatRecalculationSystem.h"
+
 
 // =============================================================================
 // CONSTRUCTOR
@@ -105,6 +109,9 @@ void UVBuffStackManager::ApplyBuff(const FVBuffData& InBuff)
         InBuff.DurationTurns,
         CurrentStacks + 1,
         StackCap);
+
+    // Phase 98: rebuild cached stats immediately so stat panels show the new modifier.
+    TriggerStatRecalculation();
 }
 
 
@@ -320,6 +327,10 @@ void UVBuffStackManager::TickBuffs()
                 *Buff.Source.ToString());
 
             ActiveBuffs.RemoveAt(i);
+
+            // Phase 98: rebuild cached stats immediately so stat panels reflect the expiry.
+            // Called inside the loop because each expiry is an independent modifier change.
+            TriggerStatRecalculation();
         }
     }
 }
@@ -438,4 +449,30 @@ bool UVBuffStackManager::StatMatches(const FVBuffData& BuffEntry, EVStatType Que
     // OR if it targets All stats (applies to every stat simultaneously).
     return BuffEntry.AffectedStat == QueryStat
         || BuffEntry.AffectedStat == EVStatType::All;
+}
+
+
+void UVBuffStackManager::TriggerStatRecalculation()
+{
+    // Resolve the owner character — OwnerCharacter is a TWeakObjectPtr so it may
+    // become invalid if the actor is destroyed mid-combat.
+    AVBaseCharacter* Owner = OwnerCharacter.Get();
+    if (!Owner)
+    {
+        return;
+    }
+
+    // VStatRecalculationSystem is a UGameInstanceSubsystem — consistent with
+    // the access pattern in VEquipmentComponent and VEquipmentEnhancementSystem.
+    UGameInstance* GI = Owner->GetGameInstance();
+    if (!GI)
+    {
+        return;
+    }
+
+    UVStatRecalculationSystem* RecalcSys = GI->GetSubsystem<UVStatRecalculationSystem>();
+    if (RecalcSys)
+    {
+        RecalcSys->RecalculateAll(Owner);
+    }
 }

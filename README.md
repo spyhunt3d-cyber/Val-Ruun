@@ -247,7 +247,8 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 98 — (next pending phase)
+1. Phase 98 — Codebase Audit: TODO drift closure (VStatBreakdownWidget mastery/difficulty display, VActiveBuffPanelWidget VBuffStackManager wiring, VBaseCharacter NG+ cap, VDungeonZone lock gate, VHalfRaceComponent + VBuffStackManager RecalculateAll hookups) ✓
+2. Phase 99 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

@@ -4,6 +4,9 @@
 // is the player pawn when the zone boundary trigger fires.
 #include "GameFramework/Pawn.h"
 
+// Phase 98: lock gate — check VQuestManager quest flag before allowing zone entry.
+#include "Quests/VQuestManager.h"
+
 
 // =============================================================================
 // CONSTRUCTOR
@@ -213,6 +216,29 @@ void AVDungeonZone::OnZoneBoundaryOverlap(UPrimitiveComponent* OverlappedCompone
     {
         if (PC->GetPawn() != OtherActor)
         {
+            return;
+        }
+    }
+
+    // ── Phase 98: Quest-flag lock gate ─────────────────────────────────────────
+    // If bIsLocked is set, require the unlock flag to be non-zero before entering.
+    // Blueprint is responsible for showing "locked door" feedback if blocked.
+    if (bIsLocked && LockFlagID != NAME_None)
+    {
+        UVQuestManager* QM = GetWorld()
+            ? GetWorld()->GetGameInstance()
+                ? GetWorld()->GetGameInstance()->GetSubsystem<UVQuestManager>()
+                : nullptr
+            : nullptr;
+
+        if (!QM || QM->GetFlag(LockFlagID) == 0)
+        {
+            // Flag not set  -  zone is still locked.  Notify Blueprint so it can play
+            // a "locked" response (door shake, VO hint, etc.) without entering.
+            OnDungeonZoneLocked(ZoneName, LockFlagID);
+            UE_LOG(LogTemp, Log,
+                TEXT("AVDungeonZone [%s]: Entry blocked — zone '%s' is locked (flag='%s')."),
+                *GetName(), *ZoneName.ToString(), *LockFlagID.ToString());
             return;
         }
     }

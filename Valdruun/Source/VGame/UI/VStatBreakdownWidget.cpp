@@ -1,5 +1,6 @@
 #include "VStatBreakdownWidget.h"
 #include "../Characters/VBaseCharacter.h"
+#include "../Classes/VClassBase.h"         // UVClassBase::MasteryPrimaryStat (Phase 98)
 #include "../Combat/VStatusEffectManager.h"
 #include "../Characters/VHalfRaceComponent.h"
 #include "../Items/VInventoryComponent.h"
@@ -52,18 +53,46 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
 
     // ── 4. Class Mastery (+15% primary stat at Level 20) ──────────────────────
     // ClassMasteryStatBonus applies only at Lv20+ and only to the class's
-    // primary stat. GetStatWithModifiers() in VBaseCharacter applies this.
-    // We reconstruct the same condition here for the breakdown display.
+    // primary stat. GetStatWithModifiers() in VBaseCharacter applies this live.
+    // We reconstruct the same condition here: find which stat in StatGrowthProfile
+    // matches MasteryPrimaryStat grade, then show the bonus only for that stat.
     if (Base.Level >= ValdruunConstants::LandmarkLevel_ClassMastery)
     {
-        // Phase 70 TODO: Read ClassBase from the character to know which stat is
-        // the mastery stat (UVClassBase::MasteryPrimaryStat). For now we display
-        // the bonus if the stat matches the most common mastery pattern.
-        // Full wiring requires VProtagonist and VCompanion to expose their ClassBase ref.
-        AppendLine(Lines,
-            NSLOCTEXT("VStatBreakdown", "ClassMastery", "Class Mastery (Lv20+)"),
-            ValdruunConstants::ClassMasteryStatBonus,
-            true); // bMultiplier = true  -  this is a percentage bonus
+        if (Character->ClassDataAsset)
+        {
+            // Mirror the Phase 97 mastery logic: find which stat's growth grade
+            // matches MasteryPrimaryStat — that stat gets the +15% label.
+            const EVStatGrowthGrade MastGrade = Character->ClassDataAsset->MasteryPrimaryStat;
+            const FVStatGrowthProfile& GP = Character->ClassDataAsset->StatGrowthProfile;
+
+            bool bIsMasteryStat = false;
+            switch (StatID)
+            {
+            case EVCharacterStatID::ATK: bIsMasteryStat = (GP.ATK == MastGrade); break;
+            case EVCharacterStatID::DEF: bIsMasteryStat = (GP.DEF == MastGrade); break;
+            case EVCharacterStatID::SPD: bIsMasteryStat = (GP.SPD == MastGrade); break;
+            case EVCharacterStatID::MAG: bIsMasteryStat = (GP.MAG == MastGrade); break;
+            case EVCharacterStatID::RES: bIsMasteryStat = (GP.RES == MastGrade); break;
+            default: break; // HP/MP are handled by Lv30 SetMasteryStatChoice, not here
+            }
+
+            if (bIsMasteryStat)
+            {
+                AppendLine(Lines,
+                    NSLOCTEXT("VStatBreakdown", "ClassMastery", "Class Mastery (Lv20+)"),
+                    ValdruunConstants::ClassMasteryStatBonus,
+                    true); // bMultiplier = true  -  this is a percentage bonus
+            }
+        }
+        else
+        {
+            // ClassDataAsset not yet assigned in editor — show unconditional bonus
+            // row as a fallback so the player still sees something at Lv20+.
+            AppendLine(Lines,
+                NSLOCTEXT("VStatBreakdown", "ClassMastery", "Class Mastery (Lv20+)"),
+                ValdruunConstants::ClassMasteryStatBonus,
+                true);
+        }
     }
 
     // ── 5. Full Mastery (Lv30 chosen stat, retroactive S-tier bonus) ─────────
@@ -139,14 +168,18 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
 
         if (DiffSub)
         {
-            // Phase 70 TODO: VDifficultySubsystem::GetPartyHPMultiplier() is the
-            // appropriate call once it's exposed. For now show a static label noting
-            // the difficulty modifier applies.
-            // This is a placeholder  -  the numeric value requires reading the subsystem API.
-            AppendLine(Lines,
-                NSLOCTEXT("VStatBreakdown", "Difficulty", "Difficulty Modifier"),
-                0.0f,  // TODO: replace with DiffSub->GetPartyHPMultiplier() - 1.0f
-                true);
+            // GetPartyHPMultiplier(): WovenPath=1.30, Unveiled=1.00, Nullborn=0.80.
+            // We display the delta (multiplier - 1.0) so +30% shows green, -20% shows red.
+            // Show nothing on Normal (0.0 delta) to avoid a meaningless zero row.
+            const float Multiplier = DiffSub->GetPartyHPMultiplier();
+            const float Delta = Multiplier - 1.0f;
+            if (!FMath::IsNearlyZero(Delta))
+            {
+                AppendLine(Lines,
+                    NSLOCTEXT("VStatBreakdown", "Difficulty", "Difficulty Modifier"),
+                    Delta,
+                    true); // bMultiplier = true — shown as percentage
+            }
         }
     }
 

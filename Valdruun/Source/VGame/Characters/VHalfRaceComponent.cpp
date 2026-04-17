@@ -5,6 +5,11 @@
 // No magic numbers  -  every coefficient reads from a constant.
 #include "VGameConstants.h"
 
+// Phase 98: trigger a full stat recalculation when the secondary passive activates at Lv15.
+// Without this, the passive's racial modifier doesn't reflect in live character stats until
+// the player opens the stat panel or something else forces a recalc.
+#include "Items/VStatRecalculationSystem.h"
+
 
 UVHalfRaceComponent::UVHalfRaceComponent()
 {
@@ -92,6 +97,22 @@ void UVHalfRaceComponent::ActivateSecondaryPassive()
 
     // Notify Blueprint for the Level 15 visual/audio celebration.
     OnSecondaryPassiveActivated(SecondaryRace);
+
+    // Phase 98: trigger a full stat rebuild so the secondary racial modifiers
+    // are immediately reflected in GetStatWithModifiers() and any open stat panels.
+    // VStatRecalculationSystem is a UGameInstanceSubsystem — same access pattern
+    // used by VEquipmentComponent and VEquipmentEnhancementSystem.
+    AVBaseCharacter* Owner = Cast<AVBaseCharacter>(GetOwner());
+    if (Owner)
+    {
+        UGameInstance* GI = Owner->GetGameInstance();
+        if (UVStatRecalculationSystem* RecalcSys = GI
+            ? GI->GetSubsystem<UVStatRecalculationSystem>()
+            : nullptr)
+        {
+            RecalcSys->RecalculateAll(Owner);
+        }
+    }
 }
 
 

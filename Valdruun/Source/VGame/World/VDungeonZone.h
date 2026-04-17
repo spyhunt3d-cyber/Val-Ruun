@@ -188,8 +188,9 @@ public:
 
     /**
      * If true, the zone is locked until a prerequisite flag is set.
-     * Phase 6 TODO: Gate entry via VQuestManager::GetFlag(LockFlagID) != 0.
-     * Currently ignored — all zones are accessible.
+     * Phase 98: entry gated by VQuestManager::GetFlag(LockFlagID) != 0 in
+     * OnZoneBoundaryOverlap. Fires OnDungeonZoneLocked BIE when the player
+     * attempts to enter while locked.
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Zone")
     bool bIsLocked = false;
@@ -387,6 +388,17 @@ public:
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Zone")
     void OnZoneFullyCleared();
+
+    /**
+     * Called when the player tries to enter a locked zone before the unlock flag is set.
+     * Implement in Blueprint to play a "locked door" response — door rattle animation,
+     * ambient VO hint, or a UI prompt explaining the lock condition.
+     *
+     * @param InZoneName   Display name of the locked zone.
+     * @param InLockFlagID The quest flag required to unlock this zone.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Zone")
+    void OnDungeonZoneLocked(FName InZoneName, FName InLockFlagID);
 
 
 private:

@@ -18,6 +18,9 @@
 #include "AI/VEnemyCharacter.h"
 #include "AI/VBossCharacter.h"
 
+// Phase 98: NG+ level cap gate in LevelUp() / AddXP().
+#include "Progression/VNewGamePlusManager.h"
+
 
 // =============================================================================
 // CONSTRUCTOR
@@ -308,8 +311,9 @@ void AVBaseCharacter::Die()
 		CombatComponent->RemoveFromTurnQueue();
 	}
 
-	// Phase 5 TODO: Notify VCompanionManager / battle state to evaluate party wipe.
-	// Party wipe = all active party members are dead → battle loss screen.
+	// Party-wipe detection is handled by VBattleManager::CheckCombatEnd() which runs
+	// after each turn's OnTurnEnded event. VBattleManager counts alive party members
+	// and routes to the Defeat path when none remain — no direct notification needed here.
 }
 
 
@@ -451,8 +455,16 @@ void AVBaseCharacter::AddXP(float Amount)
 
 	// Loop to handle multi-level gains (e.g., a big XP reward that spans two levels).
 	// Each iteration of the loop processes exactly one level-up.
+	// Active cap is 30 normally, 50 in NG+ — read live each iteration so a mid-loop
+	// NG+ transition (extremely rare) is handled correctly.
+	UGameInstance* GI_XP = GetGameInstance();
+	UVNewGamePlusManager* NGPMgr_XP = GI_XP ? GI_XP->GetSubsystem<UVNewGamePlusManager>() : nullptr;
+	const int32 ActiveLevelCap_XP = (NGPMgr_XP && NGPMgr_XP->IsNewGamePlus())
+	    ? ValdruunConstants::LevelCapNewGamePlus
+	    : ValdruunConstants::LevelCapStandard;
+
 	while (BaseStats.CurrentXP >= BaseStats.XPToNextLevel
-	       && BaseStats.Level < ValdruunConstants::LevelCapStandard)
+	       && BaseStats.Level < ActiveLevelCap_XP)
 	{
 		// Subtract the threshold and carry the remainder into the new level.
 		BaseStats.CurrentXP -= BaseStats.XPToNextLevel;
@@ -462,13 +474,18 @@ void AVBaseCharacter::AddXP(float Amount)
 
 void AVBaseCharacter::LevelUp()
 {
-	// Enforce the standard level cap (30). NG+ cap (50) is not checked here  - 
-	// TODO NG+: Read active cap from VSaveManager / VValdruunGameInstance.
-	if (BaseStats.Level >= ValdruunConstants::LevelCapStandard)
+	// Enforce the active level cap. Standard run = 30, NG+ = 50 (GDD § 41).
+	UGameInstance* GI_LU = GetGameInstance();
+	UVNewGamePlusManager* NGPMgr_LU = GI_LU ? GI_LU->GetSubsystem<UVNewGamePlusManager>() : nullptr;
+	const int32 ActiveLevelCap = (NGPMgr_LU && NGPMgr_LU->IsNewGamePlus())
+	    ? ValdruunConstants::LevelCapNewGamePlus
+	    : ValdruunConstants::LevelCapStandard;
+
+	if (BaseStats.Level >= ActiveLevelCap)
 	{
 		UE_LOG(LogTemp, Log,
 			TEXT("AVBaseCharacter [%s]: Already at level cap (%d). LevelUp ignored."),
-			*GetName(), ValdruunConstants::LevelCapStandard);
+			*GetName(), ActiveLevelCap);
 		return;
 	}
 
@@ -644,7 +661,9 @@ void AVBaseCharacter::ApplyLandmarkBonus(int32 NewLevel)
 
 	case 30:
 		// Lv30: Full Mastery  -  player chooses one stat to permanently treat as S-grade.
-		// Phase 4/5 TODO: Open the Full Mastery selection UI via VSkillTreeWidget.
+		// AVProtagonist overrides ApplyLandmarkBonus() and fires the OnMasteryChoiceRequired
+		// delegate at case 30, which Blueprint listens to for opening the selection UI.
+		// Generic characters (companions, enemies) have no mastery choice — log only.
 		UE_LOG(LogTemp, Log,
 			TEXT("AVBaseCharacter [%s]: Lv30  -  Full Mastery reached. Awaiting player stat selection."),
 			*GetName());

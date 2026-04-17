@@ -393,6 +393,51 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 98 — Codebase Audit: TODO Drift Closure
+
+**No new files created.** Six targeted edits across existing files to close actionable TODO stubs found by systematic audit.
+
+**VStatBreakdownWidget.cpp — two display stubs fixed**
+- Class Mastery row was unconditional (showed +15% for ALL stats at Lv20+); now checks `Character->ClassDataAsset->MasteryPrimaryStat` against `StatGrowthProfile.ATK/DEF/SPD/MAG/RES` and shows the label only for the matching stat; fallback (unconditional row) still fires if `ClassDataAsset` is null
+- Difficulty HP row showed `0.0f` placeholder; now reads actual `DiffSub->GetPartyHPMultiplier()`, computes delta (`Multiplier - 1.0f`), and skips the row entirely on Normal (delta ≈ 0.0) to avoid a meaningless "+0%" line
+- Added `#include "../Classes/VClassBase.h"` to access `MasteryPrimaryStat` + `StatGrowthProfile`
+
+**VActiveBuffPanelWidget.cpp — VBuffStackManager wiring**
+- Stale Phase 70 comment "VBuffStackManager does not exist yet" — system has existed since Phase 51
+- Now iterates `BuffMgr->ActiveBuffs`, filters `bIsDebuff == false`, builds `FVActiveBuffEntry` per positive buff (name, turns remaining, source, green row color), passes to `OnBuffPanelDataReady`
+- Added `#include "../Combat/VBuffStackManager.h"` and `#include "../Combat/VBuffData.h"`
+
+**VBaseCharacter.cpp — NG+ level cap + Die() cleanup**
+- `AddXP()` while-loop and `LevelUp()` guard both read the active level cap live via `UVNewGamePlusManager::IsNewGamePlus()`: 50 in NG+, 30 otherwise; previously hardcoded to `LevelCapStandard` in both places
+- Added `#include "Progression/VNewGamePlusManager.h"` (in .cpp only)
+- `Die()` Phase 5 TODO replaced with explanatory comment: VBattleManager::CheckCombatEnd() handles party-wipe detection in the turn loop; no direct notification needed from Die()
+- `ApplyLandmarkBonus(30)` comment clarified: AVProtagonist overrides and fires `OnMasteryChoiceRequired` at case 30; base class only logs
+
+**VDungeonZone.h/.cpp — quest flag lock gate**
+- `OnZoneBoundaryOverlap` previously ignored `bIsLocked` / `LockFlagID` (UPROPERTY fields existed since Phase 37; Phase 6 TODO comment in the .h)
+- Now checks: if `bIsLocked && LockFlagID != NAME_None`, queries `UVQuestManager::GetFlag(LockFlagID)`; if flag == 0, calls `OnDungeonZoneLocked(ZoneName, LockFlagID)` BIE and returns without broadcasting `OnDungeonZoneEntered`
+- Added `OnDungeonZoneLocked(FName InZoneName, FName InLockFlagID)` as a `BlueprintImplementableEvent` — Blueprint implements the locked-door response (rattle, hint VO, UI prompt)
+- Added `#include "Quests/VQuestManager.h"` to VDungeonZone.cpp
+
+**VHalfRaceComponent.cpp — RecalculateAll on secondary passive activation**
+- `ActivateSecondaryPassive()` previously ended at `OnSecondaryPassiveActivated(SecondaryRace)` BIE with no stat rebuild
+- Now calls `UVStatRecalculationSystem::RecalculateAll(Owner)` after the BIE so the secondary racial modifier (half-race bonus applied at Lv15) is immediately reflected in live stats and any open stat panels
+- Access pattern: `Owner->GetGameInstance()->GetSubsystem<UVStatRecalculationSystem>()` — consistent with VEquipmentComponent and VEquipmentEnhancementSystem
+- Added `#include "Items/VStatRecalculationSystem.h"` to VHalfRaceComponent.cpp
+
+**VBuffStackManager.h/.cpp — RecalculateAll on buff apply/expire**
+- `ApplyBuff()` — after `ActiveBuffs.Add(InBuff)`, calls `TriggerStatRecalculation()`
+- `TickBuffs()` — after `ActiveBuffs.RemoveAt(i)` (buff expired), calls `TriggerStatRecalculation()`
+- `TriggerStatRecalculation()` — new private helper; resolves owner via `OwnerCharacter.Get()`, routes to `GI->GetSubsystem<UVStatRecalculationSystem>()->RecalculateAll(Owner)`; no-op if owner or subsystem unavailable
+- Declared in VBuffStackManager.h private section; implemented at end of VBuffStackManager.cpp
+- Added `#include "Items/VStatRecalculationSystem.h"` to VBuffStackManager.cpp
+
+- IMPORTANT — `UVStatRecalculationSystem` is a `UGameInstanceSubsystem`, NOT a component or plain UObject; always access via `GetGameInstance()->GetSubsystem<UVStatRecalculationSystem>()`
+- IMPORTANT — VDungeonZone lock check queries the flag through `GetWorld()->GetGameInstance()->GetSubsystem<UVQuestManager>()` — requires QuestManager to be initialized before any zone boundary can be triggered (guaranteed since both are UGameInstanceSubsystem)
+- IMPORTANT — NG+ level cap in `AddXP()` resolves `NGPlusMgr` once before the while loop (not inside it) because NG+ state cannot change mid-XP-gain; the comment notes the rare edge case but the resolution is correct
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```
