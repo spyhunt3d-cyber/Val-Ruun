@@ -52,6 +52,11 @@
  * WeaknessElement: The element that most effectively breaks this enemy's shields.
  * XPBase: XP awarded on kill (before difficulty and chapter scaling).
  * GoldBase: Gold dropped (before difficulty scaling). GDD §8.2.
+ *
+ * Stat budget fields (Phase 92): Chapter 1, Normal difficulty baselines.
+ * Use these as the starting point when filling in UVEnemyData DataAssets.
+ * VDifficultySubsystem multiplies HP and ATK at runtime; DEF and RES are not scaled
+ * (difficulty increases offense, not enemy tankiness — GDD §12.3).
  */
 struct FVEnemyDef
 {
@@ -65,6 +70,17 @@ struct FVEnemyDef
     int32           PhaseCount          = 1;                        // number of combat phases
     int32           XPBase              = 50;
     int32           GoldBase            = 20;
+
+    // ── Stat budget (Chapter 1, Normal) ───────────────────────────────────
+    // These match the DA_Enemy_* DataAsset defaults. Vary within tier budget
+    // to give each enemy a distinctive role (tank, speedster, mage, etc.).
+    float           BaseHP              = 120.0f;
+    float           BaseATK             = 24.0f;
+    float           BaseDEF             = 12.0f;
+    float           BaseSPD             = 12.0f;   // SPD determines turn order in ATB+
+    float           BaseMAG             = 0.0f;    // 0 = physical-only enemy
+    float           BaseRES             = 8.0f;
+
     const TCHAR*    DesignerNote;
 };
 
@@ -306,50 +322,52 @@ namespace VEnemyDefs
     using namespace VEnemyIDs;
 
     // ─── RIFTBORN ─────────────────────────────────────────────────────────────
+    // Stat budgets: HP, ATK, DEF, SPD, MAG, RES (Chapter 1, Normal)
 
-    inline const FVEnemyDef HollowWolf    = { Riftborn::HollowWolf,    EVEnemyTier::F, EVElementType::None,   EVElementType::Fire,  0, false, false, 1, 10,  12, TEXT("Tutorial enemy. No shields. Firstaria forest. GDD §16.") };
-    inline const FVEnemyDef HollowStag    = { Riftborn::HollowStag,    EVEnemyTier::E, EVElementType::None,   EVElementType::Fire,  1, false, false, 1, 40,  18, TEXT("1 Ice shield. Firstaria/Traderna overworld. GDD §13.") };
-    inline const FVEnemyDef PlagueCrow    = { Riftborn::PlagueCrow,    EVEnemyTier::E, EVElementType::Shadow, EVElementType::Air,   1, false, false, 1, 35,  15, TEXT("Shadow element. Inflicts Blind. Air zones. GDD §13.") };
-    inline const FVEnemyDef Ashwolf       = { Riftborn::Ashwolf,       EVEnemyTier::D, EVElementType::Fire,   EVElementType::Water, 2, false, false, 1, 100, 50, TEXT("Fire element wolf variant. Embral overworld. GDD §13.") };
-    inline const FVEnemyDef GlassbackBear = { Riftborn::GlassbackBear, EVEnemyTier::C, EVElementType::Ice,    EVElementType::Fire,  2, false, false, 1, 250, 90, TEXT("2 Ice shields. Rimvael overworld. C-tier. GDD §13.") };
-    inline const FVEnemyDef TideWraith    = { Riftborn::TideWraith,    EVEnemyTier::C, EVElementType::Water,  EVElementType::Fire,  2, false, false, 1, 240, 85, TEXT("2 Water shields. Applies Slow. Maren coastal. GDD §13.") };
+    inline const FVEnemyDef HollowWolf    = { Riftborn::HollowWolf,    EVEnemyTier::F, EVElementType::None,   EVElementType::Fire,  0, false, false, 1, 10,  12,  80.f, 18.f,  8.f, 12.f,  0.f,  5.f, TEXT("Tutorial enemy. No shields. Firstaria forest. GDD §16.") };
+    inline const FVEnemyDef HollowStag    = { Riftborn::HollowStag,    EVEnemyTier::E, EVElementType::None,   EVElementType::Fire,  1, false, false, 1, 40,  18, 130.f, 22.f, 14.f, 10.f,  0.f,  8.f, TEXT("Tanky ice stag; low SPD. 1 Ice shield. Firstaria/Traderna. GDD §13.") };
+    inline const FVEnemyDef PlagueCrow    = { Riftborn::PlagueCrow,    EVEnemyTier::E, EVElementType::Shadow, EVElementType::Air,   1, false, false, 1, 35,  15, 110.f, 20.f, 10.f, 16.f, 18.f, 10.f, TEXT("Fast shadow crow; inflicts Blind. 1 Shadow shield. Air zones. GDD §13.") };
+    inline const FVEnemyDef Ashwolf       = { Riftborn::Ashwolf,       EVEnemyTier::D, EVElementType::Fire,   EVElementType::Water, 2, false, false, 1, 100, 50, 210.f, 40.f, 16.f, 16.f,  0.f, 12.f, TEXT("Fast fire wolf; lower DEF tradeoff. 2 Fire shields. Embral. GDD §13.") };
+    inline const FVEnemyDef GlassbackBear = { Riftborn::GlassbackBear, EVEnemyTier::C, EVElementType::Ice,    EVElementType::Fire,  2, false, false, 1, 250, 90, 450.f, 54.f, 30.f,  8.f,  0.f, 20.f, TEXT("High-HP tank; very slow. 2 Ice shields. Rimvael overworld. GDD §13.") };
+    inline const FVEnemyDef TideWraith    = { Riftborn::TideWraith,    EVEnemyTier::C, EVElementType::Water,  EVElementType::Fire,  2, false, false, 1, 240, 85, 380.f, 50.f, 22.f, 14.f, 44.f, 22.f, TEXT("Balanced water type; applies Slow. 2 Water shields. Maren. GDD §13.") };
 
     // ─── VEILBOUND ────────────────────────────────────────────────────────────
 
-    inline const FVEnemyDef VB_Scout      = { Veilbound::Scout,     EVEnemyTier::E, EVElementType::None,  EVElementType::Light,  1, false, false, 1, 45,  22, TEXT("Lightly armed. Prologue-Ch.1. 1 Null shield. GDD §13.") };
-    inline const FVEnemyDef VB_Cultist    = { Veilbound::Cultist,   EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light,  2, false, false, 1, 110, 55, TEXT("Applies NullriftStack. Shadow/Null. GDD §13.") };
-    inline const FVEnemyDef VB_Knight     = { Veilbound::Knight,    EVEnemyTier::C, EVElementType::Null,  EVElementType::Earth,  2, false, false, 1, 260, 95, TEXT("Armored agent. 2 Null shields. Ch.2+. GDD §13.") };
-    inline const FVEnemyDef VB_Inquisitor = { Veilbound::Inquisitor,EVEnemyTier::B, EVElementType::Null,  EVElementType::Fire,   3, false, false, 1, 600, 200,TEXT("Named lieutenant. Summons Riftborn. Ch.4+. GDD §13.") };
+    inline const FVEnemyDef VB_Scout      = { Veilbound::Scout,      EVEnemyTier::E, EVElementType::None,  EVElementType::Light, 1, false, false, 1, 45,  22,  125.f, 26.f, 13.f, 14.f,  0.f,  8.f, TEXT("Agile infiltrator; slightly more ATK than overworld E-types. 1 Null shield. GDD §13.") };
+    inline const FVEnemyDef VB_Cultist    = { Veilbound::Cultist,    EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light, 2, false, false, 1, 110, 55,  200.f, 35.f, 15.f, 12.f, 35.f, 14.f, TEXT("Magic-forward; applies NullriftStack. 2 Shadow/Null shields. GDD §13.") };
+    inline const FVEnemyDef VB_Knight     = { Veilbound::Knight,     EVEnemyTier::C, EVElementType::Null,  EVElementType::Earth,2, false, false, 1, 260, 95,  420.f, 60.f, 28.f, 10.f,  0.f, 16.f, TEXT("Armored tank; high ATK and DEF, low SPD. 2 Null shields. Ch.2+. GDD §13.") };
+    inline const FVEnemyDef VB_Inquisitor = { Veilbound::Inquisitor, EVEnemyTier::B, EVElementType::Null,  EVElementType::Fire,  3, false, false, 1, 600, 200, 700.f, 78.f, 32.f, 14.f, 62.f, 26.f, TEXT("Named lieutenant; balanced B-tier. Summons Riftborn. Ch.4+. GDD §13.") };
 
     // ─── SERAPHVEIL ───────────────────────────────────────────────────────────
 
-    inline const FVEnemyDef SV_NullSeraph    = { Seraphveil::NullSeraph,    EVEnemyTier::A, EVElementType::Null, EVElementType::Shadow, 3, false, false, 1, 1200, 300, TEXT("3 Null shields. Standard Seraphveil soldier. Ch.5+.") };
-    inline const FVEnemyDef SV_VeilChoir     = { Seraphveil::VeilChoir,     EVEnemyTier::A, EVElementType::Null, EVElementType::Earth,  2, false, false, 1, 1100, 280, TEXT("Bell-voice; Paranoia/Dizzy. Support type. Ch.5+.") };
-    inline const FVEnemyDef SV_MirrorSeraph  = { Seraphveil::MirrorSeraph,  EVEnemyTier::A, EVElementType::Null, EVElementType::Shadow, 3, false, false, 1, 1300, 320, TEXT("Copies last player skill. 3 Null shields. Ch.6+.") };
-    inline const FVEnemyDef SV_JudgmentSeraph= { Seraphveil::JudgmentSeraph,EVEnemyTier::SS,EVElementType::Null, EVElementType::Light,  4, true,  true,  2, 20000,1500,TEXT("SS-tier elite. 4 Null shields. 2-phase. Ch.7+.") };
+    inline const FVEnemyDef SV_NullSeraph    = { Seraphveil::NullSeraph,    EVEnemyTier::A, EVElementType::Null, EVElementType::Shadow, 3, false, false, 1, 1200, 300, 1250.f, 115.f, 45.f, 15.f,  90.f, 35.f, TEXT("Balanced A-tier soldier. 3 Null shields. Ch.5+.") };
+    inline const FVEnemyDef SV_VeilChoir     = { Seraphveil::VeilChoir,     EVEnemyTier::A, EVElementType::Null, EVElementType::Earth,  2, false, false, 1, 1100, 280, 1100.f,  85.f, 40.f, 12.f, 110.f, 40.f, TEXT("High-MAG support; Paranoia/Dizzy. Lower HP and ATK. 2 Null shields. Ch.5+.") };
+    inline const FVEnemyDef SV_MirrorSeraph  = { Seraphveil::MirrorSeraph,  EVEnemyTier::A, EVElementType::Null, EVElementType::Shadow, 3, false, false, 1, 1300, 320, 1200.f, 108.f, 42.f, 16.f,  88.f, 32.f, TEXT("Fast mimic; copies last player skill. 3 Null shields. Ch.6+.") };
+    inline const FVEnemyDef SV_JudgmentSeraph= { Seraphveil::JudgmentSeraph,EVEnemyTier::SS,EVElementType::Null, EVElementType::Light,  4, true,  true,  2,20000,1500, 4500.f, 200.f, 65.f, 14.f, 175.f, 58.f, TEXT("SS-tier elite. 4 Null shields. 2-phase. Ch.7+.") };
 
     // ─── ZONE WARDENS ─────────────────────────────────────────────────────────
+    // All C-tier but slightly above standard C budget (sub-boss role).
 
-    inline const FVEnemyDef WRD_IceSentinel         = { Wardens::IceSentinel,         EVEnemyTier::C, EVElementType::Ice,   EVElementType::Fire,   2, true, false, 1, 400, 180, TEXT("Zone 1 Warden. Rimvael. 2 Ice shields. GDD §14.") };
-    inline const FVEnemyDef WRD_CloudbreakSentry    = { Wardens::CloudbreakSentry,    EVEnemyTier::C, EVElementType::Air,   EVElementType::Earth,  2, true, false, 1, 420, 190, TEXT("Zone 2 Warden. Aethori. 2 Air shields. GDD §14.") };
-    inline const FVEnemyDef WRD_AbyssalWatcher      = { Wardens::AbyssalWatcher,      EVEnemyTier::C, EVElementType::Water, EVElementType::Fire,   2, true, false, 1, 410, 185, TEXT("Zone 3 Warden. Maren. 2 Water shields. GDD §14.") };
-    inline const FVEnemyDef WRD_NullForgedGolem     = { Wardens::NullForgedGolem,     EVEnemyTier::C, EVElementType::Null,  EVElementType::Earth,  3, true, false, 1, 450, 200, TEXT("Zone 4 Warden. Embral. 3 Null shields. GDD §14.") };
-    inline const FVEnemyDef WRD_DeepveinDreadnought = { Wardens::DeepveinDreadnought, EVEnemyTier::C, EVElementType::Earth, EVElementType::Air,    3, true, false, 1, 460, 205, TEXT("Zone 5 Warden. Durmghal. 3 Earth/Null shields. GDD §14.") };
-    inline const FVEnemyDef WRD_ThornColossus       = { Wardens::ThornColossus,       EVEnemyTier::C, EVElementType::Light, EVElementType::Shadow, 2, true, false, 1, 430, 195, TEXT("Zone 6 Warden. Lumaveth. 2 Light/Null shields. GDD §14.") };
-    inline const FVEnemyDef WRD_ApexRiftborn        = { Wardens::ApexRiftborn,        EVEnemyTier::C, EVElementType::Null,  EVElementType::Fire,   3, true, false, 1, 470, 210, TEXT("Zone 8 Warden. Ferakhul. 3 Null shields. GDD §14.") };
-    inline const FVEnemyDef WRD_LordVeilboundCaerus = { Wardens::LordVeilboundCaerus, EVEnemyTier::C, EVElementType::Shadow,EVElementType::Light,  3, true, false, 1, 480, 220, TEXT("Zone 9 Warden. Selmyra. 3 Shadow/Null shields. GDD §14.") };
+    inline const FVEnemyDef WRD_IceSentinel         = { Wardens::IceSentinel,         EVEnemyTier::C, EVElementType::Ice,   EVElementType::Fire,   2, true, false, 1, 400, 180, 500.f, 60.f, 30.f, 10.f, 40.f, 22.f, TEXT("Zone 1 Warden. Ice-type tank. Rimvael. GDD §14.") };
+    inline const FVEnemyDef WRD_CloudbreakSentry    = { Wardens::CloudbreakSentry,    EVEnemyTier::C, EVElementType::Air,   EVElementType::Earth,  2, true, false, 1, 420, 190, 480.f, 58.f, 26.f, 16.f, 45.f, 20.f, TEXT("Zone 2 Warden. Fast air attacker. Aethori. GDD §14.") };
+    inline const FVEnemyDef WRD_AbyssalWatcher      = { Wardens::AbyssalWatcher,      EVEnemyTier::C, EVElementType::Water, EVElementType::Fire,   2, true, false, 1, 410, 185, 490.f, 55.f, 28.f, 12.f, 48.f, 24.f, TEXT("Zone 3 Warden. Water magic specialist. Maren. GDD §14.") };
+    inline const FVEnemyDef WRD_NullForgedGolem     = { Wardens::NullForgedGolem,     EVEnemyTier::C, EVElementType::Null,  EVElementType::Earth,  3, true, false, 1, 450, 200, 550.f, 65.f, 35.f,  8.f, 30.f, 20.f, TEXT("Zone 4 Warden. Slow Null-armored construct. Embral. GDD §14.") };
+    inline const FVEnemyDef WRD_DeepveinDreadnought = { Wardens::DeepveinDreadnought, EVEnemyTier::C, EVElementType::Earth, EVElementType::Air,    3, true, false, 1, 460, 205, 560.f, 68.f, 36.f,  9.f, 28.f, 18.f, TEXT("Zone 5 Warden. Heaviest Warden; lowest SPD. Durmghal. GDD §14.") };
+    inline const FVEnemyDef WRD_ThornColossus       = { Wardens::ThornColossus,       EVEnemyTier::C, EVElementType::Light, EVElementType::Shadow, 2, true, false, 1, 430, 195, 510.f, 62.f, 32.f, 10.f, 42.f, 22.f, TEXT("Zone 6 Warden. Light/Null hybrid. Lumaveth. GDD §14.") };
+    inline const FVEnemyDef WRD_ApexRiftborn        = { Wardens::ApexRiftborn,        EVEnemyTier::C, EVElementType::Null,  EVElementType::Fire,   3, true, false, 1, 470, 210, 530.f, 64.f, 33.f, 11.f, 38.f, 20.f, TEXT("Zone 8 Warden. Nullrift aura; applies NullriftStack aura. Ferakhul. GDD §14.") };
+    inline const FVEnemyDef WRD_LordVeilboundCaerus = { Wardens::LordVeilboundCaerus, EVEnemyTier::C, EVElementType::Shadow,EVElementType::Light,  3, true, false, 1, 480, 220, 520.f, 66.f, 31.f, 13.f, 50.f, 22.f, TEXT("Zone 9 Warden. Fastest Warden; high MAG. Selmyra. GDD §14.") };
 
     // ─── ZONE LORDS ───────────────────────────────────────────────────────────
 
-    inline const FVEnemyDef LRD_FrostmotherKaelveth   = { Lords::FrostmotherKaelveth,   EVEnemyTier::S,  EVElementType::Ice,   EVElementType::Fire,   3, true, true, 3, 8000,  1000, TEXT("Zone 1 Lord. S-tier. 3 phases. Rimvael. GDD §14.") };
-    inline const FVEnemyDef LRD_VeilCommanderSolarath = { Lords::VeilCommanderSolarath, EVEnemyTier::S,  EVElementType::Null,  EVElementType::Earth,  4, true, true, 3, 10000, 1200, TEXT("Zone 2 Lord. S-tier Seraphveil Commander. 4 shields. GDD §14.") };
-    inline const FVEnemyDef LRD_DeepRegentsShadow     = { Lords::DeepRegentsShadow,     EVEnemyTier::A,  EVElementType::Water, EVElementType::Fire,   3, true, true, 2, 2500,  500,  TEXT("Zone 3 Lord. A-tier. Mirror projection. Maren. GDD §14.") };
-    inline const FVEnemyDef LRD_EmbralAshenEmperor    = { Lords::EmbralAshenEmperor,    EVEnemyTier::A,  EVElementType::Fire,  EVElementType::Water,  3, true, true, 3, 3000,  600,  TEXT("Zone 4 Lord. A-tier. Drops Kael's Ember (True Ending). GDD §14.") };
-    inline const FVEnemyDef LRD_TheVeilGateItself     = { Lords::TheVeilGateItself,     EVEnemyTier::S,  EVElementType::Null,  EVElementType::None,   4, true, true, 3, 9000,  1100, TEXT("Zone 5 Lord. Unique. Nullhunter triple damage. GDD §14.") };
-    inline const FVEnemyDef LRD_VerdanisHollow        = { Lords::VerdanisHollow,        EVEnemyTier::SS, EVElementType::Null,  EVElementType::Shadow, 5, true, true, 3, 22000, 2000, TEXT("Zone 6 Lord. SS-tier. Corrupted spirit. GDD §14.") };
-    inline const FVEnemyDef LRD_TheUnlitMonarch       = { Lords::TheUnlitMonarch,       EVEnemyTier::A,  EVElementType::Shadow,EVElementType::Light,  3, true, false,1, 3000,  0,    TEXT("Zone 7 Lord. Alliance encounter — not fought normally. GDD §14.") };
-    inline const FVEnemyDef LRD_VoidHerald            = { Lords::VoidHerald,            EVEnemyTier::EX, EVElementType::Null,  EVElementType::None,   5, true, true, 3, 50000, 5000, TEXT("Zone 8 Lord. EX-tier preview. NG+ Gauntlet foreshadow. GDD §14/22.") };
-    inline const FVEnemyDef LRD_NullCrownedAspirant   = { Lords::NullCrownedAspirant,   EVEnemyTier::SS, EVElementType::Null,  EVElementType::Light,  5, true, true, 3, 25000, 2200, TEXT("Zone 9 Lord. SS-tier. Undercroft of Fraterna. GDD §14.") };
+    inline const FVEnemyDef LRD_FrostmotherKaelveth   = { Lords::FrostmotherKaelveth,   EVEnemyTier::S,  EVElementType::Ice,   EVElementType::Fire,   3, true, true, 3,  8000, 1000, 3200.f, 155.f, 58.f, 14.f, 135.f, 48.f, TEXT("Zone 1 Lord. S-tier. 3 phases. Rimvael. GDD §14.") };
+    inline const FVEnemyDef LRD_VeilCommanderSolarath = { Lords::VeilCommanderSolarath, EVEnemyTier::S,  EVElementType::Null,  EVElementType::Earth,  4, true, true, 3, 10000, 1200, 3500.f, 165.f, 60.f, 16.f, 140.f, 50.f, TEXT("Zone 2 Lord. S-tier Seraphveil Commander. 4 shields. GDD §14.") };
+    inline const FVEnemyDef LRD_DeepRegentsShadow     = { Lords::DeepRegentsShadow,     EVEnemyTier::A,  EVElementType::Water, EVElementType::Fire,   3, true, true, 2,  2500,  500, 2600.f, 118.f, 44.f, 13.f, 100.f, 36.f, TEXT("Zone 3 Lord. A-tier. Mirror projection. Maren. GDD §14.") };
+    inline const FVEnemyDef LRD_EmbralAshenEmperor    = { Lords::EmbralAshenEmperor,    EVEnemyTier::A,  EVElementType::Fire,  EVElementType::Water,  3, true, true, 3,  3000,  600, 2800.f, 125.f, 46.f, 12.f, 108.f, 38.f, TEXT("Zone 4 Lord. A-tier. Drops Kael's Ember (True Ending). GDD §14.") };
+    inline const FVEnemyDef LRD_TheVeilGateItself     = { Lords::TheVeilGateItself,     EVEnemyTier::S,  EVElementType::Null,  EVElementType::None,   4, true, true, 3,  9000, 1100, 3800.f, 170.f, 70.f, 10.f, 150.f, 52.f, TEXT("Zone 5 Lord. Environmental boss; Nullhunter triple damage. GDD §14.") };
+    inline const FVEnemyDef LRD_VerdanisHollow        = { Lords::VerdanisHollow,        EVEnemyTier::SS, EVElementType::Null,  EVElementType::Shadow, 5, true, true, 3, 22000, 2000, 4800.f, 205.f, 68.f, 14.f, 180.f, 58.f, TEXT("Zone 6 Lord. SS-tier. Corrupted spirit. GDD §14.") };
+    inline const FVEnemyDef LRD_TheUnlitMonarch       = { Lords::TheUnlitMonarch,       EVEnemyTier::A,  EVElementType::Shadow,EVElementType::Light,  3, true, false,1,  3000,    0, 2500.f, 112.f, 44.f, 14.f,  95.f, 35.f, TEXT("Zone 7 Lord. Alliance encounter — not fought normally. GDD §14.") };
+    inline const FVEnemyDef LRD_VoidHerald            = { Lords::VoidHerald,            EVEnemyTier::EX, EVElementType::Null,  EVElementType::None,   5, true, true, 3, 50000, 5000, 8500.f, 285.f, 78.f, 18.f, 240.f, 72.f, TEXT("Zone 8 Lord. EX-tier preview. NG+ Gauntlet foreshadow. GDD §14/22.") };
+    inline const FVEnemyDef LRD_NullCrownedAspirant   = { Lords::NullCrownedAspirant,   EVEnemyTier::SS, EVElementType::Null,  EVElementType::Light,  5, true, true, 3, 25000, 2200, 5000.f, 210.f, 68.f, 15.f, 185.f, 60.f, TEXT("Zone 9 Lord. SS-tier. Undercroft of Fraterna. GDD §14.") };
 
     // ─── ARCHONS ──────────────────────────────────────────────────────────────
 
@@ -365,6 +383,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::Fire,
         5, true, true, 3,
         15000, 3000,
+        3000.f, 165.f, 60.f, 14.f, 145.f, 50.f,   // HP ATK DEF SPD MAG RES
         TEXT("Archon 1. Ice/Null. 5 shields (3 Ice + 2 Null). Resonance Disc + Fire weakness. GDD §15.")
     };
 
@@ -380,6 +399,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::Earth,
         5, true, true, 3,
         15000, 3000,
+        2800.f, 155.f, 52.f, 20.f, 140.f, 48.f,   // HP ATK DEF SPD MAG RES — fastest Archon
         TEXT("Archon 2. Air/Null. 5 shields. Earth anchors movement. GDD §15.")
     };
 
@@ -395,6 +415,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::Fire,
         5, true, true, 3,
         15000, 3000,
+        3100.f, 160.f, 58.f, 13.f, 150.f, 52.f,   // HP ATK DEF SPD MAG RES — high HP, magic-heavy
         TEXT("Archon 3. Water/Null. Mirror copies. Fire+Wind combo weakness. GDD §15.")
     };
 
@@ -411,6 +432,7 @@ namespace VEnemyDefs
         EVElementType::Fire, EVElementType::Fire,    // Fire is weakness in Phase 3
         5, true, true, 3,
         15000, 3000,
+        3200.f, 170.f, 55.f, 15.f, 160.f, 50.f,   // HP ATK DEF SPD MAG RES — ATK-forward fire type
         TEXT("Archon 4. Fire (P3 self-weakness). TRUE ENDING dialogue. Mercy Break achievement. GDD §15.")
     };
 
@@ -426,6 +448,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::Earth,
         5, true, true, 3,
         15000, 3000,
+        3500.f, 155.f, 70.f, 10.f, 130.f, 55.f,   // HP ATK DEF SPD MAG RES — highest HP/DEF; slowest Archon
         TEXT("Archon 5. Earth/Null. Nullhunter 3x damage to core in Phase 2. GDD §15.")
     };
 
@@ -441,6 +464,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::Shadow,
         5, true, true, 3,
         15000, 3000,
+        3000.f, 158.f, 58.f, 16.f, 155.f, 52.f,   // HP ATK DEF SPD MAG RES — high MAG; second-fastest Archon
         TEXT("Archon 6. Light/Null. Inverts Light in Phase 2. Shadow weakness. GDD §15.")
     };
 
@@ -457,6 +481,7 @@ namespace VEnemyDefs
         EVElementType::Null, EVElementType::None,   // no elemental weakness; defeated by half-race dual use
         5, true, true, 3,
         15000, 3000,
+        3300.f, 168.f, 60.f, 17.f, 162.f, 55.f,   // HP ATK DEF SPD MAG RES — fast mirror; highest combined offense
         TEXT("Archon 7. Shadow/Null. Copies all party skills. Blind spot: half-race dual ability. GDD §15.")
     };
 

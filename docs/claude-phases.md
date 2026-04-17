@@ -203,6 +203,29 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 92 — Encounter Tuning & Spawn Population
+
+- **`VAllEnemiesData.h`** — extended `FVEnemyDef` with 6 stat budget fields (BaseHP, BaseATK, BaseDEF, BaseSPD, BaseMAG, BaseRES); all 38 enemy definitions updated with Chapter 1 Normal baseline values; comments explain role differentiation within each tier (e.g. fast vs. tank within C-tier)
+- **`VAllEncountersData.h`** (new file, Data/) — encounter catalog; 42 named encounters across all 9 kingdoms + dungeon zones; defines `FVEncounterEntry` POD struct, `VEncounterIDs` FName constant namespace tree, and `VEncounterDefs` entries; mirrors `VAllEnemiesData.h` pattern
+- **Stat budget tier reference (Chapter 1, Normal):**
+  - F: HP=80, ATK=18, DEF=8, SPD=12, MAG=0, RES=5
+  - E: HP=110–130, ATK=20–26, DEF=10–14, SPD=10–16, MAG=0–18, RES=8–10
+  - D: HP=200–220, ATK=35–40, DEF=15–18, SPD=12–16, MAG=0–35, RES=12–14
+  - C: HP=380–560 (Wardens ~500–560), ATK=50–68, DEF=22–36, SPD=8–16, MAG=0–50, RES=16–24
+  - B: HP=700, ATK=78, DEF=32, SPD=14, MAG=62, RES=26
+  - A: HP=1100–2800 (Lords), ATK=85–125, DEF=40–46, SPD=12–16, MAG=88–118, RES=32–42
+  - S: HP=2800–3800, ATK=155–170, DEF=52–70, SPD=10–20, MAG=130–165, RES=45–55
+  - SS: HP=4500–5000, ATK=200–210, DEF=65–68, SPD=14–15, MAG=170–185, RES=55–60
+  - EX: HP=8500, ATK=285, DEF=78, SPD=18, MAG=240, RES=72
+- **Archon stat differentiation:** Syreth fastest (SPD 20), Morruth tankiest (HP 3500/DEF 70/SPD 10), Voryn highest combined offense (ATK+MAG), Thessan highest HP (3100)
+- **Encounter catalog scope:** 3 Firstaria encounters, 2 Traderna, 5 Rimvael, 5 Aethori, 4 Maren, 5 Embral, 5 Durmghal, 5 Lumaveth, 3 Noxvael, 3 Ferakhul, 3 Selmyra — total 43 entries
+- **`FVEncounterEntry` fields:** EncounterID, ZoneID, AmbushChance, bBossEncounter, bShowFormation, RequiredChapter, EnemyGroup0–3 (descriptive strings), DesignerNote — reference-only, not loaded at runtime
+- IMPORTANT — `FVEncounterEntry` EnemyGroup fields are `const TCHAR*` designer notes, NOT FName arrays; actual enemy arrays live in `UVEncounterData::EnemyGroups[]` DataAsset in the editor
+- IMPORTANT — `LRD_TheUnlitMonarch` encounter (`UnlitMonarchAlliance`) has `bBossEncounter = false` by design — it is an alliance dialogue encounter; combat only triggers if player attacks first
+- IMPORTANT — `FVEnemyDef` stat budgets are "use these in the editor" values; `UVEnemyData` DataAssets remain the authoritative runtime source; `VDifficultySubsystem` multiplies HP and ATK at spawn but NOT DEF or RES
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

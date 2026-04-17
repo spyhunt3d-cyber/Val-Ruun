@@ -219,6 +219,7 @@ cd valdruun
 | 89 Polish | Blueprint Hook Audit — `GetCurrentNodeData`, `VoiceLineRegistry`, `TriggerInnRestFromCurrentParty`, `GetStatsWithModifiers` | ✅ Complete |
 | 90 | Content Completion & BP Surface Area — Maren ambient lines, 37 companion scenes, 36 quest dialogues, BP wiring guide Parts 5–7, `OnRelationshipTierChanged` BlueprintAssignable | ✅ Complete |
 | 91 | Save System Completeness Audit — 17 missing subsystem save/load paths wired in VSaveManager (ZoneManager, WeatherSystem, Buyback, Veilbound, UnveiledRank, RelationshipManager, etc.) | ✅ Complete |
+| 92 | Encounter Tuning & Spawn Population — `FVEnemyDef` stat budgets for all 38 enemies; `VAllEncountersData.h` with 43 named encounters across all 9 kingdoms + dungeon zones | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -228,8 +229,8 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~625 |
-| Total lines of C++ | ~181,500 |
+| C++ source files | ~626 |
+| Total lines of C++ | ~181,780 |
 | Game subsystems (UGameInstanceSubsystem) | 52 |
 | Actor components | 20 |
 | Data asset types (UDataAsset) | 56 |
@@ -241,7 +242,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 92 — Encounter Tuning & Spawn Population
+1. Phase 93 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
 4. Populate BP_DataRegistry Blueprint subclass with all DataAssets
