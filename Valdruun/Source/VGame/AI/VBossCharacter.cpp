@@ -13,6 +13,9 @@
 #include "Dialogue/VBossDialogueComponent.h"
 #include "Dialogue/VBossDialogueData.h"
 
+// Phase 94 — NG+ gate for optional Archon rematch phases.
+#include "Progression/VNewGamePlusManager.h"
+
 #include "Kismet/GameplayStatics.h"
 
 
@@ -84,18 +87,20 @@ void AVBossCharacter::InitializeFromData(UVEnemyData* Data)
     // Cache the number of phase transitions (max 2 = 3-phase boss).
     TotalPhaseTransitions = Data->PhaseTransitions.Num();
 
-    if (TotalPhaseTransitions > 2)
+    if (TotalPhaseTransitions > 3)
     {
-        // VEnemyData supports max 2 entries (3-phase boss). Warn and clamp.
+        // Phase 94 — cap raised from 2 to 3 to support the NG+ Archon rematch phase
+        // (normal 2-phase Archon + 1 NG+-only phase = 3 transitions, 4 phases total).
+        // Any entries beyond index 2 are still ignored.
         UE_LOG(LogTemp, Warning,
             TEXT("AVBossCharacter::InitializeFromData  -  '%s' has %d phase transition entries, "
-                 "but the maximum supported is 2 (3-phase boss). "
-                 "Entries beyond index 1 will be ignored."),
+                 "but the maximum supported is 3 (4-phase NG+ boss). "
+                 "Entries beyond index 2 will be ignored."),
             *GetNameSafe(this),
             TotalPhaseTransitions);
 
-        // Clamp to 2 so CheckPhaseTransition doesn't read out of bounds.
-        TotalPhaseTransitions = 2;
+        // Clamp to 3 so CheckPhaseTransition doesn't read out of bounds.
+        TotalPhaseTransitions = 3;
     }
 
     // Reset phase index in case InitializeFromData is called again mid-battle
@@ -181,6 +186,30 @@ void AVBossCharacter::ExecutePhaseTransition(int32 TransitionIndex)
             TransitionIndex,
             EnemyDataAsset ? EnemyDataAsset->PhaseTransitions.Num() : 0);
         return;
+    }
+
+    // ── Phase 94: NG+ gate ────────────────────────────────────────────────
+    // If the matching PhaseDataAsset marks bRequiresNGPlus and the player is NOT
+    // in a NG+ run, silently consume the transition slot (CurrentPhaseIndex++)
+    // without applying any phase effects.  This keeps CheckPhaseTransition from
+    // re-triggering the same index on subsequent hits.
+    if (PhaseDataAssets.IsValidIndex(TransitionIndex))
+    {
+        UVBossSkillPhaseData* PhaseAsset = PhaseDataAssets[TransitionIndex].Get();
+        if (PhaseAsset && PhaseAsset->bRequiresNGPlus)
+        {
+            UGameInstance* GI = UGameplayStatics::GetGameInstance(this);
+            UVNewGamePlusManager* NGPlusMgr = GI ? GI->GetSubsystem<UVNewGamePlusManager>() : nullptr;
+            if (!NGPlusMgr || !NGPlusMgr->IsNewGamePlus())
+            {
+                CurrentPhaseIndex++;
+                UE_LOG(LogTemp, Log,
+                    TEXT("AVBossCharacter::ExecutePhaseTransition — '%s' Phase %d "
+                         "is NG+ exclusive. Skipping on standard playthrough."),
+                    *GetNameSafe(this), CurrentPhaseIndex);
+                return;
+            }
+        }
     }
 
     const FVBossPhaseData& PhaseData = EnemyDataAsset->PhaseTransitions[TransitionIndex];

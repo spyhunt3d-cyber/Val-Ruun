@@ -21,7 +21,7 @@ Unreal Engine 5.7 | C++17 | UMG/Slate UI | Enhanced Input | AIModule + Navigatio
 - `Valdruun/Source/VGame/VGameConstants.h` — **every numeric constant**; no magic numbers anywhere else
 - `Valdruun/Source/VGame/VTypes.h` — **all shared enums and structs** (elements, status effects, difficulty, etc.)
 - `docs/game-bible/` — GDD + technical spec; read before implementing any system
-- `docs/claude-phases.md` — per-phase implementation record (phases 84–92+)
+- `docs/claude-phases.md` — per-phase implementation record (phases 84–93+)
 - `docs/claude-phases-archive-*.md` — archived phases 1–83
 
 ## Critical Naming Conventions
@@ -61,7 +61,7 @@ UHT parses headers before clang; violations cause build failure at parse time, n
 4. Archive rule: every 15 phases, move oldest 15 into a new `docs/claude-phases-archive-<X>-<Y>.md`
 
 ## Current Build Status
-Phases 1–92 complete. ~626 source files, ~181,780 lines C++. **Next phase: 93.**
+Phases 1–93 complete. ~626 source files, ~181,780 lines C++. **Next phase: 94.**
 
 ## Data Registry Pattern
 - `UVDataRegistry` (UGameInstanceSubsystem in `Data/VDataRegistry.h`) — 7 lookup TMaps
@@ -117,7 +117,7 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - `VShopBuybackSystem` — per-shop FIFO ring of up to 10 sold items (`BuybackListMaxSize`); `NotifyItemSold()` called by VShopWidget on confirm-sell; `BuybackItem()` deducts gold and restores item; clears all lists on chapter announced event; buyback list persisted as `TMap<FName, TArray<FVBuybackEntry>>` in `FVProtagonistSaveData`
 - `VLootDespawnSystem` — time-based loot pickup cleanup; standard loot 300s, gold-only 60s, key items never despawn; zone transition clears all via `OnZoneTransitioned`; uses `TMap<TWeakObjectPtr<AVLootPickupActor>, FTimerHandle>` with lambda capture (never raw pointer)
 - `VPuzzleHintSystem` — opt-in puzzle hints; single repeating 30s timer ticks all active puzzles; tiers gate L2 on L1 delivered, L3 on L2; Nullborn returns FLT_MAX (hints never fire); hint state is transient (NOT saved — loading inside a puzzle resets timer by design)
-- `VBattleManager` — ATB combat orchestrator (Phase 86); zero-tick event-driven; bridges VEncounterManager → VCombatComponent → all combat subsystems; owns MomentumGauge + ChainSystem + InterruptSystem via `NewObject<>(this)`; turn loop: BeginNextTurn → OnTurnEnded → ChainCheck (0.15s) → StatusTick (0.10s) → CheckCombatEnd; Victory path calls `VLootManager::GenerateEncounterRewards` + `VExperienceManager::GrantCombatXP`; **Phase 89:** Victory path must also call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` on boss kill
+- `VBattleManager` — ATB combat orchestrator (Phase 86); zero-tick event-driven; bridges VEncounterManager → VCombatComponent → all combat subsystems; owns MomentumGauge + ChainSystem + InterruptSystem via `NewObject<>(this)`; turn loop: BeginNextTurn → OnTurnEnded → ChainCheck (0.15s) → StatusTick (0.10s) → CheckCombatEnd; Victory path calls `VLootManager::GenerateEncounterRewards` + `VExperienceManager::GrantCombatXP`; **Phase 93 wired:** holds `TWeakObjectPtr<AVBossCharacter> BattleBossActor` (set by scanning AllCombatants in InitiateCombat, cleared in ClearCombatState); Victory path calls `BattleBossActor->PlayDefeatDialogue(bTrueEndingEligible)` before ClearCombatState; BossID resolved from `BattleBossActor->BossDialogueData->BossID` (requires full `#include "Dialogue/VBossDialogueData.h"` — VBossCharacter.h only forward-declares it); `NotifyCombatStarted` + `NotifyBossEncounterStarted` sent to `AVCameraManager` found via TActorIterator
 
 ## Key Components & Actors (not subsystems)
 - `VHotbarComponent` (UActorComponent on `AVProtagonist` only) — 4 named consumable slots; `UseItemInSlot` deducts inventory and fires `OnHotbarItemUsed`; Blueprint applies gameplay effect; slots are NOT auto-cleared at 0 count (intentional restock cue)
@@ -125,7 +125,7 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - `VCompanionExplorationAbility` (UActorComponent on each `AVCompanion`) — manages one exploration ability per companion; `PrimaryComponentTick.bStartWithTickEnabled = false` — enabled only for Passive/OnProximity triggers; 3-gate eligibility (party active, approval tier, quest flag); assign `DA_CompanionAbility_<CompanionID>` in component defaults
 - `VCompanionFollowFormation` (UActorComponent on `AVCompanion`) — exploration formation following; `PrimaryComponentTick.bCanEverTick = false`; parent AVCompanion calls `TickFollow(DeltaTime)` directly; slot 0 = right, slot 1 = left in Loose; auto-switches to SingleFile via `DetectNarrowCorridor()` (UNavigationSystemV1::ProjectPointToNavigation ±NavNarrowThreshold*0.5f from protagonist); emergency teleport after `FollowFormationTeleportSeconds` (3s) of NavMesh failure; fires `FVOnFormationTypeChanged` delegate on switch
 - `VAmbientDialogueBankComponent` (UActorComponent on NPC actors, Phase 89) — holds per-NPC-instance cooldown state (`TMap<int32, float> LineLastPlayedTime`); `TryGetLine(FText&, FName&)` does weighted-random pick after quest flag + cooldown eligibility; `PrimaryComponentTick.bCanEverTick = false`; cooldown state is NOT serialized (resets on load by design); `VNPCInteractable::Interact_Implementation()` lazily creates this component if missing
-- `UVBossDialogueComponent` (UActorComponent on `AVBossCharacter`, Phase 89) — scripted boss voice-lines; `TSet<FName> PlayedLineKeys` for one-shot session tracking (not serialized); `TryPlayOpeningLine()` / `TryPlayPhaseTransitionLine(NewPhaseIndex)` / `TryPlayDefeatLine(bTrueEndingEligible)`; broadcasts `FOnBossDialogueLine(BossID, LineText, VoiceLineID)`; **created by AVBossCharacter::BeginPlay() via NewObject<>** if BossDialogueData is assigned; `TryPlayDefeatLine` is NOT called from VBossCharacter — VBattleManager calls `BossChar->PlayDefeatDialogue()` on victory
+- `UVBossDialogueComponent` (UActorComponent on `AVBossCharacter`, Phase 89) — scripted boss voice-lines; `TSet<FName> PlayedLineKeys` for one-shot session tracking (not serialized); `TryPlayOpeningLine()` / `TryPlayPhaseTransitionLine(NewPhaseIndex)` / `TryPlayDefeatLine(bTrueEndingEligible)`; broadcasts `FOnBossDialogueLine(BossID, LineText, VoiceLineID)`; **created by AVBossCharacter::BeginPlay() via NewObject<>** if BossDialogueData is assigned; `TryPlayDefeatLine` is NOT called from VBossCharacter — VBattleManager calls `BossChar->PlayDefeatDialogue()` on victory (wired Phase 93)
 - `AVExamineSystem` (AActor + IVInteractable) — lore-tagged world objects; assign `DA_Examine_*` per instance; `CanInteract_Implementation` checks `RequiredChapter`; `ResolveDisplayText()` switches between normal and alternate text based on quest flags; `OnExaminePopupRequested` BIE fires after eligibility resolves; auto-dismiss timer uses `ExamineAutoDismissSeconds` (5.0s)
 
 ## Key UObjects (per-battle-manager instances, not subsystems)
@@ -159,14 +159,15 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 - `AmbientLineDefaultCooldownSeconds = 60.0f` in `ValdruunConstants::`; overridden per-bank by `UVAmbientDialogueBank::CooldownSeconds`
 - `VDialogueManager::GetCurrentNodeData()` (BlueprintPure) — returns current node by value; use in `OnNodeDisplayed` handlers to read DialogueText, SpeakerID, VoiceAsset, Expression; returns empty `FVDialogueNode{}` if no dialogue is active; always pair with `IsDialogueActive()`
 
-## Boss Dialogue System — Key Rules (Phase 89)
+## Boss Dialogue System — Key Rules (Phase 89 + 93)
 - `UVBossDialogueData` (DataAsset) naming: `DA_BossDialogue_<BossID>` (e.g. `DA_BossDialogue_Voryn`)
 - `AVBossCharacter::BeginPlay()` creates `UVBossDialogueComponent` via `NewObject<>` if `BossDialogueData` is assigned; immediately calls `TryPlayOpeningLine()`
 - `ExecutePhaseTransition()` calls `BossDialogueComp->TryPlayPhaseTransitionLine(CurrentPhaseIndex)` **after** `OnPhaseTransition()` BIE
-- **`TryPlayDefeatLine` is NOT called from VBossCharacter** — VBattleManager owns defeat; call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` from `VBattleManager::CheckCombatEnd()` victory path
+- **`TryPlayDefeatLine` is NOT called from VBossCharacter** — VBattleManager owns defeat (wired Phase 93); call `BossChar->PlayDefeatDialogue(bTrueEndingEligible)` from `VBattleManager::EndCombat()` victory path
 - `PhaseTransitionLines` index: `[0]` = entering Phase 2 (`NewPhaseIndex=1`); `ArrayIndex = NewPhaseIndex - 1`
 - Voryn audio bus routing: all lines → `VoiceBus_Voryn_Echo`; final True Ending defeat line (`VA_Voryn_Defeat_TE_Final`, text "Good.") → `VoiceBus_Clean`; Blueprint checks `VoiceLineID` in `OnBossDialogueLine` handler
 - `BossDialogueSubtitleHoldSeconds = 3.5f` in `ValdruunConstants::`
+- **True Ending eligibility** — `NoxvaelDossier_Delivered` quest flag (int > 0); read from `UVQuestManager::GetFlag()` in VBattleManager victory path; requires `#include "Quests/VQuestManager.h"` in VBattleManager.cpp
 
 ## Campfire System — Key Rules (Phase 89 Polish + Phase 90)
 - `VCampfireSystem::TriggerInnRestFromCurrentParty()` (BlueprintCallable) — convenience overload that auto-queries `VCompanionManager::GetAllRecruitedCompanions()` and `GetActiveParty()` then calls `TriggerInnRest()`; use this from inn rest Blueprints to avoid manually querying VCompanionManager first
@@ -197,9 +198,11 @@ All FName-based VO systems (boss dialogue, banter, ambient NPC) broadcast a `Voi
 ## Sound Test — Key Rule (Phase 85)
 - Track unlocks recorded by `VMusicCrossfadeManager` calling static `UVSoundTestWidget::UnlockTrack(World, TrackID, ZoneID)` on first-heard; unlock state stored in `FVSoundTestSaveData` on `FVProtagonistSaveData`; `StopTrack()` (and NativeDestruct) restores world music via `PreviewPreviousTrackID`
 
-## VSaveManager — Integration Conventions (Phase 91)
+## VSaveManager — Integration Conventions (Phase 91 + 93)
 - All subsystem headers in `VSaveManager.cpp` use **full path prefixes**: `#include "World/VZoneManager.h"`, `#include "Economy/VShopBuybackSystem.h"` — bare includes (`"VZoneManager.h"`) still compile but are banned in this file for clarity
 - All subsystem access pattern: `GI->GetSubsystem<UVSubsystem>()` where `GI` is the `UGameInstance*` already resolved at the top of `CollectSaveData` / `DistributeLoadedData`
+- **Protagonist actor save/restore (Phase 93):** `Level` and `CurrentXP` are on `FVCharacterStats BaseStats` — access as `Proto->BaseStats.Level`, NOT as direct AVProtagonist members; `bIsShadow` is a direct member; `ResolveFromShadow()` is called on restore if `!bIsShadow` (idempotent — safe to call if already resolved); protagonist found via `TActorIterator<AVProtagonist>` — requires `#include "Characters/VProtagonist.h"` and `#include "EngineUtils.h"` in VSaveManager.cpp; **companion Level/XP are NOT restored here** — per-companion data is tracked by VCompanionManager
+- **Shadow MPC — both branches required (Phase 93):** `AVProtagonist::BeginPlay()` must have BOTH the `if (bIsShadow)` branch (set ShadowIntensity = 1) AND the `else if (ShadowMPC)` branch (set ShadowIntensity = 0); missing the else branch leaves a stale editor-default value on level reload when `bIsShadow == false`
 - **Enum TMaps** — USaveGame cannot serialize `TMap<FName, EVWeatherType>` directly; cast enum values to/from `uint8` and store as `TMap<FName, uint8>` (ZoneWeather pattern); same for TMap keys that are enums (cast to int32, as in QuestCountsPerTier)
 - **Complex type blobs** — serialize `TMap<FName, TArray<T>>` to `TArray<uint8>` via `FMemoryWriter(Blob, /*bIsPersistent=*/true)`; deserialize via `FMemoryReader(Blob, /*bIsPersistent=*/true)`; omitting `bIsPersistent` corrupts the reader offset; guard restore with `Blob.Num() > 0` (BuybackDataBlob pattern); **`T` must have `friend FArchive& operator<<` defined** — `GENERATED_BODY()` USTRUCTs do NOT auto-generate this (only NetSerialize does); see `FVBuybackEntry` in `Economy/VShopBuybackSystem.h` for the pattern
 - **Restore-order dependency** — if subsystem A needs a flag that subsystem B restores, read the flag directly from `SaveGame->DecisionFlags.Find(FName("..."))` instead of querying B; this avoids order-of-restore bugs (NoxvaelDossier_Delivered / VVeilboundDetectionSystem pattern)

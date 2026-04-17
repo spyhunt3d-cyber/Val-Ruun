@@ -45,6 +45,22 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Phase|Identity")
     int32 PhaseNumber = 2;
 
+    /**
+     * If true, this phase transition only fires on a New Game Plus playthrough.
+     * On a standard run, AVBossCharacter::ExecutePhaseTransition advances
+     * CurrentPhaseIndex but applies none of the phase effects — the transition
+     * is silently consumed, leaving the boss in its previous phase's behavior.
+     *
+     * Use this for NG+ Archon rematch phases (GDD — "NG+ exclusive: Archon Rematches").
+     * Assign to a DataAsset named DA_BossPhase_<BossID>_NGPlusPhase.
+     * Designer adds one extra phase transition entry to each Archon's PhaseTransitions
+     * in their UVEnemyData asset, with a matching DA pointing to this DataAsset.
+     *
+     * GDD reference: § NG+ — Archon Rematches (additional phase per Archon)
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Phase|Identity")
+    bool bRequiresNGPlus = false;
+
     /** Short title shown in the boss HUD phase banner (e.g. "PHASE II — Enraged").
      *  Localised. Blueprint displays this via OnPhaseTransition BIE. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Phase|Identity")

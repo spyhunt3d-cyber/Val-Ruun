@@ -1,6 +1,7 @@
 #include "VBurstSystem.h"
 #include "VGameConstants.h"
 #include "Characters/VBaseCharacter.h"
+#include "World/VDifficultySubsystem.h"
 
 
 // =============================================================================
@@ -84,15 +85,13 @@ void UVBurstSystem::AddBurstCharge(float Amount)
 		return;
 	}
 
-	// Phase 4 TODO: Read the difficulty fill multiplier from VDifficultySubsystem.
-	// The subsystem is not yet implemented (Phase 4 item). Hard-coding Normal (1.0x) for now.
-	// Replace this block with:
-	//   UVDifficultySubsystem* DS = GetWorld()->GetGameInstance()->GetSubsystem<UVDifficultySubsystem>();
-	//   const float FillMultiplier = DS ? DS->GetBurstBarFillMultiplier() : ValdruunConstants::NormalBurstFillMultiplier;
-	//
-	// For Phase 3, use the constants from VGameConstants.h directly.
-	// Example values: Easy = 1.4, Normal = 1.0, Hard = 0.75.
-	const float FillMultiplier = ValdruunConstants::NormalBurstFillMultiplier;   // 1.0  -  placeholder
+	// Phase 94 — Read the live difficulty fill multiplier from VDifficultySubsystem.
+	// Easy (WovenPath) = 1.4×, Normal (Unveiled) = 1.0×, Hard (Nullborn) = 0.75×.
+	// Falls back to Normal if the subsystem is unavailable (e.g., editor PIE without game instance).
+	UGameInstance* GI_Fill = GetOwner() ? GetOwner()->GetGameInstance() : nullptr;
+	UVDifficultySubsystem* DS_Fill = GI_Fill ? GI_Fill->GetSubsystem<UVDifficultySubsystem>() : nullptr;
+	const float FillMultiplier = DS_Fill ? DS_Fill->GetBurstBarFillMultiplier()
+	                                      : ValdruunConstants::NormalBurstFillMultiplier;
 
 	const float ScaledAmount = Amount * FillMultiplier;
 	BurstBar = FMath::Clamp(BurstBar + ScaledAmount, 0.0f, ValdruunConstants::BurstBarMax);
@@ -142,9 +141,12 @@ void UVBurstSystem::TriggerBurstPhase()
 	BurstBar               = 0.0f;
 	bIsBurstPhaseActive    = true;
 
-	// Phase 4 TODO: Pass the live difficulty from VDifficultySubsystem.
-	// For Phase 3, use Normal as the placeholder difficulty.
-	BurstPhaseTimeRemaining = GetBurstPhaseDuration(EVDifficulty::Unveiled);
+	// Phase 94 — Read live difficulty for burst window duration.
+	// Hard (Nullborn) applies a -1.0 s penalty via GetBurstPhaseDuration.
+	UGameInstance* GI_Burst = GetOwner() ? GetOwner()->GetGameInstance() : nullptr;
+	UVDifficultySubsystem* DS_Burst = GI_Burst ? GI_Burst->GetSubsystem<UVDifficultySubsystem>() : nullptr;
+	const EVDifficulty LiveDifficulty = DS_Burst ? DS_Burst->GetCurrentDifficulty() : EVDifficulty::Unveiled;
+	BurstPhaseTimeRemaining = GetBurstPhaseDuration(LiveDifficulty);
 
 	// Enable Tick so TickComponent counts down the burst window every frame.
 	SetComponentTickEnabled(true);

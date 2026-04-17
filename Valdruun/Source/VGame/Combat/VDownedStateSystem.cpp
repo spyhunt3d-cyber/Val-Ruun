@@ -2,6 +2,7 @@
 #include "Characters/VBaseCharacter.h"
 #include "Characters/VProtagonist.h"
 #include "VGameConstants.h"
+#include "World/VDifficultySubsystem.h"
 
 using namespace ValdruunConstants;
 
@@ -14,6 +15,9 @@ void UVDownedStateSystem::InitializeCombatants(
     // Reset from any previous encounter.
     DownedEntries.Empty();
     CombatStates.Empty();
+
+    // Phase 94 — reset the Easy auto-revive token each new encounter.
+    bEasyAutoReviveUsed = false;
 
     CachedWorldContext = WorldContext;
 
@@ -70,6 +74,42 @@ bool UVDownedStateSystem::NotifyCharacterKnockedOut(AVBaseCharacter* Character, 
 
     UE_LOG(LogTemp, Log, TEXT("[VDownedStateSystem] %s has been downed on turn %d."),
            *Character->GetName(), CurrentTurn);
+
+    // ── Phase 94: Easy difficulty auto-revive ────────────────────────────
+    // GDD: "The Woven Path (Easy): 1× auto-revive per battle."
+    // On the first knockdown of the encounter on Easy, immediately revive the
+    // character without broadcasting OnCompanionDowned — from the player's
+    // perspective the companion never actually fell.
+    if (!bEasyAutoReviveUsed)
+    {
+        UObject* WorldCtx = CachedWorldContext.Get();
+        UWorld* World = WorldCtx ? WorldCtx->GetWorld() : nullptr;
+        UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+        UVDifficultySubsystem* DS = GI ? GI->GetSubsystem<UVDifficultySubsystem>() : nullptr;
+
+        if (DS && DS->GetCurrentDifficulty() == EVDifficulty::WovenPath)
+        {
+            bEasyAutoReviveUsed = true;
+
+            // Remove from downed list and flip to Revived state.
+            DownedEntries.RemoveAll([Character](const FVDownedEntry& E)
+            {
+                return E.Character.Get() == Character;
+            });
+            CombatStates.Add(Character, EVCharacterCombatState::Revived);
+
+            // Restore HP using the standard revive amount (Reviver = nullptr → companion rate = 25%).
+            ApplyReviveHP(Character, nullptr);
+
+            UE_LOG(LogTemp, Log,
+                TEXT("[VDownedStateSystem] Easy auto-revive consumed for %s."),
+                *Character->GetName());
+
+            // Broadcast revived (not downed) — Blueprint plays the revive animation, not KO.
+            OnCompanionRevived.Broadcast(Character);
+            return true;
+        }
+    }
 
     OnCompanionDowned.Broadcast(Character);
     return true;

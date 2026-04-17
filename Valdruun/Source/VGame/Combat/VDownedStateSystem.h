@@ -190,6 +190,13 @@ private:
     /** World context for subsystem lookups (VCombatTextLog, etc.). */
     TWeakObjectPtr<UObject> CachedWorldContext;
 
+    /**
+     * Tracks whether the one-per-battle Easy auto-revive has been consumed.
+     * GDD: "The Woven Path (Easy): 1× auto-revive per battle".
+     * Reset to false by InitializeCombatants() at the start of each encounter.
+     */
+    bool bEasyAutoReviveUsed = false;
+
     /** Finds the mutable downed entry for a character, or nullptr. */
     FVDownedEntry* FindDownedEntry(AVBaseCharacter* Character);
 

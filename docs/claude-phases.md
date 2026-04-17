@@ -259,6 +259,41 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 94 — Pre-Confirm Preview + NG+ Phase Gates + Difficulty AI Audit
+
+**Sub-Phase 94A — Pre-Confirm Skill Preview Panel (Core Design Rule fix)**
+- `UVSkillPreviewSystem` (Combat/VSkillPreviewSystem.h/.cpp) — stateless pure-function UObject (no Tick, no state); single static BlueprintCallable entry point `CalculateSkillPreview(WorldContext, Skill, Attacker, Targets) → FVSkillPreviewResult`; private static helper `SimulateBreaks(BreakComp, SkillElement) → int32`; follows the same stateless pattern as `UVDamageCalculator`
+- `FVSkillPreviewResult` (defined in VSkillPreviewSystem.h) — USTRUCT with: `bIsValid`, damage range (`ProjectedDamageMin/Max` for normal/crit), `bIsTrueDamage`, `ElementMultiplier`, `bIsWeakness/bIsResisted`, `ShieldLayersWouldBreak`, `bWouldStagger`, status effect + duration, heal estimate, buff description, reposition row, target scope — all BlueprintReadOnly
+- `UVSkillPreviewWidget` (UI/VSkillPreviewWidget.h/.cpp) — Abstract UUserWidget; C++ owns calculation/state/cache; Blueprint owns labels/animations/icons; ZOrder 31 (`SkillPreviewPanelZOrder`, already in VGameConstants.h); BIEs: `OnPreviewRefreshed(FVSkillPreviewResult)`, `OnPreviewHidden()`; query helpers: `GetDamageRangeText()` (U+2013 en-dash "XX – YY"), `GetElementEffectivenessText()` ("WEAK!"/RESIST/empty), `GetBreakSummaryText()` ("Breaks N Shield(s) — STAGGER" with U+2014 em-dash)
+- **Damage range calculation:** Calls `UVDamageCalculator::CalculateDamage()` twice — `bIsCritical=false` → min (normal hit), `bIsCritical=true` → max (crit hit). Uses `BaseStats` not `GetStatWithModifiers()` (approximate clean-state preview by design). `DifficultyMultiplier=1.0` for player damage (per VDamageCalculator docs)
+- **Defender element lookup:** Casts target to `AVEnemyCharacter`, reads `GetEnemyData()->PrimaryElement`; non-enemy targets (allies, party members) default to `EVElementType::None`
+- **True damage signal:** `SkillElement == EVElementType::Null && bIsMagicSkill` → sets `bIsTrueDamage = true`, bypasses all resistances in the calc
+- **Break simulation:** Reads `BreakSystem->ShieldLayers[0]` directly (read-only, no `TryBreakLayer` call to avoid state mutation); Null element always breaks, other elements must match outermost layer exactly; returns 1 if break would occur, 0 otherwise
+- **Heal estimate:** `Attacker->BaseStats.MAG * Skill->PowerMultiplier` — matches `VSkillEffectHeal` formula
+- `ShowPreviewForSkill()` guards on `GetBattleState() == EVBattleState::AwaitingInput` — preview only runs when it's the player's turn
+- IMPORTANT — `UVSkillPreviewSystem` is a plain `UObject` subclass (not a subsystem, not a component); instantiated as a stateless calculation helper; never stored as a persistent object
+- IMPORTANT — Blueprint skill menu must call `ShowPreviewForSkill(Skill, TargetArray)` on hover/select and `HidePreview()` on navigate-away, menu close, turn end, or combat end; `RefreshTargets(NewTargets)` for target-lock changes with same skill hovered
+
+**Sub-Phase 94B — NG+ Archon Rematch Phase Gate**
+- `UVBossSkillPhaseData` (AI/VBossSkillPhaseData.h) — added `bRequiresNGPlus bool` UPROPERTY (default false); GDD: "NG+ exclusive: Archon Rematches (additional phase per Archon)"; assign to a DA named `DA_BossPhase_<BossID>_NGPlusPhase`
+- `AVBossCharacter::ExecutePhaseTransition()` (AI/VBossCharacter.cpp) — added NG+ gate immediately after bounds check; checks `PhaseDataAssets[TransitionIndex]->bRequiresNGPlus` → if true and not NG+, increments `CurrentPhaseIndex` (consumes the slot to prevent re-trigger) and returns without applying any phase effects; uses `UVNewGamePlusManager::IsNewGamePlus()`
+- Phase transition cap in `InitializeFromData` raised from 2 to 3 (supports standard 2 transitions + 1 NG+ extra per Archon)
+- IMPORTANT — The NG+ gate advances `CurrentPhaseIndex` even when skipping; this is intentional — `CheckPhaseTransition()` uses index comparison, so consuming the slot prevents it retriggering on every subsequent HP hit below that threshold
+- IMPORTANT — `UVNewGamePlusManager` include already in VBossCharacter.cpp from Phase 89/93; `UGameplayStatics::GetGameInstance(this)` is used (same pattern as DiffSys lookup elsewhere in the file)
+
+**Sub-Phase 94C — Difficulty AI Fixes**
+- `UVBurstSystem::AddBurstCharge()` (Combat/VBurstSystem.cpp) — replaced Phase 4 hardcoded `NormalBurstFillMultiplier` with live `VDifficultySubsystem::GetBurstBarFillMultiplier()` lookup via `GetOwner()->GetGameInstance()->GetSubsystem<>()`; falls back to `NormalBurstFillMultiplier` if subsystem unavailable (editor PIE)
+- `UVBurstSystem::TriggerBurstPhase()` (Combat/VBurstSystem.cpp) — replaced hardcoded `EVDifficulty::Unveiled` with `DS->GetCurrentDifficulty()` passed to `GetBurstPhaseDuration()`; Hard (Nullborn) now correctly applies the −1.0 s burst window penalty; added `#include "World/VDifficultySubsystem.h"` to VBurstSystem.cpp
+- `UVDownedStateSystem` (Combat/VDownedStateSystem.h/.cpp) — added Easy difficulty 1×-per-battle auto-revive: `bEasyAutoReviveUsed bool` (private, reset by `InitializeCombatants()`); in `NotifyCharacterKnockedOut()`, if Easy + `!bEasyAutoReviveUsed`, immediately removes the character from `DownedEntries`, sets state to `Revived`, calls `ApplyReviveHP(Character, nullptr)` (restores 25% MaxHP via companion-rate path), sets `bEasyAutoReviveUsed = true`, broadcasts `OnCompanionRevived` (not `OnCompanionDowned`) and returns; GDD: "The Woven Path (Easy): 1× auto-revive per battle"
+- IMPORTANT — Easy auto-revive fires BEFORE `OnCompanionDowned` is broadcast; from Blueprint's perspective the companion never enters the downed state — `OnCompanionRevived` fires instead; Blueprint should play a brief "save" flash VFX, not the full KO animation
+- IMPORTANT — `ApplyReviveHP(Character, nullptr)` with null reviver uses `DownedCompanionReviveHP` (25% MaxHP) for the auto-revive restore amount, not `DownedReviveHPPercent` (20%); this is correct by design (auto-revive is slightly more generous)
+
+**Sub-Phase 94D — Cleanup**
+- Deleted empty `Valdruun/Source/VGame/Magic/` directory (contained zero files); Resonance magic systems (`VResonanceMagicSystem`, `VResonanceDiscComponent`) live in `World/` — documented in CLAUDE.md Notes section
+- IMPORTANT — `Magic/` directory is intentionally absent; do not recreate it
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```
