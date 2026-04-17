@@ -172,6 +172,37 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 91 — Save System Completeness Audit
+
+- **VSaveManager.cpp** — sole file changed; no new C++ files created; 0 new headers
+- **Problem solved:** 17 subsystems added in Phases 84–90 were writing data to save structs (FVWorldSaveData, FVProtagonistSaveData) but VSaveManager's CollectSaveData() and DistributeLoadedData() had no wiring for any of them — all data was silently discarded on save and never restored on load
+- **17 subsystems wired (CollectSaveData + DistributeLoadedData):**
+  1. `UVZoneManager` — VisitedZoneIDs, CurrentZoneID; uses `GetVisitedZonesForSave()` / `RestoreVisitedZones()`
+  2. `UVWeatherSystem` — ZoneWeather TMap (uint8-cast pattern; USaveGame cannot serialize `TMap<FName, EVWeatherType>` directly)
+  3. `UVMapRevealManager` — RegionRevealStates (already uint8-keyed)
+  4. `UVNullAnchorManager` — AnchorStates (existing uint8 pattern extended)
+  5. `UVVeilboundDetectionSystem` — ExposedVeilboundIDs + NoxvaelDossier_Delivered bool; dossier flag read from `SaveGame->DecisionFlags.Find()` on restore to avoid subsystem restore-order dependency
+  6. `UVWaystoneSubsystem` — WaystoneCharges, DiscoveredWaystoneIDs
+  7. `UVUnveiledRankManager` — UnveiledRank (uint8 cast), CumulativeUnveiledMarks, QuestCountsPerTier
+  8. `UVCityStanding` — CityStandingData TMap
+  9. `UVNewGamePlusManager` — NGPlusCount, bIsNewGamePlus, NGPlusBonusFlags
+  10. `UVDynamicDifficultyAdjuster` — DDADifficultyBias float
+  11. `UVSoundTestWidget` — routed through `FVSoundTestSaveData` on FVProtagonistSaveData; restore calls `VMusicCrossfadeManager::RestoreUnlockedTracks()`
+  12. `UVPostGameStatsData` — `FVPostGameStatsData` on FVProtagonistSaveData (direct struct copy)
+  13. `UVShopBuybackSystem` — **FMemoryWriter/FMemoryReader pattern**: `SaveToSaveData(TMap<FName,TArray<FVBuybackEntry>>&)` serialized to `BuybackDataBlob TArray<uint8>` via FMemoryWriter; FMemoryReader deserializes on restore; guards on `BuybackDataBlob.Num() > 0`
+  14. `UVCompanionRelationshipManager` — CompanionRelationshipValues, CompanionRelationshipEventFlags (TMap<FString,int32>)
+  15. `UVEquipmentEnhancementSystem` — EquipmentEnhancementLevels TMap<FName,int32>
+  16. `VHotbarComponent` — HotbarData `FVHotbarSaveData` struct
+  17. `UVAchievementManager` — CompletedAchievementIDs, AchievementProgress TMap<FName,int32>
+- **Key include additions to VSaveManager.cpp:** `Serialization/MemoryWriter.h`, `Serialization/MemoryReader.h`, and 17 subsystem headers with full path prefixes (e.g. `World/VZoneManager.h`, `Economy/VShopBuybackSystem.h`)
+- **Intentional gaps left as stubs:** Puzzle hint state (transient by design — resets on save load per Phase 85 rule), formation state (actor-bound, reconstructed from companion positions), loot despawn timers (cleared on zone exit, no restore needed)
+- **All 17 subsystems use `UGameInstance::GetSubsystem<>()` pattern** — accessed via `GetWorld()->GetGameInstance()->GetSubsystem<T>()` inside CollectSaveData / DistributeLoadedData, consistent with the existing UnveiledRank and CityStanding pattern already in the file
+- IMPORTANT — ZoneWeather uses `static_cast<uint8>(EVWeatherType)` on save and `static_cast<EVWeatherType>(uint8)` on restore; the same pattern as RegionRevealStates and AnchorStates
+- IMPORTANT — BuybackDataBlob FMemoryWriter writes with `bIsPersistent = true`; FMemoryReader reads with `bIsPersistent = true`; omitting the flag causes the reader to start at a non-zero offset and corrupt deserialization
+- IMPORTANT — NoxvaelDossier_Delivered is read from `SaveGame->DecisionFlags` on the DistributeLoadedData path — NOT from VQuestManager — because QuestManager flags are restored in a separate block that may execute after VVeilboundDetectionSystem restore
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```

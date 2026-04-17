@@ -3,20 +3,39 @@
 #include "VGameConstants.h"
 #include "VDecisionFlag.h"
 #include "Kismet/GameplayStatics.h"
+#include "Serialization/MemoryWriter.h"
+#include "Serialization/MemoryReader.h"
 
 // All subsystem headers  -  VSaveManager is the integration point for every system.
 #include "Quests/VQuestManager.h"
 #include "Quests/VCityStanding.h"
-#include "VApprovalSystem.h"
-#include "VCompanionManager.h"
-#include "VCampfireSystem.h"
-#include "VGuildPost.h"
-#include "VCraftingSystem.h"
-#include "VLeyLineSubsystem.h"
-#include "VWaystoneSubsystem.h"
-#include "VTimeSubsystem.h"
-#include "VDifficultySubsystem.h"
+#include "Quests/VUnveiledRankManager.h"
+#include "Companions/VApprovalSystem.h"
+#include "Companions/VCompanionManager.h"
+#include "Companions/VCampfireSystem.h"
+#include "Companions/VCompanionRelationshipManager.h"
+#include "Companions/VCompanionObservationSystem.h"
+#include "Quests/VGuildPost.h"
+#include "Items/VCraftingSystem.h"
+#include "World/VLeyLineSubsystem.h"
+#include "World/VWaystoneSubsystem.h"
+#include "World/VTimeSubsystem.h"
+#include "World/VDifficultySubsystem.h"
+#include "World/VZoneManager.h"
+#include "World/VPostBossWorldState.h"
+#include "World/VVeilboundDetectionSystem.h"
+#include "World/VWeatherSystem.h"
+#include "World/VDungeonManager.h"
+#include "World/VMapRevealManager.h"
+#include "World/VNullAnchorManager.h"
 #include "Pets/VPetFollowerSubsystem.h"
+#include "Codex/VMemoryStoneManager.h"
+#include "Codex/VBestiaryManager.h"
+#include "Codex/VCodexManager.h"
+#include "Economy/VShopBuybackSystem.h"
+#include "Items/VEquipmentEnhancementSystem.h"
+#include "Progression/VNewGamePlusManager.h"
+#include "UI/VTutorialManager.h"
 
 
 // =============================================================================
@@ -558,6 +577,162 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         SaveGame->WorldData.DayNumber  = TimeSystem->GetDayNumber();
     }
 
+    // ── Zone Manager (Phase 91) ───────────────────────────────────────────────
+    // Saves visited zone history and the zone the player was in at save time.
+    UVZoneManager* ZoneMgr = GI->GetSubsystem<UVZoneManager>();
+    if (ZoneMgr)
+    {
+        SaveGame->WorldData.VisitedZoneIDs = ZoneMgr->GetVisitedZonesForSave();
+        SaveGame->WorldData.CurrentZoneID  = ZoneMgr->GetCurrentZoneID();
+    }
+
+    // ── Post-Boss World State (Phase 91) ──────────────────────────────────────
+    // Saves which bosses have been defeated and the zone-to-boss mapping that
+    // drives world-state changes (NPC dialogue, zone events, etc.).
+    UVPostBossWorldState* PostBoss = GI->GetSubsystem<UVPostBossWorldState>();
+    if (PostBoss)
+    {
+        PostBoss->SaveToSaveData(
+            SaveGame->WorldData.DefeatedBossIDs,
+            SaveGame->WorldData.ZoneBossMap);
+    }
+
+    // ── Veilbound Detection System (Phase 91) ─────────────────────────────────
+    // Saves which Veilbound NPCs the player has exposed this playthrough.
+    // The NoxvaelDossier_Delivered flag is already captured above in DecisionFlags.
+    UVVeilboundDetectionSystem* VeilboundSys = GI->GetSubsystem<UVVeilboundDetectionSystem>();
+    if (VeilboundSys)
+    {
+        SaveGame->WorldData.ExposedVeilboundIDs = VeilboundSys->GetExposedNPCIDs();
+    }
+
+    // ── Weather System (Phase 91) ─────────────────────────────────────────────
+    // Saves per-zone weather as uint8 casts of EVWeatherType.
+    // TMap<FName, EVWeatherType> cannot be serialized by USaveGame directly;
+    // casting to uint8 keeps the map serializable. VWeatherSystem casts back on restore.
+    UVWeatherSystem* WeatherSystem = GI->GetSubsystem<UVWeatherSystem>();
+    if (WeatherSystem)
+    {
+        const TMap<FName, EVWeatherType> LiveWeather = WeatherSystem->GetAllZoneWeather();
+        for (const TPair<FName, EVWeatherType>& Pair : LiveWeather)
+        {
+            SaveGame->WorldData.ZoneWeather.Add(Pair.Key, static_cast<uint8>(Pair.Value));
+        }
+    }
+
+    // ── Memory Stone Manager (Phase 91) ───────────────────────────────────────
+    UVMemoryStoneManager* StoneMgr = GI->GetSubsystem<UVMemoryStoneManager>();
+    if (StoneMgr)
+    {
+        StoneMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Dungeon Manager (Phase 91) ────────────────────────────────────────────
+    UVDungeonManager* DungeonMgr = GI->GetSubsystem<UVDungeonManager>();
+    if (DungeonMgr)
+    {
+        DungeonMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Map Reveal Manager (Phase 91) ─────────────────────────────────────────
+    UVMapRevealManager* MapReveal = GI->GetSubsystem<UVMapRevealManager>();
+    if (MapReveal)
+    {
+        MapReveal->GetRevealDataForSave(
+            SaveGame->MapRevealData.RegionRevealStates,
+            SaveGame->MapRevealData.PurchasedRegions);
+    }
+
+    // ── Null Anchor Manager (Phase 91) ────────────────────────────────────────
+    UVNullAnchorManager* AnchorMgr = GI->GetSubsystem<UVNullAnchorManager>();
+    if (AnchorMgr)
+    {
+        AnchorMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Bestiary Manager (Phase 91) ───────────────────────────────────────────
+    UVBestiaryManager* BestiaryMgr = GI->GetSubsystem<UVBestiaryManager>();
+    if (BestiaryMgr)
+    {
+        BestiaryMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Codex Manager (Phase 91) ──────────────────────────────────────────────
+    UVCodexManager* CodexMgr = GI->GetSubsystem<UVCodexManager>();
+    if (CodexMgr)
+    {
+        CodexMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── New Game Plus Manager (Phase 91) ──────────────────────────────────────
+    UVNewGamePlusManager* NGPlusMgr = GI->GetSubsystem<UVNewGamePlusManager>();
+    if (NGPlusMgr)
+    {
+        NGPlusMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Tutorial Manager (Phase 91) ───────────────────────────────────────────
+    UVTutorialManager* TutorialMgr = GI->GetSubsystem<UVTutorialManager>();
+    if (TutorialMgr)
+    {
+        TutorialMgr->SaveToSaveGame(SaveGame);
+    }
+
+    // ── Unveiled Rank Manager (Phase 91) ──────────────────────────────────────
+    // Saves cumulative marks and per-tier quest counts for rank-advancement math.
+    // The UnveiledRank int itself is already saved from VGuildPost above.
+    UVUnveiledRankManager* RankMgr = GI->GetSubsystem<UVUnveiledRankManager>();
+    if (RankMgr)
+    {
+        SaveGame->CumulativeUnveiledMarks = RankMgr->GetCumulativeMarksForSave();
+        SaveGame->QuestCountsPerTier      = RankMgr->GetQuestCountsForSave();
+    }
+
+    // ── Companion Relationship Manager (Phase 91) ─────────────────────────────
+    // Saves directional companion relationship values and one-shot event flags.
+    // Stored on FVProtagonistSaveData because relationships are per-playthrough.
+    UVCompanionRelationshipManager* RelMgr =
+        GI->GetSubsystem<UVCompanionRelationshipManager>();
+    if (RelMgr)
+    {
+        RelMgr->SaveToSaveData(
+            SaveGame->ProtagonistData.CompanionRelationshipValues,
+            SaveGame->ProtagonistData.CompanionRelationshipEventFlags);
+    }
+
+    // ── Companion Observation System (Phase 91) ───────────────────────────────
+    // Saves which zones the party has visited for the first time, gating
+    // ZoneFirstVisit observation lines from companions.
+    UVCompanionObservationSystem* ObsSys =
+        GI->GetSubsystem<UVCompanionObservationSystem>();
+    if (ObsSys)
+    {
+        ObsSys->SaveFirstVisitedZones(SaveGame->ProtagonistData.FirstTimeZonesVisited);
+    }
+
+    // ── Shop Buyback System (Phase 91) ────────────────────────────────────────
+    // SaveToSaveData writes a TMap<FName, TArray<FVBuybackEntry>>.
+    // We serialize that map to a TArray<uint8> via FMemoryWriter so
+    // FVProtagonistSaveData stays circular-include-free (no VShopBuybackSystem.h).
+    UVShopBuybackSystem* BuybackSys = GI->GetSubsystem<UVShopBuybackSystem>();
+    if (BuybackSys)
+    {
+        TMap<FName, TArray<FVBuybackEntry>> BuybackMap;
+        BuybackSys->SaveToSaveData(BuybackMap);
+        SaveGame->ProtagonistData.BuybackDataBlob.Reset();
+        FMemoryWriter MemWriter(SaveGame->ProtagonistData.BuybackDataBlob, /*bIsPersistent=*/true);
+        MemWriter << BuybackMap;
+    }
+
+    // ── Equipment Enhancement System (Phase 91) ───────────────────────────────
+    // Saves per-DataAsset enhancement levels (1–5) for weapons and armor.
+    UVEquipmentEnhancementSystem* EnhSys =
+        GI->GetSubsystem<UVEquipmentEnhancementSystem>();
+    if (EnhSys)
+    {
+        EnhSys->SaveToSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
+    }
+
     // ── Protagonist & Companions ──────────────────────────────────────────────
     // These require the protagonist AVBaseCharacter and companion actors, which
     // are found via the world context. In this phase we log warnings if they
@@ -695,6 +870,161 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     if (DifficultySystem)
     {
         DifficultySystem->SetDifficulty(SaveGame->Difficulty);
+    }
+
+    // ── Zone Manager (Phase 91) ───────────────────────────────────────────────
+    // Restores visited zone history and teleports back to the saved zone.
+    // VZoneManager::RestoreFromSaveData handles both visited set + zone transition.
+    UVZoneManager* ZoneMgr = GI->GetSubsystem<UVZoneManager>();
+    if (ZoneMgr)
+    {
+        ZoneMgr->RestoreFromSaveData(
+            SaveGame->WorldData.VisitedZoneIDs,
+            SaveGame->WorldData.CurrentZoneID);
+    }
+
+    // ── Post-Boss World State (Phase 91) ──────────────────────────────────────
+    UVPostBossWorldState* PostBoss = GI->GetSubsystem<UVPostBossWorldState>();
+    if (PostBoss)
+    {
+        PostBoss->RestoreFromSaveData(
+            SaveGame->WorldData.DefeatedBossIDs,
+            SaveGame->WorldData.ZoneBossMap);
+    }
+
+    // ── Veilbound Detection System (Phase 91) ─────────────────────────────────
+    // Read the dossier flag directly from the save data (DecisionFlags were
+    // already restored into QuestMgr above, but reading from SaveGame is safer
+    // since the subsystem restore order may vary).
+    UVVeilboundDetectionSystem* VeilboundSys =
+        GI->GetSubsystem<UVVeilboundDetectionSystem>();
+    if (VeilboundSys)
+    {
+        const int32* DossierVal =
+            SaveGame->DecisionFlags.Find(FName("NoxvaelDossier_Delivered"));
+        const bool bDossier = DossierVal && (*DossierVal == 1);
+        VeilboundSys->RestoreFromSaveData(SaveGame->WorldData.ExposedVeilboundIDs, bDossier);
+    }
+
+    // ── Weather System (Phase 91) ─────────────────────────────────────────────
+    // ZoneWeather is stored as uint8 casts; convert back to EVWeatherType on restore.
+    UVWeatherSystem* WeatherSystem = GI->GetSubsystem<UVWeatherSystem>();
+    if (WeatherSystem)
+    {
+        TMap<FName, EVWeatherType> WeatherMap;
+        for (const TPair<FName, uint8>& Pair : SaveGame->WorldData.ZoneWeather)
+        {
+            WeatherMap.Add(Pair.Key, static_cast<EVWeatherType>(Pair.Value));
+        }
+        WeatherSystem->RestoreFromSaveData(WeatherMap);
+    }
+
+    // ── Memory Stone Manager (Phase 91) ───────────────────────────────────────
+    UVMemoryStoneManager* StoneMgr = GI->GetSubsystem<UVMemoryStoneManager>();
+    if (StoneMgr)
+    {
+        StoneMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Dungeon Manager (Phase 91) ────────────────────────────────────────────
+    UVDungeonManager* DungeonMgr = GI->GetSubsystem<UVDungeonManager>();
+    if (DungeonMgr)
+    {
+        DungeonMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Map Reveal Manager (Phase 91) ─────────────────────────────────────────
+    UVMapRevealManager* MapReveal = GI->GetSubsystem<UVMapRevealManager>();
+    if (MapReveal)
+    {
+        MapReveal->RestoreFromSaveData(
+            SaveGame->MapRevealData.RegionRevealStates,
+            SaveGame->MapRevealData.PurchasedRegions);
+    }
+
+    // ── Null Anchor Manager (Phase 91) ────────────────────────────────────────
+    UVNullAnchorManager* AnchorMgr = GI->GetSubsystem<UVNullAnchorManager>();
+    if (AnchorMgr)
+    {
+        AnchorMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Bestiary Manager (Phase 91) ───────────────────────────────────────────
+    UVBestiaryManager* BestiaryMgr = GI->GetSubsystem<UVBestiaryManager>();
+    if (BestiaryMgr)
+    {
+        BestiaryMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Codex Manager (Phase 91) ──────────────────────────────────────────────
+    UVCodexManager* CodexMgr = GI->GetSubsystem<UVCodexManager>();
+    if (CodexMgr)
+    {
+        CodexMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── New Game Plus Manager (Phase 91) ──────────────────────────────────────
+    UVNewGamePlusManager* NGPlusMgr = GI->GetSubsystem<UVNewGamePlusManager>();
+    if (NGPlusMgr)
+    {
+        NGPlusMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Tutorial Manager (Phase 91) ───────────────────────────────────────────
+    UVTutorialManager* TutorialMgr = GI->GetSubsystem<UVTutorialManager>();
+    if (TutorialMgr)
+    {
+        TutorialMgr->LoadFromSaveGame(SaveGame);
+    }
+
+    // ── Unveiled Rank Manager (Phase 91) ──────────────────────────────────────
+    // Restores rank, cumulative marks, and per-tier quest counts for rank gating.
+    // EVUnveiledRank cast from the int32 stored on the main save game object.
+    UVUnveiledRankManager* RankMgr = GI->GetSubsystem<UVUnveiledRankManager>();
+    if (RankMgr)
+    {
+        RankMgr->RestoreFromSaveData(
+            static_cast<EVUnveiledRank>(SaveGame->UnveiledRank),
+            SaveGame->CumulativeUnveiledMarks,
+            SaveGame->QuestCountsPerTier);
+    }
+
+    // ── Companion Relationship Manager (Phase 91) ─────────────────────────────
+    UVCompanionRelationshipManager* RelMgr =
+        GI->GetSubsystem<UVCompanionRelationshipManager>();
+    if (RelMgr)
+    {
+        RelMgr->RestoreFromSaveData(
+            SaveGame->ProtagonistData.CompanionRelationshipValues,
+            SaveGame->ProtagonistData.CompanionRelationshipEventFlags);
+    }
+
+    // ── Companion Observation System (Phase 91) ───────────────────────────────
+    UVCompanionObservationSystem* ObsSys =
+        GI->GetSubsystem<UVCompanionObservationSystem>();
+    if (ObsSys)
+    {
+        ObsSys->RestoreFirstVisitedZones(SaveGame->ProtagonistData.FirstTimeZonesVisited);
+    }
+
+    // ── Shop Buyback System (Phase 91) ────────────────────────────────────────
+    // BuybackDataBlob is the FMemoryWriter-serialized form of
+    // TMap<FName, TArray<FVBuybackEntry>>. Deserialize via FMemoryReader.
+    UVShopBuybackSystem* BuybackSys = GI->GetSubsystem<UVShopBuybackSystem>();
+    if (BuybackSys && SaveGame->ProtagonistData.BuybackDataBlob.Num() > 0)
+    {
+        TMap<FName, TArray<FVBuybackEntry>> BuybackMap;
+        FMemoryReader MemReader(SaveGame->ProtagonistData.BuybackDataBlob, /*bIsPersistent=*/true);
+        MemReader << BuybackMap;
+        BuybackSys->RestoreFromSaveData(BuybackMap);
+    }
+
+    // ── Equipment Enhancement System (Phase 91) ───────────────────────────────
+    UVEquipmentEnhancementSystem* EnhSys =
+        GI->GetSubsystem<UVEquipmentEnhancementSystem>();
+    if (EnhSys)
+    {
+        EnhSys->RestoreFromSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
     }
 
     // ── Protagonist & Companions ──────────────────────────────────────────────

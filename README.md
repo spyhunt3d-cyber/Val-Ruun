@@ -218,6 +218,7 @@ cd valdruun
 | 89 | Dialogue Flesh-Out — Ambient Banks, Boss Dialogue, Voryn Script, 72 Ambient Lines, 5 Campfire Scenes & Wiring Reference | ✅ Complete |
 | 89 Polish | Blueprint Hook Audit — `GetCurrentNodeData`, `VoiceLineRegistry`, `TriggerInnRestFromCurrentParty`, `GetStatsWithModifiers` | ✅ Complete |
 | 90 | Content Completion & BP Surface Area — Maren ambient lines, 37 companion scenes, 36 quest dialogues, BP wiring guide Parts 5–7, `OnRelationshipTierChanged` BlueprintAssignable | ✅ Complete |
+| 91 | Save System Completeness Audit — 17 missing subsystem save/load paths wired in VSaveManager (ZoneManager, WeatherSystem, Buyback, Veilbound, UnveiledRank, RelationshipManager, etc.) | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -240,7 +241,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 91 — (next pending phase)
+1. Phase 92 — Encounter Tuning & Spawn Population
 2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
 4. Populate BP_DataRegistry Blueprint subclass with all DataAssets
