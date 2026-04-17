@@ -11,7 +11,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "VTypes.h"          // EVBanterTrigger, EVApprovalTier
+#include "VTypes.h"          // EVBanterTrigger
+#include "Companions/VCompanionData.h"  // EVApprovalTier
 #include "VBanterData.generated.h"
 
 /**

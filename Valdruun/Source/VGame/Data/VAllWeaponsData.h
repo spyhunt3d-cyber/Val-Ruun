@@ -133,21 +133,21 @@ namespace VWeaponTypeIDs
 namespace VWeaponTypeDefs
 {
     //                           TypeID                       WeaponType                     Element              DmgMod  SpdMod  2H     Ranged  Magic  Special SkillTreeRef
-    inline constexpr FVWeaponTypeDef Longsword      = { VWeaponTypeIDs::Longsword,     EVWeaponType::Longsword,     EVElementType::None,   1.00f,  0.0f,  false, false, false, false, TEXT("WT_Longsword")    };
-    inline constexpr FVWeaponTypeDef Greatsword     = { VWeaponTypeIDs::Greatsword,    EVWeaponType::Greatsword,    EVElementType::None,   1.40f, -4.0f,  true,  false, false, false, TEXT("WT_Greatsword")   };
-    inline constexpr FVWeaponTypeDef DualBlades     = { VWeaponTypeIDs::DualBlades,    EVWeaponType::DualBlades,    EVElementType::None,   0.65f,  5.0f,  false, false, false, false, TEXT("WT_DualBlades")   };  // hits twice per action
-    inline constexpr FVWeaponTypeDef Runesword      = { VWeaponTypeIDs::Runesword,     EVWeaponType::Runesword,     EVElementType::Fire,   0.85f,  0.0f,  false, false, false, false, TEXT("WT_Runesword")    };  // element set per asset
-    inline constexpr FVWeaponTypeDef Shortbow       = { VWeaponTypeIDs::Shortbow,      EVWeaponType::Shortbow,      EVElementType::None,   0.80f,  3.0f,  false, true,  false, false, TEXT("WT_Shortbow")     };
-    inline constexpr FVWeaponTypeDef SpiritRifle    = { VWeaponTypeIDs::SpiritRifle,   EVWeaponType::SpiritRifle,   EVElementType::Air,    0.90f, -2.0f,  false, true,  false, false, TEXT("WT_SpiritRifle")  };
-    inline constexpr FVWeaponTypeDef ThrowingKnives = { VWeaponTypeIDs::ThrowingKnives,EVWeaponType::ThrowingKnives,EVElementType::None,   0.55f,  6.0f,  false, true,  false, false, TEXT("WT_ThrowingKnives")};  // hits 3 times
-    inline constexpr FVWeaponTypeDef WarHammer      = { VWeaponTypeIDs::WarHammer,     EVWeaponType::WarHammer,     EVElementType::None,   1.20f, -5.0f,  true,  false, false, false, TEXT("WT_WarHammer")    };  // +1 Break damage
-    inline constexpr FVWeaponTypeDef BattleAxe      = { VWeaponTypeIDs::BattleAxe,     EVWeaponType::BattleAxe,     EVElementType::None,   1.30f, -3.0f,  true,  false, false, false, TEXT("WT_BattleAxe")    };  // high bleed rate
-    inline constexpr FVWeaponTypeDef Gauntlets      = { VWeaponTypeIDs::Gauntlets,     EVWeaponType::Gauntlets,     EVElementType::None,   0.70f,  2.0f,  false, false, false, false, TEXT("WT_Gauntlets")    };  // +counter damage
-    inline constexpr FVWeaponTypeDef Spear          = { VWeaponTypeIDs::Spear,         EVWeaponType::Spear,         EVElementType::None,   1.10f,  1.0f,  true,  false, false, false, TEXT("WT_Spear")        };
-    inline constexpr FVWeaponTypeDef BattleStaff    = { VWeaponTypeIDs::BattleStaff,   EVWeaponType::BattleStaff,   EVElementType::Earth,  1.00f, -1.0f,  true,  false, false, false, TEXT("WT_BattleStaff")  };  // split ATK/MAG scaling
-    inline constexpr FVWeaponTypeDef OracleStaff    = { VWeaponTypeIDs::OracleStaff,   EVWeaponType::OracleStaff,   EVElementType::None,   0.60f, -2.0f,  true,  false, true,  false, TEXT("WT_OracleStaff")  };  // full MAG scaling
-    inline constexpr FVWeaponTypeDef VoidBlade      = { VWeaponTypeIDs::VoidBlade,     EVWeaponType::VoidBlade,     EVElementType::Shadow, 1.15f,  3.0f,  false, false, false, true,  TEXT("WT_VoidBlade")    };
-    inline constexpr FVWeaponTypeDef BoneLance      = { VWeaponTypeIDs::BoneLance,     EVWeaponType::BoneLance,     EVElementType::Shadow, 1.25f, -1.0f,  true,  false, false, true,  TEXT("WT_BoneLance")    };
+    inline const FVWeaponTypeDef Longsword      = { VWeaponTypeIDs::Longsword,     EVWeaponType::Longsword,     EVElementType::None,   1.00f,  0.0f,  false, false, false, false, TEXT("WT_Longsword")    };
+    inline const FVWeaponTypeDef Greatsword     = { VWeaponTypeIDs::Greatsword,    EVWeaponType::Greatsword,    EVElementType::None,   1.40f, -4.0f,  true,  false, false, false, TEXT("WT_Greatsword")   };
+    inline const FVWeaponTypeDef DualBlades     = { VWeaponTypeIDs::DualBlades,    EVWeaponType::DualBlades,    EVElementType::None,   0.65f,  5.0f,  false, false, false, false, TEXT("WT_DualBlades")   };  // hits twice per action
+    inline const FVWeaponTypeDef Runesword      = { VWeaponTypeIDs::Runesword,     EVWeaponType::Runesword,     EVElementType::Fire,   0.85f,  0.0f,  false, false, false, false, TEXT("WT_Runesword")    };  // element set per asset
+    inline const FVWeaponTypeDef Shortbow       = { VWeaponTypeIDs::Shortbow,      EVWeaponType::Shortbow,      EVElementType::None,   0.80f,  3.0f,  false, true,  false, false, TEXT("WT_Shortbow")     };
+    inline const FVWeaponTypeDef SpiritRifle    = { VWeaponTypeIDs::SpiritRifle,   EVWeaponType::SpiritRifle,   EVElementType::Air,    0.90f, -2.0f,  false, true,  false, false, TEXT("WT_SpiritRifle")  };
+    inline const FVWeaponTypeDef ThrowingKnives = { VWeaponTypeIDs::ThrowingKnives,EVWeaponType::ThrowingKnives,EVElementType::None,   0.55f,  6.0f,  false, true,  false, false, TEXT("WT_ThrowingKnives")};  // hits 3 times
+    inline const FVWeaponTypeDef WarHammer      = { VWeaponTypeIDs::WarHammer,     EVWeaponType::WarHammer,     EVElementType::None,   1.20f, -5.0f,  true,  false, false, false, TEXT("WT_WarHammer")    };  // +1 Break damage
+    inline const FVWeaponTypeDef BattleAxe      = { VWeaponTypeIDs::BattleAxe,     EVWeaponType::BattleAxe,     EVElementType::None,   1.30f, -3.0f,  true,  false, false, false, TEXT("WT_BattleAxe")    };  // high bleed rate
+    inline const FVWeaponTypeDef Gauntlets      = { VWeaponTypeIDs::Gauntlets,     EVWeaponType::Gauntlets,     EVElementType::None,   0.70f,  2.0f,  false, false, false, false, TEXT("WT_Gauntlets")    };  // +counter damage
+    inline const FVWeaponTypeDef Spear          = { VWeaponTypeIDs::Spear,         EVWeaponType::Spear,         EVElementType::None,   1.10f,  1.0f,  true,  false, false, false, TEXT("WT_Spear")        };
+    inline const FVWeaponTypeDef BattleStaff    = { VWeaponTypeIDs::BattleStaff,   EVWeaponType::BattleStaff,   EVElementType::Earth,  1.00f, -1.0f,  true,  false, false, false, TEXT("WT_BattleStaff")  };  // split ATK/MAG scaling
+    inline const FVWeaponTypeDef OracleStaff    = { VWeaponTypeIDs::OracleStaff,   EVWeaponType::OracleStaff,   EVElementType::None,   0.60f, -2.0f,  true,  false, true,  false, TEXT("WT_OracleStaff")  };  // full MAG scaling
+    inline const FVWeaponTypeDef VoidBlade      = { VWeaponTypeIDs::VoidBlade,     EVWeaponType::VoidBlade,     EVElementType::Shadow, 1.15f,  3.0f,  false, false, false, true,  TEXT("WT_VoidBlade")    };
+    inline const FVWeaponTypeDef BoneLance      = { VWeaponTypeIDs::BoneLance,     EVWeaponType::BoneLance,     EVElementType::Shadow, 1.25f, -1.0f,  true,  false, false, true,  TEXT("WT_BoneLance")    };
 
 } // namespace VWeaponTypeDefs
 
@@ -180,22 +180,22 @@ namespace VWeaponBaseStats
     };
 
     /** Iron tier — Prologue → Ch.1. Starting equipment range. */
-    inline constexpr FVWeaponTierStats Iron     = { 22.0f, 3.0f,  1,  40 };
+    inline const FVWeaponTierStats Iron     = { 22.0f, 3.0f,  1,  40 };
 
     /** Bronze tier — Ch.1 → Ch.2. First major equipment upgrade. */
-    inline constexpr FVWeaponTierStats Bronze   = { 45.0f, 8.0f,  5,  120 };
+    inline const FVWeaponTierStats Bronze   = { 45.0f, 8.0f,  5,  120 };
 
     /** Silver tier — Ch.3 → Ch.4. Mid-game standard. */
-    inline constexpr FVWeaponTierStats Silver   = { 78.0f, 15.0f, 10, 280 };
+    inline const FVWeaponTierStats Silver   = { 78.0f, 15.0f, 10, 280 };
 
     /** Gold tier — Ch.5 → Ch.6. Late-game standard. */
-    inline constexpr FVWeaponTierStats Gold     = { 122.0f, 25.0f, 18, 600 };
+    inline const FVWeaponTierStats Gold     = { 122.0f, 25.0f, 18, 600 };
 
     /**
      * Resonant tier — Ch.7 → Ch.8. Endgame ley-infused weapons.
      * RequiredLevel=24 ensures they're late Ch.7 acquisitions.
      */
-    inline constexpr FVWeaponTierStats Resonant = { 195.0f, 38.0f, 24, 1200 };
+    inline const FVWeaponTierStats Resonant = { 195.0f, 38.0f, 24, 1200 };
 
 } // namespace VWeaponBaseStats
 

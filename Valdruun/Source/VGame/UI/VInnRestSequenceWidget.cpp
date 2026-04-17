@@ -9,9 +9,12 @@
 #include "Companions/VCampfireSystem.h"
 #include "Companions/VCompanionManager.h"
 #include "Companions/VTacticalAdvisorSystem.h"       // Phase 72 — advisory step
+#include "Companions/VZoneThreatData.h"              // Full type needed for GetZoneThreatData() result
 #include "Characters/VBaseCharacter.h"
+#include "Characters/VCompanion.h"                   // Full type needed for TActorIterator<AVCompanion>
 #include "UI/VNotificationSystem.h"
 #include "Engine/GameInstance.h"
+#include "EngineUtils.h"                             // TActorIterator
 
 
 // =============================================================================
@@ -55,14 +58,17 @@ void UVInnRestSequenceWidget::BeginInnRest(int32 InCostGold, const FText& InInnD
 void UVInnRestSequenceWidget::AbortSequence()
 {
     // Unbind the campfire scene delegate if it was bound but not yet consumed.
-    if (CampfireSceneDelegateHandle.IsValid())
+    // OnCampfireSceneTriggered is a dynamic multicast delegate — must use
+    // RemoveDynamic (not handle-based Remove) to detach the binding safely.
+    if (bCampfireDelegateBound)
     {
         UVCampfireSystem* Campfire = GetCampfireSystem();
         if (Campfire)
         {
-            Campfire->OnCampfireSceneTriggered.Remove(CampfireSceneDelegateHandle);
+            Campfire->OnCampfireSceneTriggered.RemoveDynamic(
+                this, &UVInnRestSequenceWidget::HandleCampfireSceneTriggered);
         }
-        CampfireSceneDelegateHandle.Reset();
+        bCampfireDelegateBound = false;
     }
 
     CurrentStep = EInnRestStep::Idle;
@@ -272,24 +278,30 @@ void UVInnRestSequenceWidget::StepPlayRestAnimation()
 
 void UVInnRestSequenceWidget::StepRestorePartyHPMP()
 {
-    // Get all party actors and restore HP/MP to their max values.
-    UVCompanionManager* Companions = GetCompanionManager();
-    if (!Companions)
+    // Restore protagonist first — get from owning player controller's pawn.
+    if (APlayerController* PC = GetOwningPlayer())
     {
-        // Non-fatal — skip restore and continue.
-        AdvanceStep();
-        return;
+        if (AVBaseCharacter* Protagonist = Cast<AVBaseCharacter>(PC->GetPawn()))
+        {
+            Protagonist->FullRestore();
+        }
     }
 
-    // GetPartyActors() returns the protagonist + active companions as actor pointers.
-    TArray<AVBaseCharacter*> PartyActors = Companions->GetPartyActors();
-    for (AVBaseCharacter* Member : PartyActors)
+    // Restore active companions by iterating world actors of type AVCompanion.
+    // VCompanionManager only tracks FName IDs, not actor pointers — we resolve
+    // them via TActorIterator filtered against the active party ID list.
+    UVCompanionManager* Companions = GetCompanionManager();
+    if (Companions)
     {
-        if (Member)
+        const TArray<FName> ActiveParty = Companions->GetActiveParty();
+        for (TActorIterator<AVCompanion> It(GetWorld()); It; ++It)
         {
-            // FullRestore sets CurrentHP = MaxHP and CurrentMP = MaxHP using the
-            // character's current stat block (buffs do not inflate the rest cap).
-            Member->FullRestore();
+            AVCompanion* Companion = *It;
+            // Companion::CompanionID is a public UPROPERTY set on initialization.
+            if (Companion && ActiveParty.Contains(Companion->CompanionID))
+            {
+                Companion->FullRestore();
+            }
         }
     }
 
@@ -357,24 +369,25 @@ void UVInnRestSequenceWidget::StepCheckCampfireScene()
         return;
     }
 
-    // Bind a one-shot delegate to capture the scene ID before TriggerInnRest fires it.
-    // We remove the binding immediately after capturing so it does not persist.
-    CampfireSceneDelegateHandle = Campfire->OnCampfireSceneTriggered.AddLambda(
-        [this](FName SceneID)
-        {
-            TriggeredSceneID = SceneID;
-        });
+    // Bind a one-shot handler to capture the scene ID before TriggerInnRest fires it.
+    // OnCampfireSceneTriggered is DECLARE_DYNAMIC_MULTICAST_DELEGATE — it only accepts
+    // named UFUNCTIONs via AddDynamic, not lambdas. HandleCampfireSceneTriggered()
+    // stores the scene ID into TriggeredSceneID.
+    Campfire->OnCampfireSceneTriggered.AddDynamic(
+        this, &UVInnRestSequenceWidget::HandleCampfireSceneTriggered);
+    bCampfireDelegateBound = true;
 
     // TriggerInnRest evaluates eligibility and broadcasts OnCampfireSceneTriggered if a
-    // scene qualifies. The lambda above captures the scene ID synchronously.
+    // scene qualifies. The delegate above captures the scene ID synchronously.
     const TArray<FName> Recruited = Companions->GetAllRecruitedCompanions();
     const TArray<FName> Active    = Companions->GetActiveParty();
 
     bCampfireSceneTriggered = Campfire->TriggerInnRest(Recruited, Active);
 
     // Unbind immediately — we only needed the ID once.
-    Campfire->OnCampfireSceneTriggered.Remove(CampfireSceneDelegateHandle);
-    CampfireSceneDelegateHandle.Reset();
+    Campfire->OnCampfireSceneTriggered.RemoveDynamic(
+        this, &UVInnRestSequenceWidget::HandleCampfireSceneTriggered);
+    bCampfireDelegateBound = false;
 
     if (!bCampfireSceneTriggered)
     {
@@ -539,4 +552,21 @@ UVCompanionManager* UVInnRestSequenceWidget::GetCompanionManager() const
                TEXT("VInnRestSequenceWidget — VCompanionManager not available."));
     }
     return Mgr;
+}
+
+
+// =============================================================================
+// DELEGATE HANDLERS
+// =============================================================================
+
+void UVInnRestSequenceWidget::HandleCampfireSceneTriggered(FName SceneID)
+{
+    // Called synchronously by VCampfireSystem::OnCampfireSceneTriggered when
+    // TriggerInnRest() finds an eligible scene. Store the scene ID so
+    // StepPlayCampfireScene() can pass it to Blueprint.
+    TriggeredSceneID = SceneID;
+
+    UE_LOG(LogTemp, Verbose,
+           TEXT("VInnRestSequenceWidget::HandleCampfireSceneTriggered — captured scene '%s'."),
+           *SceneID.ToString());
 }

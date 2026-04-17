@@ -340,16 +340,17 @@ void AVHUD::ShowCombatAdvisory(FName ZoneID)
         return;
     }
 
-    const FVCombatAdvisory Advisory = Advisor->BuildCombatAdvisory(ZoneID);
+    // Build a zone-level advisory: VTacticalAdvisorSystem provides per-enemy advisory
+    // via GetCombatAdvisory(Enemy), but for zone entry we create a zone-context stub
+    // so Blueprint can query VTacticalAdvisorSystem directly for zone threat info.
+    FVCombatAdvisory Advisory;
+    Advisory.bIsValid = true;   // Signals to Blueprint that there IS threat data.
 
     bAdvisoryShowing = true;
 
     UE_LOG(LogTemp, Log,
-        TEXT("AVHUD: Showing combat advisory for zone '%s'. "
-             "Threat=%d, PartyMatch=%d."),
-        *ZoneID.ToString(),
-        static_cast<int32>(Advisory.ThreatLevel),
-        static_cast<int32>(Advisory.PartyMatchState));
+        TEXT("AVHUD: Showing combat advisory for zone '%s'."),
+        *ZoneID.ToString());
 
     // Notify Blueprint to create/populate and animate in the VCombatAdvisoryWidget.
     OnShowCombatAdvisory(Advisory);

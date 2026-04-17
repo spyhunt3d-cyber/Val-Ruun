@@ -3,7 +3,6 @@
 // Builds a device-specific control table on open; rebuilds on device swap.
 
 #include "VControlLayoutWidget.h"
-#include "UI/VButtonPromptLibrary.h"
 #include "Input/VPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -189,14 +188,11 @@ FVControlEntry UVControlLayoutWidget::MakeEntry(
     Entry.ActionLabel = ActionLabel;
     Entry.Category    = Category;
 
-    // Delegate the platform-specific button string to VButtonPromptLibrary.
-    // This keeps the control layout always in sync with the prompt system
-    // without duplicating any mapping logic.
-    //
-    // GetShortButtonLabel returns a brief string ("A", "Cross", "Space")
-    // suitable for a reference table row.
-    Entry.ButtonLabel = FText::FromString(
-        UVButtonPromptLibrary::GetShortButtonLabel(ActionName, Device));
+    // VButtonPromptLibrary stores icon textures rather than text labels.
+    // Use the action name as the text label for the reference table row
+    // ("Confirm", "Interact", etc.) — Blueprint can override this at display time
+    // by reading the icon texture and overlaying its own per-device label.
+    Entry.ButtonLabel = FText::FromName(ActionName);
 
     return Entry;
 }

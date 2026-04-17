@@ -292,65 +292,8 @@ namespace VZoneIDs
 } // namespace VZoneIDs
 
 
-// =============================================================================
-// CITY IDs — RE-EXPORT FOR VNPCData.HomeCity USAGE
-// =============================================================================
-
-/**
- * VCityIDs
- *
- * All playable cities as FName constants.
- * Referenced in VNPCData.h: "Use VCityIDs namespace constants (e.g. VCityIDs::Fraterna)."
- * This is a flat re-export of city-level zone IDs for easy use in NPC/shop/guild systems.
- */
-namespace VCityIDs
-{
-    // Selmyra
-    inline const FName Firstaria        = VZoneIDs::Selmyra::Firstaria;
-    inline const FName Traderna         = VZoneIDs::Selmyra::Traderna;
-    inline const FName Fraterna         = VZoneIDs::Selmyra::Fraterna;
-
-    // Rimvael
-    inline const FName Frostmark        = VZoneIDs::Rimvael::Frostmark;
-    inline const FName Iceveil          = VZoneIDs::Rimvael::Iceveil;
-    inline const FName Vethkarr         = VZoneIDs::Rimvael::Vethkarr;
-
-    // Aethori
-    inline const FName Gusthaven        = VZoneIDs::Aethori::Gusthaven;
-    inline const FName Cloudfall        = VZoneIDs::Aethori::Cloudfall;
-    inline const FName Solanthi         = VZoneIDs::Aethori::Solanthi;
-
-    // Maren
-    inline const FName Shallowfen       = VZoneIDs::Maren::Shallowfen;
-    inline const FName Tidegate         = VZoneIDs::Maren::Tidegate;
-    inline const FName Thymerel         = VZoneIDs::Maren::Thymerel;
-
-    // Embral
-    inline const FName Cinderhollow     = VZoneIDs::Embral::Cinderhollow;
-    inline const FName Scorchwall       = VZoneIDs::Embral::Scorchwall;
-    inline const FName Korratheum       = VZoneIDs::Embral::Korratheum;
-
-    // Durmghal
-    inline const FName Deepvein         = VZoneIDs::Durmghal::Deepvein;
-    inline const FName Irongate         = VZoneIDs::Durmghal::Irongate;
-    inline const FName DurmghalDeep     = VZoneIDs::Durmghal::DurmghalDeep;
-
-    // Lumaveth
-    inline const FName Dawnmere         = VZoneIDs::Lumaveth::Dawnmere;
-    inline const FName TheFirstlight    = VZoneIDs::Lumaveth::TheFirstlight;
-    inline const FName LumavethPrime    = VZoneIDs::Lumaveth::LumavethPrime;
-
-    // Noxvael
-    inline const FName Veilwatch        = VZoneIDs::Noxvael::Veilwatch;
-    inline const FName Duskfall         = VZoneIDs::Noxvael::Duskfall;
-    inline const FName NoxvaelDepths    = VZoneIDs::Noxvael::NoxvaelDepths;
-
-    // Ferakhul
-    inline const FName Pridefields      = VZoneIDs::Ferakhul::Pridefields;
-    inline const FName Thornreach       = VZoneIDs::Ferakhul::Thornreach;
-    inline const FName Maulvast         = VZoneIDs::Ferakhul::Maulvast;
-
-} // namespace VCityIDs
+// VCityIDs are defined in VTypes.h — see that file for the full flat listing.
+// (Removed from here to avoid redefinition with VTypes.h::VCityIDs.)
 
 
 // =============================================================================
@@ -376,79 +319,79 @@ namespace VZoneDefs
     // ─── SELMYRA ──────────────────────────────────────────────────────────────
 
     /** Starting city. Small, historic. The Hush borders it. Nullrift: 0.15 (The Hush nearby). */
-    inline constexpr FVZoneDef Firstaria     = { Selmyra::Firstaria,  EVKingdom::Selmyra, EVZoneType::City,    0.15f, EVWeatherType::Clear,  0, false, true, false, TEXT("Prologue start. The Hush dead forest borders it. GDD §2.") };
+    inline const FVZoneDef Firstaria     = { Selmyra::Firstaria,  EVKingdom::Selmyra, EVZoneType::City,    0.15f, EVWeatherType::Clear,  0, false, true, false, TEXT("Prologue start. The Hush dead forest borders it. GDD §2.") };
 
     /** Trade hub. Largest market. Moderate Nullrift from suppressed reports. */
-    inline constexpr FVZoneDef Traderna      = { Selmyra::Traderna,   EVKingdom::Selmyra, EVZoneType::City,    0.10f, EVWeatherType::Clear,  1, false, true, false, TEXT("Crossroads market. Ch.1. GDD §2.") };
+    inline const FVZoneDef Traderna      = { Selmyra::Traderna,   EVKingdom::Selmyra, EVZoneType::City,    0.10f, EVWeatherType::Clear,  1, false, true, false, TEXT("Crossroads market. Ch.1. GDD §2.") };
 
     /** Political center. Ceasefire secret. Two Veilbound in Royal Court. */
-    inline constexpr FVZoneDef Fraterna      = { Selmyra::Fraterna,   EVKingdom::Selmyra, EVZoneType::City,    0.05f, EVWeatherType::Cloudy, 1, false, true, false, TEXT("Capital. Veiled Throne. Veilbound in court. GDD §2.") };
+    inline const FVZoneDef Fraterna      = { Selmyra::Fraterna,   EVKingdom::Selmyra, EVZoneType::City,    0.05f, EVWeatherType::Cloudy, 1, false, true, false, TEXT("Capital. Veiled Throne. Veilbound in court. GDD §2.") };
 
     /** Dungeon zone under Fraterna. Null corruption high. Seraphveil basement. */
-    inline constexpr FVZoneDef DNG_UndercroftFraterna = { Selmyra::DNG_UndercroftFraterna, EVKingdom::Selmyra, EVZoneType::Dungeon, 0.80f, EVWeatherType::Clear, 5, true, true, false, TEXT("Zone 9 dungeon. Null-Crowned Aspirant. GDD §14.") };
+    inline const FVZoneDef DNG_UndercroftFraterna = { Selmyra::DNG_UndercroftFraterna, EVKingdom::Selmyra, EVZoneType::Dungeon, 0.80f, EVWeatherType::Clear, 5, true, true, false, TEXT("Zone 9 dungeon. Null-Crowned Aspirant. GDD §14.") };
 
 
     // ─── RIMVAEL ──────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Frostmark     = { Rimvael::Frostmark,  EVKingdom::Rimvael, EVZoneType::City,    0.10f, EVWeatherType::Snow,   1, false, true, false, TEXT("Border crossing. Prologue–Ch.1. GDD §2.") };
-    inline constexpr FVZoneDef Iceveil       = { Rimvael::Iceveil,    EVKingdom::Rimvael, EVZoneType::City,    0.10f, EVWeatherType::Snow,   1, false, true, false, TEXT("Glacial coast trade. Extreme cold may repel Nullrift. GDD §2.") };
-    inline constexpr FVZoneDef Vethkarr      = { Rimvael::Vethkarr,   EVKingdom::Rimvael, EVZoneType::City,    0.05f, EVWeatherType::Blizzard,6, false, true, false, TEXT("Capital glacier city. Frozen Sovereign. Ch.6. GDD §2.") };
-    inline constexpr FVZoneDef DNG_VethkarrUnderice = { Rimvael::DNG_VethkarrUnderice, EVKingdom::Rimvael, EVZoneType::Dungeon, 0.50f, EVWeatherType::Blizzard, 6, true, true, false, TEXT("Zone 1 dungeon. Ice + Null. Memory Stone inside. GDD §14.") };
+    inline const FVZoneDef Frostmark     = { Rimvael::Frostmark,  EVKingdom::Rimvael, EVZoneType::City,    0.10f, EVWeatherType::Snow,   1, false, true, false, TEXT("Border crossing. Prologue–Ch.1. GDD §2.") };
+    inline const FVZoneDef Iceveil       = { Rimvael::Iceveil,    EVKingdom::Rimvael, EVZoneType::City,    0.10f, EVWeatherType::Snow,   1, false, true, false, TEXT("Glacial coast trade. Extreme cold may repel Nullrift. GDD §2.") };
+    inline const FVZoneDef Vethkarr      = { Rimvael::Vethkarr,   EVKingdom::Rimvael, EVZoneType::City,    0.05f, EVWeatherType::Blizzard,6, false, true, false, TEXT("Capital glacier city. Frozen Sovereign. Ch.6. GDD §2.") };
+    inline const FVZoneDef DNG_VethkarrUnderice = { Rimvael::DNG_VethkarrUnderice, EVKingdom::Rimvael, EVZoneType::Dungeon, 0.50f, EVWeatherType::Blizzard, 6, true, true, false, TEXT("Zone 1 dungeon. Ice + Null. Memory Stone inside. GDD §14.") };
 
 
     // ─── AETHORI ──────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Gusthaven     = { Aethori::Gusthaven,  EVKingdom::Aethori, EVZoneType::City,    0.10f, EVWeatherType::Cloudy, 2, false, true, false, TEXT("Ground embassy. Permanent Aethori presence. GDD §2.") };
-    inline constexpr FVZoneDef Cloudfall     = { Aethori::Cloudfall,  EVKingdom::Aethori, EVZoneType::City,    0.10f, EVWeatherType::Storm,  3, false, true, false, TEXT("Descends annually. Wind Post guild. GDD §2.") };
-    inline constexpr FVZoneDef Solanthi      = { Aethori::Solanthi,   EVKingdom::Aethori, EVZoneType::City,    0.05f, EVWeatherType::Cloudy, 4, false, true, false, TEXT("Drifting capital. Seasonal movement. Requires flight. GDD §2.") };
-    inline constexpr FVZoneDef DNG_DriftfallSkyIsland = { Aethori::DNG_DriftfallSkyIsland, EVKingdom::Aethori, EVZoneType::Dungeon, 0.90f, EVWeatherType::Storm, 3, true, true, true,  TEXT("Zone 2 dungeon. Seraphveil-controlled. Syreth boss. GDD §14.") };
+    inline const FVZoneDef Gusthaven     = { Aethori::Gusthaven,  EVKingdom::Aethori, EVZoneType::City,    0.10f, EVWeatherType::Cloudy, 2, false, true, false, TEXT("Ground embassy. Permanent Aethori presence. GDD §2.") };
+    inline const FVZoneDef Cloudfall     = { Aethori::Cloudfall,  EVKingdom::Aethori, EVZoneType::City,    0.10f, EVWeatherType::Storm,  3, false, true, false, TEXT("Descends annually. Wind Post guild. GDD §2.") };
+    inline const FVZoneDef Solanthi      = { Aethori::Solanthi,   EVKingdom::Aethori, EVZoneType::City,    0.05f, EVWeatherType::Cloudy, 4, false, true, false, TEXT("Drifting capital. Seasonal movement. Requires flight. GDD §2.") };
+    inline const FVZoneDef DNG_DriftfallSkyIsland = { Aethori::DNG_DriftfallSkyIsland, EVKingdom::Aethori, EVZoneType::Dungeon, 0.90f, EVWeatherType::Storm, 3, true, true, true,  TEXT("Zone 2 dungeon. Seraphveil-controlled. Syreth boss. GDD §14.") };
 
 
     // ─── MAREN ────────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Shallowfen    = { Maren::Shallowfen,   EVKingdom::Maren,   EVZoneType::City,    0.15f, EVWeatherType::Rain,   1, false, true, false, TEXT("River-sea border. Selmyra shared. GDD §2.") };
-    inline constexpr FVZoneDef Tidegate      = { Maren::Tidegate,     EVKingdom::Maren,   EVZoneType::City,    0.10f, EVWeatherType::Rain,   2, false, true, false, TEXT("Reef platform. Tidal Exchange guild. GDD §2.") };
-    inline constexpr FVZoneDef Thymerel      = { Maren::Thymerel,     EVKingdom::Maren,   EVZoneType::City,    0.20f, EVWeatherType::Rain,   2, false, true, false, TEXT("Submerged canyon capital. Deep Regent's betrayal. GDD §2.") };
-    inline constexpr FVZoneDef DNG_SunkenWound = { Maren::DNG_SunkenWound, EVKingdom::Maren, EVZoneType::Dungeon, 0.85f, EVWeatherType::Rain, 2, true, true, false, TEXT("Zone 3 dungeon. Deep ocean Veil Gate. GDD §14.") };
+    inline const FVZoneDef Shallowfen    = { Maren::Shallowfen,   EVKingdom::MarenCourt,   EVZoneType::City,    0.15f, EVWeatherType::Rain,   1, false, true, false, TEXT("River-sea border. Selmyra shared. GDD §2.") };
+    inline const FVZoneDef Tidegate      = { Maren::Tidegate,     EVKingdom::MarenCourt,   EVZoneType::City,    0.10f, EVWeatherType::Rain,   2, false, true, false, TEXT("Reef platform. Tidal Exchange guild. GDD §2.") };
+    inline const FVZoneDef Thymerel      = { Maren::Thymerel,     EVKingdom::MarenCourt,   EVZoneType::City,    0.20f, EVWeatherType::Rain,   2, false, true, false, TEXT("Submerged canyon capital. Deep Regent's betrayal. GDD §2.") };
+    inline const FVZoneDef DNG_SunkenWound = { Maren::DNG_SunkenWound, EVKingdom::MarenCourt, EVZoneType::Dungeon, 0.85f, EVWeatherType::Rain, 2, true, true, false, TEXT("Zone 3 dungeon. Deep ocean Veil Gate. GDD §14.") };
 
 
     // ─── EMBRAL ───────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Cinderhollow  = { Embral::Cinderhollow, EVKingdom::Embral, EVZoneType::City,    0.25f, EVWeatherType::Sandstorm, 3, false, true, false, TEXT("Dangerous mining outpost. Seraphveil deal nearby. GDD §2.") };
-    inline constexpr FVZoneDef Scorchwall    = { Embral::Scorchwall,   EVKingdom::Embral, EVZoneType::City,    0.15f, EVWeatherType::Sandstorm, 4, false, true, false, TEXT("Southern fortress. Cinder Register guild. GDD §2.") };
-    inline constexpr FVZoneDef Korratheum    = { Embral::Korratheum,   EVKingdom::Embral, EVZoneType::City,    0.30f, EVWeatherType::Sandstorm, 5, false, true, false, TEXT("Capital over supervolcano. Ashen Emperor. Instability growing. GDD §2.") };
-    inline constexpr FVZoneDef DNG_CinderhollowVaults = { Embral::DNG_CinderhollowVaults, EVKingdom::Embral, EVZoneType::Dungeon, 0.80f, EVWeatherType::Sandstorm, 5, true, true, false, TEXT("Zone 4 dungeon. Archon Kael. True Ending dialogue. GDD §14.") };
+    inline const FVZoneDef Cinderhollow  = { Embral::Cinderhollow, EVKingdom::Embral, EVZoneType::City,    0.25f, EVWeatherType::Sandstorm, 3, false, true, false, TEXT("Dangerous mining outpost. Seraphveil deal nearby. GDD §2.") };
+    inline const FVZoneDef Scorchwall    = { Embral::Scorchwall,   EVKingdom::Embral, EVZoneType::City,    0.15f, EVWeatherType::Sandstorm, 4, false, true, false, TEXT("Southern fortress. Cinder Register guild. GDD §2.") };
+    inline const FVZoneDef Korratheum    = { Embral::Korratheum,   EVKingdom::Embral, EVZoneType::City,    0.30f, EVWeatherType::Sandstorm, 5, false, true, false, TEXT("Capital over supervolcano. Ashen Emperor. Instability growing. GDD §2.") };
+    inline const FVZoneDef DNG_CinderhollowVaults = { Embral::DNG_CinderhollowVaults, EVKingdom::Embral, EVZoneType::Dungeon, 0.80f, EVWeatherType::Sandstorm, 5, true, true, false, TEXT("Zone 4 dungeon. Archon Kael. True Ending dialogue. GDD §14.") };
 
 
     // ─── DURMGHAL ─────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Deepvein      = { Durmghal::Deepvein,  EVKingdom::Durmghal, EVZoneType::City,   0.30f, EVWeatherType::Fog,    2, false, false,false, TEXT("Deepest excavation. Near mantle. No surface sky. GDD §2.") };
-    inline constexpr FVZoneDef Irongate      = { Durmghal::Irongate,  EVKingdom::Durmghal, EVZoneType::City,   0.20f, EVWeatherType::Cloudy, 2, false, true, false, TEXT("Only above-ground dwarven city. Stone Ledger guild. GDD §2.") };
-    inline constexpr FVZoneDef DurmghalDeep  = { Durmghal::DurmghalDeep, EVKingdom::Durmghal, EVZoneType::City,0.35f, EVWeatherType::Fog,    2, false, false,false, TEXT("7-ring capital. Ring Seven contained Veil Gate. GDD §2.") };
-    inline constexpr FVZoneDef DNG_RingSeven = { Durmghal::DNG_RingSeven, EVKingdom::Durmghal, EVZoneType::Dungeon, 0.75f, EVWeatherType::Fog, 2, true, true, false, TEXT("Zone 5 dungeon. The Veil Gate Itself boss. GDD §14.") };
+    inline const FVZoneDef Deepvein      = { Durmghal::Deepvein,  EVKingdom::Durmghal, EVZoneType::City,   0.30f, EVWeatherType::Fog,    2, false, false,false, TEXT("Deepest excavation. Near mantle. No surface sky. GDD §2.") };
+    inline const FVZoneDef Irongate      = { Durmghal::Irongate,  EVKingdom::Durmghal, EVZoneType::City,   0.20f, EVWeatherType::Cloudy, 2, false, true, false, TEXT("Only above-ground dwarven city. Stone Ledger guild. GDD §2.") };
+    inline const FVZoneDef DurmghalDeep  = { Durmghal::DurmghalDeep, EVKingdom::Durmghal, EVZoneType::City,0.35f, EVWeatherType::Fog,    2, false, false,false, TEXT("7-ring capital. Ring Seven contained Veil Gate. GDD §2.") };
+    inline const FVZoneDef DNG_RingSeven = { Durmghal::DNG_RingSeven, EVKingdom::Durmghal, EVZoneType::Dungeon, 0.75f, EVWeatherType::Fog, 2, true, true, false, TEXT("Zone 5 dungeon. The Veil Gate Itself boss. GDD §14.") };
 
 
     // ─── LUMAVETH ─────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Dawnmere      = { Lumaveth::Dawnmere,  EVKingdom::Lumaveth, EVZoneType::City,   0.10f, EVWeatherType::Clear,  3, false, true, false, TEXT("Fae-human border. Bloomwatch guild. Sylara home. GDD §2.") };
-    inline constexpr FVZoneDef TheFirstlight = { Lumaveth::TheFirstlight,EVKingdom::Lumaveth,EVZoneType::SafeZone,0.40f,EVWeatherType::Clear, 3, false, true, false, TEXT("Oldest grove. Root Nullrift hidden by Queen. GDD §2.") };
-    inline constexpr FVZoneDef LumavethPrime = { Lumaveth::LumavethPrime,EVKingdom::Lumaveth,EVZoneType::City,  0.10f, EVWeatherType::Clear,  3, false, true, false, TEXT("Woven sunlight palace capital. GDD §2.") };
-    inline constexpr FVZoneDef DNG_WitheringGrove = { Lumaveth::DNG_WitheringGrove, EVKingdom::Lumaveth, EVZoneType::Dungeon, 0.85f, EVWeatherType::Fog, 4, true, true, false, TEXT("Zone 6 dungeon. Verdanis-Hollow (SS). Shadow weakness. GDD §14.") };
+    inline const FVZoneDef Dawnmere      = { Lumaveth::Dawnmere,  EVKingdom::Lumaveth, EVZoneType::City,   0.10f, EVWeatherType::Clear,  3, false, true, false, TEXT("Fae-human border. Bloomwatch guild. Sylara home. GDD §2.") };
+    inline const FVZoneDef TheFirstlight = { Lumaveth::TheFirstlight,EVKingdom::Lumaveth,EVZoneType::SafeZone,0.40f,EVWeatherType::Clear, 3, false, true, false, TEXT("Oldest grove. Root Nullrift hidden by Queen. GDD §2.") };
+    inline const FVZoneDef LumavethPrime = { Lumaveth::LumavethPrime,EVKingdom::Lumaveth,EVZoneType::City,  0.10f, EVWeatherType::Clear,  3, false, true, false, TEXT("Woven sunlight palace capital. GDD §2.") };
+    inline const FVZoneDef DNG_WitheringGrove = { Lumaveth::DNG_WitheringGrove, EVKingdom::Lumaveth, EVZoneType::Dungeon, 0.85f, EVWeatherType::Fog, 4, true, true, false, TEXT("Zone 6 dungeon. Verdanis-Hollow (SS). Shadow weakness. GDD §14.") };
 
 
     // ─── NOXVAEL ──────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Veilwatch     = { Noxvael::Veilwatch,  EVKingdom::Noxvael, EVZoneType::SafeZone, 0.10f, EVWeatherType::Fog,   3, false, false,false, TEXT("Hidden location. Umbrel only. RequiredStanding=Known. GDD §2.") };
-    inline constexpr FVZoneDef Duskfall      = { Noxvael::Duskfall,   EVKingdom::Noxvael, EVZoneType::City,   0.20f, EVWeatherType::Fog,    3, false, true, false, TEXT("Permanent twilight. Gray Lamp guild. GDD §2.") };
-    inline constexpr FVZoneDef NoxvaelDepths = { Noxvael::NoxvaelDepths,EVKingdom::Noxvael,EVZoneType::City,  0.15f, EVWeatherType::Fog,    3, false, false,false, TEXT("Inverted capital cavern. Unlit Monarch. GDD §2.") };
-    inline constexpr FVZoneDef DNG_MirroredDeep = { Noxvael::DNG_MirroredDeep, EVKingdom::Noxvael, EVZoneType::Dungeon, 0.50f, EVWeatherType::Fog, 3, true, true, false, TEXT("Zone 7 dungeon. Alliance encounter — no warden. GDD §14.") };
+    inline const FVZoneDef Veilwatch     = { Noxvael::Veilwatch,  EVKingdom::Noxvael, EVZoneType::SafeZone, 0.10f, EVWeatherType::Fog,   3, false, false,false, TEXT("Hidden location. Umbrel only. RequiredStanding=Known. GDD §2.") };
+    inline const FVZoneDef Duskfall      = { Noxvael::Duskfall,   EVKingdom::Noxvael, EVZoneType::City,   0.20f, EVWeatherType::Fog,    3, false, true, false, TEXT("Permanent twilight. Gray Lamp guild. GDD §2.") };
+    inline const FVZoneDef NoxvaelDepths = { Noxvael::NoxvaelDepths,EVKingdom::Noxvael,EVZoneType::City,  0.15f, EVWeatherType::Fog,    3, false, false,false, TEXT("Inverted capital cavern. Unlit Monarch. GDD §2.") };
+    inline const FVZoneDef DNG_MirroredDeep = { Noxvael::DNG_MirroredDeep, EVKingdom::Noxvael, EVZoneType::Dungeon, 0.50f, EVWeatherType::Fog, 3, true, true, false, TEXT("Zone 7 dungeon. Alliance encounter — no warden. GDD §14.") };
 
 
     // ─── FERAKHUL ─────────────────────────────────────────────────────────────
 
-    inline constexpr FVZoneDef Pridefields   = { Ferakhul::Pridefields,EVKingdom::Ferakhul,EVZoneType::City,   0.20f, EVWeatherType::Clear,  4, false, true, false, TEXT("Sacred gathering plains. Multi-clan votes. GDD §2.") };
-    inline constexpr FVZoneDef Thornreach    = { Ferakhul::Thornreach, EVKingdom::Ferakhul,EVZoneType::City,   0.15f, EVWeatherType::Clear,  4, false, true, false, TEXT("Coastal trade. Most diverse city. Pridepost guild. GDD §2.") };
-    inline constexpr FVZoneDef Maulvast      = { Ferakhul::Maulvast,   EVKingdom::Ferakhul,EVZoneType::City,   0.25f, EVWeatherType::Clear,  4, false, true, false, TEXT("Capital. Ancient tree city. Great Alpha. GDD §2.") };
-    inline constexpr FVZoneDef DNG_PridefieldsAncientGrounds = { Ferakhul::DNG_PridefieldsAncientGrounds, EVKingdom::Ferakhul, EVZoneType::Dungeon, 0.90f, EVWeatherType::Clear, 5, true, true, false, TEXT("Zone 8 dungeon. Void Herald (EX). Null frequency convergence. GDD §14.") };
+    inline const FVZoneDef Pridefields   = { Ferakhul::Pridefields,EVKingdom::Ferakhul,EVZoneType::City,   0.20f, EVWeatherType::Clear,  4, false, true, false, TEXT("Sacred gathering plains. Multi-clan votes. GDD §2.") };
+    inline const FVZoneDef Thornreach    = { Ferakhul::Thornreach, EVKingdom::Ferakhul,EVZoneType::City,   0.15f, EVWeatherType::Clear,  4, false, true, false, TEXT("Coastal trade. Most diverse city. Pridepost guild. GDD §2.") };
+    inline const FVZoneDef Maulvast      = { Ferakhul::Maulvast,   EVKingdom::Ferakhul,EVZoneType::City,   0.25f, EVWeatherType::Clear,  4, false, true, false, TEXT("Capital. Ancient tree city. Great Alpha. GDD §2.") };
+    inline const FVZoneDef DNG_PridefieldsAncientGrounds = { Ferakhul::DNG_PridefieldsAncientGrounds, EVKingdom::Ferakhul, EVZoneType::Dungeon, 0.90f, EVWeatherType::Clear, 5, true, true, false, TEXT("Zone 8 dungeon. Void Herald (EX). Null frequency convergence. GDD §14.") };
 
 } // namespace VZoneDefs

@@ -19,7 +19,7 @@ void UVCutsceneGalleryWidget::NativeConstruct()
         CachedCinematicManager = GI->GetSubsystem<UVCinematicManager>();
         if (CachedCinematicManager)
         {
-            CachedCinematicManager->OnCinematicFinished.AddDynamic(
+            CachedCinematicManager->OnCinematicEnded.AddDynamic(
                 this, &UVCutsceneGalleryWidget::HandleCinematicFinished);
         }
         else
@@ -38,7 +38,7 @@ void UVCutsceneGalleryWidget::NativeDestruct()
 {
     if (CachedCinematicManager)
     {
-        CachedCinematicManager->OnCinematicFinished.RemoveDynamic(
+        CachedCinematicManager->OnCinematicEnded.RemoveDynamic(
             this, &UVCutsceneGalleryWidget::HandleCinematicFinished);
     }
 
@@ -110,7 +110,7 @@ void UVCutsceneGalleryWidget::PlaySelectedScene(FName SceneID)
     // Notify Blueprint so it can hide the gallery before the scene starts.
     OnScenePlaybackStarted(SceneID);
 
-    CachedCinematicManager->PlayScene(SceneID);
+    CachedCinematicManager->PlaySceneByID(SceneID);
 }
 
 int32 UVCutsceneGalleryWidget::GetUnlockedCountForCategory(EVGalleryCategory Category) const
@@ -141,7 +141,7 @@ void UVCutsceneGalleryWidget::BuildEntryList()
     }
 
     // Ask VCinematicManager for all registered scene data assets.
-    const TArray<UVCinematicData*>& AllScenes = CachedCinematicManager->GetAllScenes();
+    const TArray<TObjectPtr<UVCinematicData>>& AllScenes = CachedCinematicManager->GetRegisteredGalleryScenes();
     AllEntries.Reserve(AllScenes.Num());
 
     for (const UVCinematicData* SceneData : AllScenes)
@@ -151,11 +151,17 @@ void UVCutsceneGalleryWidget::BuildEntryList()
             continue;
         }
 
+        // Skip cinematics not intended for the gallery (no DisplayTitle set).
+        if (SceneData->DisplayTitle.IsEmpty())
+        {
+            continue;
+        }
+
         FVGalleryEntry Entry;
-        Entry.SceneID        = SceneData->SceneID;
-        Entry.DisplayTitle   = SceneData->DisplayTitle;
-        Entry.Category       = SceneData->GalleryCategory;
-        Entry.bIsUnlocked    = IsSceneUnlocked(SceneData->SceneID);
+        Entry.SceneID          = SceneData->CinematicID;
+        Entry.DisplayTitle     = SceneData->DisplayTitle;
+        Entry.Category         = SceneData->GalleryCategory;
+        Entry.bIsUnlocked      = IsSceneUnlocked(SceneData->CinematicID);
         Entry.ThumbnailTexture = SceneData->GalleryThumbnail;
 
         AllEntries.Add(Entry);
@@ -189,9 +195,9 @@ bool UVCutsceneGalleryWidget::IsSceneUnlocked(FName SceneID) const
     return QuestMgr->GetFlag(UnlockFlag) != 0;
 }
 
-void UVCutsceneGalleryWidget::HandleCinematicFinished(FName FinishedSceneID)
+void UVCutsceneGalleryWidget::HandleCinematicFinished(FName CinematicID, bool /*bWasSkipped*/)
 {
-    if (FinishedSceneID != ActiveSceneID)
+    if (CinematicID != ActiveSceneID)
     {
         // A different scene finished (e.g. triggered from elsewhere) — ignore it.
         return;

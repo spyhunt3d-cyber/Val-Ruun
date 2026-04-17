@@ -243,7 +243,7 @@ bool UVEquipmentComponent::EquipArmor(UVArmorData* ArmorData, EVEquipmentSlot Sl
 
     // Step 3: Return the old VArmorData asset to inventory (if any occupied via this path).
     // Also clear any legacy VItemData occupying the same slot — you cannot hold both.
-    if (UVArmorData* const* OldArmorPtr = EquippedArmorData.Find(SlotKey))
+    if (TObjectPtr<UVArmorData>* OldArmorPtr = EquippedArmorData.Find(SlotKey))
     {
         ReturnArmorToInventory(*OldArmorPtr);
     }
@@ -352,7 +352,7 @@ void UVEquipmentComponent::Unequip(EVEquipmentSlot Slot)
         {
             // Try VArmorData path first, then fall back to legacy VItemData path.
             const uint8 SlotKey = static_cast<uint8>(EVEquipmentSlot::Armor);
-            if (UVArmorData* const* ArmorPtr = EquippedArmorData.Find(SlotKey))
+            if (TObjectPtr<UVArmorData>* ArmorPtr = EquippedArmorData.Find(SlotKey))
             {
                 ReturnArmorToInventory(*ArmorPtr);
                 EquippedArmorData.Remove(SlotKey);
@@ -368,7 +368,7 @@ void UVEquipmentComponent::Unequip(EVEquipmentSlot Slot)
         case EVEquipmentSlot::Accessory:
         {
             const uint8 SlotKey = static_cast<uint8>(EVEquipmentSlot::Accessory);
-            if (UVArmorData* const* ArmorPtr = EquippedArmorData.Find(SlotKey))
+            if (TObjectPtr<UVArmorData>* ArmorPtr = EquippedArmorData.Find(SlotKey))
             {
                 ReturnArmorToInventory(*ArmorPtr);
                 EquippedArmorData.Remove(SlotKey);

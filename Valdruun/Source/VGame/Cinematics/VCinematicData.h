@@ -7,6 +7,7 @@
 
 // EVMotifScene is needed here so designer can tag panels that trigger the Sevenfold Motif.
 #include "Audio/VSevenfoldTracker.h"
+#include "VTypes.h"  // EVGalleryCategory
 
 #include "VCinematicData.generated.h"
 
@@ -315,4 +316,30 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cinematic|Completion",
               meta = (ClampMin = "0"))
     int32 OnCompleteFlagValue = 1;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // GALLERY — Phase 85 Cutscene Gallery
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Localized display title shown in the Cutscene Gallery slot widget.
+     * Leave empty to hide this cinematic from the gallery entirely.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cinematic|Gallery")
+    FText DisplayTitle;
+
+    /**
+     * Which gallery category tab this cinematic belongs to.
+     * Only relevant when DisplayTitle is non-empty (i.e. the entry is gallery-visible).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cinematic|Gallery")
+    EVGalleryCategory GalleryCategory = EVGalleryCategory::StoryMoments;
+
+    /**
+     * Thumbnail shown in the gallery slot. Soft reference — loaded async by Blueprint.
+     * Null thumbnails show a kingdom crest placeholder by default.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cinematic|Gallery")
+    TSoftObjectPtr<UTexture2D> GalleryThumbnail;
 };

@@ -428,7 +428,7 @@ void AVProtagonist::UpdateCompanionUnderwaterEligibility()
 
         // Only apply forced eligibility to active-party companions (not benched).
         if (IsValid(CompanionMgr)
-            && !CompanionMgr->GetActiveParty().Contains(Companion->GetCompanionID()))
+            && !CompanionMgr->GetActiveParty().Contains(Companion->CompanionID))
         {
             continue;
         }

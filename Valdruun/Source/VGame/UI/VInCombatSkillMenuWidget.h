@@ -564,8 +564,10 @@ private:
     /** The character whose turn it currently is. Set by OpenSkillMenu(). */
     TWeakObjectPtr<AVBaseCharacter> CachedActiveCharacter;
 
-    /** The current combat target for damage estimate calculations. May be null. */
-    TWeakObjectPtr<AVBaseCharacter> CachedTarget;
+    /** The current combat target for damage estimate calculations. May be null.
+     *  Marked mutable because FillDamagePreview() (a const function) temporarily
+     *  swaps this pointer to compute per-target AoE previews. */
+    mutable TWeakObjectPtr<AVBaseCharacter> CachedTarget;
 
     /**
      * All living enemies in the current encounter.

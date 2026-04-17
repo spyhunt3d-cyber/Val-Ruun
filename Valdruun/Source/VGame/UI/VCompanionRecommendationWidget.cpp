@@ -1,5 +1,6 @@
-#include "Companions/VCompanionRecommendationWidget.h"
+#include "UI/VCompanionRecommendationWidget.h"
 #include "Companions/VTacticalAdvisorSystem.h"
+#include "Companions/VCompanionManager.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ShowRecommendationsForZone
@@ -29,9 +30,15 @@ void UVCompanionRecommendationWidget::ShowRecommendationsForZone(FName ZoneID)
         return;
     }
 
+    // GetPartyMatchState/Text require the active party list to compute match quality.
+    UVCompanionManager* CompMgr = GetGameInstance()
+        ? GetGameInstance()->GetSubsystem<UVCompanionManager>()
+        : nullptr;
+    const TArray<FName> ActiveParty = CompMgr ? CompMgr->GetActiveParty() : TArray<FName>();
+
     TArray<FVCompanionRecommendation> Recs  = Advisor->GetRecommendedCompanions(ZoneID);
-    EVPartyMatchState                 State = Advisor->GetPartyMatchState(ZoneID);
-    FText                             Label = Advisor->GetPartyMatchText(ZoneID);
+    EVPartyMatchState                 State = Advisor->GetPartyMatchState(ZoneID, ActiveParty);
+    FText                             Label = Advisor->GetPartyMatchText(ZoneID, ActiveParty);
 
     OnRecommendationsReady(Recs, State, Label);
 }

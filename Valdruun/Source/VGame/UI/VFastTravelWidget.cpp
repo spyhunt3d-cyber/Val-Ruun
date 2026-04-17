@@ -5,6 +5,8 @@
 #include "World/VMapRevealManager.h"
 #include "Quests/VQuestManager.h"
 #include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — threat + party match per entry
+#include "Companions/VCompanionManager.h"         // Phase 72 — GetActiveParty for GetPartyMatchState
+#include "Companions/VZoneThreatData.h"           // Full UVZoneThreatData definition
 #include "Engine/Texture2D.h"
 
 
@@ -301,7 +303,16 @@ void UVFastTravelWidget::BuildDestinationList()
                     Entry.DominantElement = ThreatData->DominantEnemyElements[0];
                 }
             }
-            Entry.PartyMatchState = CachedAdvisor->GetPartyMatchState(BeaconID);
+            // GetPartyMatchState needs the active companion IDs from VCompanionManager.
+            TArray<FName> ActiveParty;
+            if (UGameInstance* GI = GetGameInstance())
+            {
+                if (UVCompanionManager* CompMgr = GI->GetSubsystem<UVCompanionManager>())
+                {
+                    ActiveParty = CompMgr->GetActiveParty();
+                }
+            }
+            Entry.PartyMatchState = CachedAdvisor->GetPartyMatchState(BeaconID, ActiveParty);
         }
 
         CachedDestinations.Add(Entry);

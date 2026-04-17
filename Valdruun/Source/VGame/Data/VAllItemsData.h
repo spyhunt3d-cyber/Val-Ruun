@@ -259,112 +259,112 @@ namespace VItemDefs
     // ─── CONSUMABLES ──────────────────────────────────────────────────────────
 
     /** 30% max HP restore. Sell: 15g. Buy: 30g. Prologue–Ch.1 shops. */
-    inline constexpr FVItemDef Hearthvial           = { VItemIDs::Hearthvial,        EVItemType::Consumable, true,  99, true, true,  15,  0, false };
+    inline const FVItemDef Hearthvial           = { VItemIDs::Hearthvial,        EVItemType::Consumable, true,  99, true, true,  15,  0, false };
 
     /** 60% max HP restore. Sell: 40g. Buy: 80g. Ch.2+ shops. */
-    inline constexpr FVItemDef GreaterHearthvial    = { VItemIDs::GreaterHearthvial, EVItemType::Consumable, true,  99, true, true,  40,  0, false };
+    inline const FVItemDef GreaterHearthvial    = { VItemIDs::GreaterHearthvial, EVItemType::Consumable, true,  99, true, true,  40,  0, false };
 
     /** 40% max MP restore. Sell: 20g. Buy: 40g. */
-    inline constexpr FVItemDef Spiritdraft          = { VItemIDs::Spiritdraft,       EVItemType::Consumable, true,  99, true, true,  20,  0, false };
+    inline const FVItemDef Spiritdraft          = { VItemIDs::Spiritdraft,       EVItemType::Consumable, true,  99, true, true,  20,  0, false };
 
     /** Revive at 30% HP. Sell: 50g. Buy: 100g. Stack limit 5. */
-    inline constexpr FVItemDef ReviveDust           = { VItemIDs::ReviveDust,        EVItemType::Consumable, true,   5, true, true,  50,  0, false };
+    inline const FVItemDef ReviveDust           = { VItemIDs::ReviveDust,        EVItemType::Consumable, true,   5, true, true,  50,  0, false };
 
     /** Cures Bleed/Poison/Burn. Sell: 12g. Buy: 25g. */
-    inline constexpr FVItemDef AntidoteSalve        = { VItemIDs::AntidoteSalve,     EVItemType::Consumable, true,  99, true, true,  12,  0, false };
+    inline const FVItemDef AntidoteSalve        = { VItemIDs::AntidoteSalve,     EVItemType::Consumable, true,  99, true, true,  12,  0, false };
 
     /** Cures Stun/Dizzy/Blind/Slow. Sell: 12g. Buy: 25g. */
-    inline constexpr FVItemDef Clearstone           = { VItemIDs::Clearstone,        EVItemType::Consumable, true,  99, true, true,  12,  0, false };
+    inline const FVItemDef Clearstone           = { VItemIDs::Clearstone,        EVItemType::Consumable, true,  99, true, true,  12,  0, false };
 
     /**
      * Removes 1 Nullrift Stack. Cannot be bought in standard shops.
      * UM buy: 180. Standard sell: 60g if sold at shops (shops do not stock it).
      */
-    inline constexpr FVItemDef NullwardTonic        = { VItemIDs::NullwardTonic,     EVItemType::Consumable, true,  20, true, true,  60, 90, false };
+    inline const FVItemDef NullwardTonic        = { VItemIDs::NullwardTonic,     EVItemType::Consumable, true,  20, true, true,  60, 90, false };
 
     /**
      * Removes ALL Nullrift Stacks. Black Market only.
      * UM buy: 400. Gold sell: 150g (sell value only — not restocked by shops).
      */
-    inline constexpr FVItemDef NullAntidote         = { VItemIDs::NullAntidote,      EVItemType::Consumable, true,   5, true, true, 150,200, false };
+    inline const FVItemDef NullAntidote         = { VItemIDs::NullAntidote,      EVItemType::Consumable, true,   5, true, true, 150,200, false };
 
     /** +30% SPD for 3 turns. Sell: 25g. Buy: 50g. */
-    inline constexpr FVItemDef ElixirOfHaste        = { VItemIDs::ElixirOfHaste,     EVItemType::Consumable, true,  99, true, true,  25,  0, false };
+    inline const FVItemDef ElixirOfHaste        = { VItemIDs::ElixirOfHaste,     EVItemType::Consumable, true,  99, true, true,  25,  0, false };
 
     /** Guarantees combat escape. Sell: 18g. Buy: 35g. */
-    inline constexpr FVItemDef SmokeBomb            = { VItemIDs::SmokeBomb,         EVItemType::Consumable, true,  99, true, true,  18,  0, false };
+    inline const FVItemDef SmokeBomb            = { VItemIDs::SmokeBomb,         EVItemType::Consumable, true,  99, true, true,  18,  0, false };
 
     /** +20% ATK for 3 turns. Sell: 20g. Buy: 40g. */
-    inline constexpr FVItemDef Whetstone            = { VItemIDs::Whetstone,         EVItemType::Consumable, true,  99, true, true,  20,  0, false };
+    inline const FVItemDef Whetstone            = { VItemIDs::Whetstone,         EVItemType::Consumable, true,  99, true, true,  20,  0, false };
 
     /** 25% HP + 25% MP restore. Sell: 35g. Buy: 70g. Dungeon chest drops only. */
-    inline constexpr FVItemDef LeyCrystalShard      = { VItemIDs::LeyCrystalShard,   EVItemType::Consumable, true,  30, true, true,  35,  0, false };
+    inline const FVItemDef LeyCrystalShard      = { VItemIDs::LeyCrystalShard,   EVItemType::Consumable, true,  30, true, true,  35,  0, false };
 
     /** Next damage instance negated. Sell: 45g. Buy: 90g. */
-    inline constexpr FVItemDef EmergencyWard        = { VItemIDs::EmergencyWard,     EVItemType::Consumable, true,  20, true, true,  45,  0, false };
+    inline const FVItemDef EmergencyWard        = { VItemIDs::EmergencyWard,     EVItemType::Consumable, true,  20, true, true,  45,  0, false };
 
     /**
      * Fills Burst Bar to 100. Black Market only. UM buy: 120.
      * Gold sell: 50g (sell value only).
      */
-    inline constexpr FVItemDef BurstTonic           = { VItemIDs::BurstTonic,        EVItemType::Consumable, true,  10, true, true,  50, 60, false };
+    inline const FVItemDef BurstTonic           = { VItemIDs::BurstTonic,        EVItemType::Consumable, true,  10, true, true,  50, 60, false };
 
 
     // ─── KEY ITEMS ────────────────────────────────────────────────────────────
     // All key items: bIsStackable=false, bCanBeSold=false, bCanBeDiscarded=false, GoldValue=0
 
-    inline constexpr FVItemDef UnveiledSigil        = { VItemIDs::UnveiledSigil,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef ResonanceDisc        = { VItemIDs::ResonanceDisc,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef MemoryStone          = { VItemIDs::MemoryStone,       EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef VethranKey           = { VItemIDs::VethranKey,        EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef SoulShellFragment    = { VItemIDs::SoulShellFragment, EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef NullAnchorFragment   = { VItemIDs::NullAnchorFragment,EVItemType::KeyItem, false, 9, false, false, 0, 0, false }; // max 9 (one per Anchor)
-    inline constexpr FVItemDef FettlewicksCard      = { VItemIDs::FettlewicksCard,   EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef KaelsEmber           = { VItemIDs::KaelsEmber,        EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef ElderBramsNote       = { VItemIDs::ElderBramsNote,    EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
-    inline constexpr FVItemDef NoxvaelIntelligenceDossier = { VItemIDs::NoxvaelIntelligenceDossier, EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef UnveiledSigil        = { VItemIDs::UnveiledSigil,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef ResonanceDisc        = { VItemIDs::ResonanceDisc,     EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef MemoryStone          = { VItemIDs::MemoryStone,       EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef VethranKey           = { VItemIDs::VethranKey,        EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef SoulShellFragment    = { VItemIDs::SoulShellFragment, EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef NullAnchorFragment   = { VItemIDs::NullAnchorFragment,EVItemType::KeyItem, false, 9, false, false, 0, 0, false }; // max 9 (one per Anchor)
+    inline const FVItemDef FettlewicksCard      = { VItemIDs::FettlewicksCard,   EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef KaelsEmber           = { VItemIDs::KaelsEmber,        EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef ElderBramsNote       = { VItemIDs::ElderBramsNote,    EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
+    inline const FVItemDef NoxvaelIntelligenceDossier = { VItemIDs::NoxvaelIntelligenceDossier, EVItemType::KeyItem, false, 1, false, false, 0, 0, false };
 
     /**
      * Veilbound ID Kit — stackable up to 3 (one per mission that requires it).
      * bCanBeSold=false: Black Market items cannot be re-sold.
      */
-    inline constexpr FVItemDef VeilboundIDKit       = { VItemIDs::VeilboundIDKit,    EVItemType::KeyItem, false, 3, false, false, 0, 300, false };
+    inline const FVItemDef VeilboundIDKit       = { VItemIDs::VeilboundIDKit,    EVItemType::KeyItem, false, 3, false, false, 0, 300, false };
 
 
     // ─── CRAFTING MATERIALS ───────────────────────────────────────────────────
     // All materials: bIsStackable=true, bIsCraftingIngredient=true
 
     /** Rimvael Glacial Crystal. Sell: 30g. Buy: 60g. Ch.2+ Rimvael drops. */
-    inline constexpr FVItemDef GlacialCrystal  = { VItemIDs::GlacialCrystal,  EVItemType::Material, true, 99, true, true, 30, 0, true };
+    inline const FVItemDef GlacialCrystal  = { VItemIDs::GlacialCrystal,  EVItemType::Material, true, 99, true, true, 30, 0, true };
 
     /** Embral Ember Stone. Sell: 30g. Buy: 60g. Ch.2+ Embral drops. */
-    inline constexpr FVItemDef EmberStone      = { VItemIDs::EmberStone,      EVItemType::Material, true, 99, true, true, 30, 0, true };
+    inline const FVItemDef EmberStone      = { VItemIDs::EmberStone,      EVItemType::Material, true, 99, true, true, 30, 0, true };
 
     /** Riftborn enemy drop. Sell: 25g. Buy: 50g. Available from Ch.1. */
-    inline constexpr FVItemDef RiftbornShard   = { VItemIDs::RiftbornShard,   EVItemType::Material, true, 99, true, true, 25, 0, true };
+    inline const FVItemDef RiftbornShard   = { VItemIDs::RiftbornShard,   EVItemType::Material, true, 99, true, true, 25, 0, true };
 
     /** Durmghal deep mine. Sell: 80g. Buy: 160g. Ch.3+ Durmghal content. */
-    inline constexpr FVItemDef ResonantOre     = { VItemIDs::ResonantOre,     EVItemType::Material, true, 99, true, true, 80, 0, true };
+    inline const FVItemDef ResonantOre     = { VItemIDs::ResonantOre,     EVItemType::Material, true, 99, true, true, 80, 0, true };
 
     /** Lúmaveth silk. Sell: 50g. Buy: 100g. Ch.3+ Lúmaveth content. */
-    inline constexpr FVItemDef MoonveilSilk    = { VItemIDs::MoonveilSilk,    EVItemType::Material, true, 99, true, true, 50, 0, true };
+    inline const FVItemDef MoonveilSilk    = { VItemIDs::MoonveilSilk,    EVItemType::Material, true, 99, true, true, 50, 0, true };
 
     /** Noxvael distillate. Sell: 45g. Buy: 90g. Ch.3+ Noxvael content. */
-    inline constexpr FVItemDef ShadowEssence   = { VItemIDs::ShadowEssence,   EVItemType::Material, true, 99, true, true, 45, 0, true };
+    inline const FVItemDef ShadowEssence   = { VItemIDs::ShadowEssence,   EVItemType::Material, true, 99, true, true, 45, 0, true };
 
     /** Maren reef crystal. Sell: 35g. Buy: 70g. Ch.2+ Maren content. */
-    inline constexpr FVItemDef Tidecrystal     = { VItemIDs::Tidecrystal,     EVItemType::Material, true, 99, true, true, 35, 0, true };
+    inline const FVItemDef Tidecrystal     = { VItemIDs::Tidecrystal,     EVItemType::Material, true, 99, true, true, 35, 0, true };
 
     /** Ferakhul predator fang. Sell: 40g. Buy: 80g. Ch.4+ Ferakhul content. */
-    inline constexpr FVItemDef PrimalFang      = { VItemIDs::PrimalFang,      EVItemType::Material, true, 99, true, true, 40, 0, true };
+    inline const FVItemDef PrimalFang      = { VItemIDs::PrimalFang,      EVItemType::Material, true, 99, true, true, 40, 0, true };
 
     /**
      * Rare Seraphveil drop. Sell: 150g. Buy: 300g.
      * Also purchasable with 75 Unveiled Marks at select Black Market posts.
      */
-    inline constexpr FVItemDef NullriteShard   = { VItemIDs::NullriteShard,   EVItemType::Material, true, 30, true, true, 150, 75, true };
+    inline const FVItemDef NullriteShard   = { VItemIDs::NullriteShard,   EVItemType::Material, true, 30, true, true, 150, 75, true };
 
     /** Vethran ruins drop. Sell: 250g. Buy: 500g. Ch.6+ endgame material. */
-    inline constexpr FVItemDef AncientPlate    = { VItemIDs::AncientPlate,    EVItemType::Material, true, 20, true, true, 250, 0, true };
+    inline const FVItemDef AncientPlate    = { VItemIDs::AncientPlate,    EVItemType::Material, true, 20, true, true, 250, 0, true };
 
 } // namespace VItemDefs

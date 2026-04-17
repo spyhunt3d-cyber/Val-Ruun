@@ -17,7 +17,7 @@
 
 // Standard UE5 access.
 #include "Engine/World.h"
-#include "GameFramework/GameInstance.h"
+#include "Engine/GameInstance.h"
 #include "Logging/LogMacros.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogCraftWidget, Log, All);

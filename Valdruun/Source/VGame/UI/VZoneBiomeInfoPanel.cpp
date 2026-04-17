@@ -1,6 +1,9 @@
 #include "UI/VZoneBiomeInfoPanel.h"
 #include "Companions/VTacticalAdvisorSystem.h"
+#include "Companions/VZoneThreatData.h"
+#include "Companions/VCompanionManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "VGameConstants.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PopulateForZone
@@ -55,8 +58,17 @@ void UVZoneBiomeInfoPanel::PopulateForZone(FName ZoneID)
 
     // ── Section 3: Party Suitability ──────────────────────────────────────
 
-    PanelData.MatchState         = Advisor->GetPartyMatchState(ZoneID);
-    PanelData.MatchStateText     = Advisor->GetPartyMatchText(ZoneID);
+    // Both GetPartyMatchState and GetPartyMatchText need the active party list.
+    TArray<FName> ActiveParty;
+    if (UVCompanionManager* CompMgr = GetGameInstance()
+            ? GetGameInstance()->GetSubsystem<UVCompanionManager>()
+            : nullptr)
+    {
+        ActiveParty = CompMgr->GetActiveParty();
+    }
+
+    PanelData.MatchState         = Advisor->GetPartyMatchState(ZoneID, ActiveParty);
+    PanelData.MatchStateText     = Advisor->GetPartyMatchText(ZoneID, ActiveParty);
     PanelData.TopRecommendations = Advisor->GetRecommendedCompanions(ZoneID);
 
     // ── Section 4: Bestiary Preview ───────────────────────────────────────
@@ -74,9 +86,11 @@ void UVZoneBiomeInfoPanel::PopulateForZone(FName ZoneID)
 
     // ── Section 5: Intel Text ─────────────────────────────────────────────
 
-    // Build a tooltip struct first — it already computes bHasFullIntel.
-    FVZoneTooltipData TooltipData = Advisor->BuildTooltipData(ZoneID);
-    PanelData.bHasFullIntel = TooltipData.bHasFullIntel;
+    // Build a tooltip struct first — bIsRevealed maps to the "full intel" gate
+    // (a revealed zone = player has visited/scanned it = full biome info available).
+    FVZoneTooltipData TooltipData;
+    Advisor->BuildTooltipData(ZoneID, TooltipData);
+    PanelData.bHasFullIntel = TooltipData.bIsRevealed;
 
     if (ThreatData && PanelData.bHasFullIntel)
     {

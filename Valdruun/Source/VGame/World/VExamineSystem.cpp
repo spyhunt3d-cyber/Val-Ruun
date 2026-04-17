@@ -34,7 +34,7 @@ FText AVExamineSystem::GetInteractPromptText_Implementation() const
     return NSLOCTEXT("VExamineSystem", "PromptExamine", "Examine");
 }
 
-void AVExamineSystem::Interact_Implementation(APlayerController* PlayerController)
+void AVExamineSystem::Interact_Implementation(AVValdruunPlayerController* PlayerController)
 {
     if (!ExamineData)
     {
@@ -58,7 +58,7 @@ void AVExamineSystem::Interact_Implementation(APlayerController* PlayerControlle
         *ExamineData->ExamineID.ToString(), (int32)bHasComment);
 }
 
-bool AVExamineSystem::CanInteract_Implementation(APlayerController* PlayerController) const
+bool AVExamineSystem::CanInteract_Implementation(AVValdruunPlayerController* PlayerController) const
 {
     if (!ExamineData)
     {

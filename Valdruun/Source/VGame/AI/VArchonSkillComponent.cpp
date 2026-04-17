@@ -157,7 +157,7 @@ void UVArchonSkillComponent::ExecuteVerdantSkill(FName SkillID, const TArray<AVB
             // Stun the highest-ATK target — they lose their next turn.
             if (Target->StatusEffectManager)
             {
-                Target->StatusEffectManager->AddStatusEffect(EVStatusEffect::Stun, 1);
+                Target->StatusEffectManager->ApplyEffect(EVStatusEffect::Stun, CachedBossOwner);
             }
         }
         else
@@ -165,7 +165,7 @@ void UVArchonSkillComponent::ExecuteVerdantSkill(FName SkillID, const TArray<AVB
             // Apply Brunt to the rest — they take +25% damage from the next hit.
             if (Target->StatusEffectManager)
             {
-                Target->StatusEffectManager->AddStatusEffect(EVStatusEffect::Brunt, 1);
+                Target->StatusEffectManager->ApplyEffect(EVStatusEffect::Brunt, CachedBossOwner);
             }
             BruntTargets.Add(Target);
         }
@@ -245,9 +245,9 @@ void UVArchonSkillComponent::ExecuteSeraphveilSkill(FName SkillID, const TArray<
             continue;
         }
 
-        // AddNullriftStack is called twice — stacks are additive and cap at 5.
-        Target->StatusEffectManager->AddNullriftStack();
-        Target->StatusEffectManager->AddNullriftStack();
+        // ApplyEffect for NullriftStack is called twice — stacks are additive and cap at 5.
+        Target->StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, CachedBossOwner);
+        Target->StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, CachedBossOwner);
     }
 
     // Activate Mirror state: next player skill is reflected.
@@ -285,7 +285,7 @@ void UVArchonSkillComponent::ApplyStatusToAll(const TArray<AVBaseCharacter*>& Ta
     {
         if (Target && Target->IsAlive() && Target->StatusEffectManager)
         {
-            Target->StatusEffectManager->AddStatusEffect(Effect, /*Duration=*/3);
+            Target->StatusEffectManager->ApplyEffect(Effect, CachedBossOwner);
         }
     }
 }

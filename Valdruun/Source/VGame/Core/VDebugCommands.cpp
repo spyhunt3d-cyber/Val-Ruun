@@ -344,9 +344,10 @@ void UVDebugCommands::Exec_SetApproval(const TArray<FString>& Args, UWorld* Worl
         return;
     }
 
-    // SetApproval() is the save-restore path — does not broadcast tier-change events.
-    // This avoids triggering unintended cutscenes. For event-driven changes use ModifyApproval().
-    ApprovalSys->SetApproval(CompanionID, Value);
+    // ModifyApproval() takes a delta, not an absolute value.
+    // Compute the delta from the current approval to reach the target.
+    const int32 Current = ApprovalSys->GetApproval(CompanionID);
+    ApprovalSys->ModifyApproval(CompanionID, Value - Current);
     UE_LOG(LogTemp, Log, TEXT("vd.setapproval: Set '%s' approval to %d."),
         *CompanionID.ToString(), Value);
 }
@@ -629,8 +630,8 @@ void UVDebugCommands::Exec_ListFlags(const TArray<FString>& Args, UWorld* World)
         return;
     }
 
-    // GetAllFlags() returns a const TMap<FName, int32>& reference — safe for iteration.
-    const TMap<FName, int32>& AllFlags = QuestMgr->GetAllFlags();
+    // GetAllDecisionFlags() returns a TMap<FName, int32> by value — safe for iteration.
+    const TMap<FName, int32> AllFlags = QuestMgr->GetAllDecisionFlags();
 
     UE_LOG(LogTemp, Log, TEXT("vd.listflags: === VQuestManager Active Flags (%d total) ==="),
         AllFlags.Num());

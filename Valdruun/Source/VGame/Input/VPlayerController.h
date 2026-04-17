@@ -380,7 +380,7 @@ protected:
      *
      * Phase 68 — Button Prompt System
      */
-    virtual bool InputKey(const FInputKeyParams& Params) override;
+    virtual bool InputKey(const FInputKeyEventArgs& Params) override;
 
     /**
      * Called every frame (tick is enabled in the constructor).

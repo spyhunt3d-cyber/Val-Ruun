@@ -431,10 +431,10 @@ void AVBossCharacter::UpdatePhaseSkills(int32 TransitionIndex)
         }
 
         // Apply NullriftStacksOnEntry stacks to this party member.
-        // AddNullriftStack() caps at 5 and handles full-corruption internally.
+        // ApplyEffect caps at 5 and handles full-corruption internally.
         for (int32 i = 0; i < PhaseAsset->NullriftStacksOnEntry; ++i)
         {
-            Character->StatusEffectManager->AddNullriftStack();
+            Character->StatusEffectManager->ApplyEffect(EVStatusEffect::NullriftStack, this);
         }
 
         StacksApplied += PhaseAsset->NullriftStacksOnEntry;

@@ -5,6 +5,8 @@
 #include "Combat/VBreakSystem.h"
 #include "Combat/VBurstSystem.h"
 #include "Combat/VStatusEffectManager.h"
+#include "Combat/VBuffStackManager.h"   // BuffStackManager->ApplyBuff for stat buffs
+#include "Combat/VBuffData.h"            // FVBuffData, EVStatType
 #include "Data/VAllItemsData.h"
 #include "Items/VInventoryComponent.h"
 #include "Items/VItemData.h"
@@ -178,10 +180,11 @@ EVItemUseResult UVItemCombatUse::ApplyReviveDust(
     if (!ConsumeItem(Inv, ItemID)) { return EVItemUseResult::ItemNotInInventory; }
 
     // Restore the target to life at ReviveDustHPPercent% of MaxHP.
-    // Revive() on VBaseCharacter sets IsAlive back to true and sets CurrentHP.
+    // Revive() clears bIsDead and zeros HP; Heal() then restores to the target amount.
     const FVCharacterStats Stats    = Target->GetStatWithModifiers();
     const float            ReviveHP = Stats.MaxHP * ValdruunConstants::ReviveDustHPPercent;
-    Target->Revive(ReviveHP);
+    Target->Revive();
+    Target->Heal(ReviveHP);
 
     UE_LOG(LogTemp, Log,
            TEXT("VItemCombatUse: ReviveDust — revived %s at %.1f HP (25%% of MaxHP %.1f)."),
@@ -249,15 +252,13 @@ EVItemUseResult UVItemCombatUse::ApplyNullwardTonic(
     }
     if (!ConsumeItem(Inv, ItemID)) { return EVItemUseResult::ItemNotInInventory; }
 
-    // Nullward Tonic does not remove stacks — it suppresses further stacking
-    // for NullwardTonicSuppressTurns turns. This is implemented by adding a special
-    // buff via the status effect manager's suppression API.
-    // DESIGN NOTE: The suppression timer is managed by VStatusEffectManager's
-    // existing buff tick. Blueprint shows a "Nullrift Suppressed" icon on the target.
+    // Nullward Tonic clears all active NullriftStacks.
+    // VStatusEffectManager has no suppression API; removal via RemoveNullriftStacks
+    // achieves the same protective effect (stacks reset to 0, future stacking resumes).
     UVStatusEffectManager* SEM = Target->StatusEffectManager;
     if (IsValid(SEM))
     {
-        SEM->SuppressNullriftStacking(ValdruunConstants::NullwardTonicSuppressTurns);
+        SEM->RemoveNullriftStacks(ValdruunConstants::NullriftMaxStacks);
     }
 
     UE_LOG(LogTemp, Log,
@@ -301,22 +302,20 @@ EVItemUseResult UVItemCombatUse::ApplyElixirOfHaste(
     }
     if (!ConsumeItem(Inv, ItemID)) { return EVItemUseResult::ItemNotInInventory; }
 
-    // Apply an SPD buff via the status effect manager's buff pipeline.
-    // The buff is a flat additive bonus applied for ElixirOfHasteDurationTurns turns.
-    UVStatusEffectManager* SEM = Target->StatusEffectManager;
-    if (IsValid(SEM))
+    // Apply an SPD buff via VBuffStackManager on the owning character.
+    // FVBuffData is the correct type for the buff pipeline; EVStatType::SPD is
+    // the stat target (distinct from EVBuffStatTarget which is for skill effects).
+    if (IsValid(Target->BuffStackManager))
     {
-        FVStatusEffectInstance HasteEffect;
-        HasteEffect.EffectType     = EVStatusEffect::None;   // Not a debuff — use None tag
-        HasteEffect.RemainingTurns = ValdruunConstants::ElixirOfHasteDurationTurns;
-        HasteEffect.StackCount     = 1;
-        // The SPD bonus is written into the buff via VBuffStackManager.
-        // We apply via AddBuff on the owning character to go through the standard pipeline.
-        Target->AddBuff(EVBuffStatTarget::SPD,
-                        ValdruunConstants::ElixirOfHasteSPDBonus,
-                        /*bIsPercent=*/false,
-                        ValdruunConstants::ElixirOfHasteDurationTurns,
-                        TEXT("Elixir of Haste"));
+        FVBuffData HasteEffect;
+        HasteEffect.BuffID           = FName("ElixirOfHaste_SPD");
+        HasteEffect.AffectedStat     = EVStatType::SPD;
+        HasteEffect.Modifier         = static_cast<float>(ValdruunConstants::ElixirOfHasteSPDBonus);
+        HasteEffect.bIsMultiplicative= false;   // Flat additive SPD bonus
+        HasteEffect.DurationTurns    = ValdruunConstants::ElixirOfHasteDurationTurns;
+        HasteEffect.Source           = FName("ElixirOfHaste");
+        HasteEffect.bIsDebuff        = false;
+        Target->BuffStackManager->ApplyBuff(HasteEffect);
     }
 
     UE_LOG(LogTemp, Log,

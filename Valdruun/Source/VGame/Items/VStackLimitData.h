@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Items/VItemData.h"   // EVItemType
 #include "VStackLimitData.generated.h"
 
 /**

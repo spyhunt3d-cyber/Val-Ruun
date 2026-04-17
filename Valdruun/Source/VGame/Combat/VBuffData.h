@@ -33,6 +33,8 @@ enum class EVStatType : uint8
     SPD  UMETA(DisplayName = "SPD"),   // Speed (turn order)
     MAG  UMETA(DisplayName = "MAG"),   // Magic attack power
     RES  UMETA(DisplayName = "RES"),   // Magic / elemental resistance
+    HP   UMETA(DisplayName = "HP"),    // Max HP — used by accessories/buff effects
+    MP   UMETA(DisplayName = "MP"),    // Max MP — used by accessories/buff effects
     All  UMETA(DisplayName = "All")    // All stats — modifier applies to every stat at once
 };
 

@@ -18,6 +18,7 @@ class UVCompanionManager;
 class UVApprovalSystem;
 class UVNullAnchorManager;
 class UVZoneManager;
+class UVZoneData;
 class UVSevenfoldTracker;
 
 
@@ -335,6 +336,19 @@ public:
     /** Clears bIsTraversing and bIsUnderwater. */
     void ClearTraversal(FName ZoneID);
 
+    /**
+     * Called by VTraversalManager when a traversal sequence begins.
+     * Sets bIsTraversing state so VBlueprintQueryLibrary::IsTraversing() returns true.
+     * @param PathType  The type of traversal that started.
+     */
+    void BroadcastTraversalStarted(EVTraversalPathType PathType);
+
+    /**
+     * Called by VTraversalManager when a traversal sequence ends (completed or cancelled).
+     * Clears bIsTraversing state.
+     */
+    void BroadcastTraversalCompleted();
+
     // Phase 78 — Companion Relationships & Reactions
 
     /**
@@ -399,5 +413,5 @@ private:
 
     /** Bound to VZoneManager::OnZoneTransitioned. Re-fires OnZoneTransitioned. */
     UFUNCTION()
-    void HandleZoneTransitioned(FName NewZoneID, FName PreviousZoneID, bool bIsFirstVisit);
+    void HandleZoneTransitioned(FName PreviousZoneID, FName NewZoneID, UVZoneData* NewZoneData);
 };

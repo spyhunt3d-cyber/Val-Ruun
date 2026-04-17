@@ -16,7 +16,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "VTypes.h"          // EVPartyReactionTrigger, EVApprovalTier, EVRelationshipTier
+#include "VTypes.h"          // EVPartyReactionTrigger, EVRelationshipTier
+#include "Companions/VCompanionData.h"  // EVApprovalTier
 #include "VPartyReactionData.generated.h"
 
 /**

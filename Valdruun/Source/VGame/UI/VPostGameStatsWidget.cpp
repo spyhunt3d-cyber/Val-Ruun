@@ -31,11 +31,30 @@ void UVPostGameStatsWidget::RefreshStats()
         return;
     }
 
-    const FVPostGameStatsData& Data = SaveMgr->GetProtagonistSaveData().PostGameStats;
+    // Try the auto-save slot (3) first — it holds the most recently written stats.
+    // Fall through manual slots if no auto-save exists yet (edge case: player never
+    // saved manually and quit before the first auto-save fired).
+    UVValdruunSaveGame* SaveData = SaveMgr->GetSlotSaveData(3);
+    if (!SaveData) SaveData = SaveMgr->GetSlotSaveData(0);
+    if (!SaveData) SaveData = SaveMgr->GetSlotSaveData(1);
+    if (!SaveData) SaveData = SaveMgr->GetSlotSaveData(2);
 
-    // Build all sections in display order: Combat → Economy → Guild → World → Story.
+    if (!SaveData)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("VPostGameStatsWidget::RefreshStats — no valid save slot found. "
+                 "Stats screen will be empty."));
+        return;
+    }
+
+    const FVPostGameStatsData& Data = SaveData->ProtagonistData.PostGameStats;
+
+    // Build all sections in display order: Combat → Economy → Guild.
+    // World and Story stats are derivable from other save fields (zone reveal,
+    // null anchors, decision flags) — they are NOT stored in FVPostGameStatsData
+    // per Phase 85 design note. Those sections are omitted here.
     TArray<FVStatDisplayRow> Rows;
-    Rows.Reserve(30);  // Approximate capacity — avoids reallocation.
+    Rows.Reserve(20);
 
     BuildCombatRows(Data, Rows);
     BuildEconomyRows(Data, Rows);
@@ -57,7 +76,9 @@ FText UVPostGameStatsWidget::GetFormattedPlayTime() const
         return FText::GetEmpty();
     }
 
-    const int32 TotalMinutes = SaveMgr->GetProtagonistSaveData().PostGameStats.MinutesPlayed;
+    // VSaveManager tracks live playtime in seconds via GetPlaytimeSeconds().
+    // FVPostGameStatsData does not have a MinutesPlayed field.
+    const int32 TotalMinutes = static_cast<int32>(SaveMgr->GetPlaytimeSeconds() / 60.0f);
     const int32 Hours        = TotalMinutes / 60;
     const int32 Minutes      = TotalMinutes % 60;
 
@@ -77,7 +98,8 @@ bool UVPostGameStatsWidget::IsNewGamePlus() const
     UVNewGamePlusManager* NGPlusMgr =
         GetGameInstance()->GetSubsystem<UVNewGamePlusManager>();
 
-    return NGPlusMgr && NGPlusMgr->IsNewGamePlusActive();
+    // Correct method is IsNewGamePlus() — there is no IsNewGamePlusActive().
+    return NGPlusMgr && NGPlusMgr->IsNewGamePlus();
 }
 
 
@@ -95,25 +117,28 @@ void UVPostGameStatsWidget::BuildCombatRows(
         Data.TotalEnemiesDefeated));
 
     OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "TotalDamage",         "Total Damage Dealt"),
-        Data.TotalDamageDealt));
+        NSLOCTEXT("VStats", "ArchonsDefeated",      "Archons Defeated"),
+        Data.TotalArchonsDefeated));
+
+    OutRows.Add(MakeRow(Cat,
+        NSLOCTEXT("VStats", "HighestCombo",         "Highest Combo Chain"),
+        Data.HighestComboChain));
 
     OutRows.Add(MakeRow(Cat,
         NSLOCTEXT("VStats", "NullShieldBreaks",    "Null Shields Broken"),
-        Data.TotalNullShieldsBreak));
+        Data.TotalBreaksLanded));
+
+    OutRows.Add(MakeRow(Cat,
+        NSLOCTEXT("VStats", "TotalStaggers",        "Enemies Staggered"),
+        Data.TotalStaggers));
 
     OutRows.Add(MakeRow(Cat,
         NSLOCTEXT("VStats", "BurstPhases",         "Burst Phases Triggered"),
-        Data.TotalBurstPhasesTriggered));
+        Data.TotalBurstPhases));
 
     OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "CritHits",            "Critical Hits Landed"),
-        Data.TotalCriticalHits));
-
-    OutRows.Add(MakeNamedRow(Cat,
-        NSLOCTEXT("VStats", "MostKilledEnemy",     "Most Defeated Enemy"),
-        Data.MostKilledEnemyCount,
-        FText::FromName(Data.MostKilledEnemyID)));
+        NSLOCTEXT("VStats", "TimesDowned",          "Times Downed"),
+        Data.TimesProtagonistDowned));
 }
 
 void UVPostGameStatsWidget::BuildEconomyRows(
@@ -133,9 +158,14 @@ void UVPostGameStatsWidget::BuildEconomyRows(
         NSLOCTEXT("VStats", "ItemsCrafted",        "Items Crafted"),
         Data.TotalItemsCrafted));
 
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "ItemsSold",           "Items Sold"),
-        Data.TotalItemsSold));
+    // Show the priciest purchase as a named row (value + item display name).
+    if (!Data.PriciesItemID.IsNone())
+    {
+        OutRows.Add(MakeNamedRow(Cat,
+            NSLOCTEXT("VStats", "PriciestPurchase", "Priciest Purchase"),
+            Data.PriciesItemGoldValue,
+            FText::FromName(Data.PriciesItemID)));
+    }
 }
 
 void UVPostGameStatsWidget::BuildGuildRows(
@@ -143,58 +173,44 @@ void UVPostGameStatsWidget::BuildGuildRows(
 {
     const FText Cat = NSLOCTEXT("VStats", "CatGuild", "Guild");
 
+    // Guild quest counts are split by tier (F/E/D/C = Iron/Bronze/Silver/Gold).
+    // There is no single TotalGuildQuestsCompleted field in FVPostGameStatsData.
     OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "GuildQuestsComplete", "Guild Quests Completed"),
-        Data.TotalGuildQuestsCompleted));
+        NSLOCTEXT("VStats", "GuildQuestsF", "Iron Tier Quests"),
+        Data.TotalGuildQuestsF));
 
     OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "MainQuestsComplete",  "Main Quests Completed"),
-        Data.TotalMainQuestsCompleted));
+        NSLOCTEXT("VStats", "GuildQuestsE", "Bronze Tier Quests"),
+        Data.TotalGuildQuestsE));
 
-    OutRows.Add(MakeNamedRow(Cat,
-        NSLOCTEXT("VStats", "TopRankAchieved",     "Highest Unveiled Rank"),
-        Data.HighestUnveiledRank,
-        FText::GetEmpty()));
+    OutRows.Add(MakeRow(Cat,
+        NSLOCTEXT("VStats", "GuildQuestsD", "Silver Tier Quests"),
+        Data.TotalGuildQuestsD));
+
+    OutRows.Add(MakeRow(Cat,
+        NSLOCTEXT("VStats", "GuildQuestsC", "Gold Tier Quests"),
+        Data.TotalGuildQuestsC));
+
+    OutRows.Add(MakeRow(Cat,
+        NSLOCTEXT("VStats", "RumorsCollected", "Rumors Collected"),
+        Data.RumorsCollected));
 }
 
 void UVPostGameStatsWidget::BuildWorldRows(
-    const FVPostGameStatsData& Data, TArray<FVStatDisplayRow>& OutRows) const
+    const FVPostGameStatsData& /*Data*/, TArray<FVStatDisplayRow>& /*OutRows*/) const
 {
-    const FText Cat = NSLOCTEXT("VStats", "CatWorld", "World");
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "ZonesVisited",        "Zones Visited"),
-        Data.TotalZonesVisited));
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "WaystoneUses",        "Waystones Used"),
-        Data.TotalWaystoneUses));
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "NullRiftsSealed",     "Null Anchors Sealed"),
-        Data.TotalNullAnchorsSealed));
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "TimePlayed",          "Time Played (Minutes)"),
-        Data.MinutesPlayed));
+    // World stats (zones visited, null anchors sealed, waystone uses) are derivable
+    // from other save data structures (VMapRevealManager, VNullAnchorManager) and are
+    // NOT stored in FVPostGameStatsData per Phase 85 design decision.
+    // Blueprint may extend this section by reading those subsystems directly if needed.
 }
 
 void UVPostGameStatsWidget::BuildStoryRows(
-    const FVPostGameStatsData& Data, TArray<FVStatDisplayRow>& OutRows) const
+    const FVPostGameStatsData& /*Data*/, TArray<FVStatDisplayRow>& /*OutRows*/) const
 {
-    const FText Cat = NSLOCTEXT("VStats", "CatStory", "Story");
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "DecisionsMade",       "Story Decisions Made"),
-        Data.TotalDecisionsMade));
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "CompanionApprovals",  "Companion Approvals Gained"),
-        Data.TotalCompanionApprovals));
-
-    OutRows.Add(MakeRow(Cat,
-        NSLOCTEXT("VStats", "EndingsSeen",         "Endings Experienced"),
-        Data.TotalEndingsSeen));
+    // Story stats (decisions made, companion approvals, endings seen) are not
+    // tracked in FVPostGameStatsData — they are derivable from VQuestManager flags
+    // and VApprovalSystem at display time. Blueprint extends this if desired.
 }
 
 

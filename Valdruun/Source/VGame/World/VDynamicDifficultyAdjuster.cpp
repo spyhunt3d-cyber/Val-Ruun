@@ -94,11 +94,18 @@ float UVDynamicDifficultyAdjuster::GetCurrentPartyHPMultiplier() const
 
 void UVDynamicDifficultyAdjuster::RecalculateMultipliers()
 {
-    // DDA activates on the first wipe that meets the threshold.
-    // Each tier reduces enemy ATK by one step and increases party HP by one step.
-    // Both are clamped to their configured bounds so the encounter stays non-trivial.
+    // DDA uses a three-tier step-down based on consecutive wipe count.
+    // Thresholds and multipliers are defined in VGameConstants.h (Phase 81).
+    //
+    // Tier 0 (below DDADeathThreshold1): no adjustment.
+    // Tier 1 (DDADeathThreshold1+): enemy ATK/HP at DDAModifierTier1 (0.95).
+    // Tier 2 (DDADeathThreshold2+): DDAModifierTier2 (0.90).
+    // Tier 3 (DDADeathThreshold3+): DDAModifierTier3 (0.85) — floor.
+    //
+    // PartyHPMultiplier mirrors the inverse: 1.0 / EnemyModifier gives a small
+    // HP bonus as the enemy reduction increases. (E.g. 1.0 / 0.95 ≈ 1.053.)
 
-    if (ConsecutiveWipeCount < ValdruunConstants::DDAWipeThreshold)
+    if (ConsecutiveWipeCount < ValdruunConstants::DDADeathThreshold1)
     {
         // Below the activation threshold — no adjustment yet.
         bDDAActive                = false;
@@ -109,16 +116,24 @@ void UVDynamicDifficultyAdjuster::RecalculateMultipliers()
 
     bDDAActive = true;
 
-    // Tiers above the threshold (0-indexed after the first activating wipe).
-    int32 Tier = ConsecutiveWipeCount - ValdruunConstants::DDAWipeThreshold;
+    // Apply the deepest tier that the wipe count has reached.
+    float EnemyModifier;
+    if (ConsecutiveWipeCount >= ValdruunConstants::DDADeathThreshold3)
+    {
+        EnemyModifier = ValdruunConstants::DDAModifierTier3;
+    }
+    else if (ConsecutiveWipeCount >= ValdruunConstants::DDADeathThreshold2)
+    {
+        EnemyModifier = ValdruunConstants::DDAModifierTier2;
+    }
+    else
+    {
+        EnemyModifier = ValdruunConstants::DDAModifierTier1;
+    }
 
-    // Enemy ATK decreases by DDAEnemyATKReductionStep per tier, floored at the cap.
-    float RawATKMultiplier = 1.0f - (static_cast<float>(Tier + 1) * ValdruunConstants::DDAEnemyATKReductionStep);
-    CurrentEnemyATKMultiplier = FMath::Max(RawATKMultiplier, ValdruunConstants::DDAEnemyATKReductionMax);
-
-    // Party HP increases by DDAPartyHPBonusStep per tier, capped at the maximum.
-    float RawHPMultiplier = 1.0f + (static_cast<float>(Tier + 1) * ValdruunConstants::DDAPartyHPBonusStep);
-    CurrentPartyHPMultiplier = FMath::Min(RawHPMultiplier, ValdruunConstants::DDAPartyHPBonusMax);
+    CurrentEnemyATKMultiplier = EnemyModifier;
+    // Party HP multiplier is the gentle inverse so both sides move proportionally.
+    CurrentPartyHPMultiplier  = (EnemyModifier > 0.0f) ? (1.0f / EnemyModifier) : 1.0f;
 }
 
 bool UVDynamicDifficultyAdjuster::IsWovenPathDifficulty() const

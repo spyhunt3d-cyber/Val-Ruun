@@ -307,7 +307,7 @@ namespace VQuestDefs
      * FlagsSetOnComplete: { "Quest1_Complete" -> 1 }
      * StandingCityID: Firstaria (+3 — first act of service to the community)
      */
-    inline constexpr FVQuestDef SmokeOnTheRidge  = {
+    inline const FVQuestDef SmokeOnTheRidge  = {
         Story::SmokeOnTheRidge, EVQuestTier::Iron, false,
         200, 150, 0, 0, false,
         TEXT("Firstaria"), 3,
@@ -320,7 +320,7 @@ namespace VQuestDefs
      * FlagsSetOnComplete depends on player choice (reported/silenced).
      * { "Quest2_Complete" -> 1, "Dovvan_Fate" -> 1 or 2 }
      */
-    inline constexpr FVQuestDef TheMissingMiller = {
+    inline const FVQuestDef TheMissingMiller = {
         Story::TheMissingMiller, EVQuestTier::Iron, false,
         200, 200, 0, 0, false,
         TEXT("Firstaria"), 3,
@@ -334,7 +334,7 @@ namespace VQuestDefs
      * FlagsSetOnComplete: { "Quest3_Complete" -> 1, "ElderBram_TrustGranted" -> 1,
      *                        "UnveiledRank_Iron_Granted" -> 1, "ResonanceDisc_Obtained" -> 1 }
      */
-    inline constexpr FVQuestDef ElderBramsSecret = {
+    inline const FVQuestDef ElderBramsSecret = {
         Story::ElderBramsSecret, EVQuestTier::Iron, false,
         200, 100, 50, 0, false,    // 50 Unveiled Marks — first marks awarded
         TEXT("Firstaria"), 5,
@@ -348,7 +348,7 @@ namespace VQuestDefs
      * FlagsSetOnComplete: { "Quest4_Complete" -> 1, "NullAnchor_Firstaria_Exposed" -> 1,
      *                        "WorldMap_Unlocked" -> 1 }
      */
-    inline constexpr FVQuestDef IntoTheHush      = {
+    inline const FVQuestDef IntoTheHush      = {
         Story::IntoTheHush, EVQuestTier::Bronze, false,
         450, 400, 80, 0, false,
         TEXT("Firstaria"), 8,
@@ -362,7 +362,7 @@ namespace VQuestDefs
      * FlagsSetOnComplete: { "Quest5_Complete" -> 1, "FullWorldMap_Unlocked" -> 1,
      *                        "Chapter1_Begin" -> 1 }
      */
-    inline constexpr FVQuestDef TheRoadOpens     = {
+    inline const FVQuestDef TheRoadOpens     = {
         Story::TheRoadOpens, EVQuestTier::Bronze, false,
         500, 350, 60, 0, false,
         TEXT("Firstaria"), 5,
@@ -376,7 +376,7 @@ namespace VQuestDefs
      * Objectives: TalkToKeth → AgreeToTravel
      * FlagsSetOnComplete: { "Keth_Recruited" -> 1 }
      */
-    inline constexpr FVQuestDef AKitNamedKeth    = {
+    inline const FVQuestDef AKitNamedKeth    = {
         Story::AKitNamedKeth, EVQuestTier::Bronze, false,
         350, 0, 0, 0, false,
         TEXT(""), 0,
@@ -388,88 +388,88 @@ namespace VQuestDefs
     // Tiers scale with the chapter in which the city is first accessible.
     // GDD §17: Prologue=Iron, Ch1=Bronze, Ch2=Bronze, Ch3=Silver, Ch4=Silver/Gold, Ch5+=Gold
 
-    inline constexpr FVQuestDef HearthpostsDebt      = { Side::HearthpostsDebt,      EVQuestTier::Iron,   false, 200,  150,  0, 0, false, TEXT("Firstaria"),  3, TEXT("Inn economy, early Firstaria. GDD §19.")    };
-    inline constexpr FVQuestDef CoinVeilExchange     = { Side::CoinVeilExchange,     EVQuestTier::Bronze, false, 400,  350,  30,0, false, TEXT("Traderna"),   4, TEXT("Stolen UM trace, Traderna. GDD §19.")        };
-    inline constexpr FVQuestDef ShadowsInAmberCourt  = { Side::ShadowsInAmberCourt,  EVQuestTier::Silver, false,1000, 800,  80,0, false, TEXT("Fraterna"),   6, TEXT("Veilbound agent in Amber Court. GDD §19.")   };
-    inline constexpr FVQuestDef TheBorderCold        = { Side::TheBorderCold,        EVQuestTier::Bronze, false, 450,  400,  0, 0, false, TEXT("Frostmark"),  3, TEXT("Courier escort, Rimvael. GDD §19.")          };
-    inline constexpr FVQuestDef CrystallineTrespass  = { Side::CrystallineTrespass,  EVQuestTier::Bronze, false, 400,  300,  0, 0, false, TEXT("Iceveil"),    3, TEXT("Crystal theft, Riftborn nest. GDD §19.")     };
-    inline constexpr FVQuestDef GlaciersRecord       = { Side::GlaciersRecord,       EVQuestTier::Silver, false,1000, 700,  60,0, false, TEXT("Vethkarr"),   5, TEXT("Memory Stone recovery, Rimvael. GDD §19.")   };
-    inline constexpr FVQuestDef WindAmbassadorsLedger= { Side::WindAmbassadorsLedger,EVQuestTier::Silver, false, 900,  650,  50,0, false, TEXT("Gusthaven"),  4, TEXT("Embassy records, Aethori. GDD §19.")         };
-    inline constexpr FVQuestDef WhatCurrentsCarry    = { Side::WhatCurrentsCarry,    EVQuestTier::Silver, false,1100,  800,  80,0, false, TEXT("Cloudfall"),  5, TEXT("Air current Veil Gate trace. GDD §19.")      };
-    inline constexpr FVQuestDef RiverTrade           = { Side::RiverTrade,           EVQuestTier::Bronze, false, 500,  400,  0, 0, false, TEXT("Shallowfen"), 3, TEXT("Double-dealing ledger recovery. GDD §19.")   };
-    inline constexpr FVQuestDef TidalExchangeFraud   = { Side::TidalExchangeFraud,   EVQuestTier::Silver, false,1000,  750,  75,0, false, TEXT("Tidegate"),   5, TEXT("False commission fraud, Maren. GDD §19.")    };
-    inline constexpr FVQuestDef CinderRegisterSilence= { Side::CinderRegisterSilence,EVQuestTier::Gold,   false,2500, 1800, 100,0, false, TEXT("Scorchwall"), 6, TEXT("Missing guild contact, Embral. GDD §19.")    };
-    inline constexpr FVQuestDef WhatBurnsBeneath     = { Side::WhatBurnsBeneath,     EVQuestTier::Gold,   false,2800, 2000, 120,0, false, TEXT("Cinderhollow"),6,TEXT("Volcanic instability/Null Anchor. GDD §19.") };
-    inline constexpr FVQuestDef ContaminatedStock    = { Side::ContaminatedStock,    EVQuestTier::Silver, false,1200,  900,  80,0, false, TEXT("Irongate"),   5, TEXT("Nullrite weapon trace, Durmghal. GDD §19.")  };
-    inline constexpr FVQuestDef SeventhRingSurvey    = { Side::SeventhRingSurvey,    EVQuestTier::Gold,   false,3000, 2200, 150,0, false, TEXT("Deepvein"),   7, TEXT("Ring Seven Veil Gate survey. GDD §19.")      };
-    inline constexpr FVQuestDef BloomwatchsBurden    = { Side::BloomwatchsBurden,    EVQuestTier::Silver, false,1000,  750,  60,0, false, TEXT("Dawnmere"),   4, TEXT("Corrupted grove investigation. GDD §19.")    };
-    inline constexpr FVQuestDef SilenceOfTheGrove    = { Side::SilenceOfTheGrove,    EVQuestTier::Gold,   false,2500, 1800, 120,0, false, TEXT("TheFirstlight"),6,TEXT("Queen's censorship truth. GDD §19.")        };
-    inline constexpr FVQuestDef GrayLampsMessage     = { Side::GrayLampsMessage,     EVQuestTier::Silver, false,1000,  700,  80,0, false, TEXT("Duskfall"),   5, TEXT("Dossier delivery without detection. GDD §19.")};
-    inline constexpr FVQuestDef UnlitMonarchsTest    = { Side::UnlitMonarchsTest,    EVQuestTier::Gold,   false,3500, 2500, 200,0, false, TEXT("NoxvaelDepths"),8,TEXT("6-task Noxvael assessment. GDD §8.")         };
-    inline constexpr FVQuestDef PridepostsWarning    = { Side::PridepostsWarning,    EVQuestTier::Silver, false,1100,  800,  70,0, false, TEXT("Thornreach"), 5, TEXT("Organized Riftborn pattern, Ferakhul. §19.") };
-    inline constexpr FVQuestDef VoiceOfAncientTree   = { Side::VoiceOfAncientTree,   EVQuestTier::Gold,   false,3000, 2200, 180,0, false, TEXT("Maulvast"),   7, TEXT("Null frequency convergence, shaman consult.")};
+    inline const FVQuestDef HearthpostsDebt      = { Side::HearthpostsDebt,      EVQuestTier::Iron,   false, 200,  150,  0, 0, false, TEXT("Firstaria"),  3, TEXT("Inn economy, early Firstaria. GDD §19.")    };
+    inline const FVQuestDef CoinVeilExchange     = { Side::CoinVeilExchange,     EVQuestTier::Bronze, false, 400,  350,  30,0, false, TEXT("Traderna"),   4, TEXT("Stolen UM trace, Traderna. GDD §19.")        };
+    inline const FVQuestDef ShadowsInAmberCourt  = { Side::ShadowsInAmberCourt,  EVQuestTier::Silver, false,1000, 800,  80,0, false, TEXT("Fraterna"),   6, TEXT("Veilbound agent in Amber Court. GDD §19.")   };
+    inline const FVQuestDef TheBorderCold        = { Side::TheBorderCold,        EVQuestTier::Bronze, false, 450,  400,  0, 0, false, TEXT("Frostmark"),  3, TEXT("Courier escort, Rimvael. GDD §19.")          };
+    inline const FVQuestDef CrystallineTrespass  = { Side::CrystallineTrespass,  EVQuestTier::Bronze, false, 400,  300,  0, 0, false, TEXT("Iceveil"),    3, TEXT("Crystal theft, Riftborn nest. GDD §19.")     };
+    inline const FVQuestDef GlaciersRecord       = { Side::GlaciersRecord,       EVQuestTier::Silver, false,1000, 700,  60,0, false, TEXT("Vethkarr"),   5, TEXT("Memory Stone recovery, Rimvael. GDD §19.")   };
+    inline const FVQuestDef WindAmbassadorsLedger= { Side::WindAmbassadorsLedger,EVQuestTier::Silver, false, 900,  650,  50,0, false, TEXT("Gusthaven"),  4, TEXT("Embassy records, Aethori. GDD §19.")         };
+    inline const FVQuestDef WhatCurrentsCarry    = { Side::WhatCurrentsCarry,    EVQuestTier::Silver, false,1100,  800,  80,0, false, TEXT("Cloudfall"),  5, TEXT("Air current Veil Gate trace. GDD §19.")      };
+    inline const FVQuestDef RiverTrade           = { Side::RiverTrade,           EVQuestTier::Bronze, false, 500,  400,  0, 0, false, TEXT("Shallowfen"), 3, TEXT("Double-dealing ledger recovery. GDD §19.")   };
+    inline const FVQuestDef TidalExchangeFraud   = { Side::TidalExchangeFraud,   EVQuestTier::Silver, false,1000,  750,  75,0, false, TEXT("Tidegate"),   5, TEXT("False commission fraud, Maren. GDD §19.")    };
+    inline const FVQuestDef CinderRegisterSilence= { Side::CinderRegisterSilence,EVQuestTier::Gold,   false,2500, 1800, 100,0, false, TEXT("Scorchwall"), 6, TEXT("Missing guild contact, Embral. GDD §19.")    };
+    inline const FVQuestDef WhatBurnsBeneath     = { Side::WhatBurnsBeneath,     EVQuestTier::Gold,   false,2800, 2000, 120,0, false, TEXT("Cinderhollow"),6,TEXT("Volcanic instability/Null Anchor. GDD §19.") };
+    inline const FVQuestDef ContaminatedStock    = { Side::ContaminatedStock,    EVQuestTier::Silver, false,1200,  900,  80,0, false, TEXT("Irongate"),   5, TEXT("Nullrite weapon trace, Durmghal. GDD §19.")  };
+    inline const FVQuestDef SeventhRingSurvey    = { Side::SeventhRingSurvey,    EVQuestTier::Gold,   false,3000, 2200, 150,0, false, TEXT("Deepvein"),   7, TEXT("Ring Seven Veil Gate survey. GDD §19.")      };
+    inline const FVQuestDef BloomwatchsBurden    = { Side::BloomwatchsBurden,    EVQuestTier::Silver, false,1000,  750,  60,0, false, TEXT("Dawnmere"),   4, TEXT("Corrupted grove investigation. GDD §19.")    };
+    inline const FVQuestDef SilenceOfTheGrove    = { Side::SilenceOfTheGrove,    EVQuestTier::Gold,   false,2500, 1800, 120,0, false, TEXT("TheFirstlight"),6,TEXT("Queen's censorship truth. GDD §19.")        };
+    inline const FVQuestDef GrayLampsMessage     = { Side::GrayLampsMessage,     EVQuestTier::Silver, false,1000,  700,  80,0, false, TEXT("Duskfall"),   5, TEXT("Dossier delivery without detection. GDD §19.")};
+    inline const FVQuestDef UnlitMonarchsTest    = { Side::UnlitMonarchsTest,    EVQuestTier::Gold,   false,3500, 2500, 200,0, false, TEXT("NoxvaelDepths"),8,TEXT("6-task Noxvael assessment. GDD §8.")         };
+    inline const FVQuestDef PridepostsWarning    = { Side::PridepostsWarning,    EVQuestTier::Silver, false,1100,  800,  70,0, false, TEXT("Thornreach"), 5, TEXT("Organized Riftborn pattern, Ferakhul. §19.") };
+    inline const FVQuestDef VoiceOfAncientTree   = { Side::VoiceOfAncientTree,   EVQuestTier::Gold,   false,3000, 2200, 180,0, false, TEXT("Maulvast"),   7, TEXT("Null frequency convergence, shaman consult.")};
 
 
     // ─── BLACK BOARD QUEST DEFAULTS ───────────────────────────────────────────
     // All Black Board quests: MinUnveiledRank=5, bIsGuildCommission=true, bRequiresBlackMarket=true
     // Black Mark XP: 4,000–6,000 range. GDD §18.
 
-    inline constexpr FVQuestDef AmberCourtDeepSecret = {
+    inline const FVQuestDef AmberCourtDeepSecret = {
         BlackBoard::AmberCourtDeepSecret, EVQuestTier::BlackMark, true,
         5000, 4000, 500, 5, true,
         TEXT("Fraterna"), 10,
         TEXT("Expose 2 Veilbound Royal Court agents. Requires Fraterna Honored+. GDD §18.")
     };
-    inline constexpr FVQuestDef CoinOfTwoMasters     = {
+    inline const FVQuestDef CoinOfTwoMasters     = {
         BlackBoard::CoinOfTwoMasters, EVQuestTier::BlackMark, true,
         4500, 3500, 450, 5, true,
         TEXT("Traderna"), 8,
         TEXT("Trace redirected Unveiled Marks to Seraphveil cut. GDD §18.")
     };
-    inline constexpr FVQuestDef HearthpostReckoning  = {
+    inline const FVQuestDef HearthpostReckoning  = {
         BlackBoard::HearthpostReckoning, EVQuestTier::BlackMark, true,
         6000, 5000, 600, 5, true,
         TEXT("Firstaria"), 12,
         TEXT("Deliver Hush reversal proof to Firstaria. GDD §18.")
     };
-    inline constexpr FVQuestDef RingSevenFinalSeal   = {
+    inline const FVQuestDef RingSevenFinalSeal   = {
         BlackBoard::RingSevenFinalSeal, EVQuestTier::BlackMark, true,
         5500, 4500, 550, 5, true,
         TEXT("Irongate"), 10,
         TEXT("Coordinate Ring Seven Veil Gate sealing with Brother Voss. GDD §18.")
     };
-    inline constexpr FVQuestDef SunkenIntelligence   = {
+    inline const FVQuestDef SunkenIntelligence   = {
         BlackBoard::SunkenIntelligence, EVQuestTier::BlackMark, true,
         5000, 4000, 500, 5, true,
         TEXT("Tidegate"), 8,
         TEXT("Recover Seriva's Sunken Wound intelligence. GDD §18.")
     };
-    inline constexpr FVQuestDef RadiantQueensFile    = {
+    inline const FVQuestDef RadiantQueensFile    = {
         BlackBoard::RadiantQueensFile, EVQuestTier::BlackMark, true,
         5500, 4500, 550, 5, true,
         TEXT("Dawnmere"), 10,
         TEXT("Obtain censored Firstlight report. Requires Sylara Bond approval. GDD §18.")
     };
-    inline constexpr FVQuestDef DossierDelivery      = {
+    inline const FVQuestDef DossierDelivery      = {
         BlackBoard::DossierDelivery, EVQuestTier::BlackMark, true,
         6000, 5000, 600, 5, true,
         TEXT("Duskfall"), 12,
         // FlagsSetOnComplete must include { "NoxvaelDossier_Delivered" -> 1 } — True Ending flag.
         TEXT("Route dossier to coalition. TRUE ENDING FLAG: NoxvaelDossier_Delivered. GDD §18/22.")
     };
-    inline constexpr FVQuestDef WindPostCoordinates  = {
+    inline const FVQuestDef WindPostCoordinates  = {
         BlackBoard::WindPostCoordinates, EVQuestTier::BlackMark, true,
         5000, 4000, 500, 5, true,
         TEXT("Cloudfall"), 8,
         TEXT("Pinpoint all 7 Veil Gate locations via Windcaller data. GDD §18.")
     };
-    inline constexpr FVQuestDef PridepostConvergence = {
+    inline const FVQuestDef PridepostConvergence = {
         BlackBoard::PridepostConvergence, EVQuestTier::BlackMark, true,
         5000, 4000, 500, 5, true,
         TEXT("Maulvast"), 8,
         TEXT("Confirm Null frequency source before Great Alpha commits to war. GDD §18.")
     };
-    inline constexpr FVQuestDef AshenDealExposed     = {
+    inline const FVQuestDef AshenDealExposed     = {
         BlackBoard::AshenDealExposed, EVQuestTier::BlackMark, true,
         5500, 4500, 550, 5, true,
         TEXT("Scorchwall"), 10,

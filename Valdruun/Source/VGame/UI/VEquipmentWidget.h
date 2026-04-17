@@ -151,10 +151,10 @@ public:
      * If the slot is valid, updates ActiveSlot, builds the filtered inventory
      * list for that slot type, and fires OnInventoryFiltered().
      *
-     * @param Slot  The slot the player clicked.
+     * @param EquipSlot  The slot the player clicked.
      */
     UFUNCTION(BlueprintCallable, Category = "Equipment Widget")
-    void NotifySlotSelected(EVEquipmentSlot Slot);
+    void NotifySlotSelected(EVEquipmentSlot EquipSlot);
 
     /**
      * Called by Blueprint when the player hovers over an item in the
@@ -221,31 +221,31 @@ public:
      * Used by Blueprint to fill the slot icon.
      */
     UFUNCTION(BlueprintPure, Category = "Equipment Widget")
-    UVWeaponData* GetEquippedWeapon(EVEquipmentSlot Slot) const;
+    UVWeaponData* GetEquippedWeapon(EVEquipmentSlot EquipSlot) const;
 
     /**
      * Returns the item in the given non-weapon slot, or null if empty or wrong type.
      * Used by Blueprint to fill the slot icon.
      */
     UFUNCTION(BlueprintPure, Category = "Equipment Widget")
-    UVItemData* GetEquippedItem(EVEquipmentSlot Slot) const;
+    UVItemData* GetEquippedItem(EVEquipmentSlot EquipSlot) const;
 
     /**
      * Returns the VArmorData asset in the given armor/accessory slot, or null if
      * the slot is empty or was filled via the legacy Equip() path (VItemData only).
      * Used by Blueprint to show the armor tooltip and enhancement badge.
      *
-     * @param Slot  Armor or Accessory. Returns null for weapon slots.
+     * @param EquipSlot  Armor or Accessory. Returns null for weapon slots.
      */
     UFUNCTION(BlueprintPure, Category = "Equipment Widget")
-    UVArmorData* GetEquippedArmor(EVEquipmentSlot Slot) const;
+    UVArmorData* GetEquippedArmor(EVEquipmentSlot EquipSlot) const;
 
     /**
      * Returns true if the slot is currently locked (SecondaryWeapon before Level 5).
      * Blueprint uses this to show the lock overlay on the slot icon.
      */
     UFUNCTION(BlueprintPure, Category = "Equipment Widget")
-    bool IsSlotLocked(EVEquipmentSlot Slot) const;
+    bool IsSlotLocked(EVEquipmentSlot EquipSlot) const;
 
     /**
      * Returns the currently active (selected) slot.
@@ -276,12 +276,12 @@ public:
 
     /**
      * Called when a valid slot is clicked.
-     * @param Slot        The selected slot.
+     * @param EquipSlot        The selected slot.
      * @param FilteredWeapons  Weapons in the player's inventory valid for this slot.
      * @param FilteredItems    Non-weapon items valid for this slot.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Equipment Widget")
-    void OnInventoryFiltered(EVEquipmentSlot Slot,
+    void OnInventoryFiltered(EVEquipmentSlot EquipSlot,
                              const TArray<UVWeaponData*>& FilteredWeapons,
                              const TArray<UVItemData*>& FilteredItems);
 
@@ -377,11 +377,11 @@ private:
      * Weapon slots: finds all UVWeaponData assets in the inventory.
      * Armor/Accessory slots: finds all UVItemData with ItemType == Equipment.
      *
-     * @param Slot             The active slot being filtered for.
+     * @param EquipSlot             The active slot being filtered for.
      * @param OutWeapons       Output: weapons valid for this slot.
      * @param OutItems         Output: non-weapon items valid for this slot.
      */
-    void BuildFilteredInventory(EVEquipmentSlot Slot,
+    void BuildFilteredInventory(EVEquipmentSlot EquipSlot,
                                 TArray<UVWeaponData*>& OutWeapons,
                                 TArray<UVItemData*>& OutItems) const;
 

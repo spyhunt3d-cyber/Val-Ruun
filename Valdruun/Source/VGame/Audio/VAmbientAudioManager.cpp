@@ -28,7 +28,7 @@ void UVAmbientAudioManager::Initialize(FSubsystemCollectionBase& Collection)
 
     // Ensure VGameEventDispatcher is ready before we query it.
     // It drives zone and combat events this subsystem depends on.
-    Collection.InitializeSubsystem<UVGameEventDispatcher>();
+    Collection.InitializeDependency<UVGameEventDispatcher>();
 
     MasterVolume = ValdruunConstants::AmbientVolumeDefault;
 

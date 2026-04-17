@@ -78,7 +78,7 @@ void UVUnderwaterZoneComponent::HandleCharacterEntered(AActor* EnteredActor)
 
         // Only process companions that are in the active party (not benched).
         if (IsValid(CompanionMgr)
-            && !CompanionMgr->GetActiveParty().Contains(Companion->GetCompanionID()))
+            && !CompanionMgr->GetActiveParty().Contains(Companion->CompanionID))
         {
             continue;
         }
@@ -140,7 +140,7 @@ void UVUnderwaterZoneComponent::HandleCharacterExited(AActor* ExitedActor)
         }
 
         if (IsValid(CompanionMgr)
-            && !CompanionMgr->GetActiveParty().Contains(Companion->GetCompanionID()))
+            && !CompanionMgr->GetActiveParty().Contains(Companion->CompanionID))
         {
             continue;
         }

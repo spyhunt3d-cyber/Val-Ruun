@@ -125,7 +125,7 @@ void UVSoftLockManager::HandleLootGranted(const FVLootResult& Result)
     }
 }
 
-void UVSoftLockManager::HandleZoneTransitioned(FName NewZoneID, FName PrevZoneID)
+void UVSoftLockManager::HandleZoneTransitioned(FName PreviousZoneID, FName NewZoneID, UVZoneData* /*NewZoneData*/)
 {
     // Refresh the dungeon flag whenever the player moves between zones.
     // This covers both entering dungeons (enable exemption) and
@@ -134,7 +134,7 @@ void UVSoftLockManager::HandleZoneTransitioned(FName NewZoneID, FName PrevZoneID
 
     UE_LOG(LogTemp, VeryVerbose,
            TEXT("VSoftLockManager: Zone changed from '%s' to '%s'. Dungeon exemption: %s."),
-           *PrevZoneID.ToString(), *NewZoneID.ToString(),
+           *PreviousZoneID.ToString(), *NewZoneID.ToString(),
            bCurrentZoneIsDungeon ? TEXT("YES") : TEXT("NO"));
 }
 

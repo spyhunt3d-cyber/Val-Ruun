@@ -180,21 +180,21 @@ FVGoldSinkResult UVGoldSinkSystem::DonateToTemple(const UObject* WorldContextObj
     if (Amount == ValdruunConstants::GoldSinkTempleSmall)
     {
         // 100g — modest offering, +1 standing.
-        StandingGained = ValdruunConstants::GoldSinkTempleStandingSmall;
+        StandingGained = ValdruunConstants::GoldSinkTempleSmallStanding;
         CS->ModifyStanding(CityID, StandingGained);
     }
     else if (Amount == ValdruunConstants::GoldSinkTempleMedium)
     {
         // 500g — significant offering, +2 standing + 10 UM.
-        StandingGained = ValdruunConstants::GoldSinkTempleStandingMedium;
-        UMGained       = ValdruunConstants::GoldSinkTempleUMReward;
+        StandingGained = ValdruunConstants::GoldSinkTempleMediumStanding;
+        UMGained       = ValdruunConstants::GoldSinkTempleMediumUM;
         CS->ModifyStanding(CityID, StandingGained);
         CM->AddUnveiledMarks(UMGained);
     }
     else // 1000g
     {
         // 1000g — grand donation, +3 standing + codex flag.
-        StandingGained = ValdruunConstants::GoldSinkTempleStandingLarge;
+        StandingGained = ValdruunConstants::GoldSinkTempleLargeStanding;
         CS->ModifyStanding(CityID, StandingGained);
 
         FName CodexFlag = FName(*(FString(TEXT("Codex_Temple_")) + CityID.ToString()));
@@ -245,43 +245,43 @@ FVGoldSinkResult UVGoldSinkSystem::ContributeToGrove(const UObject* WorldContext
     }
 
     // Step 3: afford check — each section costs 200 gold.
-    if (!CM->CanAfford(ValdruunConstants::GoldSinkGroveSectionCost))
+    if (!CM->CanAfford(ValdruunConstants::GoldSinkFaeGroveSectionCost))
     {
         return MakeFail(EVGoldSinkResult::InsufficientGold,
             FText::Format(
                 NSLOCTEXT("VGoldSink", "GrovePoor", "Restoring one grove section requires {0} gold."),
-                FText::AsNumber(ValdruunConstants::GoldSinkGroveSectionCost)));
+                FText::AsNumber(ValdruunConstants::GoldSinkFaeGroveSectionCost)));
     }
 
     // Step 4: spend gold and advance the grove total.
-    CM->SpendGold(ValdruunConstants::GoldSinkGroveSectionCost);
+    CM->SpendGold(ValdruunConstants::GoldSinkFaeGroveSectionCost);
 
     int32 CurrentTotal = QM->GetFlag(FName("FaeGroveTotal"));
-    int32 NewTotal     = CurrentTotal + ValdruunConstants::GoldSinkGroveSectionCost;
+    int32 NewTotal     = CurrentTotal + ValdruunConstants::GoldSinkFaeGroveSectionCost;
     QM->SetFlag(FName("FaeGroveTotal"), NewTotal);
 
     UE_LOG(LogTemp, Log, TEXT("VGoldSinkSystem: Fae Grove contribution — total now %d / %d gold."),
-        NewTotal, ValdruunConstants::GoldSinkGroveFullCost);
+        NewTotal, (ValdruunConstants::GoldSinkFaeGroveSectionCost * ValdruunConstants::GoldSinkFaeGroveSectionCount));
 
     // When all sections are funded, reward Sylara's approval.
-    if (NewTotal >= ValdruunConstants::GoldSinkGroveFullCost)
+    if (NewTotal >= (ValdruunConstants::GoldSinkFaeGroveSectionCost * ValdruunConstants::GoldSinkFaeGroveSectionCount))
     {
         QM->SetFlag(FName("FaeGroveComplete"), 1);
-        AS->ModifyApproval(FName("sylara"), ValdruunConstants::GoldSinkGroveSylaraApproval);
+        AS->ModifyApproval(FName("sylara"), ValdruunConstants::GoldSinkFaeGroveFullRestoreApproval);
 
         UE_LOG(LogTemp, Log, TEXT("VGoldSinkSystem: Fae Grove fully restored — Sylara approval granted."));
 
         // Step 5: grove complete result.
-        return MakeSuccess(ValdruunConstants::GoldSinkGroveSectionCost, 0, 0,
+        return MakeSuccess(ValdruunConstants::GoldSinkFaeGroveSectionCost, 0, 0,
             NSLOCTEXT("VGoldSink", "GroveComplete",
                 "The last of the grove shimmers back to life. Sylara watches with rare, open approval."));
     }
 
     // Step 5: partial contribution result (sections still remaining).
-    int32 SectionsLeft = (ValdruunConstants::GoldSinkGroveFullCost - NewTotal)
-                       / ValdruunConstants::GoldSinkGroveSectionCost;
+    int32 SectionsLeft = ((ValdruunConstants::GoldSinkFaeGroveSectionCost * ValdruunConstants::GoldSinkFaeGroveSectionCount) - NewTotal)
+                       / ValdruunConstants::GoldSinkFaeGroveSectionCost;
 
-    return MakeSuccess(ValdruunConstants::GoldSinkGroveSectionCost, 0, 0,
+    return MakeSuccess(ValdruunConstants::GoldSinkFaeGroveSectionCost, 0, 0,
         FText::Format(
             NSLOCTEXT("VGoldSink", "GrovePartial", "One grove section restored. {0} section(s) remain."),
             FText::AsNumber(SectionsLeft)));
@@ -329,9 +329,9 @@ FVGoldSinkResult UVGoldSinkSystem::PurchaseIntelReport(const UObject* WorldConte
     }
 
     // Step 1b: validate the amount is a recognised intel tier.
-    if (Amount != ValdruunConstants::GoldSinkIntelZoneReportCost
-     && Amount != ValdruunConstants::GoldSinkIntelArchonCost
-     && Amount != ValdruunConstants::GoldSinkIntelDossierCost)
+    if (Amount != ValdruunConstants::GoldSinkIntelZoneReport
+     && Amount != ValdruunConstants::GoldSinkIntelArchon
+     && Amount != ValdruunConstants::GoldSinkIntelDossier)
     {
         return MakeFail(EVGoldSinkResult::InvalidAmount,
             NSLOCTEXT("VGoldSink", "IntelAmt", "Accepted report prices: 200, 500, or 800 gold."));
@@ -340,11 +340,11 @@ FVGoldSinkResult UVGoldSinkSystem::PurchaseIntelReport(const UObject* WorldConte
     // Build the flag name for this specific report tier.
     // Format: "Intel_ZoneReport_<ReportID>", "Intel_Archon_<ReportID>", "Intel_Dossier_<ReportID>"
     FString FlagPrefix;
-    if (Amount == ValdruunConstants::GoldSinkIntelZoneReportCost)
+    if (Amount == ValdruunConstants::GoldSinkIntelZoneReport)
     {
         FlagPrefix = TEXT("Intel_ZoneReport_");
     }
-    else if (Amount == ValdruunConstants::GoldSinkIntelArchonCost)
+    else if (Amount == ValdruunConstants::GoldSinkIntelArchon)
     {
         FlagPrefix = TEXT("Intel_Archon_");
     }
@@ -380,12 +380,12 @@ FVGoldSinkResult UVGoldSinkSystem::PurchaseIntelReport(const UObject* WorldConte
 
     // Step 5: return success with tier-appropriate feedback.
     FText Feedback;
-    if (Amount == ValdruunConstants::GoldSinkIntelZoneReportCost)
+    if (Amount == ValdruunConstants::GoldSinkIntelZoneReport)
     {
         Feedback = NSLOCTEXT("VGoldSink", "IntelZone",
             "Zone enemy report acquired. Your Bestiary entries for this region are now more complete.");
     }
-    else if (Amount == ValdruunConstants::GoldSinkIntelArchonCost)
+    else if (Amount == ValdruunConstants::GoldSinkIntelArchon)
     {
         Feedback = NSLOCTEXT("VGoldSink", "IntelArchon",
             "Archon intelligence acquired. Weaknesses and attack patterns have been logged in your Codex.");

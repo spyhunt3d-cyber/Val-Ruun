@@ -210,6 +210,24 @@ public:
     void NotifyTypeASequenceComplete();
 
     /**
+     * Returns all cinematic data assets registered for the gallery.
+     * VCutsceneGalleryWidget iterates these to build gallery entries.
+     * Designers populate RegisteredGalleryScenes in the BP subclass CDO.
+     */
+    // C++ only — VCutsceneGalleryWidget calls this directly.
+    // TObjectPtr cannot appear in UFUNCTION return types (UHT restriction).
+    const TArray<TObjectPtr<UVCinematicData>>& GetRegisteredGalleryScenes() const { return RegisteredGalleryScenes; }
+
+    /**
+     * Find a cinematic by its CinematicID and play it.
+     * No-op (with warning) if no matching scene is found or a cinematic is already active.
+     *
+     * @param SceneID  The CinematicID of the scene to play.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Cinematics")
+    void PlaySceneByID(FName SceneID);
+
+    /**
      * Called to record that one story beat has completed.
      *
      * For TypeB cinematics: called automatically by HandlePanelAdvanced() as each
@@ -274,6 +292,15 @@ private:
     // ─────────────────────────────────────────────────────────────────────
     // STATE
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * All cinematics registered for the Cutscene Gallery.
+     * Designers populate this in the Blueprint subclass CDO (BP_CinematicManager)
+     * by assigning the DA_Cinematic_* assets to this array.
+     * VCutsceneGalleryWidget iterates these to build gallery entries.
+     */
+    UPROPERTY(EditDefaultsOnly, Category = "Cinematics|Gallery")
+    TArray<TObjectPtr<UVCinematicData>> RegisteredGalleryScenes;
 
     /**
      * The cinematic currently being played.

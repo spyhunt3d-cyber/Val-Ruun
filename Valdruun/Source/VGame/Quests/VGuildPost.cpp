@@ -2,6 +2,8 @@
 #include "VQuestManager.h"
 #include "VGameConstants.h"
 #include "Companions/VTacticalAdvisorSystem.h"   // Phase 72 — zone intelligence briefing
+#include "Companions/VZoneThreatData.h"           // Full UVZoneThreatData definition (ThreatLevel, etc.)
+#include "Companions/VCompanionManager.h"         // GetActiveParty() for GetPartyMatchText
 
 
 // =============================================================================
@@ -381,9 +383,15 @@ FText UVGuildPost::GetBriefingForQuest(FName QuestID, FName ZoneID) const
     }
 
     // ── Step 6: Party match state ─────────────────────────────────────────
-    // Delegate to VTacticalAdvisorSystem so any future tuning to match state
-    // display text is in one place.
-    const FText MatchText = Advisor->GetPartyMatchText(ZoneID);
+    // Delegate to VTacticalAdvisorSystem. GetPartyMatchText needs the active party.
+    TArray<FName> ActiveParty;
+    if (UVCompanionManager* CompMgr = GetGameInstance()
+            ? GetGameInstance()->GetSubsystem<UVCompanionManager>()
+            : nullptr)
+    {
+        ActiveParty = CompMgr->GetActiveParty();
+    }
+    const FText MatchText = Advisor->GetPartyMatchText(ZoneID, ActiveParty);
 
     // ── Step 7: Assemble the full briefing ────────────────────────────────
     // Format: quest description, separator line, then three intel rows.

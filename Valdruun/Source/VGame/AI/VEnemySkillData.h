@@ -134,7 +134,7 @@ public:
      *  (Phase 33). Blueprint reads this from the selected skill and sets the
      *  portrait icon so the player can react. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill|Telegraph")
-    EVActionIntentType TelegraphIntentType = EVActionIntentType::BasicAttack;
+    EVActionIntentType TelegraphIntentType = EVActionIntentType::MagicAttack;
 
     /** Optional short text shown on the telegraph panel alongside the icon
      *  (e.g. "Scorch Breath (Fire)"). If empty, the DisplayName is used. */

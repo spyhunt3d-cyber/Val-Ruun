@@ -121,7 +121,7 @@ public:
      *  all party members, activates Mirror state (reflects next player skill used).
      *  Blueprint plays Nullrift corruption spread VFX and mirror shield effect. */
     UFUNCTION(BlueprintImplementableEvent, Category = "Archon Skills")
-    void OnNullConsuming(const TArray<AVBaseCharacter*>& AffectedTargets, bool bMirrorStateActive);
+    void OnNullConsuming(const TArray<AVBaseCharacter*>& AffectedTargets, bool bMirrorActive);
 
 protected:
 

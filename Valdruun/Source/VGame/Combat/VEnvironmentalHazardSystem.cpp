@@ -187,7 +187,7 @@ bool UVEnvironmentalHazardSystem::ApplyHazardEffect(
             {
                 if (StatusManager)
                 {
-                    StatusManager->AddEffect(EVStatusEffect::Stun, HazardStunDurationTurns);
+                    StatusManager->ApplyEffect(EVStatusEffect::Stun, nullptr);   // Environmental — no instigator
                 }
                 return true;
             }
@@ -199,7 +199,7 @@ bool UVEnvironmentalHazardSystem::ApplyHazardEffect(
             // Always add 1 NullriftStack.
             if (StatusManager)
             {
-                StatusManager->AddNullriftStack();
+                StatusManager->ApplyEffect(EVStatusEffect::NullriftStack, nullptr);   // Environmental
             }
             return true;
         }
@@ -215,7 +215,7 @@ bool UVEnvironmentalHazardSystem::ApplyHazardEffect(
         {
             if (StatusManager)
             {
-                StatusManager->AddEffect(EVStatusEffect::Burn, HazardBurnDurationTurns);
+                StatusManager->ApplyEffect(EVStatusEffect::Burn, nullptr);   // Environmental
             }
             return true;
         }
@@ -224,7 +224,7 @@ bool UVEnvironmentalHazardSystem::ApplyHazardEffect(
         {
             if (StatusManager)
             {
-                StatusManager->AddEffect(EVStatusEffect::Slow, HazardSlowDurationTurns);
+                StatusManager->ApplyEffect(EVStatusEffect::Slow, nullptr);   // Environmental
             }
             return true;
         }
@@ -236,7 +236,7 @@ bool UVEnvironmentalHazardSystem::ApplyHazardEffect(
             {
                 if (StatusManager)
                 {
-                    StatusManager->AddNullriftStack();
+                    StatusManager->ApplyEffect(EVStatusEffect::NullriftStack, nullptr);   // Environmental
                 }
                 return true;
             }

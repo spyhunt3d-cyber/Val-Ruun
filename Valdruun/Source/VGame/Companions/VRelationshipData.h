@@ -13,7 +13,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "VTypes.h"          // EVRelationshipTier, EVApprovalTier
+#include "VTypes.h"          // EVRelationshipTier
+#include "Companions/VCompanionData.h"  // EVApprovalTier
 #include "VRelationshipData.generated.h"
 
 /**

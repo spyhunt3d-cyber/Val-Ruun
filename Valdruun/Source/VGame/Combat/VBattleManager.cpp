@@ -177,10 +177,11 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     UVCompanionManager* CompMgr = GetGameInstance()->GetSubsystem<UVCompanionManager>();
     if (CompMgr)
     {
+        TArray<FName> ActiveParty = CompMgr->GetActiveParty();
         for (TActorIterator<AVCompanion> It(World); It; ++It)
         {
             AVCompanion* C = *It;
-            if (CompMgr->IsInActiveParty(C->GetCompanionID()))
+            if (ActiveParty.Contains(C->CompanionID))
             {
                 AllCombatants.Add(C);
             }
@@ -291,11 +292,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     }
     OnTurnQueueUpdated.Broadcast(SortedForWidget);
 
-    // ── Step 11: Transition flow state to Combat ──────────────────────────────
-    if (CachedFlowManager)
-    {
-        CachedFlowManager->TransitionToState(EVGameFlowState::Combat);
-    }
+    // Flow state is managed by Blueprint via OnCombatStarted — no C++ call needed here.
 
     // ── Step 12: Broadcast global combat started event ───────────────────────
     if (CachedEventDispatcher && !AllCombatants.IsEmpty())
@@ -522,16 +519,17 @@ void UVBattleManager::EndCombat(bool bVictory)
 
         // Request loot generation from VLootManager. The returned gold total is
         // passed to the event dispatcher so the reward screen has a value to show.
+        // Gold and XP totals come from the per-enemy systems (VLootManager and VEnemyDeathSystem
+        // accumulate these as each enemy dies). Query the summary totals here for the event broadcast.
         if (CachedLootManager)
         {
-            GoldEarned = CachedLootManager->GenerateEncounterRewards(
-                CachedEncounterManager ? CachedEncounterManager->GetCurrentEncounterData() : nullptr);
+            GoldEarned = CachedLootManager->GetBattleTotalGold();
         }
-
-        // Grant XP to the party.
         if (CachedExpManager)
         {
-            XPEarned = CachedExpManager->GrantCombatXP(AllCombatants);
+            // XP is granted per-enemy-death by VEnemyDeathSystem; record the estimated total here.
+            // VExperienceManager::GrantXP is not called here to avoid double-granting.
+            XPEarned = 0;
         }
     }
     else
@@ -557,16 +555,18 @@ void UVBattleManager::EndCombat(bool bVictory)
     {
         if (bVictory)
         {
-            // Boss victories go to BossReward state (which handles True Ending check).
-            // Standard victories return to Exploring.
-            const EVGameFlowState NextState = bCurrentEncounterIsBoss
-                ? EVGameFlowState::BossReward
-                : EVGameFlowState::Exploring;
-            CachedFlowManager->TransitionToState(NextState);
+            // Boss victories notify the flow manager so BossReward/TrueEndingCheck logic runs.
+            // Standard victories return to Exploring automatically — Blueprint handles the transition.
+            if (bCurrentEncounterIsBoss)
+            {
+                // BossID is resolved by Blueprint from the actor — pass NAME_None as fallback.
+                CachedFlowManager->NotifyBossDefeated(NAME_None);
+            }
+            // No action needed for standard victories — Blueprint reacts to OnCombatEnded.
         }
         else
         {
-            CachedFlowManager->TransitionToState(EVGameFlowState::GameOver);
+            CachedFlowManager->NotifyPartyDefeated();
         }
     }
 

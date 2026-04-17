@@ -9,6 +9,7 @@
 class UVLootManager;
 class UVCurrencyManager;
 class UVZoneManager;
+class UVZoneData;
 
 
 /**
@@ -109,7 +110,7 @@ private:
      * @param PrevZoneID  The zone the player just left (not used here).
      */
     UFUNCTION()
-    void HandleZoneTransitioned(FName NewZoneID, FName PrevZoneID);
+    void HandleZoneTransitioned(FName PreviousZoneID, FName NewZoneID, UVZoneData* NewZoneData);
 
 
     // ─────────────────────────────────────────────────────────────────────

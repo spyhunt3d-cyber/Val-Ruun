@@ -343,7 +343,7 @@ void AVValdruunPlayerController::SetInputDevice(EVInputDeviceType NewDevice)
     OnInputDeviceChanged.Broadcast(CurrentInputDevice);
 }
 
-bool AVValdruunPlayerController::InputKey(const FInputKeyParams& Params)
+bool AVValdruunPlayerController::InputKey(const FInputKeyEventArgs& Params)
 {
     // Detect which input device family this key event belongs to and update
     // all VButtonPromptWidgets via the OnInputDeviceChanged delegate.

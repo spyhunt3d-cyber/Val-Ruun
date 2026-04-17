@@ -95,7 +95,7 @@ void UVEquipmentWidget::Close()
 // SLOT INTERACTION
 // ─────────────────────────────────────────────────────────────────────────────
 
-void UVEquipmentWidget::NotifySlotSelected(EVEquipmentSlot Slot)
+void UVEquipmentWidget::NotifySlotSelected(EVEquipmentSlot EquipSlot)
 {
     if (!CachedEquipComp.IsValid())
     {
@@ -105,7 +105,7 @@ void UVEquipmentWidget::NotifySlotSelected(EVEquipmentSlot Slot)
     }
 
     // If the player clicks a locked slot, fire the lock event and do nothing else.
-    if (CachedEquipComp->IsSlotLocked(Slot))
+    if (CachedEquipComp->IsSlotLocked(EquipSlot))
     {
         OnLockedSlotClicked();
         return;
@@ -113,15 +113,15 @@ void UVEquipmentWidget::NotifySlotSelected(EVEquipmentSlot Slot)
 
     // Remember the selected slot so comparisons and equip confirmations know
     // which slot to target.
-    ActiveSlot     = Slot;
+    ActiveSlot     = EquipSlot;
     bHasActiveSlot = true;
 
     // Build the filtered inventory list and pass it to Blueprint.
     TArray<UVWeaponData*> FilteredWeapons;
     TArray<UVItemData*>   FilteredItems;
-    BuildFilteredInventory(Slot, FilteredWeapons, FilteredItems);
+    BuildFilteredInventory(EquipSlot, FilteredWeapons, FilteredItems);
 
-    OnInventoryFiltered(Slot, FilteredWeapons, FilteredItems);
+    OnInventoryFiltered(EquipSlot, FilteredWeapons, FilteredItems);
 }
 
 void UVEquipmentWidget::NotifyItemHovered(UVWeaponData* WeaponData, UVItemData* ItemData)
@@ -254,35 +254,35 @@ void UVEquipmentWidget::NotifyUnequipConfirmed()
 // QUERIES
 // ─────────────────────────────────────────────────────────────────────────────
 
-UVWeaponData* UVEquipmentWidget::GetEquippedWeapon(EVEquipmentSlot Slot) const
+UVWeaponData* UVEquipmentWidget::GetEquippedWeapon(EVEquipmentSlot EquipSlot) const
 {
     if (!CachedEquipComp.IsValid())
     {
         return nullptr;
     }
-    return CachedEquipComp->GetEquippedWeapon(Slot);
+    return CachedEquipComp->GetEquippedWeapon(EquipSlot);
 }
 
-UVItemData* UVEquipmentWidget::GetEquippedItem(EVEquipmentSlot Slot) const
+UVItemData* UVEquipmentWidget::GetEquippedItem(EVEquipmentSlot EquipSlot) const
 {
     if (!CachedEquipComp.IsValid())
     {
         return nullptr;
     }
-    return CachedEquipComp->GetEquippedItem(Slot);
+    return CachedEquipComp->GetEquippedItem(EquipSlot);
 }
 
-bool UVEquipmentWidget::IsSlotLocked(EVEquipmentSlot Slot) const
+bool UVEquipmentWidget::IsSlotLocked(EVEquipmentSlot EquipSlot) const
 {
     if (!CachedEquipComp.IsValid())
     {
         // No component — treat SecondaryWeapon as locked to be safe, others as open.
-        return Slot == EVEquipmentSlot::SecondaryWeapon;
+        return EquipSlot == EVEquipmentSlot::SecondaryWeapon;
     }
-    return CachedEquipComp->IsSlotLocked(Slot);
+    return CachedEquipComp->IsSlotLocked(EquipSlot);
 }
 
-UVArmorData* UVEquipmentWidget::GetEquippedArmor(EVEquipmentSlot Slot) const
+UVArmorData* UVEquipmentWidget::GetEquippedArmor(EVEquipmentSlot EquipSlot) const
 {
     // Delegates directly to VEquipmentComponent's VArmorData storage path.
     // Returns null if the slot holds a legacy VItemData asset or is empty.
@@ -290,7 +290,7 @@ UVArmorData* UVEquipmentWidget::GetEquippedArmor(EVEquipmentSlot Slot) const
     {
         return nullptr;
     }
-    return CachedEquipComp->GetEquippedArmor(Slot);
+    return CachedEquipComp->GetEquippedArmor(EquipSlot);
 }
 
 
@@ -298,7 +298,7 @@ UVArmorData* UVEquipmentWidget::GetEquippedArmor(EVEquipmentSlot Slot) const
 // INTERNAL HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
 
-void UVEquipmentWidget::BuildFilteredInventory(EVEquipmentSlot Slot,
+void UVEquipmentWidget::BuildFilteredInventory(EVEquipmentSlot EquipSlot,
                                                TArray<UVWeaponData*>& OutWeapons,
                                                TArray<UVItemData*>&   OutItems) const
 {
@@ -320,8 +320,8 @@ void UVEquipmentWidget::BuildFilteredInventory(EVEquipmentSlot Slot,
         return;
     }
 
-    if (Slot == EVEquipmentSlot::PrimaryWeapon ||
-        Slot == EVEquipmentSlot::SecondaryWeapon)
+    if (EquipSlot == EVEquipmentSlot::PrimaryWeapon ||
+        EquipSlot == EVEquipmentSlot::SecondaryWeapon)
     {
         // For weapon slots: scan all items in the inventory that correspond to
         // weapon DataAssets. Phase 58 note: weapons are stored in ItemStacks by

@@ -64,6 +64,24 @@ void UVCinematicManager::Deinitialize()
 // PUBLIC API
 // ─────────────────────────────────────────────────────────────────────────────
 
+void UVCinematicManager::PlaySceneByID(FName SceneID)
+{
+    // Find the registered scene with this ID and delegate to PlayCinematic.
+    for (UVCinematicData* Scene : RegisteredGalleryScenes)
+    {
+        if (Scene && Scene->CinematicID == SceneID)
+        {
+            PlayCinematic(Scene);
+            return;
+        }
+    }
+
+    UE_LOG(LogCinematic, Warning,
+        TEXT("VCinematicManager::PlaySceneByID: No registered scene found with ID '%s'. "
+             "Add it to RegisteredGalleryScenes in BP_CinematicManager."),
+        *SceneID.ToString());
+}
+
 void UVCinematicManager::PlayCinematic(UVCinematicData* CinematicData)
 {
     // Validate the data asset before doing anything.

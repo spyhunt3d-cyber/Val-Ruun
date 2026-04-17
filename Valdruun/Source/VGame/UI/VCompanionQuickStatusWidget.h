@@ -155,9 +155,10 @@ private:
     /**
      * Bound to VGameEventDispatcher::OnCombatEnded in NativeConstruct.
      * Refreshes companion HP/MP after combat resolves.
+     * Signature matches FVOnCombatEnded: (bool bVictory, int32 GoldEarned, int32 XPEarned).
      */
     UFUNCTION()
-    void HandleCombatEnded();
+    void HandleCombatEnded(bool bVictory, int32 GoldEarned, int32 XPEarned);
 
     /**
      * Bound to VGameEventDispatcher::OnLevelUp in NativeConstruct.

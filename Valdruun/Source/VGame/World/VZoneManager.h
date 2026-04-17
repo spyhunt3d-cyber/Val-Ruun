@@ -36,7 +36,7 @@ class UVSaveManager;
  * @param NewZoneData     The full UVZoneData asset for the new zone — read
  *                        KingdomDisplayData from here for the transition widget.
  */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnZoneTransitioned, FName, PreviousZoneID, FName, NewZoneID, UVZoneData*, NewZoneData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVZMOnZoneTransitioned, FName, PreviousZoneID, FName, NewZoneID, UVZoneData*, NewZoneData);
 
 /**
  * Broadcast when NotifyZoneLevelLoaded() is called — signals that the new
@@ -305,7 +305,7 @@ public:
      * Blueprint binds here to show the transition widget and trigger level streaming.
      */
     UPROPERTY(BlueprintAssignable, Category = "Zone")
-    FVOnZoneTransitioned OnZoneTransitioned;
+    FVZMOnZoneTransitioned OnZoneTransitioned;
 
     /**
      * Broadcast when NotifyZoneLevelLoaded() is called by Blueprint.
@@ -321,6 +321,15 @@ public:
      */
     UPROPERTY(BlueprintAssignable, Category = "Zone")
     FVOnZoneFirstVisit OnZoneFirstVisit;
+
+    /**
+     * Returns the current chapter number from VGameFlowManager.
+     * Returns 0 if VGameFlowManager is unavailable (fail-open so early-game
+     * zones with RequiredChapter = 0 always pass validation).
+     * Used by VTraversalTriggerActor and VBlueprintQueryLibrary.
+     */
+    UFUNCTION(BlueprintPure, Category = "Zone")
+    int32 GetCurrentChapter() const;
 
 
 private:
@@ -422,10 +431,4 @@ private:
      */
     void HandleDungeonTimePause(const UVZoneData* NewZoneData);
 
-    /**
-     * Returns the current chapter number from VGameFlowManager.
-     * Returns 0 if VGameFlowManager is unavailable (fail-open so early-game
-     * zones with RequiredChapter = 0 always pass validation).
-     */
-    int32 GetCurrentChapter() const;
 };

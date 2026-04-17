@@ -131,7 +131,7 @@ FVFleeResult UVEnemyFleeSystem::AttemptFlee(AVEnemyCharacter* Enemy)
 
 bool UVEnemyFleeSystem::IsEligibleToFlee(AVEnemyCharacter* Enemy) const
 {
-    if (!Enemy || !Enemy->EnemyData) { return false; }
+    if (!Enemy || !Enemy->GetEnemyData()) { return false; }
     if (IsHardBlocked(Enemy)) { return false; }
 
     // Compute current HP percent.
@@ -148,9 +148,9 @@ bool UVEnemyFleeSystem::IsEligibleToFlee(AVEnemyCharacter* Enemy) const
 
 float UVEnemyFleeSystem::GetFleeThresholdForEnemy(AVEnemyCharacter* Enemy) const
 {
-    if (!Enemy || !Enemy->EnemyData) { return 0.0f; }
+    if (!Enemy || !Enemy->GetEnemyData()) { return 0.0f; }
 
-    switch (Enemy->EnemyData->EnemyTier)
+    switch (Enemy->GetEnemyData()->Tier)
     {
         case EVEnemyTier::F: return FleeThresholdF; // 25%
         case EVEnemyTier::E: return FleeThresholdE; // 15%
@@ -177,9 +177,9 @@ float UVEnemyFleeSystem::GetFleeChance(AVEnemyCharacter* Enemy) const
 bool UVEnemyFleeSystem::IsHardBlocked(AVEnemyCharacter* Enemy) const
 {
     if (bIsBossEncounter) { return true; }
-    if (!Enemy || !Enemy->EnemyData) { return true; }
+    if (!Enemy || !Enemy->GetEnemyData()) { return true; }
 
-    const FName& ID = Enemy->EnemyData->EnemyID;
+    const FName& ID = Enemy->GetEnemyData()->EnemyID;
 
     // Veilbound Cultists are fanatically loyal — they never flee.
     if (ID == FName(TEXT("enemy_veilbound_cultist"))) { return true; }
@@ -196,8 +196,8 @@ void UVEnemyFleeSystem::ComputePartialRewards(AVEnemyCharacter* Enemy,
     OutGold = 0;
     OutXP   = 0;
 
-    if (!Enemy || !Enemy->EnemyData) { return; }
+    if (!Enemy || !Enemy->GetEnemyData()) { return; }
 
-    OutGold = FMath::FloorToInt(Enemy->EnemyData->GoldReward * FleeSuccessLootMultiplier);
-    OutXP   = FMath::FloorToInt(Enemy->EnemyData->XPReward   * FleeSuccessXPMultiplier);
+    OutGold = FMath::FloorToInt(Enemy->GetEnemyData()->GoldReward * FleeSuccessLootMultiplier);
+    OutXP   = FMath::FloorToInt(Enemy->GetEnemyData()->XPReward   * FleeSuccessXPMultiplier);
 }

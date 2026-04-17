@@ -276,6 +276,19 @@ void UVGameEventDispatcher::ClearTraversal(FName ZoneID)
 }
 
 
+void UVGameEventDispatcher::BroadcastTraversalStarted(EVTraversalPathType PathType)
+{
+    // Delegate to SetTraversalActive with NAME_None — callers don't have a destination
+    // ZoneID at start, only the path type.
+    SetTraversalActive(NAME_None, PathType);
+}
+
+void UVGameEventDispatcher::BroadcastTraversalCompleted()
+{
+    ClearTraversal(NAME_None);
+}
+
+
 // =============================================================================
 // PRIVATE RE-BROADCAST HANDLERS
 // =============================================================================
@@ -327,13 +340,14 @@ void UVGameEventDispatcher::HandleAnchorStateChanged(FName AnchorID, EVAnchorSta
     }
 }
 
-void UVGameEventDispatcher::HandleZoneTransitioned(FName NewZoneID, FName PreviousZoneID, bool bIsFirstVisit)
+void UVGameEventDispatcher::HandleZoneTransitioned(FName PreviousZoneID, FName NewZoneID, UVZoneData* /*NewZoneData*/)
 {
     // Zone transitions always clear traversal state — the party is entering a new zone.
     bIsTraversing        = false;
     bIsUnderwater        = false;
     CurrentTraversalType = EVTraversalPathType::Standard;
 
+    // Re-broadcast as the slimmer 2-param dispatcher event that all other systems bind to.
     OnZoneTransitioned.Broadcast(NewZoneID, PreviousZoneID);
 }
 

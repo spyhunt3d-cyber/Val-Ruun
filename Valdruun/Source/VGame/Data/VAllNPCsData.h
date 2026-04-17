@@ -288,17 +288,17 @@ namespace VNPCDefs
 
     // ─── STORY NPCs ───────────────────────────────────────────────────────────
 
-    inline constexpr FVNPCDef ElderBram = {
+    inline const FVNPCDef ElderBram = {
         Story::ElderBram, EVNPCType::KeyNPC, EVRaceType::Dwarf,
         TEXT("Firstaria"), 0, EVStandingLevel::Neutral, false,
         TEXT("Quest 1-5 anchor. Rope notch rope, window watcher. GDD §16.")
     };
-    inline constexpr FVNPCDef Dovvan    = {
+    inline const FVNPCDef Dovvan    = {
         Story::Dovvan, EVNPCType::KeyNPC, EVRaceType::LuminaeFae,
         TEXT("Firstaria"), 0, EVStandingLevel::Neutral, false,
         TEXT("Missing Miller. Quest 2 subject. State post-Quest2 depends on player choice. GDD §16.")
     };
-    inline constexpr FVNPCDef Pelrath   = {
+    inline const FVNPCDef Pelrath   = {
         Story::Pelrath, EVNPCType::GuildContact, EVRaceType::Rimvael,
         TEXT("Firstaria"), 0, EVStandingLevel::Neutral, false,
         TEXT("Hearthpost guild contact. Iron/Bronze commissions. Unveiled veteran. GDD §18.")
@@ -306,42 +306,42 @@ namespace VNPCDefs
 
     // ─── COMPANIONS ───────────────────────────────────────────────────────────
 
-    inline constexpr FVNPCDef Keth = {
+    inline const FVNPCDef Keth = {
         Companions::Keth, EVNPCType::Companion, EVRaceType::Ferali,
         TEXT("Firstaria"), 0, EVStandingLevel::Neutral, true,
         TEXT("Voidtracker. Tutorial recruitment. Foxfen clan survivor. GDD §6.4.")
     };
-    inline constexpr FVNPCDef SerivaThal = {
+    inline const FVNPCDef SerivaThal = {
         Companions::SerivaThal, EVNPCType::Companion, EVRaceType::Maren,
         TEXT("Tidegate"), 2, EVStandingLevel::Neutral, true,
         TEXT("Mirrorclad. Ch.2. Expose Deep Regent. Tidesoul half-race. GDD §6.4.")
     };
-    inline constexpr FVNPCDef BrotherVoss = {
+    inline const FVNPCDef BrotherVoss = {
         Companions::BrotherVoss, EVNPCType::Companion, EVRaceType::Dwarf,
         TEXT("Irongate"), 2, EVStandingLevel::Neutral, true,
         TEXT("Gravewarden. Ch.2. Seal Ring Seven. Stonemarked half-race. GDD §6.4.")
     };
-    inline constexpr FVNPCDef Sylara = {
+    inline const FVNPCDef Sylara = {
         Companions::Sylara, EVNPCType::Companion, EVRaceType::LuminaeFae,
         TEXT("Dawnmere"), 3, EVStandingLevel::Neutral, true,
         TEXT("Loomcaster. Ch.3. Verdanis peace. Glimmerborn half-race. Silenced by Queen. GDD §6.4.")
     };
-    inline constexpr FVNPCDef Cassin = {
+    inline const FVNPCDef Cassin = {
         Companions::Cassin, EVNPCType::Companion, EVRaceType::Umbrel,
         TEXT("Duskfall"), 3, EVStandingLevel::Neutral, true,
         TEXT("Veilthread. Ch.3. Dossier carrier. True Ending NPC. Veilborn half-race. GDD §6.4.")
     };
-    inline constexpr FVNPCDef TalvaraAsh = {
+    inline const FVNPCDef TalvaraAsh = {
         Companions::TalvaraAsh, EVNPCType::Companion, EVRaceType::Embral,
         TEXT("Scorchwall"), 4, EVStandingLevel::Neutral, true,
         TEXT("Bloodrite Healer. Ch.4. Destroy Null Sanctum. Ashblood half-race. GDD §6.4.")
     };
-    inline constexpr FVNPCDef EssaWindcall = {
+    inline const FVNPCDef EssaWindcall = {
         Companions::EssaWindcall, EVNPCType::Companion, EVRaceType::Aethori,
         TEXT("Cloudfall"), 4, EVStandingLevel::Neutral, true,
         TEXT("Stormcaller. Ch.4. Driftfall/Syreth. Galeborn half-race. GDD §6.4.")
     };
-    inline constexpr FVNPCDef Davan = {
+    inline const FVNPCDef Davan = {
         Companions::Davan, EVNPCType::Companion, EVRaceType::Rimvael,
         TEXT("Fraterna"), 5, EVStandingLevel::Neutral, true,
         TEXT("Ruinedge. Ch.5. Clear name, expose nobles. Selmyran Human. GDD §6.4.")
@@ -349,37 +349,37 @@ namespace VNPCDefs
 
     // ─── KINGDOM LEADERS ──────────────────────────────────────────────────────
 
-    inline constexpr FVNPCDef FrozenSovereign = {
+    inline const FVNPCDef FrozenSovereign = {
         Leaders::FrozenSovereign, EVNPCType::KeyNPC, EVRaceType::Rimvael,
         TEXT("Vethkarr"), 6, EVStandingLevel::Known, false,
         TEXT("Ancient Rimvael ruler. Reveals Vethran history in Ch.6. GDD §2.")
     };
-    inline constexpr FVNPCDef DeepRegent = {
+    inline const FVNPCDef DeepRegent = {
         Leaders::DeepRegent, EVNPCType::KeyNPC, EVRaceType::Maren,
         TEXT("Thymerel"), 2, EVStandingLevel::Neutral, false,
         TEXT("Sells intel to all sides incl. Seraphveil. Double-dealing. GDD §2.")
     };
-    inline constexpr FVNPCDef AshenEmperor = {
+    inline const FVNPCDef AshenEmperor = {
         Leaders::AshenEmperor, EVNPCType::KeyNPC, EVRaceType::Embral,
         TEXT("Korratheum"), 5, EVStandingLevel::Neutral, false,
         TEXT("Seraphveil deal; volcanic instability unrecognized. GDD §2.")
     };
-    inline constexpr FVNPCDef HighStonelord = {
+    inline const FVNPCDef HighStonelord = {
         Leaders::HighStonelord, EVNPCType::KeyNPC, EVRaceType::Dwarf,
         TEXT("DurmghalDeep"), 2, EVStandingLevel::Known, false,
         TEXT("Ring Seven cover-up. Nullrite weapon contamination. GDD §2.")
     };
-    inline constexpr FVNPCDef RadiantQueen = {
+    inline const FVNPCDef RadiantQueen = {
         Leaders::RadiantQueen, EVNPCType::KeyNPC, EVRaceType::LuminaeFae,
         TEXT("LumavethPrime"), 3, EVStandingLevel::Honored, false,
         TEXT("Hiding Firstlight corruption. Silenced Sylara. GDD §2.")
     };
-    inline constexpr FVNPCDef UnlitMonarch = {
+    inline const FVNPCDef UnlitMonarch = {
         Leaders::UnlitMonarch, EVNPCType::KeyNPC, EVRaceType::Umbrel,
         TEXT("NoxvaelDepths"), 3, EVStandingLevel::Neutral, false,
         TEXT("Secretly anti-Seraphveil. 6-month protagonist assessment. Alliance NPC. GDD §2.")
     };
-    inline constexpr FVNPCDef GreatAlpha = {
+    inline const FVNPCDef GreatAlpha = {
         Leaders::GreatAlpha, EVNPCType::KeyNPC, EVRaceType::Ferali,
         TEXT("Maulvast"), 4, EVStandingLevel::Neutral, false,
         TEXT("Elected multi-clan. Preparing for war; no target yet. GDD §2.")
@@ -387,24 +387,24 @@ namespace VNPCDefs
 
     // ─── GUILD CONTACTS ───────────────────────────────────────────────────────
 
-    inline constexpr FVNPCDef AmberCourtContact    = { GuildContacts::AmberCourtContact,    EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Fraterna"),   1, EVStandingLevel::Neutral, false, TEXT("Amber Court handler. GDD §18.") };
-    inline constexpr FVNPCDef CoinVeilContact      = { GuildContacts::CoinVeilContact,      EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Traderna"),   1, EVStandingLevel::Neutral, false, TEXT("Coin & Veil merchant contact. GDD §18.") };
-    inline constexpr FVNPCDef StoneLedgerContact   = { GuildContacts::StoneLedgerContact,   EVNPCType::GuildContact, EVRaceType::Dwarf,    TEXT("Irongate"),   2, EVStandingLevel::Neutral, false, TEXT("Stone Ledger Durmghal contact. GDD §18.") };
-    inline constexpr FVNPCDef TidalExchangeContact = { GuildContacts::TidalExchangeContact, EVNPCType::GuildContact, EVRaceType::Maren,    TEXT("Tidegate"),   2, EVStandingLevel::Neutral, false, TEXT("Tidal Exchange Maren contact. GDD §18.") };
-    inline constexpr FVNPCDef BloomwatchContact    = { GuildContacts::BloomwatchContact,    EVNPCType::GuildContact, EVRaceType::LuminaeFae,TEXT("Dawnmere"),  3, EVStandingLevel::Neutral, false, TEXT("Bloomwatch Lumaveth contact. GDD §18.") };
-    inline constexpr FVNPCDef GrayLampContact      = { GuildContacts::GrayLampContact,      EVNPCType::GuildContact, EVRaceType::Umbrel,   TEXT("Duskfall"),   3, EVStandingLevel::Neutral, false, TEXT("Gray Lamp Noxvael shadow contact. GDD §18.") };
-    inline constexpr FVNPCDef WindPostContact      = { GuildContacts::WindPostContact,      EVNPCType::GuildContact, EVRaceType::Aethori,  TEXT("Cloudfall"),  3, EVStandingLevel::Neutral, false, TEXT("Wind Post Aethori air contact. GDD §18.") };
-    inline constexpr FVNPCDef PridepostContact     = { GuildContacts::PridepostContact,     EVNPCType::GuildContact, EVRaceType::Ferali,   TEXT("Maulvast"),   4, EVStandingLevel::Neutral, false, TEXT("Pridepost Ferakhul clan contact. GDD §18.") };
-    inline constexpr FVNPCDef CinderRegisterContact= { GuildContacts::CinderRegisterContact,EVNPCType::GuildContact, EVRaceType::Embral,   TEXT("Scorchwall"), 4, EVStandingLevel::Neutral, false, TEXT("Cinder Register Embral contact. Silent (side quest). GDD §18.") };
+    inline const FVNPCDef AmberCourtContact    = { GuildContacts::AmberCourtContact,    EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Fraterna"),   1, EVStandingLevel::Neutral, false, TEXT("Amber Court handler. GDD §18.") };
+    inline const FVNPCDef CoinVeilContact      = { GuildContacts::CoinVeilContact,      EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Traderna"),   1, EVStandingLevel::Neutral, false, TEXT("Coin & Veil merchant contact. GDD §18.") };
+    inline const FVNPCDef StoneLedgerContact   = { GuildContacts::StoneLedgerContact,   EVNPCType::GuildContact, EVRaceType::Dwarf,    TEXT("Irongate"),   2, EVStandingLevel::Neutral, false, TEXT("Stone Ledger Durmghal contact. GDD §18.") };
+    inline const FVNPCDef TidalExchangeContact = { GuildContacts::TidalExchangeContact, EVNPCType::GuildContact, EVRaceType::Maren,    TEXT("Tidegate"),   2, EVStandingLevel::Neutral, false, TEXT("Tidal Exchange Maren contact. GDD §18.") };
+    inline const FVNPCDef BloomwatchContact    = { GuildContacts::BloomwatchContact,    EVNPCType::GuildContact, EVRaceType::LuminaeFae,TEXT("Dawnmere"),  3, EVStandingLevel::Neutral, false, TEXT("Bloomwatch Lumaveth contact. GDD §18.") };
+    inline const FVNPCDef GrayLampContact      = { GuildContacts::GrayLampContact,      EVNPCType::GuildContact, EVRaceType::Umbrel,   TEXT("Duskfall"),   3, EVStandingLevel::Neutral, false, TEXT("Gray Lamp Noxvael shadow contact. GDD §18.") };
+    inline const FVNPCDef WindPostContact      = { GuildContacts::WindPostContact,      EVNPCType::GuildContact, EVRaceType::Aethori,  TEXT("Cloudfall"),  3, EVStandingLevel::Neutral, false, TEXT("Wind Post Aethori air contact. GDD §18.") };
+    inline const FVNPCDef PridepostContact     = { GuildContacts::PridepostContact,     EVNPCType::GuildContact, EVRaceType::Ferali,   TEXT("Maulvast"),   4, EVStandingLevel::Neutral, false, TEXT("Pridepost Ferakhul clan contact. GDD §18.") };
+    inline const FVNPCDef CinderRegisterContact= { GuildContacts::CinderRegisterContact,EVNPCType::GuildContact, EVRaceType::Embral,   TEXT("Scorchwall"), 4, EVStandingLevel::Neutral, false, TEXT("Cinder Register Embral contact. Silent (side quest). GDD §18.") };
 
     // ─── SPECIAL NPCs ─────────────────────────────────────────────────────────
 
-    inline constexpr FVNPCDef Fettlewick = {
+    inline const FVNPCDef Fettlewick = {
         Special::Fettlewick, EVNPCType::TravelingMerchant, EVRaceType::Rimvael,
         TEXT(""), 1, EVStandingLevel::Neutral, false,
         TEXT("Traveling merchant. Between-chapter appearances. 20% premium, better trade-in. GDD §20.")
     };
-    inline constexpr FVNPCDef Aveth = {
+    inline const FVNPCDef Aveth = {
         Special::Aveth, EVNPCType::Generic, EVRaceType::Rimvael,
         TEXT(""), 0, EVStandingLevel::Neutral, false,
         TEXT("Historical Vethran engineer. Memory Stone presence only. Cascade mechanism. GDD §1.")

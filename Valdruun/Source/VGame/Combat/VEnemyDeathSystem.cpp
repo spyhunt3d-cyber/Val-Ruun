@@ -112,15 +112,15 @@ EVEnemyDeathType UVEnemyDeathSystem::ResolveDeathType(AVBaseCharacter* Enemy) co
     {
         // All Archon bosses get the destruction sequence.
         // The Archon check uses the EnemyID stored on their data asset.
-        if (Boss->EnemyData && Boss->EnemyData->EnemyID.ToString().StartsWith("archon_"))
+        if (Boss->GetEnemyData() && Boss->GetEnemyData()->EnemyID.ToString().StartsWith("archon_"))
         {
             return EVEnemyDeathType::ArchonDestruction;
         }
 
         // Non-Archon bosses use whatever DeathType is set on their data asset.
-        if (Boss->EnemyData)
+        if (Boss->GetEnemyData())
         {
-            return Boss->EnemyData->DeathType;
+            return Boss->GetEnemyData()->DeathType;
         }
 
         return EVEnemyDeathType::StandardPhysical;
@@ -129,9 +129,9 @@ EVEnemyDeathType UVEnemyDeathSystem::ResolveDeathType(AVBaseCharacter* Enemy) co
     // Riftborn characters use AVRiftbornCharacter — the absorb variant is set via data.
     if (AVEnemyCharacter* EnemyChar = Cast<AVEnemyCharacter>(Enemy))
     {
-        if (EnemyChar->EnemyData)
+        if (EnemyChar->GetEnemyData())
         {
-            return EnemyChar->EnemyData->DeathType;
+            return EnemyChar->GetEnemyData()->DeathType;
         }
     }
 

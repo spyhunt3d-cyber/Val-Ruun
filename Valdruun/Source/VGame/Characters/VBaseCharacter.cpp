@@ -172,6 +172,48 @@ void AVBaseCharacter::Heal(float Amount)
 
 
 // =============================================================================
+// COMBAT  -  REVIVE
+// =============================================================================
+
+void AVBaseCharacter::Revive()
+{
+	// Clear the dead flag and zero out HP so the caller can then call Heal()
+	// to restore HP to the desired amount.  We zero HP rather than setting a
+	// positive value so that Heal()'s bIsDead guard doesn't block the restore.
+	bIsDead              = false;
+	BaseStats.CurrentHP  = 0.0f;
+
+	UE_LOG(LogTemp, Log,
+		TEXT("AVBaseCharacter [%s]: Revive() called — bIsDead cleared, HP zeroed. "
+		     "Follow with Heal() to restore HP."),
+		*GetName());
+}
+
+
+// =============================================================================
+// COMBAT  -  FULL RESTORE
+// =============================================================================
+
+void AVBaseCharacter::FullRestore()
+{
+    // Clear dead state — inn rest fully revives any downed party members.
+    bIsDead = false;
+
+    // Set HP and MP to their unmodified max values.
+    // BaseStats.MaxHP/MaxMP are the naked stats before buffs; for an inn rest
+    // this is the correct cap (buffs don't inflate the inn heal ceiling).
+    BaseStats.CurrentHP = BaseStats.MaxHP;
+    BaseStats.CurrentMP = BaseStats.MaxMP;
+
+    UE_LOG(LogTemp, Log,
+        TEXT("AVBaseCharacter [%s]: FullRestore() — HP %.0f/%0.f, MP %.0f/%.0f."),
+        *GetName(),
+        BaseStats.CurrentHP, BaseStats.MaxHP,
+        BaseStats.CurrentMP, BaseStats.MaxMP);
+}
+
+
+// =============================================================================
 // COMBAT  -  MP
 // =============================================================================
 

@@ -71,10 +71,10 @@ public:
      * Resolves display text, checks companion comment, fires OnExamineTriggered,
      * and fires the OnExaminePopupRequested BIE.
      */
-    virtual void Interact_Implementation(APlayerController* PlayerController) override;
+    virtual void Interact_Implementation(AVValdruunPlayerController* PlayerController) override;
 
     /** Returns false if current chapter < ExamineData->RequiredChapter. */
-    virtual bool CanInteract_Implementation(APlayerController* PlayerController) const override;
+    virtual bool CanInteract_Implementation(AVValdruunPlayerController* PlayerController) const override;
 
     // ------------------------------------------------------------------
     // Blueprint-implementable event

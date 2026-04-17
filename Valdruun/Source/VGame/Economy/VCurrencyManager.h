@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Core/VGameEventDispatcher.h"   // FVOnGoldChanged, FVOnUnveiledMarksChanged
 #include "VCurrencyManager.generated.h"
 
 
@@ -14,24 +15,8 @@ class UVSaveManager;
 // DELEGATES
 // =============================================================================
 
-/**
- * Broadcast whenever the Gold balance changes (add or spend).
- * VCurrencyWidget binds this to update the gold display and trigger a pulse.
- *
- * @param NewAmount  The new gold total after the change.
- * @param Delta      How much was added (positive) or spent (negative).
- */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnGoldChanged, int32, NewAmount, int32, Delta);
-
-/**
- * Broadcast whenever the Unveiled Marks balance changes.
- * Note: VInventoryComponent::OnGoldChanged does NOT cover Unveiled Marks.
- * This is the only delegate that fires for mark changes.
- *
- * @param NewAmount  The new Unveiled Marks total.
- * @param Delta      Amount added (positive) or spent (negative).
- */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnUnveiledMarksChanged, int32, NewAmount, int32, Delta);
+// FVOnGoldChanged and FVOnUnveiledMarksChanged are declared in VGameEventDispatcher.h.
+// Include that header to use them. Declaring them here would cause a redefinition error.
 
 
 // =============================================================================

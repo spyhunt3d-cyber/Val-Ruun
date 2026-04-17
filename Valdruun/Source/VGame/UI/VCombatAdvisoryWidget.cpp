@@ -1,4 +1,4 @@
-#include "Companions/VCombatAdvisoryWidget.h"
+#include "UI/VCombatAdvisoryWidget.h"
 #include "VGameConstants.h"   // CombatAdvisoryAutoDismissSeconds
 
 // ─────────────────────────────────────────────────────────────────────────────

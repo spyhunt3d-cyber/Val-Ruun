@@ -190,7 +190,7 @@ private:
      * @param FinishedSceneID  The ID of the scene that just finished.
      */
     UFUNCTION()
-    void HandleCinematicFinished(FName FinishedSceneID);
+    void HandleCinematicFinished(FName CinematicID, bool bWasSkipped);
 
 
     // ─────────────────────────────────────────────────────────────────────

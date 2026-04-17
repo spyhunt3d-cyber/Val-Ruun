@@ -209,6 +209,52 @@ TArray<FName> UVQuestManager::GetAllCompletedQuestIDs() const
     return CompletedQuests.Array();
 }
 
+void UVQuestManager::SetTrackedQuest(FName QuestID)
+{
+    // Allow NAME_None to clear the tracked quest.
+    if (TrackedQuestID == QuestID)
+    {
+        return; // Already tracking this quest — nothing to do.
+    }
+
+    TrackedQuestID = QuestID;
+    OnTrackedQuestChanged.Broadcast(QuestID);
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVQuestManager: Tracked quest changed to '%s'."),
+        *QuestID.ToString());
+}
+
+UVQuestData* UVQuestManager::GetQuestData(FName QuestID) const
+{
+    // GetActiveQuestInstance returns an empty (IsValid()==false) instance if
+    // the quest is not currently active — guard before dereferencing QuestData.
+    const FVQuestInstance Instance = GetActiveQuestInstance(QuestID);
+    return Instance.IsValid() ? Instance.QuestData.Get() : nullptr;
+}
+
+int32 UVQuestManager::GetActiveObjectiveIndex(FName QuestID) const
+{
+    // Return the index of the first objective in the list that has NOT been
+    // completed yet. If all are done (or the quest is invalid), return 0.
+    const FVQuestInstance Instance = GetActiveQuestInstance(QuestID);
+    if (!Instance.IsValid() || !Instance.QuestData)
+    {
+        return 0;
+    }
+
+    const TArray<FName>& ObjectiveIDs = Instance.QuestData->ObjectiveIDs;
+    for (int32 i = 0; i < ObjectiveIDs.Num(); ++i)
+    {
+        if (!Instance.CompletedObjectiveIDs.Contains(ObjectiveIDs[i]))
+        {
+            return i;
+        }
+    }
+    // All objectives completed — clamp to last index.
+    return FMath::Max(0, ObjectiveIDs.Num() - 1);
+}
+
 bool UVQuestManager::IsObjectiveComplete(FName QuestID, FName ObjectiveID) const
 {
     const int32 Index = FindActiveQuestIndex(QuestID);

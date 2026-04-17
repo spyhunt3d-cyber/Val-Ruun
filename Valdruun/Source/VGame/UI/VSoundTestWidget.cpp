@@ -1,5 +1,6 @@
 #include "UI/VSoundTestWidget.h"
 #include "Audio/VAudioManager.h"
+#include "Audio/VMusicLayer.h"
 #include "Save/VSaveManager.h"
 #include "Save/VValdruunSaveGame.h"
 
@@ -65,8 +66,18 @@ void UVSoundTestWidget::UnlockTrack(UObject* World, FName TrackID, FName ZoneID)
     }
 
     // Read the current save, update the SoundTestData block, write back.
-    FVProtagonistSaveData& ProtagData = SaveMgr->GetMutableProtagonistSaveData();
-    FVSoundTestSaveData&   SoundData  = ProtagData.SoundTestData;
+    // GetSlotSaveData(3) returns the auto-save slot's UObject — we write to it
+    // in-place so the next MarkDirty() + auto-save flush persists the unlock.
+    UVValdruunSaveGame* SaveSlot = SaveMgr->GetSlotSaveData(3);
+    if (!SaveSlot) SaveSlot = SaveMgr->GetSlotSaveData(0);
+    if (!SaveSlot)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("VSoundTestWidget::UnlockTrack — no save slot found, unlock lost."));
+        return;
+    }
+
+    FVSoundTestSaveData& SoundData = SaveSlot->ProtagonistData.SoundTestData;
 
     // Idempotent — ignore if already unlocked.
     if (SoundData.UnlockedTrackIDs.Contains(TrackID))
@@ -78,7 +89,7 @@ void UVSoundTestWidget::UnlockTrack(UObject* World, FName TrackID, FName ZoneID)
     SoundData.TrackFirstHeardZone.Add(TrackID, ZoneID);
 
     // Mark the save dirty so the next auto-save or manual save persists the unlock.
-    SaveMgr->MarkSaveDirty();
+    SaveMgr->MarkDirty();
 }
 
 
@@ -98,25 +109,37 @@ void UVSoundTestWidget::RefreshTrackList()
         ? GetGameInstance()->GetSubsystem<UVSaveManager>()
         : nullptr;
 
-    const FVSoundTestSaveData* SoundData = SaveMgr
-        ? &SaveMgr->GetProtagonistSaveData().SoundTestData
+    UVValdruunSaveGame* SaveSlot = SaveMgr ? SaveMgr->GetSlotSaveData(3) : nullptr;
+    if (!SaveSlot && SaveMgr) SaveSlot = SaveMgr->GetSlotSaveData(0);
+
+    const FVSoundTestSaveData* SoundData = SaveSlot
+        ? &SaveSlot->ProtagonistData.SoundTestData
         : nullptr;
 
-    // Build entry list from every registered track in VAudioManager.
+    // Build entry list from every registered regional music asset.
+    // Each region's KingdomID is treated as the TrackID — the Sound Test plays
+    // the ambient (Layer 1) track for the selected kingdom.
     TArray<FVSoundTestEntry> Entries;
-    const TArray<FName>& AllTrackIDs = CachedAudioManager->GetAllMusicTrackIDs();
-    Entries.Reserve(AllTrackIDs.Num());
+    Entries.Reserve(CachedAudioManager->AllRegionalMusicData.Num());
 
-    for (const FName& TrackID : AllTrackIDs)
+    for (const TObjectPtr<UVRegionalMusicData>& RegionalData : CachedAudioManager->AllRegionalMusicData)
     {
+        if (!RegionalData || RegionalData->KingdomID.IsNone())
+        {
+            continue;
+        }
+
+        const FName TrackID = RegionalData->KingdomID;
+
         FVSoundTestEntry Entry;
         Entry.TrackID   = TrackID;
         Entry.bIsUnlocked = SoundData && SoundData->UnlockedTrackIDs.Contains(TrackID);
 
         if (Entry.bIsUnlocked)
         {
-            Entry.DisplayTitle   = CachedAudioManager->GetTrackDisplayTitle(TrackID);
-            Entry.FlavorText     = CachedAudioManager->GetTrackFlavorText(TrackID);
+            // Use the region's display name as the track title.
+            Entry.DisplayTitle = RegionalData->DisplayName;
+            Entry.FlavorText   = FText::GetEmpty(); // No per-track flavor text in VAudioManager
             Entry.FirstHeardZoneID = SoundData
                 ? SoundData->TrackFirstHeardZone.FindRef(TrackID)
                 : NAME_None;
@@ -159,8 +182,9 @@ void UVSoundTestWidget::PlayTrack(FName TrackID)
 
     if (SaveMgr)
     {
-        const FVSoundTestSaveData& SoundData = SaveMgr->GetProtagonistSaveData().SoundTestData;
-        if (!SoundData.UnlockedTrackIDs.Contains(TrackID))
+        UVValdruunSaveGame* SlotData = SaveMgr->GetSlotSaveData(3);
+        if (!SlotData) SlotData = SaveMgr->GetSlotSaveData(0);
+        if (!SlotData || !SlotData->ProtagonistData.SoundTestData.UnlockedTrackIDs.Contains(TrackID))
         {
             UE_LOG(LogTemp, Warning,
                 TEXT("VSoundTestWidget::PlayTrack — '%s' is locked. Ignoring."),
@@ -175,11 +199,13 @@ void UVSoundTestWidget::PlayTrack(FName TrackID)
         StopTrack();
     }
 
-    // Remember which world track was playing so we can restore it on StopTrack().
-    PreviewPreviousTrackID = CachedAudioManager->GetCurrentMusicTrackID();
+    // Remember which kingdom was playing so we can restore it on StopTrack().
+    // VAudioManager is kingdom-based — GetCurrentKingdomID() is the correct API.
+    PreviewPreviousTrackID = CachedAudioManager->GetCurrentKingdomID();
 
     ActiveTrackID = TrackID;
-    CachedAudioManager->PlayMusicTrack(TrackID);
+    // TrackIDs in the Sound Test are kingdom IDs — SetCurrentKingdom() is correct.
+    CachedAudioManager->SetCurrentKingdom(TrackID);
 
     OnTrackStarted(TrackID);
 }
@@ -193,16 +219,16 @@ void UVSoundTestWidget::StopTrack()
 
     ActiveTrackID = NAME_None;
 
-    // Restore world music — if there was a prior world track, resume it.
+    // Restore world music — if there was a prior kingdom, resume it.
     // Otherwise, stop music entirely (world will restart it on next area change).
     if (!PreviewPreviousTrackID.IsNone())
     {
-        CachedAudioManager->PlayMusicTrack(PreviewPreviousTrackID);
+        CachedAudioManager->SetCurrentKingdom(PreviewPreviousTrackID);
         PreviewPreviousTrackID = NAME_None;
     }
     else
     {
-        CachedAudioManager->StopMusic();
+        CachedAudioManager->StopAllMusicImmediate();
     }
 
     OnTrackStopped();
@@ -219,7 +245,9 @@ int32 UVSoundTestWidget::GetUnlockedTrackCount() const
         return 0;
     }
 
-    return SaveMgr->GetProtagonistSaveData().SoundTestData.UnlockedTrackIDs.Num();
+    UVValdruunSaveGame* SlotData = SaveMgr->GetSlotSaveData(3);
+    if (!SlotData) SlotData = SaveMgr->GetSlotSaveData(0);
+    return SlotData ? SlotData->ProtagonistData.SoundTestData.UnlockedTrackIDs.Num() : 0;
 }
 
 int32 UVSoundTestWidget::GetTotalTrackCount() const
@@ -229,5 +257,7 @@ int32 UVSoundTestWidget::GetTotalTrackCount() const
         return 0;
     }
 
-    return CachedAudioManager->GetAllMusicTrackIDs().Num();
+    // Total tracks = total number of regional music data assets registered.
+    // Each kingdom contributes one Sound Test entry (its ambient Layer 1 track).
+    return CachedAudioManager->AllRegionalMusicData.Num();
 }

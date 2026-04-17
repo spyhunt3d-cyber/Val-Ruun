@@ -287,6 +287,24 @@ public:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Progression")
 	void OnLeveledUp(int32 NewLevel);
 
+	/**
+	 * Bring a dead character back to life with 0 current HP.
+	 * Clears bIsDead so Heal() calls can restore HP afterward.
+	 * After calling Revive(), always follow with Heal(Amount) to restore HP.
+	 * VItemCombatUse (ReviveDust) uses this to respect the protected bIsDead field.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void Revive();
+
+	/**
+	 * Fully restore this character's HP and MP to their maximum values.
+	 * Also clears bIsDead so downed characters are revived.
+	 * Used by VInnRestSequenceWidget on inn rest — all party members are
+	 * fully healed without consuming items or triggering combat logic.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void FullRestore();
+
 
 protected:
 

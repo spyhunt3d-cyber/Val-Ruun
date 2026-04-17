@@ -3343,6 +3343,18 @@ namespace ValdruunConstants
      */
     constexpr float LoreItemReaderAutoDismissSeconds = 5.0f;
 
+    /**
+     * Minimum allowed auto-advance delay in seconds (clamps SetAutoAdvance input).
+     * Below this threshold a page advance would feel like a flash cut.
+     */
+    constexpr float LoreReaderAutoAdvanceMinSeconds = 1.0f;
+
+    /**
+     * Maximum allowed auto-advance delay in seconds (clamps SetAutoAdvance input).
+     * Above this threshold the reader feels unresponsive.
+     */
+    constexpr float LoreReaderAutoAdvanceMaxSeconds = 30.0f;
+
 
     // ─────────────────────────────────────────────────────────────────────────────
     // DYNAMIC DIFFICULTY ADJUSTER (Phase 81)
@@ -3524,6 +3536,8 @@ namespace ValdruunConstants
     constexpr float GuildQuestTimerWarnSeconds         = 300.0f;   // 5 minutes
     /** Seconds remaining at which the timer bar turns red (critical state). */
     constexpr float GuildQuestTimerCriticalSeconds     = 60.0f;    // 1 minute
+    /** How often (in real seconds) the timer widget checks for quest expiry. */
+    constexpr float QuestExpiryCheckIntervalSeconds    = 360.0f;   // 6 minutes
 
     // ── Phase 85 — Follow Formation, Loot Despawn, Puzzle Hints, UI ──────────
 

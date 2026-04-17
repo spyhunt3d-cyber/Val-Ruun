@@ -466,9 +466,19 @@ private:
     FName TriggeredSceneID;
 
     /**
-     * Delegate handle for VCampfireSystem::OnCampfireSceneTriggered.
-     * Bound in StepCheckCampfireScene(), unbound after the scene ID is captured
-     * to prevent a permanent binding on a one-shot event.
+     * True while OnCampfireSceneTriggered is bound via AddDynamic.
+     * Set in StepCheckCampfireScene(), cleared after RemoveDynamic.
+     * Cannot use FDelegateHandle — OnCampfireSceneTriggered is a
+     * DECLARE_DYNAMIC_MULTICAST_DELEGATE that only supports AddDynamic/RemoveDynamic.
      */
-    FDelegateHandle CampfireSceneDelegateHandle;
+    bool bCampfireDelegateBound = false;
+
+    /**
+     * Receives the scene ID broadcast by VCampfireSystem::OnCampfireSceneTriggered.
+     * Must be a UFUNCTION — dynamic multicast delegates require named UE reflection
+     * functions for binding, not lambdas.
+     * Bound temporarily in StepCheckCampfireScene() and unbound immediately after.
+     */
+    UFUNCTION()
+    void HandleCampfireSceneTriggered(FName SceneID);
 };

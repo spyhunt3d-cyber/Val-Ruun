@@ -100,7 +100,7 @@ public:
      * @param HintText        Label to display near the ring.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Tutorial|Highlight")
-    void OnHighlightShown(FVector2D ScreenPosition, FText HintText);
+    void OnHighlightShown(FVector2D ScreenPosition, const FText& HintText);
 
     /**
      * Fired when the highlight is cleared (either by ClearHighlight or

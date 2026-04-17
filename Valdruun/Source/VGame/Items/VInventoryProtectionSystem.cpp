@@ -112,15 +112,14 @@ int32 UVInventoryProtectionSystem::GetAddableCount(const UVItemData* ItemData,
     case EVItemType::Consumable:
         return StackLimitConsumable;
 
-    case EVItemType::CraftingMaterial:
+    case EVItemType::Material:
         return StackLimitCraftingMaterial;
 
     case EVItemType::KeyItem:
         return StackLimitKeyItem;
 
     case EVItemType::Weapon:
-    case EVItemType::Armor:
-    case EVItemType::Accessory:
+    case EVItemType::Equipment:
         return StackLimitEquipment;
 
     case EVItemType::Lore:

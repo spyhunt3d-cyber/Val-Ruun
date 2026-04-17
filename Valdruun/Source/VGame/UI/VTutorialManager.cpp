@@ -138,7 +138,7 @@ void UVTutorialManager::TryFireTutorial(FName TutorialID)
     }
 
     // Look up the data asset. If it hasn't been registered, log and bail.
-    UVTutorialData* const* Found = TutorialRegistry.Find(TutorialID);
+    const TObjectPtr<UVTutorialData>* Found = TutorialRegistry.Find(TutorialID);
     if (!Found || !IsValid(*Found))
     {
         UE_LOG(LogTemp, Warning,

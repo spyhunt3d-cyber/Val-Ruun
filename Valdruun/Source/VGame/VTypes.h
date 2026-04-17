@@ -577,24 +577,60 @@ namespace VKingdomIDs
 
 namespace VCityIDs
 {
-    const FName Firstaria    = FName("Firstaria");
-    const FName Traderna     = FName("Traderna");
-    const FName Fraterna     = FName("Fraterna");
-    const FName Irongate     = FName("Irongate");
-    const FName Tidegate     = FName("Tidegate");
-    const FName Dawnmere     = FName("Dawnmere");
-    const FName Duskfall     = FName("Duskfall");
-    const FName Cloudfall    = FName("Cloudfall");
-    const FName Maulvast     = FName("Maulvast");
-    const FName Scorchwall   = FName("Scorchwall");
-    const FName Vaerholm     = FName("Vaerholm");
-    const FName Durmvast     = FName("Durmvast");
-    const FName Kelvoss      = FName("Kelvoss");
-    const FName Aethonvel    = FName("Aethonvel");
-    const FName Rimvalrest   = FName("Rimvalrest");
-    const FName Marecove     = FName("Marecove");
-    const FName Noxhaven     = FName("Noxhaven");
-    const FName Ferakhulgate = FName("Ferakhulgate");
+    // ── Selmyra ──────────────────────────────────────────────────────────────
+    inline const FName Firstaria    = FName("Firstaria");
+    inline const FName Traderna     = FName("Traderna");
+    inline const FName Fraterna     = FName("Fraterna");
+
+    // ── Rimvael ──────────────────────────────────────────────────────────────
+    inline const FName Frostmark    = FName("Frostmark");
+    inline const FName Iceveil      = FName("Iceveil");
+    inline const FName Vethkarr     = FName("Vethkarr");
+
+    // ── Aethori ──────────────────────────────────────────────────────────────
+    inline const FName Gusthaven    = FName("Gusthaven");
+    inline const FName Cloudfall    = FName("Cloudfall");
+    inline const FName Solanthi     = FName("Solanthi");
+
+    // ── Maren ────────────────────────────────────────────────────────────────
+    inline const FName Shallowfen   = FName("Shallowfen");
+    inline const FName Tidegate     = FName("Tidegate");
+    inline const FName Thymerel     = FName("Thymerel");
+
+    // ── Embral ───────────────────────────────────────────────────────────────
+    inline const FName Cinderhollow = FName("Cinderhollow");
+    inline const FName Scorchwall   = FName("Scorchwall");
+    inline const FName Korratheum   = FName("Korratheum");
+
+    // ── Durmghal ─────────────────────────────────────────────────────────────
+    inline const FName Deepvein     = FName("Deepvein");
+    inline const FName Irongate     = FName("Irongate");
+    inline const FName DurmghalDeep = FName("DurmghalDeep");
+
+    // ── Lumaveth ─────────────────────────────────────────────────────────────
+    inline const FName Dawnmere     = FName("Dawnmere");
+    inline const FName TheFirstlight= FName("TheFirstlight");
+    inline const FName LumavethPrime= FName("LumavethPrime");
+
+    // ── Noxvael ──────────────────────────────────────────────────────────────
+    inline const FName Veilwatch    = FName("Veilwatch");
+    inline const FName Duskfall     = FName("Duskfall");
+    inline const FName NoxvaelDepths= FName("NoxvaelDepths");
+
+    // ── Ferakhul ─────────────────────────────────────────────────────────────
+    inline const FName Pridefields  = FName("Pridefields");
+    inline const FName Thornreach   = FName("Thornreach");
+    inline const FName Maulvast     = FName("Maulvast");
+
+    // ── Legacy names (kept for compatibility) ────────────────────────────────
+    inline const FName Vaerholm     = FName("Vaerholm");
+    inline const FName Durmvast     = FName("Durmvast");
+    inline const FName Kelvoss      = FName("Kelvoss");
+    inline const FName Aethonvel    = FName("Aethonvel");
+    inline const FName Rimvalrest   = FName("Rimvalrest");
+    inline const FName Marecove     = FName("Marecove");
+    inline const FName Noxhaven     = FName("Noxhaven");
+    inline const FName Ferakhulgate = FName("Ferakhulgate");
 }
 
 
