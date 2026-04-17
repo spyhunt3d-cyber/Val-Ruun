@@ -11,6 +11,7 @@
 #include "Combat/VCombatComponent.h"
 #include "Combat/VStatusEffectManager.h"
 #include "World/VDifficultySubsystem.h"
+#include "VGameConstants.h"         // ValdruunConstants:: AI threshold constants
 
 // UE5 helper  -  lets us call GetGameInstance() from a non-AActor context.
 #include "Kismet/GameplayStatics.h"
@@ -206,6 +207,11 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* InCharacter)
 
         if (SelectedSkill)
         {
+            // Telegraph the chosen action to VTurnOrderWidget via the enemy's
+            // portrait icon. Called before ExecuteAISkill so the icon is visible
+            // during the brief "action confirmation" frame before animation starts.
+            EnemyChar->SetPendingIntent(SelectedSkill);
+
             // Put skill on cooldown immediately (before BIE fires) so the
             // cooldown is registered even if Blueprint execution is interrupted.
             DecisionTree->RegisterSkillUsed(SelectedSkill);
@@ -235,6 +241,28 @@ void AVEnemyAIController::HandleTurnBegun(AVBaseCharacter* InCharacter)
     // ── Legacy path (no SkillSet) ─────────────────────────────────────────
     // Choose what type of action to take based on difficulty rules.
     EVAIActionType ChosenAction = SelectAction(EnemyChar, Target, CurrentDifficulty);
+
+    // Telegraph the chosen action type as an intent icon.
+    // EVAIActionType is a coarser categorisation than EVEnemySkillType; map it
+    // to the closest intent type for portrait display purposes.
+    switch (ChosenAction)
+    {
+        case EVAIActionType::BasicAttack:
+            EnemyChar->SetPendingIntentType(EVActionIntentType::PhysicalAttack);
+            break;
+        case EVAIActionType::ElementalSkill:
+            EnemyChar->SetPendingIntentType(EVActionIntentType::MagicAttack);
+            break;
+        case EVAIActionType::StatusSkill:
+            EnemyChar->SetPendingIntentType(EVActionIntentType::MagicAttack);
+            break;
+        case EVAIActionType::HealSelf:
+            EnemyChar->SetPendingIntentType(EVActionIntentType::Buff);
+            break;
+        default:
+            EnemyChar->SetPendingIntentType(EVActionIntentType::PhysicalAttack);
+            break;
+    }
 
     // Hand off to Blueprint for skill animation, damage application,
     // and action economy resolution (UsePrimaryAction / EndTurn).

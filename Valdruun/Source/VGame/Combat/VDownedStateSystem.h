@@ -129,7 +129,7 @@ public:
      * @param MaxDownedTurns How many turns a character can be downed. Default 3.
      */
     UFUNCTION(BlueprintCallable, Category = "Combat|Downed")
-    void TickDownedTimers(int32 CurrentTurn, int32 MaxDownedTurns = 3);
+    void TickDownedTimers(int32 CurrentTurn, int32 InMaxDownedTurns = 3);
 
     // ─── Queries ──────────────────────────────────────────────────────────────
 
@@ -150,7 +150,7 @@ public:
      * Returns -1 if the character is not currently downed.
      */
     UFUNCTION(BlueprintPure, Category = "Combat|Downed")
-    int32 GetDownedTurnsRemaining(AVBaseCharacter* Character, int32 MaxDownedTurns = 3) const;
+    int32 GetDownedTurnsRemaining(AVBaseCharacter* Character, int32 InMaxDownedTurns = 3) const;
 
     /** Returns the current combat state (Active / Downed / Revived / Dead) for a character. */
     UFUNCTION(BlueprintPure, Category = "Combat|Downed")

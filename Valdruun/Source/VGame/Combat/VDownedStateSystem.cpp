@@ -157,7 +157,7 @@ bool UVDownedStateSystem::AttemptRevive(AVBaseCharacter* Downed, AVBaseCharacter
     return true;
 }
 
-void UVDownedStateSystem::TickDownedTimers(int32 CurrentTurn, int32 MaxDownedTurns)
+void UVDownedStateSystem::TickDownedTimers(int32 CurrentTurn, int32 InMaxDownedTurns)
 {
     // Collect characters whose timer has expired — avoid modifying DownedEntries mid-iteration.
     TArray<AVBaseCharacter*> ToKill;
@@ -169,7 +169,7 @@ void UVDownedStateSystem::TickDownedTimers(int32 CurrentTurn, int32 MaxDownedTur
 
         Entry.TurnsSpentDowned = CurrentTurn - Entry.TurnDownedAt;
 
-        if (Entry.TurnsSpentDowned >= MaxDownedTurns)
+        if (Entry.TurnsSpentDowned >= InMaxDownedTurns)
         {
             ToKill.Add(Character);
         }
@@ -210,11 +210,11 @@ TArray<AVBaseCharacter*> UVDownedStateSystem::GetDownedCharacters() const
 }
 
 int32 UVDownedStateSystem::GetDownedTurnsRemaining(AVBaseCharacter* Character,
-                                                    int32 MaxDownedTurns) const
+                                                    int32 InMaxDownedTurns) const
 {
     const FVDownedEntry* Entry = FindDownedEntryConst(Character);
     if (!Entry) { return -1; }
-    return FMath::Max(0, MaxDownedTurns - Entry->TurnsSpentDowned);
+    return FMath::Max(0, InMaxDownedTurns - Entry->TurnsSpentDowned);
 }
 
 EVCharacterCombatState UVDownedStateSystem::GetCombatState(AVBaseCharacter* Character) const
