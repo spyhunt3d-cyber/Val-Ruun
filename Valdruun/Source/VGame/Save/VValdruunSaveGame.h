@@ -518,6 +518,52 @@ struct FVWorldSaveData
      */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     int32 ResonanceDiscsFound = 0;
+
+    // ── Phase 91 additions ────────────────────────────────────────────────
+
+    /**
+     * Zone IDs the player has visited this playthrough.
+     * Restored into VZoneManager::RestoreFromSaveData() on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> VisitedZoneIDs;
+
+    /**
+     * The zone the player was in at save time.
+     * Passed as SavedCurrentZoneID to VZoneManager::RestoreFromSaveData().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    FName CurrentZoneID = NAME_None;
+
+    /**
+     * Boss IDs defeated this playthrough.
+     * Restored into VPostBossWorldState on load so world-state changes persist.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> DefeatedBossIDs;
+
+    /**
+     * Maps ZoneID → BossID for post-boss world state changes.
+     * Written by VPostBossWorldState::SaveToSaveData() before writing.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, FName> ZoneBossMap;
+
+    /**
+     * Veilbound NPCs the player has exposed this playthrough.
+     * Restored into VVeilboundDetectionSystem::RestoreFromSaveData() on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TArray<FName> ExposedVeilboundIDs;
+
+    /**
+     * Per-zone weather state.
+     * Value = uint8 cast of EVWeatherType (same uint8 pattern as RegionRevealStates).
+     * TMap<FName, EVWeatherType> cannot be serialized directly by USaveGame.
+     * VWeatherSystem::RestoreFromSaveData() expects the enum; VSaveManager casts on both sides.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, uint8> ZoneWeather;
 };
 
 
@@ -1187,6 +1233,30 @@ public:
     UPROPERTY(BlueprintReadWrite, Category = "Quests")
     TArray<FName> FirstCityVisitIDs;
 
+    /**
+     * Companion personal quest active stages at save time.
+     * Key = CompanionID. Value = StageID of the active (uncompleted) stage.
+     * Written by iterating VPersonalQuestTracker active companion IDs.
+     * Restored into VPersonalQuestTracker::RestoreFromSaveData() on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TMap<FName, FName> PersonalQuestActiveStages;
+
+    /**
+     * CompanionIDs whose personal quests are fully complete.
+     * Restored into VPersonalQuestTracker::RestoreFromSaveData() on load.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TArray<FName> PersonalQuestCompleted;
+
+    /**
+     * RumorIDs the player has read on the Rumor Board this playthrough.
+     * Restored into VRumorBoard::RestoreFromSaveData() on load.
+     * Board CONTENTS are not saved — they reset per city visit.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Quests")
+    TArray<FName> ReadRumorIDs;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // CITY STANDING
@@ -1218,6 +1288,22 @@ public:
      */
     UPROPERTY(BlueprintReadWrite, Category = "Guild")
     TArray<FName> ActiveCommissionIDs;
+
+    /**
+     * All-time Unveiled Marks accumulated since the start of this playthrough.
+     * Managed by VUnveiledRankManager for rank-advancement threshold math.
+     * Written by VUnveiledRankManager::GetCumulativeMarksForSave().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Guild")
+    int32 CumulativeUnveiledMarks = 0;
+
+    /**
+     * Quest completion counts per tier, used by VUnveiledRankManager for rank gating.
+     * Key = EVQuestTier cast to int32. Value = completed quest count for that tier.
+     * Written by VUnveiledRankManager::GetQuestCountsForSave().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Guild")
+    TMap<int32, int32> QuestCountsPerTier;
 
 
     // ─────────────────────────────────────────────────────────────────────
