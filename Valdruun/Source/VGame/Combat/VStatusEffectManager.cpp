@@ -329,9 +329,19 @@ void UVStatusEffectManager::ApplyStatModifiers(FVCharacterStats& InOutStats) con
 		InOutStats.DEF *= (1.0f - ValdruunConstants::FrenzyDEFPenalty);
 	}
 
-	// Phase 4 TODO: Add Accuracy field to FVCharacterStats, then apply:
-	//   Dizzy: Accuracy -= ValdruunConstants::DizzyAccuracyPenalty  (0.30)
-	//   Blind: Accuracy -= ValdruunConstants::BlindAccuracyPenalty  (0.40)
+	// ── Dizzy: reduces hit-chance by 30% ─────────────────────────────────────
+	// Multiplicative so it stacks cleanly with Blind and weather penalties.
+	if (HasEffect(EVStatusEffect::Dizzy))
+	{
+		InOutStats.Accuracy *= (1.0f - ValdruunConstants::DizzyAccuracyPenalty);
+	}
+
+	// ── Blind: reduces hit-chance by 40% ─────────────────────────────────────
+	// Stacks multiplicatively with Dizzy: both active → 0.70 × 0.60 = 0.42.
+	if (HasEffect(EVStatusEffect::Blind))
+	{
+		InOutStats.Accuracy *= (1.0f - ValdruunConstants::BlindAccuracyPenalty);
+	}
 }
 
 

@@ -167,7 +167,139 @@ Cities: Thornreach (coastal trade city, most diverse in Val'Ruun), Pridefields (
 Race: Ferali — demi-human beastkin across 5+ clans: Lionmane, Graypack, Foxfen, Stonepaw, Swiftcrest
 Biome: Central-south savanna and jungle — vast grasslands transitioning to dense rainforest
 
-Secret: Spiritborn shamans in full internal panic. Riftborn appearing in deep jungle in organized patterns — they're not wandering, they're converging. Something at the deepest jungle point is broadcasting a Null frequency. The Great Alpha is preparing for war but doesn't know who to fight.
+Secret: Spiritborn shamans in full internal panic. Riftborn appearing in deep jungle in organized patterns — they're not wandering, they're converging. Something at the deepest jungle point is broadcasting a Null frequency. The Great Alpha is preparing for war but doesn't know who to fight. The shamans have a name for what they're feeling: "The First Bone is dreaming." They don't explain what that means to outsiders.
+
+---
+
+## Civilizational Roots — Architecture, Religion & Culture
+
+Each kingdom's culture, architecture, and religion evolved from a distinct real-world civilizational DNA. These are grounding references for art direction, dialogue tone, and world-building consistency — not direct copies, but aesthetic and structural anchors that give each kingdom a felt authenticity.
+
+---
+
+### Selmyra — Renaissance Italy + Late Roman Republic
+
+**Real-World Anchor:** Renaissance Florence and Venice, filtered through late Roman civic tradition.
+
+**Architecture:** Stone basilicas with wide colonnaded facades, open civic plazas designed for public gathering and political spectacle. Traderna's covered market loggia run for entire city blocks — arched stone arcades where merchants operate regardless of weather. Fraterna's government district uses stepped forum design: rising tiers of civic importance the closer you get to the Veiled Throne. Canal-adjacent construction in Traderna echoes Venice; water traffic is as important as foot traffic. Every major building has an inscription carved above its entrance — Selmyrans document everything in stone.
+
+**Religion & Ritual:** The most academically developed Woven Faith expression in Val'Ruun. Fraterna hosts the largest Loomkeeper academy — part seminary, part university — where elemental theology is debated, contested, and published. Religious art is commissioned competitively; the finest tapestry weavers in Val'Ruun work exclusively on Loomkeeper contracts. Selmyrans argue about theology the way others argue about politics. The Sevenfold Weave is actively interpreted and re-interpreted. There are currently eleven competing "correct" translations of the same passage.
+
+**Economy & Daily Life:** Banking houses in Fraterna issue letters of credit accepted across six kingdoms — the closest thing Val'Ruun has to a financial system. Merchant patronage is how political power is actually exercised; the Veiled Throne endorses, but the banking families fund. The guild system layers over everything: craft, trade, transport, and information all flow through licensed guilds with their own courts and charters.
+
+---
+
+### Rimvael Ascendancy — Norse/Viking + Sámi Indigenous
+
+**Real-World Anchor:** Norse and Viking culture for the warrior-sailor tradition; Sámi indigenous culture for the deep relationship with ice, silence, and animal-spirit communion.
+
+**Architecture:** Surface structures use dragon-prow construction — curved timber fascias at every roofline that end in carved animal heads, a form language that says "this building is a vessel." Interior halls are carved downward into glacier ice, illuminated by resonance-crystal panels that emit cold blue light. Rune-stones mark every border, every battlefield, every significant burial. Ring-forts — circular wooden palisades — surround every settlement as a secondary defensive layer even when the glacier walls are sufficient. The Rimvael build as though attack is always coming.
+
+**Religion & Ritual:** The Unnamed White — ice, silence, painful truth — is the primary spirit power in Rimvael. Most kingdoms treat their Spiritborn with reverence; the Rimvael treat theirs with a kind of severe respect, like an elder who will hurt you for your own good. Funerary practice: honored dead are interred in the glacier itself, sealed in ice-niches where they are preserved indefinitely. Families visit annually. The Frozen Sovereign is rumored to be one such preserved ancestor, still ruling. No one asks directly. The dead are never cremated — fire is the enemy of memory.
+
+**Economy & Daily Life:** Trade conducted through a tribute model — negotiation is aggressive, and the Rimvael expect the other party to push back. A deal struck without resistance is considered a bad deal by both parties. Ice-coast maritime tradition means the Rimvael are exceptional sailors in extreme conditions no other kingdom's ships can survive. They export cold-preserved goods, ice-harvested minerals, and knowledge of northern passage routes that other kingdoms cannot safely navigate.
+
+---
+
+### Aethori Concordat — Ancient Greece (Athenian Polis + Minoan Sea-City)
+
+**Real-World Anchor:** Athenian democratic structure for governance; Minoan palace-culture's relationship with height and view for architecture; Greek oracular tradition for the Windcaller role.
+
+**Architecture:** White stone colonnades are the dominant form — Aethori find enclosed ceilings distressing, so roofs are rare and always partially open. Sky-island structures are built on the cliff edges with deliberate exposure to wind; no building's primary entrance faces away from open sky. Open agora platforms serve as civic center, market, and religious space simultaneously. Every structure has a "view corridor" — a deliberate gap in the architecture that frames a specific skyward view, considered a design requirement rather than an accident. Amphitheater-style communal spaces are carved directly into the island's natural rock.
+
+**Religion & Ritual:** Vael (wind/communication/freedom) is the dominant Spiritborn. Windcallers function as oracles: they read air current patterns, atmospheric disturbance, and the movement of birds as prophetic text. The Concordat's major political decisions require a Windcaller's reading first — not as absolute authority, but as framing for debate. The assembly is always held in open air, never indoors; a closed-room meeting is considered a meeting with something to hide. Prayer is a form of broadcast — spoken aloud, carried on wind, sent outward rather than upward.
+
+**Economy & Daily Life:** Sky-island positioning controls the air currents the way Greece controlled sea lanes — whoever holds certain sky-island passes controls where wind-borne trade can travel most efficiently. The Aethori charge transit tolls in the form of information exchange rather than coin; they want to know what's moving, where, and why. Their merchant class is also their intelligence class; there is no distinction.
+
+---
+
+### Maren Tidal Court — Polynesian Seafarers + Phoenician Merchant Culture
+
+**Real-World Anchor:** Polynesian navigation tradition and island-hierarchy social structure; Phoenician neutral-merchant-city diplomatic identity.
+
+**Architecture:** Tidegate's surface city is modular floating platforms lashed together with thick reef-rope — sections can be added, removed, or repositioned as tidal patterns shift. Nothing is permanently fixed to the ocean floor by choice. Deep Thymerel uses wave-carved stone halls cut directly into canyon walls, with bioluminescent coral embedded into wall niches as permanent lighting that dims and brightens with tide cycles. Canoe-hull roof shapes — curved, elongated, tapered at both ends — are the dominant architectural form whether on the surface or deep below. The ocean is the architect; Maren builders respond to it rather than override it.
+
+**Religion & Ritual:** Navigation is prayer. Ocean current charts are sacred texts; the act of plotting a course is a devotional practice. The deeper you descend, the closer you are to Selvaith (river/rain/ocean tides) — the primary Spiritborn of the Maren. Surface-dwellers worship at tide shrines above water; deep-dwellers conduct full-submersion rituals of descent in the darkest trenches. The social distinction between -an/-en surface-dwellers and -al/-ell deep-dwellers isn't just linguistic — it's a religious hierarchy with deep-dwellers considered more spiritually advanced, though they'd never say this to surface-dwellers directly.
+
+**Economy & Daily Life:** The Maren are information brokers by structure. They control trade lanes by knowing where safe passages are and selling that knowledge at premium. Every Maren trading house also operates as an intelligence service. The Deep Regent selling information to multiple parties simultaneously isn't corruption — it's the Maren economic model operating at its highest level. What is unusual is selling it back to the Seraphveil, which even Maren traders consider a step past the acceptable edge.
+
+---
+
+### Embral Dominion — Aztec/Mesoamerican Civilization + Persian Imperial
+
+**Real-World Anchor:** Aztec imperial culture for the volcano-tribute religion and martial society; Persian imperial model for the Ashen Emperor's divine-right despotism and military-technology ambitions.
+
+**Architecture:** Korratheum's palace is suspended over the supervolcano on obsidian-inlaid pillars — the construction is intentionally dangerous as a statement of dominance over the fire below. Obsidian-faced step-pyramids ring the capital, each one the tomb of a previous Ashen Emperor. Eternal flame pillars flank every significant entrance — they have burned continuously for over 400 years, and their extinguishing would be read as a death omen for the empire. Ash-column monuments ring the central plaza: towering pillars embedded with the compressed ash of those who died in the annual Fire Trial, considered honored dead. The architecture says: we do not fear the fire. The fire fears us.
+
+**Religion & Ritual:** The volcano is a deity and demands tribute — not blood sacrifice, but trial. Every Embral noble must survive the annual Fire Trial: a ritual descent into the caldera's outer ring, without protection, for one full hour. Those who return are considered proven; those who do not are considered "accepted." This is the most sacred covenant in Embral culture. The Ashen Emperor's secret deal with the Seraphveil — trading passage for military technology — has broken this covenant. He has made the fire a transaction. The volcano's increasing instability is, in the Embral reading, the fire's answer.
+
+**Economy & Daily Life:** The Embral military-industrial complex produces the finest metalwork in Val'Ruun, obsidian trade goods, and alchemical fire-agents used in every kingdom's warfare. Entry into the Embral weapon trade requires personal relationship with an Ashen-licensed smith — no intermediaries. The vor-clan surname convention (Kaeleth vor Cindar = "of Cindar district") maps to a strict territorial production system: every forge product is stamped with its origin district, and quality is legally guaranteed by the district's honor.
+
+---
+
+### Durmghal Underhome — Scottish/Welsh Mining Culture + Holy Roman Empire Guild City
+
+**Real-World Anchor:** Scottish and Welsh deep-mining tradition for the cultural relationship with stone and the underground; the Holy Roman Empire's guild-city hierarchy (Nuremberg, Augsburg) for the seven-ring social structure.
+
+**Architecture:** The seven concentric rings are not just geography — they are identity. You do not live in Ring Three; you ARE Ring Three. Moving between rings requires guild petition and formal review. Surface-visible architecture (Irongate) uses squat, load-bearing stone construction with no decorative elements — Dwarven aesthetics reject ornament as dishonest. Underground, crystal-bloom panels illuminate halls with shifting blue-white light that the Stonkin call "the mountain's breath." Rune-carved stonework is legal document: contracts, land grants, and criminal records are carved directly into wall surfaces at the relevant location. The mountain is the archive.
+
+**Religion & Ritual:** Thyrruk (earth/stone/underground memory) is the overwhelming primary spirit of Durmghal. The Stonkin believe stone remembers — every stratum of rock is a layer of the world's history, and deep mining is an act of reading. Funerary practice: the honored dead are interred in the ring walls themselves, physically built into the structure. Their contribution becomes load-bearing. The phrase "to be walled in" is the highest Stonkin honor; it is also occasionally used as punishment for the worst crimes, though the distinction is publicly maintained. The Veil Gate in Ring Seven is sealed behind a wall containing eleven dwarves. The official record says they retired.
+
+**Economy & Daily Life:** All trade is mediated by craft-guild membership rank. Outsiders can only legally operate in Ring One (Irongate surface) — every deeper ring requires a sponsoring guild member. The dwarven earned-name system functions as a professional credential: Vosskaal-Gatewatch is not just an honorific, it is a certification of competence that unlocks specific guild privileges. The contaminated-weapons export problem (Phase 87) is so dangerous precisely because the dwarven quality-guarantee system means buyers trust Durmghal steel implicitly.
+
+---
+
+### Lúmaveth — The Eternal Bloom — Celtic Mythology + Arthurian Court
+
+**Real-World Anchor:** Irish and Welsh Celtic mythology for the sacred grove tradition and the nature-as-living-deity theology; Arthurian Grail cycle for the court-drama of hidden corruption beneath a radiant exterior.
+
+**Architecture:** The Luminae Fae do not cut stone — cutting stone is considered an act of violence against the memory held within rock, which they leave to the dwarves. All structures are woven-branch construction: living trees grown into shape over decades, trained by Fae caretakers who sing to the wood. The result is architecture that breathes. Flower-archway city gates are replaced every season as the flowers die; a city's health is visible in the freshness of its gate-flowers. Standing stone circles (grown by the dwarves and gifted to the Fae in the ancient trade-treaties) mark sacred sites across Lúmaveth's western highlands. The Firstlight grove has no built structures at all — it is a clearing, and the clearing is enough.
+
+**Religion & Ritual:** The Firstlight grove is the nemeton — the sacred grove beyond language. Fae priests tend it without speaking inside it. No words, no song, no written notation may be used within the Firstlight boundary. The silence is the prayer. Violating this prohibition is the single offense that gets a Fae expelled from Lúmaveth permanently. The Radiant Queen hiding the Nullrift corruption at the Firstlight roots is, in Fae theology, the worst possible form of sacrilege — she has silenced the grove's distress and called it protection. Sylara's report was theologically correct. The Queen knows this. That's what makes her afraid.
+
+**Economy & Daily Life:** Gold is considered coarse — a Selmyran abstraction. Fae trade is barter of living things: seeds, saplings, rare cuttings, bloom-specimens not found elsewhere, living light-moths that illuminate a room for a season. Fae debt is measured in seasons of service. A Fae who owes you three seasons of service is significantly in your debt; the Fae honor-system around debt is meticulous and binding. The Dawnmere border city exists specifically because the Fae economic system doesn't interface naturally with any other kingdom's — it functions as a translation zone where Fae goods are exchanged for coin that then flows back inward.
+
+---
+
+### Noxvael — The Hollow Throne — Byzantine Court + Ottoman Intelligence Network
+
+**Real-World Anchor:** Byzantine court culture for the inverted, mirror-obsessed, politically opaque governmental style; Ottoman intelligence network (the Sublime Porte's apparatus) for the Umbrel intelligence-as-economy model.
+
+**Architecture:** The inverted city of Noxvael Depths creates immediate spatial disorientation for visitors: what you instinctively call the floor is a hanging platform; what you instinctively call the ceiling is the cavern floor above. The Umbrel have lived this way for so many generations that inversion is their baseline. Mirrors are everywhere — on every surface, at every angle — originally for light-diffusion in the absolute dark, now so deeply integrated into Umbrel culture that a room without mirrors feels dangerously blind. Duskfall on the surface is architecturally conservative by comparison: low buildings, maximum coverage, permanent twilight-zone design that minimizes the number of hours in direct sunlight. The Umbrel find open-sky daylight mildly painful.
+
+**Religion & Ritual:** The Umbrel believe the shadow is the soul — not a metaphor. Your shadow is the truest version of you, the part that cannot lie about your shape. Mirror-contemplation is the primary religious practice: long, silent study of your own reflection to read what your shadow is communicating. The Umbrel interpretation of the Shadow Protagonist is immediate and significant — a person whose shadow IS their entire visible form is someone whose soul has been stripped of the mundane and left only with truth. The protagonist, in Umbrel theology, is terrifying and sacred simultaneously. Cassin has been instructed not to explain this.
+
+**Economy & Daily Life:** The Umbrel export information, never goods. They know the price of everything and sell nothing twice to the same buyer at the same price — because the second sale is worth more, because now they know you'll pay. The Veilwatch intelligence operation is the economic engine of Noxvael: the inverted city's physical security means it has never been compromised. Every diplomatic mission to Noxvael is aware that everything said, done, and implied will be recorded, analyzed, and eventually monetized. This is not considered hostile; it is considered honest.
+
+---
+
+### Ferakhul — The Living Nation — Ancient Egypt
+
+**Real-World Anchor:** Ancient Egyptian civilization — pharaonic divine rulership, animal-deity pantheon, elaborate death-cult and afterlife mythology, monumental sandstone architecture.
+
+**Architecture:** Maulvast is built around the World Ished Tree — the Ferakhul's sacred World Tree, named in their theology after the Ished (the Egyptian Persea tree at Heliopolis where Ra inscribed the names of kings). The tree is not a centerpiece; it is the temple. All city districts radiate outward from it. Massive sandstone step-temple complexes ring Maulvast, each built by a different clan and reflecting that clan's animal-totem aesthetic. Every district entrance is flanked by a monumental guardian statue in the clan's animal form: a recumbent sphinx for Lionmane, a seated jackal for Graypack, a standing hawk-figure for Swiftcrest. Obelisks at every city gate are carved with clan-glyph pictographs — the Ferakhul visual record-keeping system, equivalent to hieroglyphics, developed independently of Old Druun script.
+
+Pridefields: the sacred gathering plains are bordered on the southern edge by the Ferakhul necropolis — a field of stepped mastaba-tombs housing the remains of every Great Alpha and honored Spiritborn shaman. The living actively avoid it. The Graypack shamans visit it constantly. The boundary between city and necropolis is a single unbroken avenue of paired jackal-statues that the Ferakhul call the Path of Remembering.
+
+Deep jungle: the half-buried Vethran temple complex the Ferakhul call the First Bone has been the spiritual anchor of their civilization for 800 years. They built the necropolis around it. They do not know what it is. They know it is old — older than the clans, older than the World Ished Tree, older than any Ferali memory. They believe their first ancestor rests within it. In Ferakhul theology, the First Bone dreaming is a sign of the world's ending. The Spiritborn shamans are not being dramatic.
+
+**Clan-Deity Correspondence:**
+
+| Clan | Egyptian Parallel | Role in Ferakhul Society |
+|---|---|---|
+| **Lionmane** | Sekhmet (war/protection) + Aker (earth guardian lions) | Warriors, city defenders, Sphinx-wardens of sacred sites; provide the military class and the First Bone's outer guard |
+| **Graypack** | Anubis (death rites, judgment, soul-weighing) | Exclusively the shamanic class — every Spiritborn shaman in Ferakhul is Graypack; they conduct all funerary rites and hold the Spiritscale |
+| **Foxfen** | Set (chaos, desert, pragmatic survival — not villainy) | Traders, scouts, intelligence operatives; chaotic-neutral reputation across Val'Ruun; the most likely clan to have dealt with the Umbrel |
+| **Stonepaw** | Sobek (crocodile-strength, water, physical dominance) | Builders, laborers, engineers; the Ferakhul's construction class; responsible for all monument and obelisk work |
+| **Swiftcrest** | Ra / Horus (falcon, sky, divine sight, divine right of kings) | The Great Alpha is always elected from Swiftcrest candidates — their hawk-sight is read as divine mandate; no non-Swiftcrest has held the title in recorded history |
+
+**Religion & Ritual:** When a Ferali dies, Graypack shamans perform the Weighing of Deeds — a three-day ceremony during which the deceased's life is reviewed through testimony, the Spiritscale is brought from the First Bone's antechamber, and the soul's weight is judged. The Spiritscale is a Vethran artifact the Ferakhul have held for 800 years and never understood to be technology; it measures resonance frequency, and the Graypack read its readings as moral weight. They are not entirely wrong — the resonance of a corrupted soul is measurably different. A life judged false on the scale becomes a Hollow-Strider: a restless spirit-remnant that cannot move on, tied to the world by unresolved debt. The Hollow-Strider is the Ferakhul's most intimate cultural horror, predating any knowledge of Riftborn. Null corruption looks identical to Hollow-Strider onset — gray fur, silver-white eye discharge, behavioral dissociation. This is why Chapter 4's Ferakhul questline is genuinely harrowing.
+
+The Great Alpha's coronation is a death-and-rebirth ceremony: the elected candidate enters a sealed tomb-chamber at Pridefields at sundown and must emerge at sunrise. What happens inside is not recorded, not spoken of, and not questioned. Every Alpha who has emerged has been changed in a way the Ferali describe only as "having seen the other side." The ceremony is called the Night in the First Dark. Its Egyptian parallel is the Sed festival — the pharaoh's ritual symbolic death and resurrection as proof of continued divine fitness to rule.
+
+Sunrise and sunset prayers are performed as physical rituals — shamans conduct call-and-response movement sequences honoring Brannoch's (fire/survival) daily journey. The sunrise ritual is for the living; the sunset ritual is for the dead.
+
+**The Secret (Expanded):** The Null frequency broadcasting from the deep jungle is emanating from the Vethran necropolis beneath and around the First Bone. The Ferakhul built their sacred burial ground over a dormant Resonance Anchor without knowing it. The Seraphveil know exactly what it is. If they corrupt the Anchor, it destabilizes the southern ley line network and opens a Null pathway directly into Pridefields — corrupting the necropolis, the First Bone, and every tomb in the Path of Remembering simultaneously. In Ferakhul theology, this is not a military attack. It is the desecration of every ancestor who has ever lived. The Graypack shamans, who felt the first pulse of Null frequency three weeks ago, cannot determine if what they're sensing is a Hollow-Strider incursion or something new. Their internal report to the Great Alpha, delivered in the formal shamanic register, contained four words that have not been spoken since the First Dark ceremony: "The First Bone dreams."
 
 ---
 

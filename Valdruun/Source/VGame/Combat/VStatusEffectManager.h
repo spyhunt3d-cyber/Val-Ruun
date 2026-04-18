@@ -180,9 +180,9 @@ public:
 	 *   3. Brunt:  DEF *= (1 - BruntDefPenalty) = × 0.85
 	 *   4. Frenzy: ATK *= (1 + FrenzyATKBonus), DEF *= (1 - FrenzyDEFPenalty)
 	 *      Note: Frenzy DEF penalty stacks on top of Brunt if both are active.
-	 *
-	 * Accuracy penalties (Dizzy, Blind) are noted in comments below — they will
-	 * apply once an Accuracy field is added to FVCharacterStats in a future phase.
+	 *   5. Dizzy:  Accuracy *= (1 - DizzyAccuracyPenalty) = × 0.70
+	 *   6. Blind:  Accuracy *= (1 - BlindAccuracyPenalty) = × 0.60
+	 *      Note: both active → 0.70 × 0.60 = 0.42 net hit-chance.
 	 *
 	 * @param InOutStats  The stats struct to modify in place.
 	 */

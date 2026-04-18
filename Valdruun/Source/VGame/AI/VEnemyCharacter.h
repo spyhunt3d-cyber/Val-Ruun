@@ -166,6 +166,57 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // INTENT TELEGRAPH (Phase 98)
+    //
+    // VEnemyAIController calls SetPendingIntent() immediately after SelectSkill()
+    // resolves. VTurnOrderWidget reads GetPendingIntentType() each turn to show
+    // the correct icon on this enemy's portrait in the queue.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Records the enemy's planned action for this turn as an intent icon.
+     * Called by VEnemyAIController immediately after SelectSkill() returns.
+     * Maps EVEnemySkillType + ElementType → EVActionIntentType.
+     *
+     * Null-safe: passing nullptr resets the intent to Unknown (no icon shown).
+     *
+     * @param SelectedSkill  The skill the decision tree chose for this turn.
+     */
+    void SetPendingIntent(UVEnemySkillData* SelectedSkill);
+
+    /**
+     * Returns the intent type set by the most recent SetPendingIntent() call.
+     * VTurnOrderWidget calls this inside RefreshIntentIcons() to update portraits.
+     * Starts as Unknown; persists between turns so the portrait shows the last
+     * known action even while other combatants are taking their turns.
+     */
+    UFUNCTION(BlueprintPure, Category = "Enemy")
+    EVActionIntentType GetPendingIntentType() const { return PendingIntentType; }
+
+    /**
+     * Direct-type overload for callers that have already mapped to EVActionIntentType
+     * and don't have a UVEnemySkillData* (e.g. the legacy AI path in VEnemyAIController).
+     *
+     * Prefer SetPendingIntent(UVEnemySkillData*) for decision-tree callers so
+     * the SkillType → IntentType mapping stays in one place.
+     *
+     * @param Intent  The intent type to display on the portrait icon.
+     */
+    void SetPendingIntentType(EVActionIntentType Intent) { PendingIntentType = Intent; }
+
+
+private:
+
+    /**
+     * The action type this enemy telegraphed for its current (or most recent) turn.
+     * Set by SetPendingIntent(); read by VTurnOrderWidget::RefreshIntentIcons().
+     * Default Unknown = no icon displayed.
+     */
+    UPROPERTY()
+    EVActionIntentType PendingIntentType = EVActionIntentType::Unknown;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // BESTIARY INTEGRATION (Phase 22)
     //
     // Called internally after initialization and on death to keep the

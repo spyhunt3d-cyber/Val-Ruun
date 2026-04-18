@@ -308,12 +308,11 @@ void UVTurnOrderWidget::RefreshAllPortraits()
 
 void UVTurnOrderWidget::RefreshIntentIcons()
 {
-    // VTacticalAdvisorSystem (Phase 35) will provide real intent data.
-    // Until it exists, all enemies receive Unknown (icon hidden).
-    // This stub is intentional  -  the gating and display logic below is fully
-    // implemented; only the data source is pending.
-
-    const EVDifficulty Difficulty = GetCurrentDifficulty();
+    // Read each enemy's pending intent from AVEnemyCharacter::GetPendingIntentType().
+    // VEnemyAIController sets this immediately after SelectSkill() resolves, so by
+    // the time RefreshIntentIcons() fires the value reflects the enemy's chosen action.
+    // Enemies not yet on their turn retain the intent from their previous turn, which
+    // gives the player advance warning about upcoming actions in the queue.
 
     for (const auto& Portrait : OrderedPortraits)
     {
@@ -323,16 +322,19 @@ void UVTurnOrderWidget::RefreshIntentIcons()
             continue;
         }
 
-        // Phase 35 TODO: replace this stub with a VTacticalAdvisorSystem call.
-        // const FVCombatAdvisory Advisory = TacticalAdvisor->GetAdvisoryForCharacter(Enemy);
-        // const EVActionIntentType RawIntent = Advisory.IntentType;
-        const EVActionIntentType RawIntent = EVActionIntentType::Unknown;
+        AVBaseCharacter* Character = Portrait->GetOwningCharacter();
+
+        // Cast to AVEnemyCharacter to read the pending intent field.
+        // IsEnemyPortrait() already confirmed this is an enemy, but null-guard defensively.
+        const AVEnemyCharacter* EnemyChar = Cast<AVEnemyCharacter>(Character);
+        const EVActionIntentType RawIntent = EnemyChar
+            ? EnemyChar->GetPendingIntentType()
+            : EVActionIntentType::Unknown;
 
         // Apply difficulty gating  -  VTurnPortraitWidget receives only the final
         // (possibly downgraded to Unknown) intent type.
-        AVBaseCharacter* Enemy = Portrait->GetOwningCharacter();
         const EVActionIntentType GatedIntent =
-            ShouldShowIntentForEnemy(Enemy, RawIntent)
+            ShouldShowIntentForEnemy(Character, RawIntent)
             ? RawIntent
             : EVActionIntentType::Unknown;
 

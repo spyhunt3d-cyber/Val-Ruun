@@ -461,6 +461,20 @@ struct FVCharacterStats
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
     float RES = 10.0f;
 
+    /**
+     * Hit-chance multiplier (1.0 = 100% base accuracy).
+     * Status effects reduce this at runtime:
+     *   Dizzy: Accuracy *= (1 - DizzyAccuracyPenalty)  → ×0.70
+     *   Blind: Accuracy *= (1 - BlindAccuracyPenalty)  → ×0.60
+     * Weather penalties (Fog, Sandstorm, Blizzard) are applied separately by
+     * VWeatherSystem::GetAccuracyPenalty() at the moment a skill is executed.
+     * Equipment and skills can raise this above 1.0 to offset penalties.
+     *
+     * Phase 98 addition — closes the Phase 4 TODO in VStatusEffectManager.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float Accuracy = 1.0f;
+
     /** Current level (1–30 standard, 1–50 in NG+) */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
     int32 Level = 1;

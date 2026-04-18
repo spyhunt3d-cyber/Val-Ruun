@@ -42,8 +42,8 @@ class UVDifficultySubsystem;
  * INTENT ICONS (Phase 33 Patch — Enemy Telegraph)
  * ─────────────────────────────────────────────────
  * After every queue refresh, VTurnOrderWidget reads intent data from
- * VTacticalAdvisorSystem (Phase 35 — not yet implemented; stubbed here)
- * and calls SetIntentIcon() on each enemy portrait with the gated result.
+ * AVEnemyCharacter::GetPendingIntentType() — set by VEnemyAIController after
+ * SelectSkill() resolves — and calls SetIntentIcon() on each enemy portrait.
  *
  * Difficulty gating is enforced here, not in VTurnPortraitWidget:
  *   Woven Path  — all intents shown for all enemies.
@@ -147,7 +147,7 @@ public:
      * Can also be called by Blueprint when Hunter's Mark or Foresight is applied.
      *
      * Internally checks difficulty, then for each enemy portrait:
-     *   — Reads intent from VTacticalAdvisorSystem (Phase 35 stub: always Unknown).
+     *   — Reads intent from AVEnemyCharacter::GetPendingIntentType().
      *   — Applies difficulty gate: Woven Path = show all, Unveiled = gated,
      *     Nullborn = hide all except PhaseTransition.
      *   — Calls portrait->SetIntentIcon(ResultType).
