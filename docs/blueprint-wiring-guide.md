@@ -43,6 +43,30 @@ UE5 Blueprint strips the `b` prefix from booleans and inserts spaces between Cam
 | `bHasVoiceLine` | **Has Voice Line** |
 | `EVShopMode NewMode` | **New Mode** (enum) |
 
+### How to open Class Defaults and assign properties
+
+"Assign X in class defaults" means:
+1. Open the Blueprint (double-click in Content Browser)
+2. In the Blueprint editor toolbar, click **Class Defaults** (the orange clipboard icon near the top)
+3. The **Details** panel on the right shows all `UPROPERTY(EditDefaultsOnly)` / `EditAnywhere` fields
+4. Find the property by name → click the dropdown or the picker icon (magnifying glass) next to it → browse to the asset and select it
+5. Press **Compile** + **Save**
+
+"Assign X on an actor Blueprint" means the same thing — open that actor's Blueprint, go to Class Defaults, find the property, assign the asset.
+
+For `TMap` properties (e.g. `DisplayDataAssets`):
+1. In Class Defaults, find the TMap field → click the **+** button to add an element
+2. Set the key (usually a `FName` — type the exact FName string, e.g. `Keth`)
+3. Set the value (click the dropdown → browse to the DataAsset)
+4. Repeat for each entry
+
+For `TArray` properties (e.g. `PhaseDataAssets`):
+1. Find the array field → click **+** to add elements
+2. Click each element's dropdown → browse to the asset
+3. Index order matters — `[0]` = first phase transition, `[1]` = second, etc.
+
+---
+
 ### How to access named child widgets in the Event Graph
 
 For any widget listed in a layout tree (Image, Text Block, Button, Progress Bar, etc.):
@@ -225,16 +249,62 @@ Canvas Panel  (Fill Screen — root)
 └── [bottom-center] Auto-Advance Bar        pos (-560, -188)  size 1120×6
     └── Progress Bar  [fills left-to-right over Duration seconds]
 ```
-> **Shadow protagonist setup (do this once in Event Construct):**
-> 1. Right-click Event Graph → **Create Dynamic Material Instance** — set Source Material to `M_PortraitShadow` (create this material in the editor with one scalar parameter named `ShadowIntensity`)
-> 2. **Promote to variable** → name it `ShadowPortraitMID`
+> **STEP A — Create the M_PortraitShadow material (do this once in the Content Browser)**
 >
-> Then in `RefreshPortrait`, **Show Shadow = True** branch:
-> - `ShadowPortraitMID` → **Set Scalar Parameter Value** (Parameter Name: `ShadowIntensity`, Value: `1.0`)
-> - Get `Portrait Left` Image ref → **Set Brush from Material** → pass `ShadowPortraitMID`
+> 1. **Content Browser** → navigate to `Content/UI/Materials/` (create the folder if it doesn't exist)
+> 2. Right-click empty space → **Material** → name it `M_PortraitShadow`
+> 3. Double-click to open the **Material Editor**
+> 4. In the **Details panel** (left side), set:
+>    - `Material Domain` → **User Interface** ← critical: Surface domain will not work in UMG widgets
+>    - `Blend Mode` → **Translucent** ← required to preserve portrait sprite alpha edges
+> 5. In the **Material Graph**, right-click empty space and add these nodes:
+>    - Search `scalar parameter` → place **Scalar Parameter**
+>      - In Details: `Parameter Name` = `ShadowIntensity` | `Default Value` = `0.0`
+>    - Search `texture sample parameter 2d` → place **Texture Sample Parameter 2D**
+>      - In Details: `Parameter Name` = `PortraitTexture` | `Texture` = leave None
+>    - Search `lerp` → place **LinearInterpolate**
+>    - Search `constant3vector` → place **Constant3Vector**
+>      - Double-click it → set R=0, G=0, B=0 (pure black)
+> 6. **Wire the nodes:**
+>    - `Texture Sample Parameter` → **RGB** output → wire to **LinearInterpolate** `A` input
+>    - `Constant3Vector` (black) → wire to **LinearInterpolate** `B` input
+>    - `Scalar Parameter (ShadowIntensity)` → wire to **LinearInterpolate** `Alpha` input
+>    - `LinearInterpolate` output → wire to output node **Final Color** pin
+>    - `Texture Sample Parameter` → **A** (alpha) output → wire to output node **Opacity** pin
+> 7. Click **Apply** then **Save** in the Material Editor toolbar
+>    - Result: `ShadowIntensity=0.0` shows the portrait normally; `ShadowIntensity=1.0` renders pure black silhouette
+>
+> ---
+>
+> **STEP B — Shadow protagonist setup in Event Construct (runs once when widget is created)**
+>
+> 1. Open `BP_VDialogueWidget` Event Graph
+> 2. Find or place the **Event Construct** node
+> 3. Drag off its exec pin → search `Create Dynamic Material Instance` → place it
+>    - `Source Material` pin → assign `M_PortraitShadow` (click the dropdown, browse to it)
+>    - `Outer` pin → leave unconnected (defaults to self)
+> 4. Right-click the **Return Value** output pin → **Promote to Variable**
+>    - Rename the variable to `ShadowPortraitMID`
+>    - Variable type will auto-set to `Material Instance Dynamic` — correct
+> 5. Chain the exec pin from **Create Dynamic Material Instance** → continue your Event Construct chain
+>
+> ---
+>
+> **STEP C — RefreshPortrait wiring**
+>
+> In the `RefreshPortrait` BIE override, **Show Shadow = True** branch:
+> - **GET** `ShadowPortraitMID` variable → drag off → search `Set Scalar Parameter Value` → place it
+>   - `Target` pin → auto-wired from ShadowPortraitMID GET
+>   - `Parameter Name` → type exactly `ShadowIntensity` (must match the material parameter name)
+>   - `Parameter Value` → `1.0`
+> - Drag off the **exec out** pin of Set Scalar Parameter Value → get a reference to the `Portrait Left` Image widget (drag from My Blueprint panel → Variables → Portrait Left) → search `Set Brush from Material` → place it
+>   - `Target` pin → wire from `Portrait Left` image ref
+>   - `Material` pin → **GET** `ShadowPortraitMID` (place a second GET node) → wire here
 >
 > **Show Shadow = False** branch:
-> - Get `Portrait Left` Image ref → **Set Brush from Texture** → pass `SpeakerData → Break → PortraitTextures → Get(ExpressionKey)`
+> - Get a reference to `Portrait Left` Image widget → search `Set Brush from Texture` → place it
+>   - `Target` pin → wire from `Portrait Left` image ref
+>   - `Texture` pin → drag off **Speaker Data** input pin → search `Break VSpeakerDisplayData` → place it → from its `Portrait Textures` output pin → search `Get (a copy)` → place it → `Index` pin → wire from **Expression Key** input pin → `Return Value` → wire to the `Texture` pin on Set Brush from Texture
 
 **BlueprintReadOnly properties (get these directly, no function call):**
 - `bAutoAdvanceEnabled` — bool pin label **Auto Advance Enabled**
@@ -1303,11 +1373,20 @@ It lives in `Content/Data/BP_DataRegistry`.
 All DataAssets must be created and assigned before first play.
 
 ### How to create DataAssets
-1. Content Browser → Add → Miscellaneous → **Data Asset**
-2. Pick the parent class (e.g. `VItemData`, `VEnemyData`)
-3. Name using the convention below
-4. Fill in the fields per the GDD / data docs
-5. Open `BP_DataRegistry` → Class Defaults → add the asset to the correct TArray
+
+1. **Content Browser** → navigate to the correct subfolder (e.g. `Content/Data/Items/`)
+2. Right-click empty space → **Miscellaneous** → **Data Asset**
+3. In the picker that appears, search for the parent class name (e.g. `VItemData`) → select it → click **Select**
+4. The asset appears in the Content Browser — rename it immediately using the convention below (e.g. `DA_Item_Hearthvial`)
+5. Double-click the asset to open its **Details** panel and fill in every field:
+   - **FName / FText fields:** type the value directly
+   - **Enum fields:** use the dropdown (e.g. `ItemType → Consumable`)
+   - **Float/int fields:** type the numeric value
+   - **Texture/Sound references:** click the dropdown → browse in the picker, or drag from Content Browser
+   - **TArray fields:** click **+** for each element, then fill each one
+   - **FName `ItemID`:** must match exactly the FName constant in the C++ namespace (e.g. `VItemIDs::Hearthvial` → type `Hearthvial` into the field)
+6. Press **Save** (Ctrl+S) on the asset
+7. Open `BP_DataRegistry` → **Class Defaults** → find the correct TArray (e.g. `AllItemAssets`) → click **+** → click the dropdown on the new element → browse to your new asset → select it → **Compile** + **Save**
 
 ### Items — `AllItemAssets` (35 entries)
 **Parent class:** `UVItemData`  
@@ -1439,7 +1518,11 @@ These are additional DataAssets referenced by specific systems. They do NOT go i
 |-----------|--------|-------|
 | `DA_BossDialogue_Voryn` | VorynArchon | OpeningLines (2), PhaseTransitionLines (2 sets), DefeatLines (2), TrueEndingDefeatLines (4) |
 
-Assign on the Archon boss actor Blueprint → `BossDialogueData` property.
+**To assign on the Archon boss actor Blueprint:**
+1. Open `Content/Characters/Enemies/Bosses/BP_Voryn` (or the relevant Archon Blueprint) in the Content Browser
+2. Click **Class Defaults** in the toolbar
+3. Find `Boss Dialogue Data` in the Details panel → click the dropdown → browse to `DA_BossDialogue_Voryn` → select it
+4. **Compile** + **Save**
 
 ### Ambient Dialogue Bank DataAssets
 **Parent class:** `UVAmbientDialogueBank`  
@@ -1448,7 +1531,12 @@ Assign on the Archon boss actor Blueprint → `BossDialogueData` property.
 
 Create 24 banks: 3 archetypes (Guard, Shopkeeper, Townsfolk) × 8 kingdoms.  
 Each bank contains 3 `FVAmbientLine` entries with the text from `valdruun_dialogue_scripts.md`.  
-Assign to the NPC actor Blueprint → `AmbientDialogueBankAsset` property.
+**To assign on an NPC actor Blueprint:**
+1. Open the NPC's Blueprint (e.g. `Content/Characters/NPCs/BP_Guard_Firstaria`)
+2. Click **Class Defaults** in the toolbar
+3. Find `Ambient Dialogue Bank Asset` → click the dropdown → browse to the matching bank (e.g. `DA_AmbientBank_Guard_Firstaria`) → select it
+4. Find `Ambient Speaker ID` → type the NPC's SpeakerID FName (e.g. `Guard_Firstaria`)
+5. **Compile** + **Save**
 
 ### Boss Phase DataAssets
 **Parent class:** `UVBossSkillPhaseData`  
@@ -1456,7 +1544,13 @@ Assign to the NPC actor Blueprint → `AmbientDialogueBankAsset` property.
 **Naming:** `DA_BossPhase_<BossID>_Phase<N>`
 
 For Voryn: `DA_BossPhase_Voryn_Phase2`, `DA_BossPhase_Voryn_Phase3`.  
-Assign on the Voryn boss actor Blueprint → `PhaseDataAssets[0]` and `[1]`.
+**To assign on the Voryn boss actor Blueprint:**
+1. Open `Content/Characters/Enemies/Bosses/BP_Voryn`
+2. Click **Class Defaults** → find `Phase Data Assets` (a TArray)
+3. Click **+** twice to add two elements
+4. Element `[0]` dropdown → browse to `DA_BossPhase_Voryn_Phase2` → select it
+5. Element `[1]` dropdown → browse to `DA_BossPhase_Voryn_Phase3` → select it
+6. **Compile** + **Save**
 
 ### Campfire Scene DataAssets
 **Parent class:** `UVDialogueData` (standard dialogue tree)  
@@ -1478,7 +1572,13 @@ Register each via `VCampfireSystem::RegisterScene()` in the game initialization 
 **Content path:** `Content/Audio/Music/`  
 **Naming:** `DA_Music_<KingdomID>`
 
-Create one per kingdom (9 total) + any special locations (overworld, dungeons). Assign to `BP_VAudioManager` → `AllRegionalMusicData` array.
+Create one per kingdom (9 total) + any special locations (overworld, dungeons).
+
+**To assign to BP_VAudioManager:**
+1. Open `Content/Audio/BP_VAudioManager`
+2. Click **Class Defaults** → find `All Regional Music Data` (TArray)
+3. Click **+** for each entry → dropdown → browse to the asset (e.g. `DA_Music_Firstaria`) → select it
+4. **Compile** + **Save**
 
 ---
 
@@ -1926,7 +2026,7 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnPortraitInserted` | `(NewPortrait: UVTurnPortraitWidget*, InsertIndex: int32)` | Slide new card in at position |
 | `OnQueueReordered` | `(ReorderedPortraits: TArray<UVTurnPortraitWidget*>)` | Re-parent all portrait widgets in new order |
 
-**Setup:** `TurnPortraitWidgetClass` — assign `BP_VTurnPortraitWidget` in class defaults.
+**Setup:** Open `BP_VTurnOrderWidget` → **Class Defaults** → find `Turn Portrait Widget Class` → dropdown → browse to `BP_VTurnPortraitWidget` → select it → **Compile** + **Save**.
 
 ---
 
@@ -2035,7 +2135,7 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `CanDismiss()`, `GetSkipHoldProgress()`, `GetCurrentSection()`, `GetDisplayGold()`, `GetLootResults()`, `GetBattleStats()`
 
-**Setup:** `XPBarWidgetClass` — assign `BP_VXPBarWidget` in class defaults.
+**Setup:** Open `BP_VCombatRewardsWidget` → **Class Defaults** → find `XP Bar Widget Class` → dropdown → browse to `BP_VXPBarWidget` → select it → **Compile** + **Save**.
 
 ---
 
@@ -2564,7 +2664,18 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnAdvisoryContextSet` | `(ZoneID: FName, Recommendations: TArray<FVCompanionRecommendation>)` | Show "Recommended for zone" banner |
 | `OnAdvisoryContextUnavailable` | `()` | Hide advisory banner |
 
-**Setup:** `DisplayDataAssets: TMap<FName, UVCompanionDisplayData*>` and `CompanionCardWidgetClass` — assign all 8 in class defaults.
+**Setup:** Open `BP_VPartySwapWidget` → **Class Defaults**:
+- `Companion Card Widget Class` → dropdown → browse to `BP_VCompanionCard` → select it
+- `Display Data Assets` (TMap) → click **+** 8 times, one per companion:
+  - Key: `Keth` → Value: `DA_CompanionDisplay_Keth`
+  - Key: `Seriva` → Value: `DA_CompanionDisplay_Seriva`
+  - Key: `BrotherVoss` → Value: `DA_CompanionDisplay_Voss`
+  - Key: `Sylara` → Value: `DA_CompanionDisplay_Sylara`
+  - Key: `Cassin` → Value: `DA_CompanionDisplay_Cassin`
+  - Key: `Talvara` → Value: `DA_CompanionDisplay_Talvara`
+  - Key: `EssaWindcall` → Value: `DA_CompanionDisplay_Essa`
+  - Key: `Davan` → Value: `DA_CompanionDisplay_Davan`
+- **Compile** + **Save**
 
 ---
 
