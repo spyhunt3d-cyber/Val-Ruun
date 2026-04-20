@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+  <defs>
+    <!-- Background: warm neutral — character revealed, no void -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a2018"/>
+      <stop offset="60%" stop-color="#1e1810"/>
+      <stop offset="100%" stop-color="#141008"/>
+    </linearGradient>
+    <!-- Frame glow — same violet-silver as shadow listener, continuity of identity -->
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9a88cc"/>
+      <stop offset="50%" stop-color="#c8b8ee"/>
+      <stop offset="100%" stop-color="#6a58a0"/>
+    </linearGradient>
+    <!-- Skin tone — neutral placeholder warm mid-tone -->
+    <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c8a878"/>
+      <stop offset="100%" stop-color="#a07848"/>
+    </linearGradient>
+    <!-- Body / clothing placeholder — muted teal (class-neutral) -->
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a6878"/>
+      <stop offset="100%" stop-color="#283848"/>
+    </linearGradient>
+    <!-- Hair placeholder — dark brown -->
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5a3818"/>
+      <stop offset="100%" stop-color="#3a2008"/>
+    </linearGradient>
+    <!-- Soft edge vignette -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="transparent"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+    <!-- Subtle inner glow on face -->
+    <radialGradient id="faceLight" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#ffe8b8" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="frameGlow">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Drop shadow -->
+  <rect x="4" y="4" width="248" height="312" rx="6" ry="6" fill="rgba(0,0,0,0.7)"/>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="256" height="320" rx="4" ry="4" fill="url(#bgGrad)"/>
+
+  <!-- Subtle warm texture lines -->
+  <line x1="10" y1="50"  x2="246" y2="50"  stroke="#2a2018" stroke-width="0.5" opacity="0.3"/>
+  <line x1="10" y1="100" x2="246" y2="100" stroke="#2a2018" stroke-width="0.5" opacity="0.3"/>
+  <line x1="10" y1="150" x2="246" y2="150" stroke="#2a2018" stroke-width="0.5" opacity="0.3"/>
+  <line x1="10" y1="200" x2="246" y2="200" stroke="#2a2018" stroke-width="0.5" opacity="0.3"/>
+  <line x1="10" y1="250" x2="246" y2="250" stroke="#2a2018" stroke-width="0.5" opacity="0.3"/>
+
+  <!-- Face ambient light -->
+  <ellipse cx="128" cy="135" rx="70" ry="80" fill="url(#faceLight)"/>
+
+  <!-- ── Body / clothing ── -->
+  <path d="
+    M 128 280
+    C 60 278 44 245 44 225
+    C 44 210 54 202 58 195
+    C 62 190 62 185 60 178
+    L 70 168
+    C 76 158 84 155 88 148
+    L 96 138
+    L 128 132
+    L 160 138
+    L 168 148
+    C 172 155 180 158 186 168
+    L 196 178
+    C 194 185 194 190 198 195
+    C 202 202 212 210 212 225
+    C 212 245 196 278 128 280 Z
+  " fill="url(#bodyGrad)"/>
+
+  <!-- Collar / neckline detail -->
+  <path d="M 108 172 Q 128 180 148 172" fill="none" stroke="#6a8898" stroke-width="1.5" opacity="0.7"/>
+
+  <!-- Neck -->
+  <rect x="116" y="160" width="24" height="22" rx="5" fill="url(#skinGrad)"/>
+
+  <!-- ── Head ── -->
+  <!-- Hair — back layer -->
+  <ellipse cx="128" cy="118" rx="46" ry="50" fill="url(#hairGrad)"/>
+
+  <!-- Face -->
+  <ellipse cx="128" cy="124" rx="36" ry="42" fill="url(#skinGrad)"/>
+
+  <!-- Hair — front fringe (falls over forehead) -->
+  <path d="M 92 104 Q 100 88 128 84 Q 156 88 164 104 Q 148 96 128 95 Q 108 96 92 104 Z"
+        fill="url(#hairGrad)"/>
+
+  <!-- Eyebrows — neutral, no expression bias -->
+  <path d="M 108 112 Q 116 109 122 112" fill="none" stroke="#5a3818" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 134 112 Q 140 109 148 112" fill="none" stroke="#5a3818" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Eyes — simple, forward gaze, no specific colour -->
+  <!-- Left eye -->
+  <ellipse cx="115" cy="120" rx="8" ry="6" fill="#f0e0c0"/>
+  <ellipse cx="115" cy="120" rx="5" ry="5" fill="#5a4030"/>
+  <ellipse cx="115" cy="120" rx="3" ry="3" fill="#1a1008"/>
+  <ellipse cx="117" cy="118" rx="1.2" ry="1.2" fill="white" opacity="0.8"/>
+  <!-- Right eye -->
+  <ellipse cx="141" cy="120" rx="8" ry="6" fill="#f0e0c0"/>
+  <ellipse cx="141" cy="120" rx="5" ry="5" fill="#5a4030"/>
+  <ellipse cx="141" cy="120" rx="3" ry="3" fill="#1a1008"/>
+  <ellipse cx="143" cy="118" rx="1.2" ry="1.2" fill="white" opacity="0.8"/>
+
+  <!-- Nose — simple bridge -->
+  <path d="M 125 125 Q 122 134 120 138 Q 128 141 136 138 Q 134 134 131 125"
+        fill="none" stroke="#a07848" stroke-width="1" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Mouth — neutral, closed -->
+  <path d="M 117 148 Q 128 153 139 148" fill="none" stroke="#8a5838" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Ear hints -->
+  <ellipse cx="92"  cy="126" rx="6" ry="9" fill="url(#skinGrad)" opacity="0.8"/>
+  <ellipse cx="164" cy="126" rx="6" ry="9" fill="url(#skinGrad)" opacity="0.8"/>
+
+  <!-- "?" overlay — indicates character creation placeholder -->
+  <text x="128" y="200"
+        font-family="Georgia, serif"
+        font-size="36"
+        font-weight="bold"
+        fill="#c8b8ee"
+        text-anchor="middle"
+        dominant-baseline="middle"
+        opacity="0.18"
+        filter="url(#softGlow)">?</text>
+
+  <!-- Bottom fade -->
+  <rect x="10" y="248" width="236" height="32" fill="url(#bgGrad)" opacity="0.7"/>
+  <rect x="10" y="262" width="236" height="18" fill="#141008" opacity="0.9"/>
+
+  <!-- Vignette overlay -->
+  <rect x="10" y="10" width="236" height="270" fill="url(#vignette)"/>
+
+  <!-- ── Frame border — violet-silver (matches shadow listener) ── -->
+  <rect x="0" y="0" width="256" height="320" rx="4" ry="4"
+        fill="none" stroke="url(#frameGrad)" stroke-width="3"/>
+  <rect x="8" y="8" width="240" height="304" rx="2" ry="2"
+        fill="none" stroke="#9a88cc" stroke-width="1" opacity="0.4"/>
+
+  <!-- Corner ornaments — same rune diamonds as shadow listener -->
+  <polygon points="14,3 20,9 14,15 8,9"   fill="#c8b8ee" filter="url(#frameGlow)"/>
+  <polygon points="14,3 20,9 14,15 8,9"   fill="none" stroke="#9a88cc" stroke-width="0.5"/>
+  <polygon points="242,3 248,9 242,15 236,9"   fill="#c8b8ee" filter="url(#frameGlow)"/>
+  <polygon points="14,305 20,311 14,317 8,311" fill="#c8b8ee" filter="url(#frameGlow)"/>
+  <polygon points="242,305 248,311 242,317 236,311" fill="#c8b8ee" filter="url(#frameGlow)"/>
+
+  <!-- ── Name plate ── -->
+  <rect x="0" y="280" width="256" height="40" fill="#100e08"/>
+  <rect x="0" y="280" width="256" height="2" fill="url(#frameGrad)"/>
+
+  <!-- Decorative line -->
+  <line x1="30" y1="287" x2="226" y2="287" stroke="#9a88cc" stroke-width="0.5" opacity="0.5"/>
+
+  <!-- LISTENER label -->
+  <text x="128" y="304"
+        font-family="Georgia, serif"
+        font-size="14"
+        font-weight="bold"
+        letter-spacing="5"
+        fill="#c8b8ee"
+        text-anchor="middle"
+        dominant-baseline="middle">LISTENER</text>
+
+  <!-- Subtitle -->
+  <text x="128" y="316"
+        font-family="Georgia, serif"
+        font-size="7"
+        letter-spacing="2"
+        fill="#6a58a0"
+        opacity="0.7"
+        text-anchor="middle">PROTAGONIST · REAL PORTRAIT</text>
+
+  <!-- Bottom border -->
+  <rect x="0" y="317" width="256" height="3" fill="url(#frameGrad)"/>
+</svg>

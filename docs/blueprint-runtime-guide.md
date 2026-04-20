@@ -23,6 +23,143 @@ action or game event. Each flow shows:
 
 ---
 
+## Runtime Concepts Glossary
+
+These terms appear throughout every flow. Read this section once before diving in.
+
+---
+
+### UGameInstanceSubsystem
+
+> **What it is:** A C++ object that is created once when the game starts and lives until the
+> game exits. There is exactly one copy. Every level load, every scene change, every combat —
+> the same subsystem instance is always there.
+>
+> **In practice:** When a flow says "VQuestManager checks a flag," that means the one
+> VQuestManager that has been alive since boot. You do not create it; UE5 creates it
+> automatically when the game starts.
+>
+> **To tweak:** Subsystem settings (like max stack sizes, timer durations) are constants in
+> `VGameConstants.h`. Change them there — they affect the subsystem everywhere immediately.
+
+---
+
+### Delegate / BlueprintAssignable
+
+> **What it is:** A C++ event broadcaster. One system fires the delegate; any number of other
+> systems can listen and react. `BlueprintAssignable` means Blueprint can also bind to it.
+>
+> **In practice:** When a flow says `OnCombatEnded fires`, that is C++ broadcasting to everyone
+> who subscribed. `BP_VHUD` binds to it and creates the rewards widget. VQuestManager also
+> binds to it and checks quest completion. Both happen simultaneously from one fire.
+>
+> **To tweak:** To add a new system that reacts to combat ending, bind to
+> `VGameEventDispatcher::OnCombatEnded` in your new object's BeginPlay. You do not need to
+> edit VBattleManager.
+
+---
+
+### BlueprintImplementableEvent (BIE)
+
+> **What it is:** A function that C++ *declares and calls* but Blueprint *defines*. Think of
+> it as C++ saying "Blueprint, do your part now" without knowing what Blueprint will do.
+>
+> **In practice:** When a flow says `OnNodeDisplayed(Text, Name, bHasChoices) BIE fires`,
+> C++ called that function. Your Blueprint's Event Graph overrides it (via the Override list).
+> Blueprint decides how to display the text, animate it, whatever.
+>
+> **To tweak:** In your Blueprint, open the Override list (top bar → Override) and find the
+> BIE name. Add your implementation there. If you do not override it, nothing happens — no
+> crash, just silence.
+
+---
+
+### TActorIterator
+
+> **What it is:** A C++ tool that scans all actors in the current world and returns every actor
+> of a specific type.
+>
+> **In practice:** When a flow says `TActorIterator<AVProtagonist>`, C++ is walking through
+> every actor in the level looking for the protagonist. This is how VBattleManager finds the
+> player character at combat start — it does not hold a stored reference.
+>
+> **To tweak:** Nothing to tweak here. If actors are not found (wrong type, not spawned yet),
+> C++ logs a Warning and skips gracefully.
+
+---
+
+### AddToViewport vs AddToPlayerScreen
+
+> **What it is:** Two different ways to show a widget on screen.
+>
+> | Method | What it does | When to use |
+> |--------|-------------|-------------|
+> | `AddToViewport(ZOrder)` | Attached to the level viewport. Removed when the level unloads. | Menus, dialogue, in-level popups |
+> | `AddToPlayerScreen(ZOrder)` | Attached to the player controller. Survives level transitions. | HUD, minimap, hotbar — anything that must persist |
+>
+> **To tweak:** If a widget disappears when you enter a new area, it was added to Viewport
+> instead of PlayerScreen. Change the call in NativeConstruct.
+
+---
+
+### ZOrder
+
+> **What it is:** A number that controls which widget appears on top when two overlap.
+> Higher number = drawn on top.
+>
+> **In practice:** The HUD is ZOrder 0. The dialogue widget is 50 (on top of the HUD).
+> The game-over screen is 100 (on top of everything). All ZOrder values are defined as
+> constants in `VGameConstants.h`.
+>
+> **To tweak:** If a widget is hidden behind another, increase its ZOrder. Check
+> `VGameConstants.h` for the existing values before picking a new number — gaps are
+> intentional (e.g. 80, 81, 82 for pause sub-screens so they stack predictably).
+
+---
+
+### NativeConstruct
+
+> **What it is:** The C++ equivalent of Event BeginPlay for widgets. Runs once when the
+> widget is created (when `CreateWidget()` is called), before it is visible on screen.
+>
+> **In practice:** `BP_VHUD::NativeConstruct` creates the minimap, tracker, hotbar, and
+> all other persistent child widgets. This is why those widgets are always available —
+> they were all born when VHUD was born at game start.
+>
+> **To tweak:** If you want a widget to load data when it first appears, override
+> `NativeConstruct` in Blueprint (via the Override list).
+
+---
+
+### CollectSaveData / DistributeLoadedData
+
+> **What they are:** The two halves of the save system.
+>
+> | Function | What it does |
+> |----------|-------------|
+> | `CollectSaveData()` | Asks every subsystem "what's your current state?" and packs it all into a save object |
+> | `DistributeLoadedData()` | Unpacks a loaded save and pushes each subsystem's data back to it |
+>
+> **In practice:** When you press Save, `CollectSaveData()` runs a checklist — protagonist
+> stats, inventory, quest flags, companion levels, zone state, etc. — then writes the
+> packed object to disk. When you load, `DistributeLoadedData()` reverses this.
+>
+> **To tweak:** If a new subsystem's data is not saving, it needs its own block added to
+> both functions in `VSaveManager.cpp`. See Phase 91 notes in `docs/claude-phases.md`.
+
+---
+
+### "fires" vs "calls"
+
+> These two words mean different things in the flow diagrams:
+>
+> - **fires** — a delegate or event is *broadcast*. Multiple listeners can react. Used when
+>   one system notifies many others (e.g. `OnCombatEnded fires`).
+> - **calls** — a direct function invocation. One caller, one function, one result (e.g.
+>   `VCurrencyManager::SubtractGold()`).
+
+---
+
 ## System Initialization Order
 
 This is the order systems come online when the game starts. Getting this wrong causes
@@ -71,6 +208,17 @@ UE5 Engine boots
 Class Defaults) before any other subsystem runs. A missing DataAsset causes a null crash in
 `UVDataRegistry::GetItem()` the first time any system tries to look up an item.
 
+> **Why subsystems initialize in this order:** UE5 starts all `UGameInstanceSubsystem`
+> objects automatically and in no guaranteed order — but Val'Ruun's systems are designed
+> so that any subsystem that *reads* data (VQuestManager, VInventoryComponent, etc.) does
+> its actual data work only when `VSaveManager::DistributeLoadedData()` calls it, not during
+> its own `Initialize()`. This is why VSaveManager intentionally runs last: by the time it
+> distributes save data, all the other subsystems are already alive and ready to receive it.
+>
+> **To tweak:** If you add a new subsystem that must be ready before others, you do not need
+> to change initialization order. Instead, design it to be safe with empty/default state and
+> populate it from `DistributeLoadedData()` when the save loads.
+
 ---
 
 ## Flow 1 — First Boot (one time only)
@@ -90,6 +238,15 @@ AVValdruunGameMode::BeginPlay()
                                       └── Blueprint: RemoveFromParent()
                                             └── Load main menu level
 ```
+
+
+> **What this flow does:** Runs exactly once per installation. Lets the player set
+> accessibility options before they ever see a menu. After confirming, `IsFirstBoot()` is
+> permanently false — this widget never appears again on that machine.
+>
+> **To tweak:** To add a new first-boot option (e.g. controller layout), add a BIE to
+> `BP_VAccessibilityPreScreenWidget` and call `VFirstBootManager::NotifyAccessibilitySettingsConfirmed()`
+> only after the new option is also handled. The confirmation writes all settings atomically.
 
 ---
 
@@ -153,6 +310,18 @@ World level loads
 survives level transitions. All its children are created once in `NativeConstruct`
 and remain for the entire play session.
 
+> **What this flow does:** Sets up the persistent HUD layer that everything else sits on
+> top of. Every other widget in the game is either a child of VHUD or is stacked above it
+> using a higher ZOrder.
+>
+> **To tweak:**
+> - To add a new permanent HUD element (e.g. a status icon bar), create the widget inside
+>   `BP_VHUD NativeConstruct` using `AddToPlayerScreen(your_zorder)`.
+> - To change zone music, edit the `DA_Music_*` DataAsset assigned in
+>   `VMusicCrossfadeManager`'s zone bank. No C++ changes needed.
+> - To change how fast day/night cycles, edit `VTimeSubsystem::DayDurationSeconds` in
+>   `VGameConstants.h` (default: 24 real minutes = 1440 seconds).
+
 ---
 
 ## Flow 4 — NPC Interaction → Dialogue
@@ -187,6 +356,22 @@ Player input → VInputComponent fires interact action
                                                               └── VGameEventDispatcher::OnDialogueEnded fires
                                                                     (quest system listens for flag-setting nodes)
 ```
+
+
+> **What this flow does:** Every NPC interaction in the game goes through this same path.
+> The key fork is: if `AmbientDialogueBankAsset` is set, the NPC plays a random one-liner
+> from their bank (no UI, just a banter bubble). If `DialogueAsset` is set, the full
+> dialogue tree opens.
+>
+> **To tweak:**
+> - To change the auto-dismiss time on ambient one-liners, edit
+>   `ValdruunConstants::BanterAutoDismissSeconds` in `VGameConstants.h`.
+> - To add voice audio to a dialogue node, set the `VoiceLineID` field on the
+>   `FVDialogueNode` in the DataAsset. Blueprint reads this in `OnNodeDisplayed()` and
+>   plays the sound asset.
+> - To prevent a dialogue tree from reopening after it's been seen, set a quest flag in
+>   the terminal node and check `VQuestManager::GetFlag()` inside
+>   `VNPCInteractable::Interact_Implementation` before calling StartDialogue.
 
 ---
 
@@ -296,6 +481,27 @@ All party HP == 0 (and Easy auto-revive used):
                       └── Player chooses Continue (load last save) or Main Menu
 ```
 
+> **What this flow does:** `VBattleManager` is the conductor — it does not fight, it
+> organizes. It collects all combatants, sorts the turn queue, then runs an event-driven
+> loop: each turn ends by firing `OnTurnEnded`, which kicks off a short delay for chain
+> checks, then a delay for status ticks, then end-condition check. No Tick function runs
+> during combat. Every step is a reaction to the previous step's event.
+>
+> **To tweak:**
+> - **Turn queue sort order** — controlled by `VCombatComponent::SortTurnQueueBySPD()`.
+>   Characters with higher SPD go first. SPD stat is in `FVCharacterStats`.
+> - **Chain check delay** (0.15s between turn end and chain evaluation) — change
+>   `BattleManagerChainCheckDelay` in `VGameConstants.h`.
+> - **Status tick delay** (0.10s between chain check and status effects) — change
+>   `BattleManagerStatusTickDelay` in `VGameConstants.h`.
+> - **Momentum gauge fill rate** — controlled by `VDifficultySubsystem::GetBurstBarFillMultiplier()`.
+>   Easy fills faster, Hard fills slower. Edit in `VDifficultySubsystem.cpp`.
+> - **Adding a new combat phase event** (e.g. a round-start effect) — bind a new function
+>   to `VBattleManager::OnTurnQueueUpdated` and check `CurrentRound` inside it.
+> - **Enemy AI decisions** — edit `VEnemyAIDecisionTree::Evaluate()`. The decision tree
+>   reads the enemy's stat loadout and current battle state; returning a different skill
+>   node changes what the enemy does on their turn.
+
 ---
 
 ## Flow 6 — Level Up
@@ -320,6 +526,25 @@ VExperienceManager::GrantXP(Character, Amount)
                                             └── OnDismissRequested() BIE fires
                                                   └── Anim_LevelUpDismiss → RemoveFromParent()
 ```
+
+
+> **What this flow does:** Level up is entirely event-driven. `VExperienceManager` grants XP;
+> `AVBaseCharacter::AddXP()` handles the level-up logic and fires `OnLevelUp` when the
+> threshold is crossed; the HUD listens to that delegate and creates the level-up widget.
+> These three systems never directly call each other — they communicate through the event.
+>
+> **To tweak:**
+> - **XP required per level** — defined in `UVLevelUpData` DataAsset. Assign the asset in
+>   the Character Blueprint's Class Defaults under `LevelUpDataAsset`.
+> - **Stat growth per level** — edit the `StatGrowthProfile` inside the `UVClassBase`
+>   DataAsset for each class. Higher grade = bigger per-level stat increase.
+> - **Level 20 mastery bonus** — activates automatically in `GetStatWithModifiers()` when
+>   Level ≥ 20. The bonus stat is whichever stat in the class growth profile matches
+>   `MasteryPrimaryStat`. To change which stat gets the bonus, change `MasteryPrimaryStat`
+>   on the class DataAsset.
+> - **Level 30 mastery choice** — `OnMasteryChoiceRequired` delegate fires once. Blueprint
+>   shows `BP_VMasteryChoiceWidget` (ZOrder 55). The player picks a stat; this calls
+>   `SetMasteryStatChoice()` which permanently bakes the bonus into `BaseStats`.
 
 ---
 
@@ -378,6 +603,26 @@ After Step 12 → C++ fires OnSequenceComplete() BIE
         → Set Input Mode Game Only
 ```
 
+> **What this flow does:** The inn rest is a 12-step C++ state machine inside
+> `VInnRestSequenceWidget`. C++ does all the data work (deducting gold, restoring HP,
+> advancing time) and uses BIEs to hand visual control to Blueprint at each step. Blueprint
+> plays animations and creates sub-widgets, then calls `Notify*Complete()` functions to
+> advance to the next step. C++ never proceeds until Blueprint tells it to.
+>
+> **To tweak:**
+> - **Rest cost** — set the `RestCostGold` property on `VInnInteractable` in the Level
+>   Blueprint or NPC Blueprint subclass. A value of 0 makes the inn free.
+> - **HP/MP restore amount** — controlled by `VDifficultySubsystem::GetCampRestorePercent()`.
+>   Normal/Easy = 100% (full restore). Hard = partial. Edit in `VDifficultySubsystem.cpp`.
+> - **Time advanced** — `VTimeSubsystem::AdvanceTime(8 * 3600)` in Step 6 (8 hours).
+>   Change the multiplier to advance a different amount.
+> - **Skip the companion swap step** (Step 10) — override `OnShowCompanionSwap()` BIE
+>   in Blueprint and call `NotifyCompanionSwapComplete()` immediately without creating
+>   the party swap widget. The sequence advances without showing it.
+> - **Add a new step** — add a new BIE to the C++ class, call it from the state machine,
+>   and create a corresponding `Notify*Complete()` function. Blueprint overrides the BIE
+>   and calls Notify when done.
+
 ---
 
 ## Flow 8 — Shop Interaction
@@ -424,6 +669,20 @@ Player closes:
 Fettlewick pays 75% of GoldValue (vs standard 50%) — `OnNewThisVisitStockAvailable` BIE
 fires with items refreshed since last visit.
 
+> **What this flow does:** Prices are calculated live every transaction from the item's
+> `GoldValue` in the DataAsset. The buy markup (×2) and sell discount (×0.5) are applied
+> in C++. City standing modifies the final price further — higher standing = better prices.
+>
+> **To tweak:**
+> - **Item base price** — set `GoldValue` on the item's DataAsset in the editor.
+> - **Buy markup multiplier** (default ×2) — `ShopBuyMarkupMultiplier` in `VGameConstants.h`.
+> - **Sell discount** (default 50%) — `ShopSellPercentage` in `VGameConstants.h`.
+> - **Fettlewick bonus** (75%) — `FettlewickSellPercentage` in `VGameConstants.h`.
+> - **Black Market items** — add item FNames to `BlackMarketStockIDs` on the shopkeeper's
+>   `VShopkeeperComponent`. They only appear for players at Unveiled Rank `BlackMark`.
+> - **Shop stock variety** — assign `ShopStockIDs` (standard) or `SecretStockIDs`
+>   (Revered standing only) on `VShopkeeperComponent`. All are FName arrays in Class Defaults.
+
 ---
 
 ## Flow 9 — World Map + Fast Travel
@@ -457,6 +716,18 @@ Player presses Fast Travel button:
                       └── Open Level by name (from zone data)
                             └── Flow 3 runs again in the new level
 ```
+
+
+> **What this flow does:** The world map reads from two subsystems: `VMapRevealManager`
+> (which zones the player has visited/unlocked) and `VWaystoneSubsystem` (which fast-travel
+> beacon pins to show). Fast travel consumes one Waystone charge; charges restore on inn rest.
+>
+> **To tweak:**
+> - **Default Waystone charges** — `WaystoneDefaultCharges` in `VGameConstants.h` (default: 6).
+> - **Fast travel hover delay** (0.4s before tooltip shows) — `ZoneTooltipHoverDelaySeconds`
+>   in `VGameConstants.h`.
+> - **Zone tooltip content** — populated from `FVZoneTooltipData` built in
+>   `VTacticalAdvisorSystem`. Edit what fields are read there to add new tooltip lines.
 
 ---
 
@@ -503,6 +774,16 @@ Player unpauses (or Return to Menu):
   If simply Resume: BP_VPauseMenuWidget → RemoveFromParent() → Set Game Paused = false
 ```
 
+> **What this flow does:** `Set Game Paused = true` in UE5 freezes all Actor Tick and
+> physics. Widgets still update (they are not actors). This is why the pause menu is fully
+> interactive while the game world is frozen.
+>
+> **To tweak:**
+> - **Add a new pause sub-screen** — add a button to `BP_VPauseMenuWidget`, create the new
+>   widget with a ZOrder of 81, remove it on back-press. Follow the Inventory pattern.
+> - **Save slot count** (default 3 manual + 1 auto) — change `SaveSlotCount` in
+>   `VGameConstants.h` and update `BP_VSaveLoadWidget` slot row count to match.
+
 ---
 
 ## Flow 11 — Zone Transition
@@ -527,6 +808,20 @@ Simultaneously with black screen:
           → waits ChapterHoldSeconds
             → OnAnnouncementComplete() BIE fires → fade in continues
 ```
+
+
+> **What this flow does:** The transition widget blacks out the screen so the level load
+> happens invisibly. `BP_VHUD` persists through the load (it's on PlayerScreen), which
+> is why the minimap, tracker, and HUD elements are already in place when the fade-in
+> completes. You never see a "loading" black flash because the widget holds the screen.
+>
+> **To tweak:**
+> - **Fade duration** — edit `Anim_ZoneFade` in `BP_VZoneTransitionWidget` by adjusting
+>   the keyframe times in the Animation panel.
+> - **Chapter announcement hold time** — `ChapterHoldSeconds` in `VGameConstants.h`.
+> - **Chapter announcement trigger** — `VGameFlowManager::HandleChapterTransition()` checks
+>   `CurrentChapterIndex` against the save data. To add a new chapter, add an entry to the
+>   chapter data table in the editor.
 
 ---
 
@@ -569,6 +864,20 @@ VSaveManager::LoadGame(SlotIndex)
 - Post-boss victory (VBattleManager victory path when bIsBossEncounter==true)
 - Every 15 real minutes (VGameFlowManager repeating timer)
 
+> **What this flow does:** `CollectSaveData` is a snapshot — it reads the current live state
+> of every subsystem and packs it into a `UVValdruunSaveGame` object (a UE5 serializable
+> class). UE5 then writes this object to disk. On load, `DistributeLoadedData` pushes each
+> subsystem's data back to it in the right order. The protagonist is always restored last
+> because some restoration steps (shadow resolution, mastery state) depend on stats already
+> being correct.
+>
+> **To tweak:**
+> - **Auto-save interval** (default 15 min) — `AutoSaveIntervalSeconds` in `VGameConstants.h`.
+> - **Manual save slot count** — `SaveSlotCount` in `VGameConstants.h`.
+> - **Adding a new field to save** — add the field to `FVProtagonistSaveData` (or
+>   `FVWorldSaveData`) in `VValdruunSaveGame.h`, then add a collect block and a distribute
+>   block in `VSaveManager.cpp`. See Phase 91 notes for the exact pattern.
+
 ---
 
 ## Flow 13 — Dialogue Choices and Quest Flag Setting
@@ -593,6 +902,20 @@ Player picks a choice:
           └── VDialogueManager advances to next node (loop continues)
 ```
 
+> **What this flow does:** Quest flags are the backbone of Val'Ruun's progression. A flag is
+> just a name+number pair (e.g. `"MillerChoice" = 2`). Dialogue nodes can set flags; quests
+> check flags to determine if they should start, advance, or complete. Nothing is hardcoded
+> — every narrative branch is a flag comparison.
+>
+> **To tweak:**
+> - **Add a new quest trigger from dialogue** — on the `FVDialogueNode`, set `QuestFlagName`
+>   and `QuestFlagValue`. When the player picks that choice, VQuestManager auto-evaluates.
+> - **Check the value of a flag in Blueprint** — call `VQuestManager::GetFlag(FlagName)` via
+>   the Blueprint Query Library (`VBlueprintQueryLibrary`). It returns 0 if the flag was
+>   never set.
+> - **Multi-value flags** (like MillerChoice 1/2/3) — use `GetFlag() == 1`, `== 2`, etc.
+>   to branch in Blueprint. These are int32, so you can store up to any integer value.
+
 ---
 
 ## Flow 14 — Companion Approval and Relationship Scenes
@@ -612,6 +935,25 @@ VApprovalSystem::ModifyApproval(CompanionID, Delta)
                             └── Scene plays at next inn rest (Flow 7 Step 8)
                                   └── On scene complete: VQuestManager::SetFlag(<SceneID>_seen, 1)
 ```
+
+> **What this flow does:** The approval system is passive — it runs in the background
+> whenever the player makes dialogue choices, completes quests, or acts in ways companions
+> react to. When approval crosses a tier threshold, `OnRelationshipTierChanged` fires.
+> `BP_VCampfireManager` (a persistent Blueprint in the game level) listens to this delegate
+> and queues the appropriate scene for the next inn rest.
+>
+> **To tweak:**
+> - **Approval thresholds** (how much approval to reach each tier) — edit
+>   `ApprovalTierThresholds` in `VCompanionRelationshipManager`.
+> - **Approval delta per action** — set on individual `FVDialogueNode` entries
+>   (`ApprovalDelta` field) or in gameplay code when specific events happen.
+> - **Prerequisites for a scene** — set the `RequiredQuestFlag` on the campfire scene
+>   registration in `BP_VCampfireManager::BeginPlay`. The scene won't queue until the
+>   flag is met, even if approval threshold is already past.
+> - **Pair scene condition** — pair scenes trigger when EITHER companion reaches the
+>   tier threshold. The `OnRelationshipTierChanged` delegate fires once per direction
+>   (A→B and B→A are separate fires). Your Blueprint should gate on the first fire only,
+>   using `HasScenePlayed()` as the guard.
 
 ---
 
@@ -634,6 +976,19 @@ AVBossCharacter (Anchor Guardian) dies
                     └── VMapRevealManager: reveals connected regions if conditions met
                     └── VPostBossWorldState: updates NPC schedules, unlocks new areas
 ```
+
+> **What this flow does:** Destroying a Null Anchor is one of the few events that cascades
+> through five separate systems simultaneously (ley line corruption, zone nullrift level,
+> quest flags, cascade widget, map reveal). `VGameEventDispatcher::OnNullAnchorDestroyed`
+> is what connects them — each system binds to this one delegate independently.
+>
+> **To tweak:**
+> - **Corruption level after destruction** — `VZoneManager::SetZoneNullriftLevel(id, 0.0)`
+>   resets to 0. To make a zone only partially cleansed, pass a value like 0.3 instead.
+> - **Unlocking a new area after anchor** — add a `VMapRevealManager::RevealRegion()` call
+>   or a `VQuestManager::SetFlag()` inside `VPostBossWorldState::HandleAnchorDestroyed()`.
+> - **NPC schedule change after anchor** — add a schedule exception in
+>   `VNPCScheduleExceptionSystem` keyed to the `"{AnchorID}_Destroyed"` flag.
 
 ---
 
@@ -670,9 +1025,37 @@ Final chapter gate:
     └── Any missing → load standard ending
 ```
 
+> **What this flow does:** The True Ending tracker is purely a checklist display — it does
+> not control the ending itself. `VGameFlowManager::CanAccessTrueEnding()` is the actual
+> gate at the final chapter. The widget just shows the player their progress toward it.
+>
+> **To tweak:**
+> - **Bond item count required** (default 2) — change the `>= 2` comparison in
+>   `VTrueEndingWidget::RefreshRows()` to require more or fewer companions bonded.
+> - **Adding a 5th condition** — add a new BIE (`UpdateRowNewCondition(bMet)`) to
+>   `VTrueEndingWidget`, add the check in `CanAccessTrueEnding()`, and wire the new row
+>   in Blueprint.
+> - **Dossier quest** — `NoxvaelDossier_Delivered` is set by the Black Board quest
+>   `BB_DossierDelivery`. The player must complete this quest via the Black Market
+>   (requires Unveiled Rank `BlackMark`). This is intentional — True Ending requires
+>   engaging with the guild rank system.
+
 ---
 
 ## Widget Lifetime Summary
+
+> **How to read this table:**
+> - **Created by** — which object calls `CreateWidget()` for this widget.
+> - **Persists** — how long the widget stays alive after creation.
+> - **Removed by** — what calls `RemoveFromParent()` to destroy it.
+>   - "Never" = added to PlayerScreen; it lives for the entire play session and is
+>     never explicitly removed (UE5 destroys it when the game closes).
+>   - "Self" = the widget removes itself (e.g., plays a close animation, then calls
+>     `RemoveFromParent()` in the animation's Finished event).
+>   - "Caller removes it" = the widget that created it is responsible for cleanup.
+>
+> **ZOrder** reminders: higher number = drawn on top. Full list in `VGameConstants.h`.
+> HUD is 0 → in-combat is 30 → dialogue/shop is 50 → pause is 80 → game over is 100.
 
 | Widget | Created by | Persists | Removed by |
 |--------|-----------|----------|------------|

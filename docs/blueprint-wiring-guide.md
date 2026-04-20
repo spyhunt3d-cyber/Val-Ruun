@@ -83,6 +83,7 @@ For any widget listed in a layout tree (Image, Text Block, Button, Progress Bar,
 
 Every `Set Brush from Texture`, `Set Text`, `Set Percent` call in the BIE tables below assumes you retrieved the widget reference this way first.
 
+
 ### UMG Animations — exact steps
 
 Wherever a BIE says `Play Animation with Finished event → Anim_X`:
@@ -194,6 +195,100 @@ Canvas Panel  (Fill Screen — root)         ← Root widget. As the root, it ha
 
 ---
 
+### Prerequisites Checklist — Create These Before Wiring Any Widget
+
+Complete this list once before you start implementing BIEs. Everything here is referenced by at least one step-by-step section in this guide.
+
+---
+
+#### Materials (create in Content Browser)
+
+| Asset name | Content path | How to create | Parameters needed |
+|---|---|---|---|
+| `M_PortraitShadow` | `Content/UI/Materials/M_PortraitShadow` | Right-click Content Browser → Material | `ShadowIntensity` (Scalar, 0–1), `PortraitTexture` (Texture2D) — see STEP A in VDialogueWidget section for full creation steps |
+
+---
+
+#### Placeholder Textures (import from docs/placeholders/)
+
+These SVG files are in `docs/placeholders/`. Import them into UE5 as Texture2D assets — drag each into the Content Browser or right-click → Import.
+
+| SVG file | Import to | Used by |
+|---|---|---|
+| `portrait_listener.svg` | `Content/UI/Portraits/T_ListenerPortrait_Shadow` | VDialogueWidget — Listener Portrait shadow state |
+| `portrait_listener_real.svg` | `Content/UI/Portraits/T_ListenerPortrait_Real` | VDialogueWidget — Listener Portrait real state (post-Quest 3) |
+| `portrait_speaker.svg` | `Content/UI/Portraits/T_SpeakerPortrait_Placeholder` | VDialogueWidget — Speaker Portrait placeholder |
+
+> After importing: In the texture asset details, set **Compression Settings** = `UserInterface2D` and **Never Stream** = true for all UI textures.
+
+---
+
+#### Sub-Widget Blueprints (create before the parent widget that uses them)
+
+Each sub-widget needs its own Blueprint class first. Create them as regular Widget Blueprints (not based on a C++ class) unless noted.
+
+| Blueprint name | Content path | Minimum contents | Used by |
+|---|---|---|---|
+| `WBP_ChoiceButton` | `Content/UI/Dialogue/WBP_ChoiceButton` | Button (Is Variable, name: `Button`) + child Text Block (Is Variable, name: `Label`) | VDialogueWidget → RebuildChoiceButtons |
+| `WBP_InventoryItemSlot` | `Content/UI/Inventory/WBP_InventoryItemSlot` | Button (Is Variable) + child Image for item icon (Is Variable, name: `ItemIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`) | VInventoryWidget → PopulateItemGrid |
+| `WBP_SkillNodeButton` | `Content/UI/SkillTree/WBP_SkillNodeButton` | Button 80×80 (Is Variable) + Overlay → Image for border state (Is Variable, name: `BorderImage`) + Image for skill icon (Is Variable, name: `SkillIcon`); needs `InitNode(NodeData)` custom function | VSkillTreeWidget → PopulateNodeWidgets |
+| `WBP_WaystonePin` | `Content/UI/WorldMap/WBP_WaystonePin` | Button (Is Variable) + Image for pin icon (Is Variable, name: `PinIcon`); needs a stored `ZoneID` FName variable and `SetElementTint(Color)` custom function | VWorldMapWidget → PopulateBeaconPins |
+| `WBP_ShopItemSlotWidget` | `Content/UI/Shop/WBP_ShopItemSlotWidget` | Button (Is Variable) + Image for item icon (Is Variable) + Text Block for item name + Text Block for price; needs `InitSlot(ItemID, Price)` custom function | VShopWidget → OnShopOpened |
+| `WBP_AoETargetIcon` | `Content/UI/Combat/WBP_AoETargetIcon` | Image for portrait (Is Variable, name: `PortraitImage`) + Text Block for projected damage (Is Variable, name: `DamageLabel`) | VAOEPreviewWidget → OnAoEPreviewShown |
+| `WBP_HotbarSlot` | `Content/UI/Hotbar/WBP_HotbarSlot` | Button (Is Variable) + Image for item icon (Is Variable, name: `SlotIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`); needs `InitSlot(SlotIndex)` | VHotbarWidget → OnOpenAssignMenu |
+| `WBP_CombatAdvisoryWidget` | `Content/UI/Combat/WBP_CombatAdvisoryWidget` | Text Block for advisory text + optional portrait Image; needs `PopulateAdvisory(Advisory)` custom function | VHUD → OnShowCombatAdvisory |
+| `WBP_ZoneTooltipWidget` | `Content/UI/WorldMap/WBP_ZoneTooltipWidget` | Text Block for zone name + Text Block for biome type + element icon Image; needs `PopulateTooltip(ZoneID)` custom function | VWorldMapWidget → OnZoneHovered |
+| `WBP_ZoneBiomeInfoPanel` | `Content/UI/WorldMap/WBP_ZoneBiomeInfoPanel` | Text Blocks for zone detail info; needs `PopulateBiomeInfo(ZoneID)` custom function | VWorldMapWidget → OnZoneSelected |
+| `WBP_QuestJournalEntryWidget` | `Content/UI/Journal/WBP_QuestJournalEntryWidget` | Button (Is Variable) + Text Block for quest name + Text Block for tier; needs `InitEntry(Entry, bTracked)` custom function and OnClicked bound to parent | VQuestJournalWidget → OnJournalOpened |
+
+---
+
+#### Animations — Full Reference
+
+Create each of these inside the widget that owns it (Animations panel → + Animation). They are NOT shared assets — each lives inside its own widget Blueprint.
+
+| Animation name | Widget | What to animate | Keyframes |
+|---|---|---|---|
+| `Anim_TextReveal` | WBP_DialogueWidget | Dialogue Text Block → Render Opacity | 0.0 at t=0, 1.0 at t=0.15 |
+| `Anim_DialogueClose` | WBP_DialogueWidget | Canvas Panel (root) → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+| `Anim_ProgressFill` | WBP_DialogueWidget | Auto-Advance Bar → Percent | 0.0 at t=0, 1.0 at t=1.0 (Playback Speed scaled at runtime) |
+| `Anim_BurstGlow` | WBP_HUD | Portrait Image → Color and Opacity | white at t=0, gold (R=1,G=0.85,B=0,A=1) at t=0.4, white at t=0.8; Num Loops = 0 (infinite) |
+| `Anim_StaggerFlash` | WBP_HUD | Portrait border Image → Color and Opacity | white at t=0, red (R=1,G=0,B=0,A=1) at t=0.15, white at t=0.3 |
+| `Anim_TrackerFadeIn` | WBP_QuestTrackerWidget | Tracker Panel → Render Opacity | 0.0 at t=0, 1.0 at t=0.2 |
+| `Anim_TrackerFadeOut` | WBP_QuestTrackerWidget | Tracker Panel → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+| `Anim_TrackerFlash` | WBP_QuestTrackerWidget | Tracker Panel → Render Scale (or Transform Scale) | 1.0 at t=0, 1.05 at t=0.1, 1.0 at t=0.2 |
+| `Anim_SubtitleFadeIn` | WBP_SubtitleWidget | Subtitle Box → Render Opacity | 0.0 at t=0, 1.0 at t=0.15 |
+| `Anim_SubtitleFadeOut` | WBP_SubtitleWidget | Subtitle Box → Render Opacity | 1.0 at t=0, 0.0 at t=0.15 |
+| `Anim_BubbleFadeIn` | WBP_BanterWidget | Banter Bubble → Render Opacity | 0.0 at t=0, 1.0 at t=0.15 |
+| `Anim_BubbleFadeOut` | WBP_BanterWidget | Banter Bubble → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+| `Anim_ToastSlideIn` | WBP_AchievementWidget | Toast Container → Render Translation Y | +80 at t=0, 0 at t=0.3 (slides up from below) |
+| `Anim_ToastSlideOut` | WBP_AchievementWidget | Toast Container → Render Translation Y | 0 at t=0, +80 at t=0.25 |
+| `Anim_MapClose` | WBP_WorldMapWidget | Map Background → Render Opacity | 1.0 at t=0, 0.0 at t=0.3 |
+| `Anim_ShopClose` | WBP_ShopWidget | Shop Panel → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+| `Anim_BlackFadeIn` | WBP_GameOverWidget | Black Overlay → Render Opacity | 0.0 at t=0, 1.0 at t=1.0 |
+| `Anim_ShowOptions` | WBP_GameOverWidget | Options Button Panel → Render Opacity | 0.0 at t=0, 1.0 at t=0.4 |
+| `Anim_StoneReveal` | WBP_MemoryStoneWidget | Stone Cell widget → Render Opacity 0→1 AND Render Scale 0.8→1.0 | Both tracks 0→target over t=0.3 |
+| `Anim_SlotFlash` | WBP_HotbarWidget | Hotbar Slot Image → Render Opacity | 1.0 at t=0, 0.4 at t=0.075, 1.0 at t=0.15 |
+| `Anim_HotbarFadeIn` | WBP_HotbarWidget | Hotbar Row → Render Opacity | 0.0 at t=0, 1.0 at t=0.2 |
+| `Anim_HotbarFadeOut` | WBP_HotbarWidget | Hotbar Row → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+| `Anim_RankUpFlash` | WBP_UnveiledRankWidget | Rank Badge Image → Render Scale 1.0→1.3→1.0 AND Render Opacity 0→1→1 | Both tracks over t=0.4 |
+| `Anim_LevelUpReveal` | WBP_LevelUpWidget | Level-Up Panel → Render Opacity 0→1 AND Render Scale 0.9→1.0 | Both tracks over t=0.3 |
+| `Anim_LevelUpDismiss` | WBP_LevelUpWidget | Level-Up Panel → Render Opacity | 1.0 at t=0, 0.0 at t=0.2 |
+
+---
+
+#### Timelines
+
+These are Blueprint Timeline nodes (not UMG animations). Add them in the relevant widget's Event Graph.
+
+| Timeline name | Widget | Float track | Duration | Used by |
+|---|---|---|---|---|
+| `TL_GoldCount` | WBP_CurrencyWidget | 0.0→1.0 | 0.4 s | OnGoldDisplayUpdated — smooth count-up |
+| `TL_MarksCount` | WBP_CurrencyWidget | 0.0→1.0 | 0.3 s | OnUnveiledMarksDisplayUpdated — smooth count-up |
+| `TL_MarksCount` | WBP_UnveiledRankWidget | 0.0→1.0 | 0.4 s | OnProgressUpdated — smooth marks counter |
+
+---
+
 ### VHUD
 **Blueprint name:** `WBP_HUD`  
 **Content path:** `Content/UI/HUD/WBP_HUD`  
@@ -231,7 +326,7 @@ Canvas Panel  (Fill Screen — root)
 | BIE | Trigger | What to implement |
 |-----|---------|-------------------|
 | `DrawPartyBars()` | HP/MP changes | **For Each Loop** over `CachedParty` → for each character: **Get Stat With Modifiers** (read `CurrentHP`, `MaxHP`, `CurrentMP`, `MaxMP`) → **Set Percent** on the matching party bar Progress Bar widget |
-| `DrawTurnQueue()` | Turn order changes | **For Each Loop** over `CachedTurnQueue` → for each character: **Set Brush from Texture** on its portrait Image using the character's portrait texture; highlight the `ActiveTurnIndex` entry with a border tint |
+| `DrawTurnQueue()` | Turn order changes | **For Each Loop** over `CachedTurnQueue` → for each character: GET the portrait Image widget → **Set Brush from Texture** (Target: portrait Image widget; Texture: character portrait texture); highlight the `ActiveTurnIndex` entry with a border tint |
 | `DrawBurstBars()` | Burst bar changes | **For Each Loop** over `CachedParty` → get `UVBurstSystem` from each character's component → **Get Burst Percent** → **Set Percent** on that character's burst bar |
 | `DrawMomentumGauge()` | Momentum changes | **Set Percent** on Momentum Gauge Progress Bar using `CachedMomentumPercent` |
 | `DrawEnemyShields()` | Break changes | **For Each Loop** over `CachedEnemies` → get `UVBreakSystem` → **Get Layer Count** → rebuild shield icon row (one icon per layer, tinted by element using `GetElementColor`) |
@@ -243,6 +338,196 @@ Canvas Panel  (Fill Screen — root)
 | `OnCombatSpeedChanged(New Multiplier)` | Speed cycles | **Set Text** on speed label using `GetCombatSpeedLabelText()` |
 | `OnShowCombatAdvisory(Advisory)` | Advisory ready | **Create Widget** (WBP_CombatAdvisoryWidget) → **Add to Viewport(20)** → pass Advisory data via a custom function on the advisory widget |
 | `OnDismissCombatAdvisory()` | Advisory dismissed | Get stored advisory widget ref → **Remove From Parent** |
+
+**STEP H — DrawPartyBars wiring**
+
+Fires whenever HP or MP changes. Refreshes all party member health and mana bars.
+
+Pins on the event node: none (reads from `CachedParty`).
+
+1. Drag exec out → place **For Each Loop**
+   - **Array** pin ← **GET `CachedParty`** (BlueprintReadOnly, TArray of AVBaseCharacter*)
+2. From **Loop Body** exec → drag off the **Array Element** pin → search **Get Stat With Modifiers** → call it twice: once with StatType `CurrentHP`, once with `MaxHP`. Repeat for `CurrentMP` and `MaxMP`.
+3. Calculate the HP ratio: divide CurrentHP by MaxHP using a **Divide (Float)** node.
+4. GET the matching party bar Progress Bar widget for this index (you need a TArray of Progress Bar widget refs stored as a variable — promote each from Designer, or store them in an array variable in NativeConstruct).
+   - **Set Percent** on the HP bar → `Percent` ← HP ratio from step 3.
+5. Repeat step 3–4 for the MP bar using CurrentMP / MaxMP.
+
+> **Note:** `CachedParty` may have 1–4 elements. Guard against index out-of-bounds by checking that the loop index is less than your party bar widget array length.
+
+---
+
+**STEP I — DrawTurnQueue wiring**
+
+Fires when turn order changes. Rebuilds the portrait strip showing who acts in what order.
+
+Pins on the event node: none (reads from `CachedTurnQueue` and `ActiveTurnIndex`).
+
+1. Drag exec out → **For Each Loop** → **Array** pin ← **GET `CachedTurnQueue`**
+2. From **Loop Body**: GET the portrait Image widget at the loop index (store portrait widget refs in a TArray variable).
+3. Drag off the **Array Element** pin (AVBaseCharacter*) → call a custom function on the character to get its portrait texture → **Set Brush from Texture** on that portrait Image.
+4. Place a **Branch** → Condition: **For Each Index** == **GET `ActiveTurnIndex`**
+   - **True**: **Set Color and Opacity** on the portrait to a gold highlight color (R=1.0, G=0.85, B=0.2, A=1.0)
+   - **False**: **Set Color and Opacity** to white (R=1, G=1, B=1, A=1) — restores normal tint
+
+> **Note:** The portrait widget array must be pre-built in NativeConstruct with a fixed max (e.g. 16 slots matching `BattleManagerMaxCombatants`). Hide slots beyond the actual queue length with **Set Visibility (Hidden)**.
+
+---
+
+**STEP J — DrawBurstBars wiring**
+
+Fires when any character's Burst charge changes. Updates the burst progress bars beneath each party portrait.
+
+Pins on the event node: none.
+
+1. **For Each Loop** → **Array** ← **GET `CachedParty`**
+2. From **Loop Body**: drag off the **Array Element** → **Get Component by Class** → Class = `UVBurstSystem` → cast result to `UVBurstSystem`
+3. From the cast output → call **Get Burst Percent** (returns float 0–1)
+4. GET the matching burst bar Progress Bar widget at the loop index → **Set Percent** → `Percent` ← Get Burst Percent result
+
+> **Note:** If `Get Component by Class` returns null (companion without a burst bar yet assigned), wrap step 2 in an **Is Valid** check and skip that iteration.
+
+---
+
+**STEP K — DrawMomentumGauge wiring**
+
+Fires when the Momentum Gauge value changes. Simple single-bar update.
+
+Pins on the event node: none.
+
+1. GET `CachedMomentumPercent` (BlueprintReadOnly float, pre-computed 0–1)
+2. GET the Momentum Gauge Progress Bar widget (marked Is Variable in Designer) → **Set Percent** → `Percent` ← `CachedMomentumPercent`
+
+---
+
+**STEP L — DrawEnemyShields wiring**
+
+Fires when any enemy's break shield changes. Rebuilds the shield icon row for each enemy.
+
+Pins on the event node: none.
+
+1. **For Each Loop** → **Array** ← **GET `CachedEnemies`**
+2. From **Loop Body**: drag off **Array Element** → **Get Component by Class** → Class = `UVBreakSystem` → cast → call **Get Layer Count** (returns int32)
+3. GET the shield icon row widget for this enemy (a Horizontal Box or similar container, Is Variable) → **Clear Children**
+4. Place a **For Loop** → First = 0, Last = `Get Layer Count − 1`
+   - **Loop Body**: **Create Widget** (a small icon widget — e.g. WBP_ShieldIcon) → set its element tint using **GetElementColor** (VHUD static function) → **Add Child** to the shield row container
+
+> **Note:** `GetElementColor(EVElementType)` is a static BlueprintPure function on VHUD. Right-click the event graph → search `GetElementColor` to find it without needing a VHUD reference.
+
+---
+
+**STEP M — DrawStatusEffects wiring**
+
+Fires when status effects change on any combatant. Rebuilds the status icon strips on all portraits.
+
+Pins on the event node: none.
+
+1. Build a combined array of all combatants: start with a local variable `TArray<AVBaseCharacter*>` → **Append** `CachedParty` and `CachedEnemies` into it.
+2. **For Each Loop** over the combined array.
+3. From **Loop Body**: drag off **Array Element** → **Get Component by Class** → Class = `UVStatusEffectManager` → call **Get Active Effects** (returns TArray of active status data)
+4. GET the status icon strip Horizontal Box for this combatant (Is Variable) → **Clear Children**
+5. **For Each Loop** over active effects → body: **Create Widget** (WBP_StatusIcon) → set icon texture from effect data → **Add Child** to the strip
+
+---
+
+**STEP N — OnBurstPhaseStarted wiring**
+
+Fires when a character enters Burst Phase. Adds a glowing pulse animation to that character's portrait.
+
+Pins on the event node:
+- **Burst Character** — `AVBaseCharacter*`, the character entering burst
+
+1. Drag off **Burst Character** → find this character's index in `CachedParty` using a **For Each Loop** with a **Branch** checking equality → promote the found index to a local variable.
+2. GET the portrait widget at that index → **Set Color and Opacity** (gold tint: R=1.0, G=0.85, B=0.2, A=1.0)
+3. **Play Animation** → `In Animation` ← **`Anim_BurstGlow`**
+   - Create `Anim_BurstGlow`: portrait Image → Color and Opacity — keyframe gold at t=0, white at t=0.4, gold at t=0.8; set **Num Loops to Play** = 0 (infinite loop) in the Play Animation node
+
+> **Note:** Store the playing animation reference if you want to stop it precisely in `OnBurstPhaseEnded`. Alternatively, reverse the animation or call **Stop Animation** using the same `Anim_BurstGlow` reference.
+
+---
+
+**STEP O — OnBurstPhaseEnded wiring**
+
+Fires when the Burst Phase for a character ends. Stops the glow animation and restores normal tint.
+
+Pins on the event node:
+- **Burst Character** — `AVBaseCharacter*`
+
+1. Same index-lookup as step 1 in STEP N above → find the portrait widget at that index.
+2. **Stop Animation** → `Animation` ← `Anim_BurstGlow` (stops the looping gold pulse)
+3. **Set Color and Opacity** on the portrait Image → white (R=1, G=1, B=1, A=1) to restore normal tint
+
+---
+
+**STEP P — OnEnemyStaggered wiring**
+
+Fires when an enemy is staggered (all shield layers broken). Flashes that enemy's turn-queue portrait red.
+
+Pins on the event node:
+- **Staggered Enemy** — `AVBaseCharacter*`
+
+1. Find the **Staggered Enemy**'s index in `CachedTurnQueue` using **For Each Loop** + **Branch** equality check.
+2. GET the turn-queue portrait widget at that index.
+3. **Play Animation with Finished event → `Anim_StaggerFlash`**
+   - Create `Anim_StaggerFlash`: portrait border Image → Color and Opacity: white at t=0, red (R=1, G=0, B=0, A=1) at t=0.15, white at t=0.3. Duration 0.3 s total.
+4. **On Finished** exec: no cleanup needed — the animation restores white automatically via the end keyframe.
+
+---
+
+**STEP Q — OnCombatEnded wiring**
+
+Fires when combat ends (victory or defeat). Hides all combat HUD panels and reveals exploration UI.
+
+Pins on the event node: none.
+
+1. **Set Visibility (Hidden)** on each of these widget refs (GET each from variables):
+   - Party Bar Container
+   - Turn Order Strip
+   - Burst Bar Row
+   - Momentum Gauge
+   - Enemy Shield Panel
+2. **Set Visibility (Visible)** on any exploration-mode HUD elements you have (minimap, quest tracker — those are on AddToPlayerScreen so they survive; just show them)
+
+> **Note:** WBP_QuestTrackerWidget and WBP_CurrencyWidget persist via AddToPlayerScreen. You do not remove them during combat — just show them here.
+
+---
+
+**STEP R — OnCombatSpeedChanged wiring**
+
+Fires when the player cycles the combat speed (×1 / ×1.5 / ×2). Updates the speed label.
+
+Pins on the event node:
+- **New Multiplier** — `float`, the new speed value (1.0, 1.5, or 2.0)
+
+1. GET the speed label Text Block (Is Variable in Designer) → **Set Text** using **Get Combat Speed Label Text** (BlueprintPure — returns an FText like "×1" or "×2")
+
+> **Note:** You do not need the **New Multiplier** pin directly — `GetCombatSpeedLabelText()` already reads the current speed internally. The pin is there if you need the raw float for a custom display.
+
+---
+
+**STEP S — OnShowCombatAdvisory wiring**
+
+Fires when the tactical advisor has a recommendation ready. Creates and shows the advisory widget.
+
+Pins on the event node:
+- **Advisory** — `FVCompanionRecommendation` struct, break it to read the advisory text and companion ID
+
+1. **Create Widget** → Class = `WBP_CombatAdvisoryWidget` → `Owning Player` = **Get Player Controller**
+2. Right-click **Return Value** → **Promote to Variable** → name it `ActiveAdvisoryWidget`
+3. **Break** the **Advisory** pin → GET the advisory widget's custom populate function → pass the broken fields (recommendation text, companion ID, urgency) into it
+4. **GET `ActiveAdvisoryWidget`** → **Add to Viewport(20)**
+
+---
+
+**STEP T — OnDismissCombatAdvisory wiring**
+
+Fires when the advisory is dismissed (auto-timeout or player action). Removes the advisory widget.
+
+Pins on the event node: none.
+
+1. GET `ActiveAdvisoryWidget` variable → **Is Valid** → True exec:
+2. **Remove From Parent** (Target ← `ActiveAdvisoryWidget`)
+3. **SET `ActiveAdvisoryWidget`** to null (clear the variable so it doesn't hold a stale ref)
 
 ---
 
@@ -261,9 +546,16 @@ Canvas Panel  (Fill Screen — root)
 │       ├── Text Block  [Speaker Name]            top-left, bold 13pt, pos (16, 8)
 │       └── Text Block  [Dialogue Text]           fill with 16px padding, 14pt, wrap
 ├── [bottom-left]   Portrait Left           pos (60, -220)   size 140×180
-│   └── Image  [Speaker Portrait]
+│   └── Image  [Speaker Portrait]          ← NPC / companion who is speaking. Always shows a real
+│                                            texture via GetPortraitTexture(ExpressionKey). Mark
+│                                            "Is Variable" in the Designer so it appears in My
+│                                            Blueprint → Variables as "Speaker Portrait".
 ├── [bottom-right]  Portrait Right          pos (-200, -220) size 140×180
-│   └── Image  [Listener Portrait]
+│   └── Image  [Listener Portrait]         ← The protagonist (listener). Before Quest 3 this is
+│                                            always the shadow silhouette (ShadowPortraitMID).
+│                                            After Quest 3 it switches to the player's chosen
+│                                            character portrait. Mark "Is Variable" in the Designer
+│                                            so it appears as "Listener Portrait".
 ├── [bottom-center] Choice Panel            pos (-300, -380)  size 600×180
 │   └── Vertical Box  [choice buttons — built dynamically in RebuildChoiceButtons()]
 └── [bottom-center] Auto-Advance Bar        pos (-560, -188)  size 1120×6
@@ -318,7 +610,7 @@ Canvas Panel  (Fill Screen — root)
 >
 > **STEP B — Shadow protagonist setup in Event Construct (runs once when widget is created)**
 >
-> 1. Open `BP_VDialogueWidget` Event Graph
+> 1. Open `WBP_VDialogueWidget` Event Graph
 > 2. Find or place the **Event Construct** node
 > 3. Drag off its exec pin → search `Create Dynamic Material Instance` → place it
 >    - `Source Material` pin → assign `M_PortraitShadow` (click the dropdown, browse to it)
@@ -332,19 +624,155 @@ Canvas Panel  (Fill Screen — root)
 >
 > **STEP C — RefreshPortrait wiring**
 >
-> In the `RefreshPortrait` BIE override, **Show Shadow = True** branch:
-> - **GET** `ShadowPortraitMID` variable → drag off → search `Set Scalar Parameter Value` → place it
->   - `Target` pin → auto-wired from ShadowPortraitMID GET
->   - `Parameter Name` → type exactly `ShadowIntensity` (must match the material parameter name)
->   - `Parameter Value` → `1.0`
-> - Drag off the **exec out** pin of Set Scalar Parameter Value → get a reference to the `Portrait Left` Image widget (drag from My Blueprint panel → Variables → Portrait Left) → search `Set Brush from Material` → place it
->   - `Target` pin → wire from `Portrait Left` image ref
->   - `Material` pin → **GET** `ShadowPortraitMID` (place a second GET node) → wire here
+> `RefreshPortrait` has the exact C++ signature:
+> ```
+> void RefreshPortrait(UVSpeakerDisplayData* SpeakerData, FName ExpressionKey, bool bShowShadow)
+> ```
+> - `SpeakerData` — a UObject reference (not a struct; there is no Break node for it)
+> - `ExpressionKey` — an `FName` expression string such as `"neutral"`, `"happy"`, `"angry"` — **not** an integer index
+> - `bShowShadow` — Blueprint pin label: **Show Shadow**
 >
-> **Show Shadow = False** branch:
-> - Get a reference to `Portrait Left` Image widget → search `Set Brush from Texture` → place it
->   - `Target` pin → wire from `Portrait Left` image ref
->   - `Texture` pin → drag off **Speaker Data** input pin → search `Break VSpeakerDisplayData` → place it → from its `Portrait Textures` output pin → search `Get (a copy)` → place it → `Index` pin → wire from **Expression Key** input pin → `Return Value` → wire to the `Texture` pin on Set Brush from Texture
+> This BIE has **two independent jobs** — wire both, with no exec connection between them:
+>
+> ---
+>
+> **C1 — Speaker Portrait (unconditional, always runs)**
+>
+> The Speaker Portrait shows the NPC/companion who is speaking. It always uses a real texture.
+>
+> 1. Drag off the **Speaker Data** input pin → search `GetPortraitTexture` → place it
+>    - `Expression` pin → wire from the **Expression Key** input pin
+>    - This function is `BlueprintPure` (no exec pin) and automatically falls back to `"neutral"` if the key is missing
+> 2. **GET `Speaker Portrait`** (My Blueprint → Variables → Speaker Portrait; mark **Is Variable** in Designer if not there) → drag off its **blue output pin** → search **`Set Brush from Texture`** → place it
+>    - `Target` pin → auto-wired from the Speaker Portrait GET
+>    - `Texture` pin → drag from the **Return Value** of GetPortraitTexture into this pin
+>
+> ---
+>
+> **C2 — Listener Portrait (conditional on Show Shadow)**
+>
+> The Listener Portrait shows the protagonist. Before Quest 3 they are always a shadow silhouette.
+>
+> 1. Place a **Branch** node → `Condition` pin → wire from **Show Shadow** input pin
+>
+> **Show Shadow = True** (protagonist is a shadow):
+> - **GET** `ShadowPortraitMID` → drag off its output pin → search `Set Scalar Parameter Value` (choose the version with **Target: Material Instance Dynamic**, not the Collection version) → place it
+>   - `Target` pin → auto-wired from the ShadowPortraitMID GET
+>   - `Parameter Name` → type exactly `ShadowIntensity`
+>   - `Value` → `1.0`
+> - **GET `Listener Portrait`** (My Blueprint → Variables → Listener Portrait; mark **Is Variable** in Designer if not there) → drag off its **blue output pin** → search **`Set Brush from Material`** → place it
+>   - `Target` pin → auto-wired from the Listener Portrait GET
+>   - `In Material` pin → **GET `ShadowPortraitMID`** (place a second GET node) → wire here
+>   - Wire the exec out of **Set Scalar Parameter Value** into the exec in of **Set Brush from Material**
+>
+> **Show Shadow = False** (protagonist has a real portrait — post-Quest 3):
+> - **GET `ShadowPortraitMID`** → **Set Scalar Parameter Value** (Parameter Name `ShadowIntensity`; Value `0.0`) — clears the shadow so the material renders the texture normally
+> - **GET `ShadowPortraitMID`** → **Set Texture Parameter Value** (Parameter Name `PortraitTexture`; Value: protagonist portrait texture) — assign the protagonist's real portrait into the material's texture slot
+> - **Set Brush from Material** (Target: **GET `Listener Portrait`**; In Material: ShadowPortraitMID 3rd GET)
+> - The `PortraitTexture` source (which texture to pass) depends on the character creation result — wire that up when protagonist portrait assets are assigned in a later phase. The node structure above is already correct.
+
+---
+
+**STEP D — OnNodeDisplayed wiring**
+
+This BIE fires every time a new dialogue line is pushed to the screen. It sets the text, plays the reveal animation, and shows or hides the choice panel.
+
+Pins on the event node:
+- **Dialogue Text** — `FText`, the line to display
+- **Speaker Name** — `FText`, the speaker's display name
+- **Has Choices** — `bool`, true if this node has player choice options
+
+1. Drag off the event exec pin → search `Set Text (Text)` → place it
+   - `Target` pin → **GET `Dialogue Text Block`** (My Blueprint → Variables → Dialogue Text Block; mark **Is Variable** in Designer if not already)
+   - `In Text` pin → wire from **Dialogue Text** input pin
+2. Drag off the exec out of the first Set Text → search `Set Text (Text)` again → place a second one
+   - `Target` pin → **GET `Speaker Name Text Block`**
+   - `In Text` pin → wire from **Speaker Name** input pin
+3. Drag off exec → search `Play Animation` → place it
+   - `In Animation` → **`Anim_TextReveal`** — you will create this animation (see Note below)
+   - Leave **Start At Time** = 0.0, **Num Loops to Play** = 1, **Play Mode** = Forward
+4. Right-click the **Play Animation** node header → select **Add On Finished** — this adds an `On Finished` exec output pin
+5. From **Play Animation** exec in (not On Finished) also branch the VO:
+   - Drag off the exec out of Set Speaker Name Text → place **GetCurrentNodeData** (BlueprintPure, no exec) → right-click result → **Break FVDialogueNode** → find the `VoiceAsset` output pin → place **Is Valid** (Object) → wire `VoiceAsset` into the **Object** pin
+   - **Is Valid** True exec pin → **Play Sound 2D** → `Sound` pin ← `VoiceAsset` pin from the Break node
+   - Then continue the Is Valid exec (both True after Play Sound 2D, and False) into the **Play Animation** exec
+6. From **On Finished** (step 4) → place a **Branch** node → `Condition` → wire from **Has Choices** input pin
+   - **True** exec → **GET `Choice Panel`** → **Set Visibility** (Visibility = Visible) → call `RebuildChoiceButtons()` (no params)
+   - **False** exec → **GET `Choice Panel`** → **Set Visibility** (Visibility = Hidden)
+
+> **Note — creating Anim_TextReveal:** In UMG Designer with WBP_DialogueWidget open, click **Animations** panel (bottom-left) → **+ Animation** → name it `Anim_TextReveal`. Click the timeline track area → **+ Track** → pick **Dialogue Text Block** → **Add Property** → choose **Render Opacity**. Set keyframe at 0.0 s = 0.0, keyframe at 0.15 s = 1.0. Done — a 0.15-second fade-in.
+
+---
+
+**STEP E — RebuildChoiceButtons wiring**
+
+This is a custom event you call from `OnNodeDisplayed`. It clears the choice vertical box and re-populates it with fresh buttons for the current node's choices.
+
+Override this BIE from My Blueprint → Functions → Override. Pins: none.
+
+1. Drag exec out → **GET `Choice Vertical Box`** → **Clear Children**
+   - This removes all previously created WBP_ChoiceButton widgets
+2. Drag exec out of Clear Children → place **GetFilteredChoiceCount** (BlueprintPure) → right-click result → promote to local variable `ChoiceCount` (optional, for clarity)
+3. Drag exec → place **For Loop**
+   - `First Index` = 0
+   - `Last Index` = GetFilteredChoiceCount result − 1 → place a **Subtract (Integer)** node: A ← GetFilteredChoiceCount, B = 1 → wire result to Last Index
+4. From **Loop Body** exec → **Create Widget**
+   - `Class` = `WBP_ChoiceButton`
+   - `Owning Player` = **Get Player Controller** (no index)
+5. Right-click the **Return Value** of Create Widget → **Promote to local variable** → name it `NewButton`
+6. **GET NewButton** → search for its **Label** text component (your WBP_ChoiceButton must have a Text Block variable named `Label` marked Is Variable) → **Set Text**
+   - `In Text` ← **GetDisplayChoiceText** → pass **For Loop Index** pin into its `FilteredChoiceIndex` parameter
+7. **GET `Choice Vertical Box`** → **Add Child to Vertical Box** → `Content` ← GET NewButton
+8. **GET NewButton** → find its **Button** variable (the UButton inside WBP_ChoiceButton, marked Is Variable) → drag off → **Assign On Clicked** (not Bind — use Assign to get an inline event)
+   - From the generated **On Clicked** event: call **HandleChoiceSelected** → `Filtered Choice Index` ← **For Loop Index**
+   - **Important:** For Loop Index must be captured per-iteration. Since Blueprint closures don't capture loop vars by value, promote **For Loop Index** to a local int variable first, then wire that local into HandleChoiceSelected.
+
+> **Note — WBP_ChoiceButton setup:** You need a separate widget Blueprint named `WBP_ChoiceButton` with at minimum a `Button` (UButton, Is Variable) and a child `Text Block` named `Label` (Is Variable). The RebuildChoiceButtons loop drives both.
+
+---
+
+**STEP F — OnDialogueEnded wiring**
+
+This BIE fires when the dialogue system has finished all nodes and closed the session. It plays the close animation and removes the widget.
+
+Pins on the event node: none.
+
+1. Drag exec out → place **Play Animation**
+   - `In Animation` → **`Anim_DialogueClose`** (create this: Canvas Panel root → Render Opacity 1→0 over 0.2 s)
+2. Right-click **Play Animation** header → **Add On Finished**
+3. From **On Finished** exec → **Remove From Parent** (Target = self — leave unconnected, defaults to self)
+4. Drag exec out of Remove From Parent → **Get Player Controller** (no index) → **Set Input Mode Game Only**
+   - `Player Controller` ← Get Player Controller result
+5. Drag exec out → **Set Show Mouse Cursor**
+   - `Target` ← Get Player Controller (place another GET or promote to variable)
+   - `Show Mouse Cursor` = false (unchecked)
+
+> **Note — creating Anim_DialogueClose:** Same process as Anim_TextReveal. + Animation → name `Anim_DialogueClose`. Track → Canvas Panel (the root, named CanvasPanel_Dialogue or similar) → Render Opacity. Keyframe 0.0 s = 1.0, keyframe 0.2 s = 0.0.
+
+---
+
+**STEP G — SetAutoAdvanceBarVisible wiring**
+
+This BIE is called by the dialogue system when a linear (no-choice) node begins. If auto-advance is on, the bar fills over `TotalSeconds` then auto-confirms.
+
+Pins on the event node:
+- **Visible** — `bool`, whether to show the bar
+- **Total Seconds** — `float`, how long before auto-advance fires
+
+1. Drag exec out → **Branch** → `Condition` ← **Visible** pin
+2. **True** exec → **GET `Auto-Advance Bar`** (My Blueprint → Variables → Auto-Advance Bar; mark Is Variable) → **Set Visibility** → Visibility = **Visible**
+3. Drag exec out of Set Visibility → **GET `Auto-Advance Bar`** → **Set Percent** → `Percent` = `0.0` (resets the bar to empty before the fill begins)
+4. Drag exec out → **Play Animation**
+   - `In Animation` → **`Anim_ProgressFill`** (create this: Auto-Advance Bar → Percent 0→1 over exactly **1 second**)
+   - `Playback Speed` pin ← place a **Divide (Float)** node: A = `1.0`, B ← **Total Seconds** input pin → wire result here
+   - This makes a 3-second line play the animation at 0.333× speed, a 5-second line at 0.2×, etc.
+5. Right-click **Play Animation** header → **Add On Finished**
+6. From **On Finished** exec → **HandleConfirmPressed** (no params) — this advances dialogue exactly as if the player pressed confirm
+7. **False** exec (from the Branch) → **GET `Auto-Advance Bar`** → **Set Visibility** → Visibility = **Hidden**
+
+> **Note — creating Anim_ProgressFill:** + Animation → name `Anim_ProgressFill`. Track → Auto-Advance Bar (Progress Bar widget) → Percent. Keyframe 0.0 s = 0.0, keyframe 1.0 s = 1.0. The animation is always 1 second long — the Playback Speed parameter scales it at runtime.
+
+---
 
 **BlueprintReadOnly properties (get these directly, no function call):**
 - `bAutoAdvanceEnabled` — bool pin label **Auto Advance Enabled**
@@ -369,7 +797,7 @@ Canvas Panel  (Fill Screen — root)
 | BIE | Trigger | What to implement |
 |-----|---------|-------------------|
 | `OnNodeDisplayed(DialogueText, SpeakerName, bHasChoices)` | New node shown | **Set Text** on Speaker Name Text Block using **Speaker Name** pin; **Set Text** on Dialogue Text Block using **Dialogue Text** pin; **Play Animation with Finished event → `Anim_TextReveal`** (create: Dialogue Text Render Opacity 0→1, 0.15 s); **Branch** on **Has Choices** → True: call `RebuildChoiceButtons()` + **Set Visibility** (Choice Panel, Visible) → False: **Set Visibility** (Choice Panel, Hidden) |
-| `RefreshPortrait(SpeakerData, ExpressionKey, Show Shadow)` | Node shown | **Branch** on **Show Shadow** → True: `ShadowPortraitMID` → **Set Scalar Parameter Value** (Parameter Name `ShadowIntensity`, Value `1.0`) → Speaker Portrait Image → **Set Brush from Material** (In Material: `ShadowPortraitMID`) → False: Speaker Portrait Image → **Set Brush from Texture** (In Texture: **Speaker Data** → **Break VSpeakerDisplayData** → `PortraitTextures` → **Get (a copy)** with key **Expression Key**) |
+| `RefreshPortrait(SpeakerData, ExpressionKey, Show Shadow)` | Node shown | **Two independent paths — no exec link between them.** (1) **Speaker Portrait (always):** **Speaker Data** → **GetPortraitTexture(Expression Key)** [BlueprintPure, FName key e.g. `"neutral"`, auto-fallback built in] → **Set Brush from Texture** (Target: **GET Speaker Portrait**; Texture: GetPortraitTexture result). (2) **Listener Portrait (conditional):** **Branch** on **Show Shadow** → True: **GET ShadowPortraitMID** → **Set Scalar Parameter Value** (Parameter Name `ShadowIntensity`; Value `1.0`) → **Set Brush from Material** (Target: **GET Listener Portrait**; In Material: ShadowPortraitMID 2nd GET) → False: **GET ShadowPortraitMID** → **Set Scalar Parameter Value** (Parameter Name `ShadowIntensity`; Value `0.0`) → **Set Texture Parameter Value** (Parameter Name `PortraitTexture`; Value: protagonist portrait texture) → **Set Brush from Material** (Target: **GET Listener Portrait**; In Material: ShadowPortraitMID 3rd GET). **Note:** `SpeakerData` is `UVSpeakerDisplayData*` (UObject — no Break node). `ExpressionKey` is `FName`, not int32. |
 | `RebuildChoiceButtons()` | New choice node | **Clear Children** on Choice Vertical Box → **Get Filtered Choice Count** → **For Loop** (Last Index = count − 1) → body: **Create Widget** (class `WBP_ChoiceButton`) → **Set Text** on the new widget's label using **Get Display Choice Text** (pass **For Loop Index**) → **Add Child to Vertical Box**; bind the new widget's button **OnClicked** → **Handle Choice Selected** (pass the same **For Loop Index**) |
 | `OnDialogueEnded()` | Dialogue ends | **Play Animation with Finished event → `Anim_DialogueClose`** (create: whole Canvas Panel Render Opacity 1→0, 0.2 s) → **On Finished** exec pin → **Remove From Parent** → **Set Input Mode Game Only** (target: **Get Player Controller**) → **Set Show Mouse Cursor** (false) |
 | `SetAutoAdvanceBarVisible(bVisible, TotalSeconds)` | Linear node | **Branch** on **b Visible** → True: **Set Visibility** (Auto-Advance Progress Bar, Visible) → **Set Percent** (0.0) → **Play Animation with Finished event → `Anim_ProgressFill`** (create: Progress Bar Percent 0→1 over 1 s; then set **Playback Speed** = `1.0 / TotalSeconds` so the animation duration scales to match line length) → **On Finished**: call `HandleConfirmPressed()` to advance → False: **Set Visibility** (Auto-Advance Progress Bar, Hidden) |
@@ -418,6 +846,56 @@ Canvas Panel  (Fill Screen — root)
 | `PopulateWeaponSlots()` | Get `CachedInventory`'s owning character's **VEquipmentComponent** → call **Get Equipped Weapons** → fill weapon slot Images and stat Text Blocks |
 | `ShowItemDetail(SelectedItem)` | **Break** `UVItemData` ref → **Set Text** on Name, Description Text Blocks; **Set Brush from Texture** on Item Icon Image; **Branch** on item type → Weapon: show equip button calling `TryEquipWeapon`; Consumable: show use button; KeyItem: disable use/equip buttons |
 
+**STEP A — PopulateItemGrid wiring**
+
+Fires when the inventory opens or after any transaction. Rebuilds the item grid from scratch.
+
+Pins on the event node: none.
+
+1. GET `CachedInventory` → call **Get All Items** (returns `TArray<FVItemEntry>` or similar)
+2. GET the Uniform Grid Panel widget (Is Variable) → **Clear Children**
+3. **For Each Loop** over the items array
+4. From **Loop Body**: **Create Widget** → Class = `WBP_InventoryItemSlot` → `Owning Player` = **Get Player Controller**
+5. Pass item data into the slot widget via a custom function on `WBP_InventoryItemSlot` (e.g. `InitSlot(FVItemEntry)`)
+6. Calculate grid position: **Modulo (Int)** → A = **For Each Index**, B = 6 → this gives the Column. **Divide (Int)** → A = **For Each Index**, B = 6 → this gives the Row.
+7. GET Uniform Grid Panel → **Add Child to Uniform Grid** → `Content` ← the new slot widget; **Column** ← Modulo result; **Row** ← Divide result
+
+> **Note:** `WBP_InventoryItemSlot` needs its own button OnClicked bound to call `ShowItemDetail` on the parent inventory widget. Do that inside `WBP_InventoryItemSlot` by passing the parent widget ref through the init function.
+
+---
+
+**STEP B — PopulateWeaponSlots wiring**
+
+Fires when the inventory opens or after equipping/unequipping. Updates the equipped weapon display.
+
+Pins on the event node: none.
+
+1. GET `CachedInventory` → **Get Outer** (or store the owning character reference) → **Get Component by Class** → Class = `UVEquipmentComponent`
+2. **Is Valid** check on the component
+3. Call **Get Equipped Weapons** on the equipment component (returns weapon data per slot)
+4. For each weapon slot (slot 0 = primary, slot 1 = secondary): GET the slot Image widget (Is Variable) → **Set Brush from Texture** using the weapon's icon texture; GET the slot stat Text Block → **Set Text** using weapon ATK/element data
+
+> **Note:** If a slot is empty, **Set Brush from Texture** to a placeholder "empty slot" texture and clear the stat text.
+
+---
+
+**STEP C — ShowItemDetail wiring**
+
+Fires when the player clicks an inventory item. Populates the detail panel on the right.
+
+Pins on the event node:
+- **Selected Item** — `UVItemData*` object reference (not a struct — no Break node; call functions on it directly)
+
+1. **Is Valid** check on **Selected Item**
+2. Call the item's getter functions (these are BlueprintPure on UVItemData): get `ItemName`, `ItemDescription`, `ItemIcon`, `ItemType`
+3. **Set Text** on Item Name Text Block ← `ItemName`
+4. **Set Text** on Item Desc Text Block ← `ItemDescription`
+5. **Set Brush from Texture** on Item Icon Image ← `ItemIcon` texture
+6. **Switch on EVItemType** (ItemType):
+   - `Weapon`: **Set Is Enabled** (Use/Equip button, true) → **Set Text** ("EQUIP") → bind OnClicked to call `TryEquipWeapon(SelectedItem, 0, CachedCharacterLevel)`
+   - `Consumable`: **Set Is Enabled** (Use/Equip button, true) → **Set Text** ("USE") → bind OnClicked to use item via inventory
+   - `KeyItem`: **Set Is Enabled** (Use/Equip button, false) → **Set Text** ("KEY ITEM")
+
 ---
 
 ### VSkillTreeWidget
@@ -460,6 +938,52 @@ Each `WBP_SkillNodeButton` child: Button 80×80 → Overlay → Image (dim=locke
 | `OnNodeUnlocked(UnlockedNodeID)` | A node was just unlocked | Find the WBP_SkillNodeButton whose bound NodeID matches **Unlocked Node ID** → swap its border Image to the "unlocked" variant; **Update SP Display** (call the BIE below); re-evaluate `CanUnlockNode` on all adjacent nodes and update their button enabled state |
 | `UpdateSPDisplay()` | SP changes | **Set Text** on Skill Points label using `CachedAvailableSP` (format: "X SP Available") |
 
+**STEP A — PopulateNodeWidgets wiring**
+
+Fires when the skill tree screen opens. Builds all skill node buttons in the graph area.
+
+Pins on the event node: none.
+
+1. GET `CachedSkillTree` → call **Get All Nodes** (returns `TArray<FVSkillNodeData>` or array of `UVSkillNode*`)
+2. GET the Skill Graph Canvas Panel (Is Variable) → **Clear Children**
+3. **For Each Loop** over the nodes array
+4. From **Loop Body**: **Create Widget** → Class = `WBP_SkillNodeButton` → `Owning Player` = **Get Player Controller**
+5. Call a custom init function on `WBP_SkillNodeButton` passing the node data (NodeID, icon texture, tier, cost)
+6. Call **Can Unlock Node** (BlueprintPure, pass the node's ID) → pass the bool to the slot widget to set button **Set Is Enabled**
+7. **Add Child to Canvas Panel** → `Content` ← the new node widget
+8. **Slot as Canvas Panel Slot** on the new widget → **Set Position** → `In Position` = **Make Vector2D** (node's X, Y position from the skill tree data)
+9. Draw connector lines: for each node that has a prerequisite, draw a 2px Image widget between the node and its prerequisite using the same Canvas Panel (size the Image's height to match the vertical gap)
+
+> **Note:** The prerequisite connector lines can be skipped in a first pass. Build node buttons first, then add connector lines as a second For Each Loop pass once all node positions are established.
+
+---
+
+**STEP B — OnNodeUnlocked wiring**
+
+Fires after a node is successfully unlocked. Updates the visual state of that node and its neighbors.
+
+Pins on the event node:
+- **Unlocked Node ID** — `FName`, the ID of the node that was just unlocked
+
+1. **For Each Loop** over all `WBP_SkillNodeButton` children of the Skill Graph Canvas Panel (use **Get All Children** on the Canvas Panel)
+2. Inside loop: call a custom pure function on the child widget to get its bound NodeID → **Branch** on NodeID == **Unlocked Node ID**
+3. **True**: call a custom function on the node widget to switch its border/icon to "unlocked" state (e.g. bright tint)
+4. After the loop: call **Update SP Display** (the BIE below) to refresh the SP counter
+5. Second **For Each Loop** over all children again → for each: call **Can Unlock Node** (pass its NodeID) → **Set Is Enabled** on the node's button to reflect the updated state
+
+---
+
+**STEP C — UpdateSPDisplay wiring**
+
+Fires when SP changes. Updates the skill points counter label.
+
+Pins on the event node: none.
+
+1. GET `CachedAvailableSP` (BlueprintReadOnly int32)
+2. **To Text (Int)** → input ← `CachedAvailableSP`
+3. **Append** ← " SP Available"
+4. GET Skill Points Text Block (Is Variable) → **Set Text** ← Append result
+
 ---
 
 ### VWorldMapWidget
@@ -499,6 +1023,136 @@ Canvas Panel  (Fill Screen — root)
 | `OnZoneDeselected()` | **Set Visibility** (WBP_ZoneTooltipWidget, Hidden); **Set Visibility** (WBP_ZoneBiomeInfoPanel, Hidden) |
 | `OnElementOverlayToggled(bEnabled)` | **Branch** → True: **For Each** over all WBP_WaystonePin children → call a custom function to switch their Image tint to the zone's element color (use `GetElementColor` on VHUD or VBlueprintQueryLibrary) → False: restore default white tint |
 
+**STEP A — PopulateBeaconPins wiring**
+
+Fires when the map opens. Creates one waystone pin widget per discovered waystone beacon.
+
+Pins on the event node: none.
+
+1. Get **VWaystoneSubsystem**: right-click event graph → search `Get Game Instance` → drag off → **Get Subsystem** → Class = `UVWaystoneSubsystem`
+2. Call **Get All Unlocked Beacons** on the subsystem (returns `TArray<FName>` of beacon IDs)
+3. GET the Map Container Canvas Panel (Is Variable) → **Clear Children**
+4. **For Each Loop** over beacon IDs
+5. From **Loop Body**: **Create Widget** → Class = `WBP_WaystonePin` → `Owning Player` = **Get Player Controller**
+6. Pass the beacon ID to a custom init function on the pin widget
+7. Look up the beacon's map coordinates: call **Get Beacon Map Position** on VWaystoneSubsystem (pass the beacon FName) → returns `FVector2D` screen coordinates
+8. **Add Child to Canvas Panel** → `Content` ← new pin widget
+9. **Slot as Canvas Panel Slot** → **Set Position** ← beacon map coordinates from step 7
+
+---
+
+**STEP B — OnNewBeaconAdded wiring**
+
+Fires when a new waystone is discovered while the map is open. Adds a single new pin.
+
+Pins on the event node:
+- **Beacon ID** — `FName`
+
+1. **Create Widget** → Class = `WBP_WaystonePin`
+2. Pass **Beacon ID** to the pin widget's init function
+3. Call **Get Beacon Map Position** on VWaystoneSubsystem (pass **Beacon ID**) → result is the position
+4. GET Map Container Canvas Panel → **Add Child to Canvas Panel** → `Content` ← new pin
+5. **Slot as Canvas Panel Slot** → **Set Position** ← position from step 3
+
+---
+
+**STEP C — UpdateChargeDisplay wiring**
+
+Fires when waystone charges change. Updates the "Charges: X / 6" label.
+
+Pins on the event node: none.
+
+1. Get **VWaystoneSubsystem** (same pattern as STEP A step 1)
+2. Call **Get Charges** → returns `int32` current charges
+3. **To Text (Int)** ← current charges → **Append** " / " → **Append** "6" (or use the subsystem's max charge constant)
+4. **Append** "Charges: " at the front (use a second Append or format the string as "Charges: X / 6")
+5. GET the charges Text Block (Is Variable) → **Set Text** ← assembled text
+
+---
+
+**STEP D — OnFastTravelLockChanged wiring**
+
+Fires when fast travel is locked or unlocked (e.g. in a dungeon, mid-combat). Greys out all pins and shows/hides a lock overlay.
+
+Pins on the event node:
+- **b Is Locked** — `bool`
+
+1. **Branch** on **b Is Locked**
+2. **True** exec:
+   - GET lock overlay widget → **Set Visibility (Visible)**
+   - GET Map Container Canvas Panel → **Get All Children** → **For Each Loop** → body: cast each child to `WBP_WaystonePin` → **Is Valid** → **Set Color and Opacity** (R=0.4, G=0.4, B=0.4, A=1.0) — grey tint
+3. **False** exec:
+   - GET lock overlay → **Set Visibility (Hidden)**
+   - **For Each Loop** over Map Container children → **Set Color and Opacity** (R=1, G=1, B=1, A=1.0) — restore white
+
+---
+
+**STEP E — OnFastTravelConfirmed wiring**
+
+Fires when the player confirms a fast travel destination. Plays the map close animation then loads the new level.
+
+Pins on the event node:
+- **Destination ID** — `FName`, the zone ID to travel to
+
+1. **Play Animation with Finished event → `Anim_MapClose`**
+   - Create `Anim_MapClose`: Map Background Image → Render Opacity 1→0 over 0.3 s
+2. **On Finished** exec:
+   - Look up the level name for **Destination ID** from VDataRegistry or VZoneManager → returns an FName or FString level name
+   - **Open Level (by Name)** ← the level name
+3. Wire exec from **Open Level** → **Remove From Parent**
+4. Chain → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP F — OnZoneHovered wiring**
+
+Fires when the player hovers over a waystone pin. Shows the zone tooltip near the pin.
+
+Pins on the event node:
+- **Zone ID** — `FName`
+
+1. GET the WBP_ZoneTooltipWidget child (Is Variable) → call its populate function with **Zone ID** data (custom function on that widget)
+2. GET WBP_ZoneTooltipWidget → **Set Visibility (Visible)**
+3. Look up the hovered pin's screen position from the child pin widget → **Slot as Canvas Panel Slot → Set Position** — reposition the tooltip near the pin (offset by e.g. +120 X to place it to the right)
+
+---
+
+**STEP G — OnZoneSelected wiring**
+
+Fires when the player clicks a zone to select it. Shows the biome info panel.
+
+Pins on the event node:
+- **Zone ID** — `FName`
+
+1. GET WBP_ZoneBiomeInfoPanel child (Is Variable) → call its populate function with **Zone ID**
+2. **Set Visibility (Visible)** on WBP_ZoneBiomeInfoPanel
+
+---
+
+**STEP H — OnZoneDeselected wiring**
+
+Fires when the player clicks away or presses back. Hides the tooltip and biome info panel.
+
+Pins on the event node: none.
+
+1. GET WBP_ZoneTooltipWidget → **Set Visibility (Hidden)**
+2. GET WBP_ZoneBiomeInfoPanel → **Set Visibility (Hidden)**
+
+---
+
+**STEP I — OnElementOverlayToggled wiring**
+
+Fires when the player presses the Element View toggle. Switches all pin tints to element colors or back to white.
+
+Pins on the event node:
+- **b Enabled** — `bool`
+
+1. GET Map Container Canvas Panel → **Get All Children** → **For Each Loop**
+2. Inside loop: cast each child to `WBP_WaystonePin` → **Is Valid**
+3. **Branch** on **b Enabled**:
+   - **True**: call a custom function on the pin widget to get its zone's element type → call **GetElementColor** (static BlueprintPure) → **Set Color and Opacity** on the pin's Image using that color
+   - **False**: **Set Color and Opacity** on the pin's Image → white (R=1, G=1, B=1, A=1)
+
 ---
 
 ### VQuestTrackerWidget
@@ -523,6 +1177,52 @@ Canvas Panel  (Fill Screen — root)
 | `OnTrackerShown()` | **Play Animation → `Anim_TrackerFadeIn`** (create: Tracker Panel Render Opacity 0→1, 0.2 s) |
 | `OnTrackerHidden()` | **Play Animation → `Anim_TrackerFadeOut`** (create: Tracker Panel Render Opacity 1→0, 0.2 s) |
 | `OnTrackerFlash()` | Brief flash/pulse when tracked quest switches — scale animation 1.0→1.05→1.0 over 0.2 s |
+
+**STEP A — OnTrackerUpdated wiring**
+
+Fires when the tracked quest or its objective changes. Swaps the displayed quest name and objective text.
+
+Pins on the event node:
+- **Entry** — `FVQuestJournalEntry` struct; Break it to access quest name and current objective text
+
+1. **Break** the **Entry** pin → access `QuestName` (FText) and the current objective (from `ObjectiveDescriptions` array — use index 0 for the active objective, or the last non-empty one)
+2. GET Quest Name Text Block (Is Variable) → **Set Text** ← `QuestName`
+3. GET Current Objective Text Block (Is Variable) → **Set Text** ← current objective text
+
+---
+
+**STEP B — OnTrackerShown wiring**
+
+Fires when the tracker widget becomes visible. Fades in the panel.
+
+Pins on the event node: none.
+
+1. **Play Animation** → `In Animation` ← **`Anim_TrackerFadeIn`**
+   - Create `Anim_TrackerFadeIn`: Tracker Panel → Render Opacity 0→1 over 0.2 s
+
+---
+
+**STEP C — OnTrackerHidden wiring**
+
+Fires when the tracker widget is hidden. Fades out the panel.
+
+Pins on the event node: none.
+
+1. **Play Animation** → `In Animation` ← **`Anim_TrackerFadeOut`**
+   - Create `Anim_TrackerFadeOut`: Tracker Panel → Render Opacity 1→0 over 0.2 s
+
+---
+
+**STEP D — OnTrackerFlash wiring**
+
+Fires when the tracked quest switches. Pulses the tracker panel scale briefly to draw attention.
+
+Pins on the event node: none.
+
+1. **Play Animation** → `In Animation` ← **`Anim_TrackerPulse`**
+   - Create `Anim_TrackerPulse`: Tracker Panel → Render Scale (X and Y): 1.0 at t=0, 1.05 at t=0.1, 1.0 at t=0.2
+
+> **Note:** Render Scale is under the Render Transform section of the widget in the animation track. Add separate tracks for Scale X and Scale Y, or use Render Transform → Scale with the same keyframe values on both axes.
 
 ---
 
@@ -549,6 +1249,33 @@ Canvas Panel  (Fill Screen — root)
 |-----|-------------------|
 | `OnSubtitleShown(Text, Source)` | **Set Text** on Subtitle Text Block; **Branch** on Source == Cutscene → True: get Subtitle Box Canvas Slot → **Set Position** (-480, -140) + **Set Size** (960, 48) → False: Set Position (-320, -80) + Set Size (640, 60); then **Play Animation → `Anim_SubtitleFadeIn`** (Subtitle Box Render Opacity 0→1, 0.15 s) |
 | `OnSubtitleHidden()` | **Play Animation → `Anim_SubtitleFadeOut`** (Subtitle Box Render Opacity 1→0, 0.15 s) → bind **On Animation Finished** → **Set Text** ("") |
+
+**STEP A — OnSubtitleShown wiring**
+
+Fires when a subtitle line needs to be displayed. Sets the text, repositions for the source type, then fades in.
+
+Pins on the event node:
+- **Text** — `FText`, the subtitle content
+- **Source** — `EVSubtitleSource` enum (Cutscene, BossDialogue, Ambient, etc.)
+
+1. GET Subtitle Text Block (Is Variable) → **Set Text** ← **Text** pin
+2. **Branch**: Condition — **Source** == `EVSubtitleSource::Cutscene` (use a **Switch on EVSubtitleSource** node or an **Equal (Enum)** comparison)
+   - **True (Cutscene)**: GET Subtitle Box → **Slot as Canvas Panel Slot** → **Set Position** (In Position: **Make Vector2D**(-480, -140)) → chain exec → **Set Size** (In Size: **Make Vector2D**(960, 48))
+   - **False (all other sources)**: GET Subtitle Box → **Slot as Canvas Panel Slot** → **Set Position** (-320, -80) → **Set Size** (640, 60)
+3. Chain exec from either branch → **Play Animation** → `In Animation` ← **`Anim_SubtitleFadeIn`**
+   - Create `Anim_SubtitleFadeIn`: Subtitle Box → Render Opacity 0→1 over 0.15 s
+
+---
+
+**STEP B — OnSubtitleHidden wiring**
+
+Fires when the current subtitle line ends. Fades out the subtitle box and clears the text.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_SubtitleFadeOut`**
+   - Create `Anim_SubtitleFadeOut`: Subtitle Box → Render Opacity 1→0 over 0.15 s
+2. **On Finished** exec → GET Subtitle Text Block → **Set Text** ← empty FText (right-click → Make Literal Text → leave blank)
 
 ---
 
@@ -583,6 +1310,51 @@ Canvas Panel  (Fill Screen — root)
 | `OnBanterDismissed()` | Auto-dismiss or `ManualDismiss()` | **Play Animation with Finished event → `Anim_BubbleFadeOut`** (create: Banter Bubble Render Opacity 1→0, 0.2 s) → **On Finished** exec pin → **Remove From Parent** |
 | `OnVoiceLineRequested(VoiceLineID, SpeakerID)` | Line has VO | Get **VAudioManager** subsystem → call **Get Voice Line Asset** (pass **Voice Line ID**) → **Is Valid** → True: **Play Sound 2D** (Sound = returned `USoundBase`) |
 
+**STEP A — OnBanterShown wiring**
+
+Fires when a new banter line arrives. Sets text and fades the bubble in.
+
+Pins on the event node:
+- **Line** — `FVBanterLine` struct
+- **b Has Voice Line** — `bool`
+
+1. **Break** the **Line** pin → access `SpeakerID` (FName) and `BanterText` (FText)
+2. GET Speaker Name Text Block (Is Variable) → **Set Text** ← `SpeakerID` converted to FText (use **Name To String** → **To Text (String)**)
+   - Optional: look up a display name from VNPCManager if you want a human-readable name instead of the raw FName
+3. GET Banter Text Block (Is Variable) → **Set Text** ← `BanterText`
+4. **Play Animation with Finished event → `Anim_BubbleFadeIn`**
+   - Create `Anim_BubbleFadeIn`: Banter Bubble → Render Opacity 0→1 over 0.15 s
+5. Wire **b Has Voice Line** into a **Branch** — the **True** exec has no work here; C++ has already called `OnVoiceLineRequested` automatically. The **False** exec is also a no-op. This branch is only needed if you want to play a non-voiced banter sound effect on False.
+
+---
+
+**STEP B — OnBanterDismissed wiring**
+
+Fires when the banter timer expires or the player manually dismisses. Plays the fade-out and removes the widget.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_BubbleFadeOut`**
+   - Create `Anim_BubbleFadeOut`: Banter Bubble → Render Opacity 1→0 over 0.2 s
+2. **On Finished** exec → **Remove From Parent**
+
+---
+
+**STEP C — OnVoiceLineRequested wiring**
+
+Fires when the banter line has an associated voice-over. Looks up and plays the audio.
+
+Pins on the event node:
+- **Voice Line ID** — `FName`, the audio registry key
+- **Speaker ID** — `FName`, the NPC or companion speaking
+
+1. Get **VAudioManager**: right-click event graph → **Get Game Instance** → **Get Subsystem** → Class = `UVAudioManager`
+2. Call **Get Voice Line Asset** on the subsystem → pass **Voice Line ID** → returns `USoundBase*`
+3. **Is Valid** check on the returned sound asset
+4. **True** exec → **Play Sound 2D** → `Sound` ← the returned `USoundBase`
+
+> **Note:** **Speaker ID** is available if you need to route different speakers to different audio buses in a later pass. For now, all banter plays through the default 2D audio path.
+
 ---
 
 ### VAchievementWidget
@@ -610,6 +1382,33 @@ Canvas Panel  (Fill Screen — root)
 |-----|-------------------|
 | `OnAchievementDataReady(AchievementData)` | **Set Brush from Texture** on Achievement Icon (AchievementData → Icon); **Set Text** on Title Text Block (AchievementData → Title); **Play Animation → `Anim_ToastSlideIn`**; bind **On Animation Finished** → **Delay (3.0)** → call `OnDismissRequested` |
 | `OnDismissRequested()` | **Play Animation → `Anim_ToastSlideOut`**; bind **On Animation Finished** → **Remove From Parent** |
+
+**STEP A — OnAchievementDataReady wiring**
+
+Fires immediately when the achievement toast is created. Populates the icon and title, then plays the slide-in.
+
+Pins on the event node:
+- **Achievement Data** — `UVAchievementData*` object reference
+
+1. **Is Valid** check on **Achievement Data**
+2. Call **Get Icon** on the achievement data (BlueprintPure getter) → **Set Brush from Texture** on Achievement Icon Image (Is Variable)
+3. Call **Get Title** → **Set Text** on Title Text Block (Is Variable)
+4. **Play Animation with Finished event → `Anim_ToastSlideIn`**
+   - Create `Anim_ToastSlideIn`: Achievement Toast → Render Translation X: 320 at t=0, 0 at t=0.3
+5. **On Finished** exec → **Delay** → Duration = `3.0`
+6. From **Delay** completed exec → call **On Dismiss Requested** (this is the next BIE below; call it directly as a function from My Blueprint → Functions → Override)
+
+---
+
+**STEP B — OnDismissRequested wiring**
+
+Fires after the 3-second hold. Slides the toast out and removes it.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_ToastSlideOut`**
+   - Create `Anim_ToastSlideOut`: Achievement Toast → Render Translation X: 0 at t=0, 320 at t=0.2
+2. **On Finished** exec → **Remove From Parent**
 
 ---
 
@@ -646,6 +1445,90 @@ Canvas Panel  (Fill Screen — root)
 | `OnGridModeResumed()` | Switch from detail back to grid |
 | `OnNewEntryUnlockedWhileOpen(EnemyID)` | Flash the newly-unlocked grid cell |
 
+**STEP A — OnBestiaryOpened wiring**
+
+Fires when the bestiary screen opens. Builds the entry grid and sets the progress counter.
+
+Pins on the event node:
+- **Entries** — `TArray<FVBestiaryEntry>` (or array of `UVBestiaryData*`)
+- **Unlocked Count** — `int32`
+- **Total Count** — `int32`
+
+1. GET the Uniform Grid Panel (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_BestiaryEntryCell` (create a small child widget with a portrait Image and a locked/unlocked state)
+4. Call an init function on the cell, passing the entry data and whether it is unlocked
+5. Calculate grid position: Column = **For Each Index** % 4, Row = **For Each Index** / 4
+6. GET Uniform Grid Panel → **Add Child to Uniform Grid** → Column ← Modulo, Row ← Divide
+7. Build progress counter text: **To Text (Int)** ← **Unlocked Count** → **Append** " / " → **Append** **To Text (Int)** ← **Total Count** → GET Progress Counter Text Block → **Set Text**
+
+---
+
+**STEP B — OnBestiaryClosed wiring**
+
+Fires when the player closes the bestiary. Plays a close animation.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_BestiaryClose`**
+   - Create `Anim_BestiaryClose`: Bestiary Panel (the center panel) → Render Opacity 1→0 over 0.2 s
+2. **On Finished** exec → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP C — OnFilterChanged wiring**
+
+Fires when the player clicks a category filter tab. Rebuilds the grid showing only matching entries.
+
+Pins on the event node:
+- **Entries** — filtered `TArray` of entries
+- **Filter State** — enum or FName identifying the active filter
+
+1. GET Uniform Grid Panel → **Clear Children**
+2. **For Each Loop** over **Entries** (same grid-building logic as STEP A steps 3–6)
+3. Optionally update a filter label or highlight the active tab button
+
+---
+
+**STEP D — OnEntrySelected wiring**
+
+Fires when the player clicks a grid cell. Shows the detail panel on the right.
+
+Pins on the event node:
+- **Data** — `UVBestiaryData*`
+- **b Unlocked** — `bool`
+- **Kill Count** — `int32`
+- **b Is New** — `bool`
+
+1. **Branch** on **b Unlocked**
+2. **True**: Call getters on **Data** to get enemy art texture, name, lore text, stats → **Set Brush from Texture** on Enemy Art Image; **Set Text** on Enemy Name and Lore/Stats Text Blocks; **Set Text** on a kill counter (format: "Defeated: X")
+3. **False**: show locked placeholder — **Set Text** "???" on name and lore fields; **Set Brush from Texture** to a silhouette placeholder texture
+4. **Branch** on **b Is New** → True: **Play Animation → `Anim_NewEntryFlash`** (create: detail panel header Render Opacity 0→1, 0.3 s) — optional new-entry highlight
+
+---
+
+**STEP E — OnGridModeResumed wiring**
+
+Fires when the player presses back from the detail view to return to the grid.
+
+Pins on the event node: none.
+
+1. GET Right column detail panel (Is Variable) → **Set Visibility (Hidden)**
+2. GET Left column filter+grid section → **Set Visibility (Visible)** (if you hid it when the detail opened)
+
+---
+
+**STEP F — OnNewEntryUnlockedWhileOpen wiring**
+
+Fires when a new bestiary entry is unlocked while the player has the bestiary open. Flashes the newly revealed cell.
+
+Pins on the event node:
+- **Enemy ID** — `FName`
+
+1. GET all children of the Uniform Grid Panel → **For Each Loop**
+2. Inside loop: call a custom pure function on each `WBP_BestiaryEntryCell` to get its bound EnemyID → **Branch** on EnemyID == **Enemy ID**
+3. **True**: call a function on the cell widget to switch it from locked to unlocked state (swap silhouette to real art) → **Play Animation → `Anim_CellFlash`** on that cell (create: cell Image → Render Opacity 0→1 over 0.25 s)
+
 ---
 
 ### VCodexWidget
@@ -668,6 +1551,119 @@ Canvas Panel  (Fill Screen — root)
 | `OnSearchModeExited()` | Restore category view |
 | `OnNewEntryUnlockedWhileOpen(CodexData)` | Flash new entry in list |
 
+**STEP A — OnCodexOpened wiring**
+
+Fires when the codex opens. Shows the default category and its entry list.
+
+Pins on the event node: none.
+
+1. GET the first category tab button (Is Variable) → simulate a click or call a custom function `SwitchToCategory(DefaultCategory)` with your default category enum value
+2. Alternatively: call `OnCategoryChanged` manually with the first category's data right from this BIE
+
+---
+
+**STEP B — OnCodexClosed wiring**
+
+Fires when the player closes the codex. Plays the close animation.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_CodexClose`**
+   - Create `Anim_CodexClose`: center Codex Panel → Render Opacity 1→0 over 0.2 s
+2. **On Finished** → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP C — OnCategoryChanged wiring**
+
+Fires when the player clicks a category tab. Rebuilds the entry list for the selected category.
+
+Pins on the event node:
+- **Category** — `EVCodexCategory` enum
+- **Category Data** — array of `UVCodexData*` entries for this category
+- **Count** — `int32`, how many entries are in this category
+- **Total** — `int32`, total possible (for a "X / Y discovered" label)
+
+1. GET the entry list Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Category Data**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_CodexEntryRow` (a simple row: icon + name text) → call an init function on it passing the codex entry and its unlock state → **Add Child** to Scroll Box
+4. Bind the row widget's OnClicked to call `OnEntrySelected` (pass the codex entry) or `OnLockedEntrySelected` depending on unlock state
+5. Update a category counter label: **To Text (Int)** ← **Count** → **Append** " / " → **Append Total** → **Set Text**
+
+---
+
+**STEP D — OnEntrySelected wiring**
+
+Fires when the player clicks an unlocked entry. Shows lore text and illustration.
+
+Pins on the event node:
+- **Codex Data** — `UVCodexData*`
+- **Illustration** — `UTexture2D*`
+
+1. GET lore Text Block (Is Variable) → **Set Text** ← codex data's lore text (call a getter on `Codex Data`)
+2. **Is Valid** check on **Illustration** → True: GET illustration Image (Is Variable) → **Set Brush from Texture** ← **Illustration**; **Set Visibility (Visible)** on the image; False: **Set Visibility (Hidden)**
+
+---
+
+**STEP E — OnLockedEntrySelected wiring**
+
+Fires when the player clicks a locked entry. Shows a "???" placeholder.
+
+Pins on the event node:
+- **Codex Data** — `UVCodexData*` (partial data — only the display name may be available)
+
+1. GET lore Text Block → **Set Text** ← `"???"` (Make Literal Text)
+2. GET illustration Image → **Set Visibility (Hidden)**
+
+---
+
+**STEP F — OnDetailViewCleared wiring**
+
+Fires when the player navigates back from a selected entry to the list.
+
+Pins on the event node: none.
+
+1. GET lore Text Block → **Set Text** ← empty FText
+2. GET illustration Image → **Set Visibility (Hidden)**
+
+---
+
+**STEP G — OnSearchModeEntered wiring**
+
+Fires when the player activates the search bar. Shows search results in the entry list.
+
+Pins on the event node:
+- **Query** — `FText`, the search string
+- **Result Count** — `int32`
+
+1. GET entry list Scroll Box → **Clear Children**
+2. If **Result Count** == 0: create a single Text Block child with "No results found" and add it; return
+3. Otherwise the C++ has already filtered the results — this BIE receives the count but the actual result population is done via `OnCategoryChanged` with the filtered array. Simply update a results-count label: **Set Text** ← **To Text (Int)** ← **Result Count** → **Append** " results"
+
+---
+
+**STEP H — OnSearchModeExited wiring**
+
+Fires when the player clears the search bar. Restores the category view.
+
+Pins on the event node: none.
+
+1. Call `OnCategoryChanged` (or the same `SwitchToCategory` helper) with the currently-active category to restore the full list
+2. Clear the results-count label text
+
+---
+
+**STEP I — OnNewEntryUnlockedWhileOpen wiring**
+
+Fires when a new codex entry is unlocked while the codex is open. Highlights the new entry in the list.
+
+Pins on the event node:
+- **Codex Data** — `UVCodexData*`
+
+1. GET entry list Scroll Box → **Get All Children** → **For Each Loop**
+2. Inside loop: call a custom function on each `WBP_CodexEntryRow` to compare its bound entry ID to the newly unlocked entry's ID → **Branch** on match
+3. **True**: call a function on the row widget to switch it from locked to unlocked state → **Play Animation → `Anim_EntryFlash`** (create: row Render Opacity 0.5→1 over 0.25 s)
+
 ---
 
 ### VMemoryStoneWidget
@@ -686,6 +1682,88 @@ Canvas Panel  (Fill Screen — root)
 | `OnLockedStoneClicked(StoneID)` | Show "Not yet collected" hint |
 | `OnNewStoneCollectedWhileOpen(StoneID)` | Find the grid cell whose bound StoneID matches → **Set Brush from Texture** (replace silhouette with real art) → **Play Animation → `Anim_StoneReveal`** on that cell (create: Render Opacity 0→1 + Scale 0.8→1.0, 0.3 s) |
 | `OnProgressUpdated(Collected, Total)` | Update progress counter |
+
+**STEP A — OnGalleryOpened wiring**
+
+Fires when the Memory Stone gallery opens. Builds the stone grid.
+
+Pins on the event node:
+- **Stones** — `TArray<UVMemoryStoneData*>`
+
+1. GET the Uniform Grid Panel (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Stones**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_MemoryStoneCell`
+4. Call an init function on the cell: pass the stone data and its collected status (check if it appears in the collected list via `VMemoryStoneManager`)
+5. If collected: **Set Brush from Texture** ← stone art texture; If not collected: set silhouette texture
+6. Bind the cell's OnClicked to call `OnStoneEntrySelected` (if collected) or `OnLockedStoneClicked` (if not)
+7. Grid position: Column = **For Each Index** % 4, Row = **For Each Index** / 4 → **Add Child to Uniform Grid**
+
+---
+
+**STEP B — OnGalleryClosed wiring**
+
+Fires when the player closes the gallery. Plays the close animation.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_GalleryClose`**
+   - Create `Anim_GalleryClose`: Gallery Panel → Render Opacity 1→0 over 0.2 s
+2. **On Finished** → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP C — OnStoneEntrySelected wiring**
+
+Fires when the player clicks a collected stone. Shows the memory playback panel.
+
+Pins on the event node:
+- **Data** — `UVMemoryStoneData*`
+- **b Is New** — `bool`
+- **b Has Voice** — `bool`
+
+1. Call getters on **Data** to get the stone's art texture and lore text
+2. GET the memory art Image (Is Variable) → **Set Brush from Texture** ← stone art
+3. GET the lore Text Block (Is Variable) → **Set Text** ← lore text
+4. **Branch** on **b Has Voice** → True: show a voice playback button (Set Visibility Visible); False: hide it
+5. **Branch** on **b Is New** → True: **Play Animation → `Anim_StoneReveal`** (create: memory panel Render Opacity 0→1 + Scale 0.9→1.0 simultaneously over 0.3 s)
+
+---
+
+**STEP D — OnLockedStoneClicked wiring**
+
+Fires when the player clicks an uncollected stone silhouette. Shows a hint.
+
+Pins on the event node:
+- **Stone ID** — `FName`
+
+1. GET the lore Text Block → **Set Text** ← `"Not yet collected"` (Make Literal Text)
+2. GET the memory art Image → **Set Brush from Texture** ← silhouette placeholder texture
+
+---
+
+**STEP E — OnNewStoneCollectedWhileOpen wiring**
+
+Fires when a new memory stone is collected while the gallery is open. Reveals the cell.
+
+Pins on the event node:
+- **Stone ID** — `FName`
+
+1. GET all Uniform Grid Panel children → **For Each Loop**
+2. Inside loop: call a custom function on each `WBP_MemoryStoneCell` to get its bound StoneID → **Branch** on StoneID == **Stone ID**
+3. **True**: call a function on the cell to reveal the stone art (swap silhouette to real texture) → **Play Animation → `Anim_StoneReveal`** on that cell (create: cell Image → Render Opacity 0→1 + Scale 0.8→1.0 over 0.3 s)
+
+---
+
+**STEP F — OnProgressUpdated wiring**
+
+Fires when the collected count changes. Updates the progress counter.
+
+Pins on the event node:
+- **Collected** — `int32`
+- **Total** — `int32`
+
+1. **To Text (Int)** ← **Collected** → **Append** " / " → **Append** **To Text (Int)** ← **Total**
+2. GET progress counter Text Block (Is Variable) → **Set Text** ← assembled text
 
 ---
 
@@ -710,6 +1788,46 @@ Canvas Panel  (Fill Screen — root)
 | `OnPanelDisplayed(Texture, CaptionText, bIsLastPanel)` | Crossfade to new panel art; show caption; if bIsLastPanel show "continue" prompt |
 | `OnFadeToNextPanel()` | Play fade-out transition before next panel |
 | `OnAllPanelsComplete()` | Final fade-out → broadcast `OnPanelSequenceComplete` |
+
+**STEP A — OnPanelDisplayed wiring**
+
+Fires for each new cutscene panel. Crossfades to the new art, shows caption, and optionally shows the continue prompt.
+
+Pins on the event node:
+- **Texture** — `UTexture2D*`, the panel art
+- **Caption Text** — `FText`
+- **b Is Last Panel** — `bool`
+
+1. GET Panel Image (Is Variable) → **Set Brush from Texture** ← **Texture**
+2. GET Caption Text Block (Is Variable) → **Set Text** ← **Caption Text**
+3. **Play Animation** → `Anim_PanelFadeIn` (create: Panel Image Render Opacity 0→1 over 0.4 s; Caption Box Render Opacity 0→1 over 0.3 s starting at 0.1 s)
+4. **Branch** on **b Is Last Panel**:
+   - **True**: GET Continue Prompt widget (WBP_ButtonPromptWidget child, Is Variable) → **Set Visibility (Visible)**
+   - **False**: GET Continue Prompt → **Set Visibility (Hidden)**
+
+---
+
+**STEP B — OnFadeToNextPanel wiring**
+
+Fires when the player advances to the next panel. Plays the panel crossfade out.
+
+Pins on the event node: none.
+
+1. **Play Animation** → `Anim_PanelFadeOut` (create: Panel Image Render Opacity 1→0 over 0.3 s)
+   - C++ calls `OnPanelDisplayed` for the next panel once this animation completes — no manual callback needed here
+
+---
+
+**STEP C — OnAllPanelsComplete wiring**
+
+Fires after the final panel is confirmed. Plays the full-screen fade-out to end the cutscene.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_CutsceneOut`**
+   - Create `Anim_CutsceneOut`: entire Canvas Panel root → Render Opacity 1→0 over 0.5 s
+2. **On Finished** exec → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+   - C++ `VCinematicManager::OnCinematicFinished` fires independently; you do not need to notify it from Blueprint
 
 ---
 
@@ -745,6 +1863,29 @@ Canvas Panel  (Fill Screen — root)
 | BIE | What to implement |
 |-----|-------------------|
 | `OnPhaseChanged(NewPhase)` | **Switch on EVGameOverPhase** → `FadeIn`: **Play Animation with Finished event → `Anim_BlackFadeIn`** (no callback needed) → `Hold`: **Set Visibility** (Content Panel, Visible) + **Play Animation with Finished event → `Anim_TextReveal`** → `OptionsVisible`: **Set Is Enabled** (all 3 buttons, true) + **Play Animation with Finished event → `Anim_ShowOptions`** → `FadingOut`: **Play Animation with Finished event → `Anim_BlackFadeIn`** in Reverse mode → `Complete`: no visual work needed (C++ handles level transition) → `Idle`: ignore |
+
+**STEP A — OnPhaseChanged wiring**
+
+Fires each time the game-over sequence advances to a new phase. Drives all animations sequentially.
+
+Pins on the event node:
+- **New Phase** — `EVGameOverPhase` enum
+
+1. **Switch on EVGameOverPhase** (right-click event graph → search `Switch on EVGameOverPhase`)
+2. **FadeIn** output exec:
+   - **Play Animation** → `Anim_BlackFadeIn` (no On Finished needed — C++ advances to Hold after a fixed delay)
+3. **Hold** output exec:
+   - GET Content Panel (Is Variable) → **Set Visibility (Visible)**
+   - **Play Animation** → `Anim_TextReveal`
+4. **OptionsVisible** output exec:
+   - **Set Is Enabled** (Retry From Checkpoint button, true); **Set Is Enabled** (Load Save button, true); **Set Is Enabled** (Main Menu button, true)
+   - **Play Animation** → `Anim_ShowOptions`
+5. **FadingOut** output exec:
+   - **Play Animation** → `Anim_BlackFadeIn` → set **Play Mode** = **Reverse** on the Play Animation node to run the fade in reverse (fade from black back to the game — actually this runs 1→0 in reverse, i.e. fades TO black again for exit)
+6. **Complete** output exec: no Blueprint work. Wire exec to a **no-op** (leave it unconnected or wire to a Print String for debugging).
+7. **Idle** output exec: leave unconnected.
+
+> **Note:** Wire the three button OnClicked events in the Designer (not in this BIE): Retry → `NotifyTryAgainPressed()`, Load Save → `NotifyReturnToLastSavePressed()`. These are BlueprintCallable and appear directly in the event graph search.
 
 ---
 
@@ -801,6 +1942,146 @@ Canvas Panel  (Fill Screen — root)
 | `OnGoldDisplayRefreshed(NewGoldAmount)` | **Set Text** on Gold Amount Text Block using **New Gold Amount** pin |
 | `OnInventoryChanged()` | Rebuild the sell-panel item list: call `GetAllPlayerItems()` → rebuild WBP_ShopItemSlotWidget children |
 
+**STEP A — OnShopOpened wiring**
+
+Fires when the shop is first opened. Populates the stock list and shows the player's current gold.
+
+Pins on the event node:
+- **Shop Inventory** — `TArray<FName>` of item IDs in the shop's stock
+- **Initial Gold** — `int32`
+
+1. GET Stock List Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Shop Inventory**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_ShopItemSlotWidget` → call an init function passing the item FName and buy price (call `GetBuyPrice` — a BlueprintPure on this widget — to pre-compute it)
+4. Bind the slot's OnClicked to call `SelectShopItem(ItemID)`
+5. **Add Child** to Stock List Scroll Box
+6. GET Gold Amount Text Block (Is Variable) → **To Text (Int)** ← **Initial Gold** → **Set Text**
+
+---
+
+**STEP B — OnShopClosed wiring**
+
+Fires when the player closes the shop. Plays the close animation and restores game input.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_ShopClose`**
+   - Create `Anim_ShopClose`: Shop Panel → Render Opacity 1→0 over 0.2 s
+2. **On Finished** → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP C — OnShopModeChanged wiring**
+
+Fires when the player clicks the Buy, Sell, or Buyback tab. Swaps the visible panel.
+
+Pins on the event node:
+- **New Mode** — `EVShopMode` enum
+
+1. **Switch on EVShopMode**:
+   - **Buy**: GET Stock List Scroll Box → **Set Visibility (Visible)**; GET player item grid (if you have one) → **Set Visibility (Hidden)**
+   - **Sell**: GET Stock List → **Set Visibility (Hidden)**; GET player item grid → **Set Visibility (Visible)**; rebuild the sell list by calling `GetAllPlayerItems()` on CachedInventory and building WBP_ShopItemSlotWidget children in the grid
+   - **Buyback**: GET buyback list area → **Set Visibility (Visible)**; hide others; fetch buyback entries from VShopBuybackSystem and build the list
+
+---
+
+**STEP D — OnItemSelected wiring**
+
+Fires when the player clicks a shop stock item. Highlights it and shows the detail panel.
+
+Pins on the event node:
+- **Item ID** — `FName`
+- **Price** — `int32`
+- **b Can Afford** — `bool`
+
+1. GET Item Name Text Block in the detail panel → **Set Text** ← look up name from VDataRegistry using **Item ID**
+2. **To Text (Int)** ← **Price** → **Append** " Vethri" → GET Price Text Block → **Set Text**
+3. **Branch** on **b Can Afford**:
+   - **True**: GET Buy button → **Set Is Enabled** (true); **Set Color and Opacity** on Buy button → white
+   - **False**: GET Buy button → **Set Is Enabled** (false); **Set Color and Opacity** → dim red (R=0.8, G=0.2, B=0.2, A=1)
+
+---
+
+**STEP E — OnPlayerItemSelected wiring**
+
+Fires when the player clicks an item in sell mode. Shows the sell detail panel.
+
+Pins on the event node:
+- **Item ID** — `FName`
+- **Sell Price** — `int32`
+- **Owned Qty** — `int32`
+
+1. GET Item Name Text Block → **Set Text** ← look up item name from VDataRegistry
+2. **To Text (Int)** ← **Sell Price** → **Append** " Vethri" → GET Sell Price label → **Set Text**
+3. **To Text (Int)** ← **Owned Qty** → **Append** "x owned" → GET Quantity label → **Set Text**
+4. GET Sell button → **Set Is Enabled** ← **Owned Qty** > 0 (use a **Greater (Int)** node: A = Owned Qty, B = 0)
+
+---
+
+**STEP F — OnPurchaseSucceeded wiring**
+
+Fires after a successful buy. Plays a sound and refreshes the gold display.
+
+Pins on the event node:
+- **Item ID** — `FName`
+- **Quantity** — `int32`
+
+1. **Play Sound 2D** ← assign a purchase SFX sound asset (assign a SoundWave from Class Defaults or directly in the node)
+2. No manual gold update needed here — C++ fires `OnGoldDisplayRefreshed` separately after the transaction
+
+---
+
+**STEP G — OnSellSucceeded wiring**
+
+Fires after a successful sell. Plays a sound and briefly shows a gold-gain flash label.
+
+Pins on the event node:
+- **Item ID** — `FName`
+- **Quantity** — `int32`
+- **Gold Received** — `int32`
+
+1. **Play Sound 2D** ← sell SFX
+2. GET flash Text Block (a "+" label that auto-hides — Is Variable, starts Hidden) → **To Text (Int)** ← **Gold Received** → **Append** "Append "+" before** → build "+N Vethri" → **Set Text** → **Set Visibility (Visible)**
+3. **Delay** → Duration = 1.0 → **Set Visibility (Hidden)** on the flash label
+
+---
+
+**STEP H — OnTransactionFailed wiring**
+
+Fires when a buy or sell attempt fails. Shows an error flash message.
+
+Pins on the event node:
+- **Reason** — `EVShopFailReason` enum
+
+1. **Switch on EVShopFailReason**:
+   - **InsufficientGold**: GET error flash Text Block → **Set Text** "Not enough Vethri" → **Set Color and Opacity** → red → **Set Visibility (Visible)**
+   - **InventoryFull**: **Set Text** "Inventory full" → red → **Set Visibility (Visible)**
+   - Other cases: **Set Text** "Transaction failed" → red → **Set Visibility (Visible)**
+2. **Delay** → 1.5 s → GET error flash Text Block → **Set Visibility (Hidden)**
+
+---
+
+**STEP I — OnGoldDisplayRefreshed wiring**
+
+Fires after any transaction. Updates the gold amount label in the shop footer.
+
+Pins on the event node:
+- **New Gold Amount** — `int32`
+
+1. GET Gold Amount Text Block → **To Text (Int)** ← **New Gold Amount** → **Set Text**
+
+---
+
+**STEP J — OnInventoryChanged wiring**
+
+Fires when the player's inventory changes while the shop is open (e.g. after selling). Rebuilds the sell list.
+
+Pins on the event node: none.
+
+1. GET the player item grid Scroll Box (Is Variable) → **Clear Children**
+2. Call `GetAllPlayerItems()` on the CachedInventory → **For Each Loop** over the result
+3. From **Loop Body**: **Create Widget** (WBP_ShopItemSlotWidget) → init with item data + sell price → bind OnClicked to `SelectPlayerItem(ItemID)` → **Add Child**
+
 ---
 
 ### VQuestJournalWidget
@@ -847,6 +2128,75 @@ Horizontal Box
 | `OnQuestEntrySelected(Entry, Objectives)` | Show quest detail panel with description + objective checklist |
 | `OnFilteredListReady(FilteredList)` | Replace current list with filtered result |
 
+**STEP A — OnJournalOpened wiring**
+
+Fires when the journal opens. Builds the Active and Completed tab content, then defaults to the Active tab.
+
+Pins on the event node:
+- **Active List** — `TArray<FVQuestJournalEntry>`
+- **Completed List** — `TArray<FVQuestJournalEntry>`
+
+1. Store both arrays in local variables (promote **Active List** and **Completed List** to local variables)
+2. GET entry list Scroll Box (Is Variable) → **Clear Children**
+3. **For Each Loop** over **Active List** → body: **Create Widget** (WBP_QuestJournalEntryWidget) → call its `InitEntry(Entry, bTracked)` function → **Add Child** to Scroll Box
+4. Store completed entries for when the Completed tab is clicked
+5. Default to Active tab: highlight the ACTIVE tab button; leave COMPLETED and GUILD dimmed
+
+> **Note:** The Guild tab content is populated from the same Active List filtered by quest type, or by a separate guild-specific data call. Filter during `OnFilteredListReady`.
+
+---
+
+**STEP B — OnJournalClosed wiring**
+
+Fires when the player closes the journal. Plays the close animation.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_JournalClose`**
+   - Create `Anim_JournalClose`: Journal Panel → Render Opacity 1→0 over 0.2 s
+2. **On Finished** → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
+
+---
+
+**STEP C — OnTabChanged wiring**
+
+Fires when the player clicks a tab (Active / Completed / Guild). Swaps the displayed list.
+
+Pins on the event node:
+- **Tab** — `EVQuestJournalTab` enum
+
+1. **Switch on EVQuestJournalTab**:
+   - **Active**: rebuild list from stored active entries (same loop as STEP A step 3)
+   - **Completed**: rebuild list from stored completed entries
+   - **Guild**: filter active entries where quest type is Guild → rebuild list
+
+---
+
+**STEP D — OnQuestEntrySelected wiring**
+
+Fires when the player clicks a quest row. Shows the detail panel on the right.
+
+Pins on the event node:
+- **Entry** — `FVQuestJournalEntry`
+- **Objectives** — `TArray<FText>`
+
+1. **Break** the **Entry** pin → GET right-panel Quest Title Text Block → **Set Text** ← `QuestName`
+2. GET Description Text Block → **Set Text** ← `Entry.Description` (or a field from the entry struct)
+3. GET Objectives Vertical Box (Is Variable) → **Clear Children**
+4. **For Each Loop** over **Objectives** → body: **Create Widget** (inline Text Block or WBP_ObjectiveRow) → **Set Text** ← the objective text → **Add Child** to Objectives Vertical Box
+
+---
+
+**STEP E — OnFilteredListReady wiring**
+
+Fires when the sort/filter result is ready. Replaces the current list with the filtered result.
+
+Pins on the event node:
+- **Filtered List** — `TArray<FVQuestJournalEntry>`
+
+1. GET entry list Scroll Box → **Clear Children**
+2. **For Each Loop** over **Filtered List** → body: **Create Widget** (WBP_QuestJournalEntryWidget) → `InitEntry(Entry, bTracked)` → **Add Child**
+
 ---
 
 ### VNarrativeChoicesLogWidget
@@ -875,6 +2225,32 @@ Canvas Panel  (Fill Screen — root)
 | `OnChoicesReady(Entries, bTrueEndingEligible)` | Render 6 decision rows with chapter name + choice made; add True Ending indicator if eligible |
 | `OnChoicesLogClosed()` | Close and return to pause menu |
 
+**STEP A — OnChoicesReady wiring**
+
+Fires when the choices log is ready to display. Populates the six decision rows.
+
+Pins on the event node:
+- **Entries** — `TArray<FVNarrativeChoiceEntry>` (6 entries, one per major decision)
+- **b True Ending Eligible** — `bool`
+
+1. GET the Decision Rows Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries** (should be exactly 6)
+3. From **Loop Body**: **Create Widget** (WBP_ChoiceLogRow — a simple Horizontal Box with Chapter Name, Choice Made, and a star Image) → call its init function passing the entry's chapter name, choice text, and whether it contributes to the True Ending
+4. **Branch** inside the row init on whether this row is a True Ending flag → True: **Set Visibility** (True Ending Star Image, Visible); False: Hidden
+5. **Add Child** to Decision Rows Scroll Box
+6. GET the **b True Ending Eligible** overall indicator (a Text Block or icon near the screen title) → **Branch** on **b True Ending Eligible** → True: **Set Visibility (Visible)** on a True Ending indicator label; False: **Set Visibility (Hidden)**
+
+---
+
+**STEP B — OnChoicesLogClosed wiring**
+
+Fires when the player closes the log. Returns to the pause menu.
+
+Pins on the event node: none.
+
+1. **Remove From Parent**
+   - The pause menu widget is still present underneath (it was not removed when the log opened). No input mode changes needed if the pause menu handles that.
+
 ---
 
 ### VCompanionQuickStatusWidget
@@ -900,6 +2276,34 @@ Canvas Panel  (Fill Screen — root)
 |-----|-------------------|
 | `OnStatusReady(Entries)` | Build portrait strip for up to 3 active companions; show HP bar + status effect icons |
 | `OnPortraitTapped(CompanionID)` | Navigate to that companion's character page |
+
+**STEP A — OnStatusReady wiring**
+
+Fires when companion status data is ready (after combat ends or on level-up). Builds the party status strip.
+
+Pins on the event node:
+- **Entries** — `TArray<FVCompanionStatusEntry>` (up to 3 active companions)
+
+1. GET Companion Strip Vertical Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_CompanionStatusRow` (a small Horizontal Box row with portrait, name, HP bar, status icons)
+4. Call an init function on the row widget passing the entry data (CompanionID, portrait texture, current HP, max HP, active status effects)
+5. **Add Child** to Companion Strip Vertical Box
+6. Bind the row widget's portrait OnClicked to call `OnPortraitTapped(CompanionID)` on this widget
+
+---
+
+**STEP B — OnPortraitTapped wiring**
+
+Fires when the player taps a companion portrait. Navigates to the character page.
+
+Pins on the event node:
+- **Companion ID** — `FName`
+
+1. **Create Widget** → Class = `WBP_CharacterPageWidget` (the character/progression display widget)
+2. Call an init function on it passing **Companion ID** so it knows which companion to display
+3. GET the character page widget → **Add to Viewport(50)**
+4. **Set Input Mode UI Only** → **Set Show Mouse Cursor** true
 
 ---
 
@@ -927,6 +2331,45 @@ Canvas Panel  (Fill Screen — root)
 | `OnGalleryListReady(Entries)` | Build scrollable grid; locked entries show silhouette + "???" |
 | `OnScenePlaybackStarted(SceneID)` | Hide gallery UI while scene plays |
 | `OnScenePlaybackFinished()` | Restore gallery UI |
+
+**STEP A — OnGalleryListReady wiring**
+
+Fires when the gallery data is ready. Builds the scene grid with locked/unlocked states.
+
+Pins on the event node:
+- **Entries** — `TArray<FVGalleryEntry>` (scene ID, unlock state, thumbnail)
+
+1. GET Scene Grid Uniform Grid Panel (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_GalleryCell`
+4. Call an init function on the cell passing the entry data
+5. **Branch** on entry's unlock state:
+   - **Unlocked**: **Set Brush from Texture** on the cell's thumbnail image ← entry thumbnail; bind OnClicked to call VCinematicManager's play function with the scene ID
+   - **Locked**: set silhouette texture; **Set Text** "???" on the title; disable OnClicked
+6. Grid position: Column = **For Each Index** % 4, Row = **For Each Index** / 4 → **Add Child to Uniform Grid**
+
+---
+
+**STEP B — OnScenePlaybackStarted wiring**
+
+Fires when a scene begins playing. Hides the gallery so the cutscene panel is visible.
+
+Pins on the event node:
+- **Scene ID** — `FName`
+
+1. GET Gallery Panel (Is Variable) → **Set Visibility (Hidden)**
+   - The cutscene widget is created and added at ZOrder 90 by VCinematicManager — it will appear on top automatically
+
+---
+
+**STEP C — OnScenePlaybackFinished wiring**
+
+Fires when the scene finishes playing. Restores the gallery.
+
+Pins on the event node: none.
+
+1. GET Gallery Panel → **Set Visibility (Visible)**
+   - The cutscene widget has already removed itself via `OnAllPanelsComplete`
 
 ---
 
@@ -956,6 +2399,47 @@ Canvas Panel  (Fill Screen — root)
 | `OnTrackStarted(TrackID)` | Highlight playing row; show stop button |
 | `OnTrackStopped()` | Clear highlight; show play button |
 
+**STEP A — OnTrackListReady wiring**
+
+Fires when the sound test track list is ready. Builds the scrollable list.
+
+Pins on the event node:
+- **Entries** — `TArray<FVSoundTestEntry>` (track ID, display name, unlock state)
+
+1. GET Track List Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_SoundTestRow` (Horizontal Box: track name Text Block + Play/Stop button)
+4. **Branch** on entry's unlock state:
+   - **Unlocked**: **Set Text** on the row's name label ← entry display name; **Set Is Enabled** (Play button, true)
+   - **Locked**: **Set Text** "???"; **Set Is Enabled** (Play button, false)
+5. Bind the Play button OnClicked to call `PlayTrack(TrackID)` on the VSSoundTestWidget (a BlueprintCallable)
+6. **Add Child** to Track List Scroll Box
+
+---
+
+**STEP B — OnTrackStarted wiring**
+
+Fires when a track begins playing. Highlights the playing row and shows the stop button.
+
+Pins on the event node:
+- **Track ID** — `FName`
+
+1. GET all Track List Scroll Box children → **For Each Loop**
+2. Inside loop: call a custom function on each `WBP_SoundTestRow` to get its bound TrackID → **Branch** on TrackID == **Track ID**
+3. **True**: **Set Color and Opacity** on the row → highlight color (R=1.0, G=0.9, B=0.3, A=1.0); show Stop button, hide Play button
+4. **False**: **Set Color and Opacity** → white; show Play button, hide Stop button
+
+---
+
+**STEP C — OnTrackStopped wiring**
+
+Fires when playback stops. Clears the highlight and restores the play button on all rows.
+
+Pins on the event node: none.
+
+1. GET all Track List Scroll Box children → **For Each Loop**
+2. Inside loop: **Set Color and Opacity** → white on each row; show Play button, hide Stop button on each row
+
 ---
 
 ### VPostGameStatsWidget
@@ -982,6 +2466,22 @@ Canvas Panel  (Fill Screen — root)
 | BIE | What to implement |
 |-----|-------------------|
 | `OnStatsReady(Rows)` | Build the 5-section stat display (Combat / Economy / Guild / World / Story) from the row array |
+
+**STEP A — OnStatsReady wiring**
+
+Fires when post-game stat data is ready. Builds the 5-section stat display.
+
+Pins on the event node:
+- **Rows** — `TArray<FVStatDisplayRow>` (each row has SectionName, StatName, Value as FText)
+
+1. GET Stat Sections Scroll Box (Is Variable) → **Clear Children**
+2. Build section headers and rows. Group rows by section: use a local variable to track the current section name. **For Each Loop** over **Rows**:
+   - **Break** each row: access `SectionName`, `StatName`, `Value`
+   - **Branch** on SectionName != current section (i.e. a new section starting):
+     - **True**: **Create Widget** (WBP_StatSectionHeader or inline Vertical Box) → **Set Text** ← SectionName → **Add Child** to Scroll Box; update current section variable
+   - Then always: **Create Widget** (WBP_StatRow — Horizontal Box with Stat Name + Value) → **Set Text** on both → **Add Child** to Scroll Box
+
+> **Note:** `FVPostGameStatsData` has named fields (TotalEnemiesKilled, TotalGoldEarned, etc.) not a generic row array. In NativeConstruct, C++ calls `MakeRow` and `MakeNamedRow` to build the row array passed here. You do not need to read FVPostGameStatsData directly in Blueprint.
 
 ---
 
@@ -1015,6 +2515,50 @@ Canvas Panel  (Fill Screen — root)
 | `OnPreviewModeChanged(Mode)` | Highlight the active mode row |
 | `OnModeApplied(Mode)` | Dismiss or show confirmation |
 
+**STEP A — OnSwatchGridReady wiring**
+
+Fires once (or when the grid is first built). Populates all 32 color swatches (4 modes × 8 elements).
+
+Pins on the event node:
+- **Swatches** — `TArray<FVColorSwatchEntry>` (each entry has Mode, ElementType, Color as FLinearColor)
+
+1. GET Swatch Grid Uniform Grid Panel (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Swatches**
+3. From **Loop Body**: **Break** the swatch entry → access **Color** (FLinearColor), **Mode** index (0–3), **Element** index (0–7)
+4. **Create Widget** → Class = `WBP_ColorSwatch` (an Overlay: Image + Element name Text Block)
+5. **Set Color and Opacity** on the swatch's Image ← **Color**
+6. **Set Text** on the element name label ← element display name (convert enum to display string or use a lookup table)
+7. Grid Column = **Mode index** (0–3), Row = **Element index** (0–7) → **Add Child to Uniform Grid**
+
+> **Note:** C++ calls `GetElementColorForMode()` and assembles the swatch array before calling this BIE. You do not need to call `GetElementColorForMode()` in Blueprint — just consume the pre-built array.
+
+---
+
+**STEP B — OnPreviewModeChanged wiring**
+
+Fires when the player clicks a mode button to preview it. Highlights the active mode column.
+
+Pins on the event node:
+- **Mode** — `EVColorblindMode` enum
+
+1. Get the mode index (0–3) from **Mode** using a **Switch on EVColorblindMode** → assign each case a local int variable (0, 1, 2, 3)
+2. GET all Swatch Grid children → **For Each Loop**
+3. Inside loop: get the child's Column position (via **Slot as Uniform Grid Slot** → **Get Column**) → **Branch** on Column == active mode index
+4. **True**: **Set Color and Opacity** on the swatch Image → full brightness (A=1.0); **False**: **Set Color and Opacity** → dimmed (A=0.5) to de-emphasize non-active columns
+
+---
+
+**STEP C — OnModeApplied wiring**
+
+Fires after `ApplyPreviewMode()` is called. Shows a confirmation or dismisses.
+
+Pins on the event node:
+- **Mode** — `EVColorblindMode` enum
+
+1. GET a confirmation Text Block (Is Variable) → **Set Text** "Colour mode applied." → **Set Visibility (Visible)**
+2. **Delay** → 1.5 s → **Set Visibility (Hidden)** on the confirmation label
+   - Optionally: GET APPLY button → **Set Is Enabled** (false) to prevent double-application until mode changes again
+
 ---
 
 ### VCombatLogWidget
@@ -1047,6 +2591,43 @@ Canvas Panel  (Fill Screen — root)
 | `OnLogRefreshed(Entries, bCanScrollUp, bCanScrollDown)` | **Clear Children** on Log Lines Scroll Box → **For Each Loop** over **Entries** (`TArray<FVCombatLogEntry>`) → body: **Create Widget** (Text Block or a small row widget) → **Set Text** from entry text → **Set Color and Opacity** based on entry type (damage = white, heal = green, status = yellow, break = purple) → **Add Child** to Scroll Box; then **Set Visibility** on Scroll Up Arrow (Visible if **b Can Scroll Up**, Hidden otherwise); same for Scroll Down Arrow |
 | `OnScrollIndicatorChanged(bCanScrollUp, bCanScrollDown)` | **Set Visibility** on Scroll Up Arrow (**b Can Scroll Up** → Visible / Hidden); **Set Visibility** on Scroll Down Arrow (**b Can Scroll Down** → Visible / Hidden) |
 
+**STEP A — OnLogRefreshed wiring**
+
+Fires whenever a new combat entry is added. Rebuilds the visible log lines and updates scroll arrows.
+
+Pins on the event node:
+- **Entries** — `TArray<FVCombatLogEntry>`
+- **b Can Scroll Up** — `bool`
+- **b Can Scroll Down** — `bool`
+
+1. GET Log Lines Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_CombatLogLine` (a simple Text Block wrapper, or an inline Text Block) → **Set Text** ← entry text
+4. **Set Color and Opacity** on the Text Block based on entry type:
+   - **Switch on EVCombatLogEntryType** (or check the type field from breaking the entry struct):
+     - Damage: white (R=1, G=1, B=1, A=1)
+     - Heal: green (R=0.3, G=1, B=0.3, A=1)
+     - Status: yellow (R=1, G=0.9, B=0.2, A=1)
+     - Break: purple (R=0.8, G=0.3, B=1, A=1)
+5. **Add Child** to Log Lines Scroll Box
+6. After loop: **Set Visibility** on Scroll Up Arrow — **b Can Scroll Up** → Visible, else Hidden
+7. **Set Visibility** on Scroll Down Arrow — **b Can Scroll Down** → Visible, else Hidden
+
+> **Note:** Scroll Box does not auto-scroll to bottom after adding children. After the For Each Loop, right-click the Scroll Box → search **Scroll To End** to jump to the newest entry automatically.
+
+---
+
+**STEP B — OnScrollIndicatorChanged wiring**
+
+Fires when the scroll position changes. Updates the up/down arrow visibility.
+
+Pins on the event node:
+- **b Can Scroll Up** — `bool`
+- **b Can Scroll Down** — `bool`
+
+1. GET Scroll Up Arrow Button (Is Variable) → **Set Visibility** ← **b Can Scroll Up** → Visible / Hidden (use a **Branch** or a **Select (Enum)** from the bool)
+2. GET Scroll Down Arrow Button (Is Variable) → **Set Visibility** ← **b Can Scroll Down**
+
 ---
 
 ### VAOEPreviewWidget
@@ -1076,6 +2657,34 @@ Canvas Panel  (Fill Screen — root)
 |-----|-------------------|
 | `OnAoEPreviewShown(Targets)` | **Clear Children** on Target Portraits Horizontal Box → **For Each Loop** over **Targets** (`TArray<FVAOETargetPreview>`) → body: **Create Widget** (WBP_AoETargetIcon) → **Set Brush from Texture** on portrait Image → **Set Text** on projected damage label (from `FVAOETargetPreview.EstimatedDamageMax`) → **Add Child**; optionally **Set Text** on a totals label using `GetTotalEstimatedDamageMax()` |
 | `OnAoEPreviewHidden()` | **Clear Children** on Target Portraits Horizontal Box; hide the whole AoE Panel |
+
+**STEP A — OnAoEPreviewShown wiring**
+
+Fires on AoE skill hover. Builds one target icon per enemy in the AoE zone.
+
+Pins on the event node:
+- **Targets** — `TArray<FVAOETargetPreview>` (each entry has portrait texture and estimated damage)
+
+1. GET Target Portraits Horizontal Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Targets**
+3. From **Loop Body**: **Break** the `FVAOETargetPreview` entry → access `PortraitTexture` and `EstimatedDamageMax`
+4. **Create Widget** → Class = `WBP_AoETargetIcon` (Overlay: portrait Image + damage Text Block at bottom)
+5. **Set Brush from Texture** on the portrait Image ← `PortraitTexture`
+6. **To Text (Int)** ← `EstimatedDamageMax` → **Set Text** on the damage label
+7. **Add Child** to Target Portraits Horizontal Box
+8. After loop: GET AoE Panel (the top-center container, Is Variable) → **Set Visibility (Visible)**
+9. Optional: GET a totals label → **To Text (Int)** ← **Get Total Estimated Damage Max** → **Set Text**
+
+---
+
+**STEP B — OnAoEPreviewHidden wiring**
+
+Fires when the player stops hovering the AoE skill. Clears all target icons and hides the panel.
+
+Pins on the event node: none.
+
+1. GET Target Portraits Horizontal Box → **Clear Children**
+2. GET AoE Panel → **Set Visibility (Hidden)**
 
 ---
 
@@ -1119,6 +2728,39 @@ Canvas Panel  (Fill Screen — root)
 | `OnPreviewRefreshed(Result)` | **Set Text** on Damage Range using `GetDamageRangeText()`; **Set Text** on Effectiveness using `GetElementEffectivenessText()` → **Branch** on it being empty → True: **Set Visibility** (Effectiveness label, Hidden) → False: Visible; **Branch** on `Result.bIsWeakness` → True: set label **Color and Opacity** to green → False (resist): dim gray; **Set Text** on Shield Break using `GetBreakSummaryText()` → **Branch** on empty → hide if blank; **Branch** on `Result.StatusEffect != None` → True: **Set Visibility** (Status label, Visible) + **Set Text** ("Applies: [Effect] ([Duration] turns)") → False: Hidden; **Branch** on `Result.HealEstimate > 0` → True: **Set Visibility** (Heal label, Visible) + **Set Text** ("+[N] HP") → False: Hidden; **Set Visibility** (Preview Panel, Visible) |
 | `OnPreviewHidden()` | **Set Visibility** (Preview Panel, Hidden) |
 
+**STEP A — OnPreviewRefreshed wiring**
+
+Fires when a skill is hovered during the player's turn. Populates and shows the preview panel.
+
+Pins on the event node:
+- **Result** — `FVSkillPreviewResult` struct (break it to access individual fields)
+
+1. GET Damage Range Text Block (Is Variable) → **Set Text** ← call **Get Damage Range Text** (BlueprintPure, no exec pin) — returns formatted "MIN – MAX" or empty FText
+2. **Is Valid** check if damage range text is empty (use **Equal (Text)** comparing to a blank FText):
+   - **Not empty**: GET Effectiveness Text Block → **Set Text** ← call **Get Element Effectiveness Text** → **Branch** on text being empty:
+     - **Not empty**: **Set Visibility** (Effectiveness label, Visible); **Break** the **Result** pin → **Branch** on `bIsWeakness` → True: **Set Color and Opacity** on Effectiveness label → green (R=0.3, G=1, B=0.3, A=1); False: dim gray (R=0.5, G=0.5, B=0.5, A=1)
+     - **Empty**: **Set Visibility** (Effectiveness label, Hidden)
+3. GET Shield Break Text Block → **Set Text** ← call **Get Break Summary Text** → **Branch** on empty:
+   - **Not empty**: **Set Visibility** (Shield Break label, Visible)
+   - **Empty**: **Set Visibility** (Shield Break label, Hidden)
+4. **Break** the **Result** pin → access `StatusEffect` (enum) → **Branch** on StatusEffect != None:
+   - **True**: **Set Visibility** (Status Effect label, Visible) → build text "Applies: [Effect] ([Duration] turns)" → **Set Text**
+   - **False**: **Set Visibility** (Status Effect label, Hidden)
+5. **Break** the **Result** pin → access `HealEstimate` (int32) → **Branch** on HealEstimate > 0:
+   - **True**: **Set Visibility** (Heal label, Visible) → **To Text (Int)** ← HealEstimate → **Append** " HP" → **Append** "+" at front → **Set Text**
+   - **False**: **Set Visibility** (Heal label, Hidden)
+6. GET Preview Panel container (Is Variable) → **Set Visibility (Visible)**
+
+---
+
+**STEP B — OnPreviewHidden wiring**
+
+Fires when the skill hover ends. Hides the preview panel.
+
+Pins on the event node: none.
+
+1. GET Preview Panel container (Is Variable) → **Set Visibility (Hidden)**
+
 ---
 
 ### VHotbarWidget
@@ -1155,6 +2797,77 @@ Overlay
 | `OnHotbarHidden()` | **Play Animation with Finished event → `Anim_HotbarFadeOut`** (create: Hotbar Row Render Opacity 1→0, 0.2 s) |
 | `OnOpenAssignMenu(SlotIndex, InventoryItems)` | **Create Widget** (WBP_HotbarAssignWidget) → before **Add to Viewport(31)**: call a custom function on the assign widget to pass **Slot Index** and the **Inventory Items** array (`TArray<FVItemEntry>`) so it knows which slot it's configuring and what items to list |
 
+**STEP A — OnSlotUpdated wiring**
+
+Fires when a hotbar slot's item changes. Updates the icon and quantity display for that slot.
+
+Pins on the event node:
+- **Slot Index** — `int32` (0–5)
+- **Item ID** — `FName`
+- **Item Count** — `int32`
+
+1. GET the `WBP_HotbarSlot` widget at **Slot Index** (store all 6 slot widgets in a TArray variable populated in NativeConstruct)
+2. **Is Valid** check on the slot widget
+3. Look up the item's icon texture from VDataRegistry: **Get Game Instance** → **Get Subsystem (UVDataRegistry)** → **Get Item** (pass **Item ID**) → access the item's `IconTexture` field
+4. **Is Valid** check on the item data
+5. GET the slot's Item Icon Image (Is Variable inside WBP_HotbarSlot) → **Set Brush from Texture** ← `IconTexture`
+6. **Branch** on **Item Count** > 1 (or > 0 and item is stackable):
+   - **True**: GET Quantity Text Block (Is Variable inside WBP_HotbarSlot) → **Set Visibility (Visible)** → **To Text (Int)** ← **Item Count** → **Set Text**
+   - **False**: GET Quantity Text Block → **Set Visibility (Hidden)**
+
+---
+
+**STEP B — OnSlotItemUsed wiring**
+
+Fires when an item is used from the hotbar. Flashes the slot and updates the quantity.
+
+Pins on the event node:
+- **Slot Index** — `int32`
+- **Item ID** — `FName`
+- **Remaining Count** — `int32`
+
+1. GET the `WBP_HotbarSlot` at **Slot Index**
+2. **Play Animation with Finished event → `Anim_SlotFlash`** on the slot widget (or call a custom function on WBP_HotbarSlot to play the flash animation internally)
+   - Create `Anim_SlotFlash` inside WBP_HotbarSlot: Item Icon Image → Render Opacity: 1 → 0.4 → 1, over 0.15 s
+3. From **On Finished**: GET Quantity Text Block inside the slot → **To Text (Int)** ← **Remaining Count** → **Set Text**; **Branch** on **Remaining Count** == 0 → True: **Set Visibility (Hidden)**
+
+---
+
+**STEP C — OnHotbarShown wiring**
+
+Fires when the hotbar fades in (e.g. entering combat or during exploration setup).
+
+Pins on the event node: none.
+
+1. **Play Animation** → `In Animation` ← **`Anim_HotbarFadeIn`**
+   - Create `Anim_HotbarFadeIn`: Hotbar Row → Render Opacity 0→1 over 0.2 s
+
+---
+
+**STEP D — OnHotbarHidden wiring**
+
+Fires when the hotbar fades out.
+
+Pins on the event node: none.
+
+1. **Play Animation** → `In Animation` ← **`Anim_HotbarFadeOut`**
+   - Create `Anim_HotbarFadeOut`: Hotbar Row → Render Opacity 1→0 over 0.2 s
+
+---
+
+**STEP E — OnOpenAssignMenu wiring**
+
+Fires when the player long-presses or requests the assign menu for a slot. Opens the assign widget.
+
+Pins on the event node:
+- **Slot Index** — `int32`
+- **Inventory Items** — `TArray<FVItemEntry>`
+
+1. **Create Widget** → Class = `WBP_HotbarAssignWidget` → `Owning Player` = **Get Player Controller**
+2. Before adding to viewport: call a custom function on the new widget to pass **Slot Index** and **Inventory Items**
+3. GET the assign widget → **Add to Viewport(31)**
+4. **Set Input Mode UI Only** → **Set Show Mouse Cursor** true
+
 ---
 
 ### VControlLayoutWidget
@@ -1185,6 +2898,45 @@ Canvas Panel  (Fill Screen — root)
 | `OnDeviceChanged(Entries, DeviceType)` | Rebuild with new device's icons |
 | `OnControlsClosed()` | Close and return to settings |
 
+**STEP A — OnControlsReady wiring**
+
+Fires when the controls data is ready. Builds the reference table with correct button icons.
+
+Pins on the event node:
+- **Entries** — `TArray<FVControlEntry>` (each entry has an action name and a button prompt data reference)
+- **Device Type** — `EVInputDeviceType` enum (Keyboard, Gamepad)
+
+1. GET Control Table Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Entries**
+3. From **Loop Body**: **Create Widget** → Class = `WBP_ControlRow` (Horizontal Box: WBP_ButtonPromptWidget + Action Name Text Block)
+4. Call an init function on the row widget: pass the entry's action name and button prompt data
+5. The `WBP_ButtonPromptWidget` inside the row reads the device type automatically from VButtonPromptLibrary — pass **Device Type** through the init function so the prompt shows the correct icon
+6. **Add Child** to Control Table Scroll Box
+
+---
+
+**STEP B — OnDeviceChanged wiring**
+
+Fires when the player switches the device tab (Keyboard vs Gamepad). Rebuilds with new icons.
+
+Pins on the event node:
+- **Entries** — `TArray<FVControlEntry>` (same entries, different device)
+- **Device Type** — `EVInputDeviceType`
+
+1. GET Control Table Scroll Box → **Clear Children**
+2. Same rebuild loop as STEP A (identical logic, different device type passed to the row widgets)
+
+---
+
+**STEP C — OnControlsClosed wiring**
+
+Fires when the player presses Close. Returns to the settings screen.
+
+Pins on the event node: none.
+
+1. **Remove From Parent**
+   - Settings screen is still present underneath. No input mode change needed if settings handles that.
+
 ---
 
 ### VUnveiledRankWidget
@@ -1213,6 +2965,55 @@ Canvas Panel  (Fill Screen — root)
 | `OnProgressUpdated(Progress)` | Use **Timeline `TL_MarksCount`** (float 0→1, 0.4 s) → **Update** pin: `Lerp(OldMarks, Progress.CurrentMarks, Alpha)` → `To Text (Int)` → **Set Text** on marks label; **Set Percent** on progress bar (Progress.CurrentMarks / Progress.NextThreshold) |
 | `OnRankUp(Progress, DisplayData)` | **Set Brush from Texture** on Rank Badge Image (DisplayData → BadgeTexture); **Set Text** on Rank Name (DisplayData → RankName); **Play Sound 2D** (DisplayData → FanfareSound); **Play Animation → `Anim_RankUpFlash`** (create: Rank Badge Scale 1→1.3→1, 0.4 s + Render Opacity 0→1→1, same duration) |
 
+**STEP A — OnRankDataReady wiring**
+
+Fires when the widget opens with current rank data. Shows the rank badge, name, and progress bar.
+
+Pins on the event node:
+- **Progress** — `FVUnveiledRankProgress` struct (CurrentMarks, NextThreshold, etc.)
+- **Display Data** — `UVUnveiledRankDisplayData*`
+
+1. **Is Valid** check on **Display Data**
+2. Call getters on **Display Data**: `GetBadgeTexture()`, `GetRankName()`
+3. GET Rank Badge Art Image (Is Variable) → **Set Brush from Texture** ← badge texture
+4. GET Rank Name Text Block (Is Variable) → **Set Text** ← rank name
+5. **Break** the **Progress** pin → access `CurrentMarks` and `NextThreshold`
+6. GET Marks to Next Progress Bar (Is Variable) → **Set Percent** ← **Divide (Float)** (A = CurrentMarks (cast to float), B = NextThreshold (cast to float))
+7. Build marks label text: **To Text (Int)** ← CurrentMarks → **Append** " marks — next at " → **Append** **To Text (Int)** ← NextThreshold → GET marks text label → **Set Text**
+
+---
+
+**STEP B — OnProgressUpdated wiring**
+
+Fires when marks are added. Smoothly counts up the marks label and progress bar.
+
+Pins on the event node:
+- **Progress** — `FVUnveiledRankProgress`
+
+1. Store the old marks value in a local variable (GET the current displayed value before the update)
+2. **Break** the **Progress** pin → access `CurrentMarks` and `NextThreshold`
+3. Place a **Timeline** node → right-click in Event Graph → **Add Timeline** → name it `TL_MarksCount` → add a Float Track: 0.0 at t=0, 1.0 at t=0.4
+4. From **Update** exec: **Lerp (Float)** (A = old marks as float, B = CurrentMarks as float, Alpha = Timeline float output) → **Round to Int** → **To Text (Int)** → **Set Text** on marks label
+5. **Set Percent** on Progress Bar ← **Divide (Float)** (A = Lerp result, B = NextThreshold as float)
+6. Wire the BIE exec pin into the Timeline **Play** pin
+
+---
+
+**STEP C — OnRankUp wiring**
+
+Fires when the player's rank increases. Updates badge, name, plays fanfare and flash animation.
+
+Pins on the event node:
+- **Progress** — `FVUnveiledRankProgress`
+- **Display Data** — `UVUnveiledRankDisplayData*`
+
+1. **Is Valid** check on **Display Data**
+2. GET Rank Badge Art Image → **Set Brush from Texture** ← `GetBadgeTexture()` on Display Data
+3. GET Rank Name Text Block → **Set Text** ← `GetRankName()` on Display Data
+4. **Play Sound 2D** ← `GetFanfareSound()` on Display Data (returns `USoundBase*`)
+5. **Play Animation → `Anim_RankUpFlash`**
+   - Create `Anim_RankUpFlash`: Rank Badge Art Image → Render Scale X and Y: 1→1.3→1 over 0.4 s; simultaneously Render Opacity: 0→1→1 (fade in and hold)
+
 ---
 
 ### VCurrencyWidget
@@ -1239,6 +3040,49 @@ Canvas Panel  (Fill Screen — root)
 | `OnGoldDisplayUpdated(NewAmount, Delta)` | Store **New Amount** in a local variable for the Timeline target. Optionally flash **Delta** (positive = green "+N", negative = red "−N") in a separate float-in/out label. Use **Timeline `TL_GoldCount`** (float 0→1, 0.4 s) → **Update** pin: `Lerp(OldGold, NewAmount, Alpha)` (keep OldGold as a variable set just before Play) → `To Text (Int)` → **Set Text** on Gold Amount Text Block. After Timeline finishes, set OldGold = NewAmount. |
 | `OnUnveiledMarksDisplayUpdated(NewAmount, Delta)` | Same pattern as gold. Use **Timeline `TL_MarksCount`** (0.3 s) → **Lerp(OldMarks, NewAmount, Alpha)** → **Set Text** on Mark Amount Text Block. |
 | `OnCurrencyVisibilityChanged(bool)` | Show/hide widget |
+
+**STEP A — OnGoldDisplayUpdated wiring**
+
+Fires when gold changes. Smoothly counts the gold label from the old amount to the new amount.
+
+Pins on the event node:
+- **New Amount** — `int32`
+- **Delta** — `int32` (positive = gained, negative = spent)
+
+1. Store old gold in a local variable (set it to the currently displayed value before this BIE runs — promote a class variable `OldGold` and update it after the timeline finishes)
+2. Place a **Timeline** node named `TL_GoldCount`: Float Track 0→1 over 0.4 s
+3. From **Update** exec: **Lerp (Float)** (A = OldGold as float, B = New Amount as float, Alpha = timeline float output) → **Round to Int** → **To Text (Int)** → GET Gold Amount Text Block → **Set Text**
+4. Wire the BIE exec → **Play** the timeline
+5. From **Finished** exec: SET `OldGold` = **New Amount**
+6. Optional delta flash: **Branch** on **Delta** != 0 → True: GET a delta flash Text Block (Is Variable, hidden by default) → build "+N" or "−N" text using **Delta** → set green tint for positive, red for negative → **Set Visibility (Visible)** → **Delay** 1.0 s → **Set Visibility (Hidden)**
+
+---
+
+**STEP B — OnUnveiledMarksDisplayUpdated wiring**
+
+Fires when Unveiled Marks change. Same count-up pattern as gold, using a separate timeline.
+
+Pins on the event node:
+- **New Amount** — `int32`
+- **Delta** — `int32`
+
+1. Store old marks in a class variable `OldMarks`
+2. Place a **Timeline** named `TL_MarksCount`: Float Track 0→1 over 0.3 s
+3. From **Update**: **Lerp (Float)** (A = OldMarks, B = New Amount, Alpha) → **Round to Int** → **To Text (Int)** → GET Mark Amount Text Block → **Set Text**
+4. Wire BIE exec → **Play** timeline → **Finished**: SET `OldMarks` = **New Amount**
+
+---
+
+**STEP C — OnCurrencyVisibilityChanged wiring**
+
+Fires when the currency display should be shown or hidden (e.g. during cutscenes).
+
+Pins on the event node:
+- **b Visible** — `bool`
+
+1. **Branch** on **b Visible**:
+   - **True**: GET Currency Panel (root Vertical Box or Canvas root, Is Variable) → **Set Visibility (Visible)**
+   - **False**: **Set Visibility (Hidden)**
 
 ---
 
@@ -1269,6 +3113,41 @@ Canvas Panel  (Fill Screen — root)
 | `OnComparisonReady(Rows, EquippedName, NewItemName)` | Show comparison table with ▲/▼ indicators; show both item names at top |
 | `OnComparisonHidden()` | Fade out and `RemoveFromParent` |
 
+**STEP A — OnComparisonReady wiring**
+
+Fires when comparison data is ready (after the 0.3 s hover delay). Shows the stat delta table.
+
+Pins on the event node:
+- **Rows** — `TArray<FVStatComparisonRow>` (each row: stat name, equipped value, new item value, delta)
+- **Equipped Name** — `FText`
+- **New Item Name** — `FText`
+
+1. GET Equipped Name Text Block in the header row (Is Variable) → **Set Text** ← **Equipped Name**
+2. GET New Item Name Text Block in the header row (Is Variable) → **Set Text** ← **New Item Name**
+3. GET the stat rows Vertical Box (Is Variable) → **Clear Children**
+4. **For Each Loop** over **Rows**
+5. From **Loop Body**: **Break** the row struct → access `StatName`, `EquippedValue`, `Delta`
+6. **Create Widget** → Class = `WBP_StatComparisonRow` (Horizontal Box: stat name, equipped value, delta with ▲/▼)
+7. Call an init function on the row widget passing the three values
+8. **Set Color and Opacity** on the delta Text Block inside the row:
+   - **Branch** on Delta > 0 → True: green; Branch on Delta < 0 → True: red; otherwise: white
+9. **Add Child** to stat rows Vertical Box
+10. GET the Comparison Tooltip panel (Is Variable) → **Set Visibility (Visible)**
+
+> **Note:** Update the Canvas Slot position in a Tick event or an OnMouseMove binding to follow the cursor. Use **Get Mouse Position** on **Get Player Controller** → **Make Vector2D** → offset by (+20, −120) to place the panel above-right of the cursor. Clamp to screen bounds.
+
+---
+
+**STEP B — OnComparisonHidden wiring**
+
+Fires when the hover timer lapses or the item is deselected. Fades and removes the tooltip.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_ComparisonFadeOut`**
+   - Create `Anim_ComparisonFadeOut`: Comparison Tooltip panel → Render Opacity 1→0 over 0.15 s
+2. **On Finished** → **Remove From Parent**
+
 ---
 
 ### VGuildQuestTimerWidget
@@ -1289,6 +3168,45 @@ Horizontal Box  [at right end of the entry row, size 80×20]
 | `OnTimerTick(Hours, Minutes, NormalizedRemaining)` | Update countdown text (e.g. "2h 14m"); drive progress bar fill |
 | `OnWarningThresholdCrossed(RemainingSeconds)` | Switch timer to orange/red tint |
 | `OnQuestExpired(QuestID)` | Show "EXPIRED" label; disable quest buttons |
+
+**STEP A — OnTimerTick wiring**
+
+Fires each time the 360-second check interval passes. Updates the countdown text.
+
+Pins on the event node:
+- **Hours** — `int32`
+- **Minutes** — `int32`
+- **Normalized Remaining** — `float` (0–1, where 1 = full time remaining)
+
+1. Build countdown text: **To Text (Int)** ← **Hours** → **Append** "h " → **Append** **To Text (Int)** ← **Minutes** → **Append** "m"
+2. GET countdown Text Block (Is Variable) → **Set Text** ← assembled text
+
+> **Note:** No progress bar exists in the layout spec for this widget (it is a compact 80×20 row element). Skip progress bar steps — the text is sufficient.
+
+---
+
+**STEP B — OnWarningThresholdCrossed wiring**
+
+Fires when remaining time drops below the warning threshold. Switches the timer text to an alert color.
+
+Pins on the event node:
+- **Remaining Seconds** — `float`
+
+1. GET countdown Text Block → **Set Color and Opacity**:
+   - **Branch** on **Remaining Seconds** < `GuildQuestTimerCriticalSeconds` (use a literal float = 300 for 5 minutes, or the constant from VGameConstants) → True: red (R=1, G=0.2, B=0.2, A=1); False: orange (R=1, G=0.6, B=0.1, A=1)
+
+---
+
+**STEP C — OnQuestExpired wiring**
+
+Fires when a guild quest expires. Shows an EXPIRED label and disables interaction.
+
+Pins on the event node:
+- **Quest ID** — `FName`
+
+1. GET countdown Text Block → **Set Text** ← `"EXPIRED"` (Make Literal Text)
+2. **Set Color and Opacity** on the Text Block → dark red (R=0.6, G=0.1, B=0.1, A=1)
+3. GET the clock icon Image (Is Variable) → **Set Color and Opacity** → dim gray (R=0.4, G=0.4, B=0.4, A=1)
 
 ---
 
@@ -1328,6 +3246,38 @@ Canvas Panel  (Fill Screen — root)
 |-----|-------------------|
 | `OnLevelUpDataReady(Result)` | **Break** the **Result** pin → **Set Text** on "Level [N]" label using `Result.NewLevel`; **For Each Loop** over `Result.StatDeltas` → body: **Create Widget** (inline Horizontal Box or a simple row widget) → set stat name + "+N" value → **Add Child** to Stat Delta Scroll Box; **Branch** on `Result.UnlockedSkillNames.Num() > 0` → True: **Set Visibility** (New Skill label, Visible) + **Set Text** (first unlocked skill name); **Play Animation with Finished event → `Anim_LevelUpReveal`** (create: Level-Up Panel Render Opacity 0→1, 0.3 s + Scale 0.9→1.0 simultaneously) |
 | `OnDismissRequested()` | **Play Animation with Finished event → `Anim_LevelUpDismiss`** (create: Level-Up Panel Render Opacity 1→0, 0.2 s) → **On Finished**: **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false |
+
+**STEP A — OnLevelUpDataReady wiring**
+
+Fires immediately after C++ calls `InitializeForResult`. Populates the level-up panel and plays the reveal animation.
+
+Pins on the event node:
+- **Result** — `FVLevelUpResult` struct
+
+1. **Break** the **Result** pin → access `NewLevel`, `StatDeltas` (TArray), `UnlockedSkillNames` (TArray of FText)
+2. GET the "Level [N]" Text Block (Is Variable) → **To Text (Int)** ← `NewLevel` → **Append** "Level " at front → **Set Text** (or format as "Level N" using a format string)
+3. GET Stat Delta Scroll Box (Is Variable) → **Clear Children**
+4. **For Each Loop** over `StatDeltas` (each entry: stat name FText + delta int32 or FText):
+   - **Create Widget** → Class = `WBP_StatDeltaRow` or inline → **Set Text** on stat name + "+N" delta → **Set Color and Opacity** on delta → green (R=0.3, G=1, B=0.3, A=1) → **Add Child**
+5. **Branch** on `UnlockedSkillNames.Num() > 0`:
+   - **True**: GET New Skill Text Block (Is Variable) → **Set Visibility (Visible)** → **Set Text** ← `UnlockedSkillNames[0]` (use **Get** with index 0 from the array)
+   - **False**: GET New Skill Text Block → **Set Visibility (Hidden)**
+6. **Play Animation with Finished event → `Anim_LevelUpReveal`**
+   - Create `Anim_LevelUpReveal`: Level-Up Panel → Render Opacity 0→1 over 0.3 s; simultaneously Render Scale X and Y: 0.9→1.0
+
+> **Note:** Wire the CONTINUE button OnClicked to `OnContinuePressed()` (BlueprintCallable). `OnContinuePressed()` fires `OnDismissRequested` internally via C++ — do NOT call Remove From Parent directly from the button.
+
+---
+
+**STEP B — OnDismissRequested wiring**
+
+Fires when C++ confirms the level-up is dismissed. Plays the dismiss animation and removes the widget.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event → `Anim_LevelUpDismiss`**
+   - Create `Anim_LevelUpDismiss`: Level-Up Panel → Render Opacity 1→0 over 0.2 s
+2. **On Finished** exec → **Remove From Parent** → **Set Input Mode Game Only** → **Set Show Mouse Cursor** false
 
 ---
 
