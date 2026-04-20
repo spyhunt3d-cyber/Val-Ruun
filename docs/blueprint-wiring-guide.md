@@ -27,9 +27,12 @@ Every DataAsset row is one array element to create and assign in BP_DataRegistry
 - The C++ class is the parent — always create *based on* the C++ class, never from scratch
 
 ### Viewport call reference
-- `AddToViewport(Z)` — anchors to the viewport root. Use for full-screen menus and popups.
-- `AddToPlayerScreen(Z)` — ties to the local player controller, survives level transitions. Use for persistent HUD children (hotbar, tracker, subtitle, currency, banter, companion status, combat overlays).
-- Always restore **Game Only** input + hide cursor when closing a full-screen menu.
+- `AddToViewport(Z)` — places the widget on the global viewport. It is tied to the world/level, so it gets removed when you load a new level. Use for full-screen menus, dialogue, combat screens, and anything that should only exist in one level.
+  - **Z** = sort order (ZOrder). Higher numbers draw on top. 0 = bottom, 300 = near-topmost. If two widgets have the same Z, the one added later draws on top.
+  - **To tweak later:** If a widget appears behind another that it should be in front of, increase its Z value.
+- `AddToPlayerScreen(Z)` — places the widget on the local player controller's screen layer. It **survives level transitions** because it belongs to the player, not the world. Use for the HUD and anything that must persist across level loads (hotbar, minimap, tracker, currency display, banter bubble).
+  - **To tweak later:** If a HUD element disappears when you transition between levels, you used `AddToViewport` instead of `AddToPlayerScreen`.
+- Always restore **Game Only** input + hide cursor when closing a full-screen menu — if you don't, the player will be stuck unable to move or will have a cursor permanently visible.
 
 ### Blueprint parameter name convention
 
@@ -72,8 +75,11 @@ For `TArray` properties (e.g. `PhaseDataAssets`):
 For any widget listed in a layout tree (Image, Text Block, Button, Progress Bar, etc.):
 1. Select it in the UMG **Designer** hierarchy panel
 2. In the **Details** panel, check **"Is Variable"**
+   - **What "Is Variable" does:** By default, child widgets in UMG Designer are anonymous — Blueprint code cannot reference them. Checking "Is Variable" promotes the widget to a named Blueprint variable, which lets you GET a reference to it in the Event Graph and call functions on it (Set Text, Set Brush, Set Visibility, etc.). Without this, the widget exists visually but is invisible to code.
 3. The widget now appears in the **My Blueprint → Variables** panel with its exact widget type
 4. Drag it from Variables into the Event Graph → select **Get [WidgetName]** → wire from the return pin
+   - **Why GET and not SET:** You are reading a reference to the existing widget that was already placed in the Designer. You're not creating a new widget — just getting a pointer to the one that's already there. Once you have the reference, you can call functions on it.
+   - **To tweak later:** If you rename a widget in the Designer hierarchy after checking "Is Variable", the variable name won't auto-update. Right-click the variable in My Blueprint → Rename it to match.
 
 Every `Set Brush from Texture`, `Set Text`, `Set Percent` call in the BIE tables below assumes you retrieved the widget reference this way first.
 
@@ -84,27 +90,35 @@ Wherever a BIE says `Play Animation with Finished event → Anim_X`:
 1. In the widget editor, open the **Animations** panel (bottom panel, tab next to Timeline)
 2. Click **+ Animation** → rename it to `Anim_X`
 3. Select the target widget in the **Designer** hierarchy → click **+ Track** in the animation timeline → pick the property (`Render Opacity`, `Render Translation X`, etc.)
+   - **What "Render Opacity" does:** Controls how visible the widget is — 0.0 = invisible, 1.0 = fully visible. This is the most common track. It fades the whole widget (and all its children) in or out.
+   - **What "Render Translation X/Y" does:** Slides the widget left/right (X) or up/down (Y) in pixels, relative to its normal position. Use this for slide-in/slide-out effects. Positive X = right, negative X = left, positive Y = down, negative Y = up.
+   - **To tweak later:** The end time of the last keyframe is the animation duration. Move it left to make the animation shorter/snappier, right to make it slower. Change the keyframe values to change how far things move or how opaque they are.
 4. Move the timeline cursor to 0.0 s → press the diamond (keyframe) → set starting value; move to end time → add keyframe → set ending value
 5. In the Event Graph: right-click → search **"Play Animation with Finished event"** (latent node — has a clock icon; only works in Event Graphs, not functions)
    - **In Animation** pin: select `Anim_X` from the dropdown
-   - **Play Mode**: `Forward` (or `Reverse` for closing animations)
-   - **Playback Speed**: `1.0` (increase to play faster)
-   - **On Finished** exec pin: wire your follow-up nodes here (e.g. `Remove From Parent`)
+   - **Play Mode**: `Forward` (start→end) for opening; `Reverse` (end→start) for closing — lets you reuse the same animation in both directions
+   - **Playback Speed**: `1.0` = normal speed. `2.0` = plays twice as fast. Use this to make an animation snappier without re-keying it.
+   - **On Finished** exec pin: wire your follow-up nodes here (e.g. `Remove From Parent`). This fires AFTER the animation completes — important for cleanup that must happen after the fade-out finishes, not immediately.
+   - **To tweak later:** If you want the animation to loop (e.g. a pulsing glow), change Play Mode to `Loop`. If you want it to ping-pong back and forth, use `PingPong`.
 
 Common animation tracks:
-| Effect | Track property | Keyframes |
-|---|---|---|
-| Fade in | Render Opacity | 0.0 at t=0 → 1.0 at t=0.2 |
-| Fade out | Render Opacity | 1.0 at t=0 → 0.0 at t=0.2 |
-| Slide in from right | Render Translation X | +320 at t=0 → 0 at t=0.3 |
-| Slide out to right | Render Translation X | 0 at t=0 → +320 at t=0.25 |
+| Effect | Track property | Keyframes | To tweak |
+|---|---|---|---|
+| Fade in | Render Opacity | 0.0 at t=0 → 1.0 at t=0.2 | Increase end time for slower fade; change 0.0 start to 0.3 for a partial fade-in |
+| Fade out | Render Opacity | 1.0 at t=0 → 0.0 at t=0.2 | Decrease end time for a snap-out |
+| Slide in from right | Render Translation X | +320 at t=0 → 0 at t=0.3 | Change +320 to match how far off-screen the widget starts |
+| Slide out to right | Render Translation X | 0 at t=0 → +320 at t=0.25 | Negative values slide left instead |
 
 ### Animating numbers (counters)
 
-UMG Animations cannot drive Text Block text content. Use a **Timeline** node:
+UMG Animations cannot drive Text Block text content. Use a **Timeline** node instead:
 1. Right-click Event Graph → **Add Timeline** → name it e.g. `TL_GoldCount`
+   - **What a Timeline does:** Plays a curve over time and fires an Update exec pin every frame while it runs. You read the float output value each frame and use it to drive something. Unlike UMG animations, you can do math on the output, which is why it works for text counters.
 2. In the Timeline editor: **+ Float Track** → keyframe `0.0` at `t=0.0`, keyframe `1.0` at `t=0.4`
+   - The track goes from 0→1 over 0.4 seconds. You use this as a progress value (Alpha), not as the actual gold amount. The actual numbers come from Lerp.
+   - **To tweak later:** Change `t=0.4` to adjust how long the count-up takes. The track values always go 0→1; the Lerp below handles converting that to actual amounts.
 3. Wire: **Update** exec pin → `Lerp (float)` (Alpha = Timeline float output, A = store OldAmount in a local variable, B = NewAmount pin from BIE) → `To Text (integer)` → `Set Text` on your counter Text Block
+   - **What this does:** Each frame, Lerp blends between the old amount and the new amount based on how far through the timeline you are. At t=0 you see the old number; at t=0.4 you see the new number; in between you see all the numbers in between — creating a smooth count-up.
 4. In the BIE: store the incoming old value as a local variable → then call **Play** on the timeline node
 
 ### Modifying a Canvas Panel Slot at runtime
@@ -112,20 +126,26 @@ UMG Animations cannot drive Text Block text content. Use a **Timeline** node:
 To reposition or resize a widget in code:
 1. Get the child widget variable (see "Is Variable" above)
 2. Drag from it → search **"Slot as Canvas Slot"** → returns a `Canvas Panel Slot` reference
+   - **What this does:** Every widget inside a Canvas Panel has a "slot" that stores its position, size, and anchor. `Slot as Canvas Slot` gives you a reference to that slot so you can read or change those values at runtime. Without this cast, you can't move a widget programmatically.
 3. From that reference drag out:
-   - **Set Position** (In Position: `Make Vector2D(X, Y)`)
-   - **Set Size** (In Size: `Make Vector2D(W, H)`)
-   - **Set Anchors** (In Anchors: `Make Anchors` — set Minimum and Maximum Vector2D)
+   - **Set Position** (In Position: `Make Vector2D(X, Y)`) — moves the widget to that pixel position within the Canvas Panel. Position is relative to the anchor point. If anchored bottom-left, (0,0) = the bottom-left corner of the screen.
+   - **Set Size** (In Size: `Make Vector2D(W, H)`) — changes the widget's pixel dimensions
+   - **Set Anchors** (In Anchors: `Make Anchors` — set Minimum and Maximum Vector2D) — moves the anchor preset. Minimum=(0,0) Maximum=(0,0) = top-left corner. Minimum=(0.5,0.5) Maximum=(0.5,0.5) = center screen.
+   - **To tweak later:** If a widget isn't appearing where you expect at different resolutions, the anchor is wrong. Anchor to the corner/edge where the widget should stay pinned as the screen scales.
 4. Chain all setters sequentially off the same `Canvas Panel Slot` reference
 
 ### Input mode nodes (all target `Get Player Controller`)
 
-| Input mode | Node name | Extra pins |
-|---|---|---|
-| Game Only | `Set Input Mode Game Only` | none |
-| Game and UI | `Set Input Mode Game And UI` | In Widget to Focus (optional) |
-| UI Only | `Set Input Mode UI Only` | In Widget to Focus, Mouse Lock Mode |
-| Show/hide cursor | `Set Show Mouse Cursor` | Show Mouse Cursor (bool) |
+These control whether keyboard/gamepad input goes to the game (character movement) or to the UI (button clicks), and whether the mouse cursor is visible.
+
+| Input mode | Node name | What it does | When to use |
+|---|---|---|---|
+| Game Only | `Set Input Mode Game Only` | All input → game. Cursor hidden by default. | Resuming play after a menu closes |
+| Game and UI | `Set Input Mode Game And UI` | Input goes to both. Cursor visible. | HUD overlays that need clicks but also allow movement (e.g. hotbar during exploration) |
+| UI Only | `Set Input Mode UI Only` | All input → UI. Game character stops responding. | Full-screen menus, dialogue, shops, pause |
+| Show/hide cursor | `Set Show Mouse Cursor` | Toggles cursor visibility without changing input routing | Use alongside the above — most menus need both UI Only AND Show Cursor = true |
+
+**To tweak later:** If the player can't click buttons after a widget opens, you forgot `Set Input Mode UI Only`. If the player can't move after a widget closes, you forgot `Set Input Mode Game Only` in the close path.
 
 ---
 
@@ -258,21 +278,41 @@ Canvas Panel  (Fill Screen — root)
 >    - `Material Domain` → **User Interface** ← critical: Surface domain will not work in UMG widgets
 >    - `Blend Mode` → **TranslucentGreyTransmittance** ← in User Interface domain, this is the standard translucent option; it uses your Opacity pin (wired to Texture.A) to control per-pixel transparency, preserving sprite alpha edges. Do NOT pick TranslucentColoredTransmittance (ignores Opacity pin) or AlphaComposite (requires premultiplied alpha textures, which game sprites usually are not)
 > 5. In the **Material Graph**, right-click empty space and add these nodes:
+>
 >    - Search `scalar parameter` → place **Scalar Parameter**
 >      - In Details: `Parameter Name` = `ShadowIntensity` | `Default Value` = `0.0`
+>      - **What it does:** A Scalar Parameter is a single float number (0.0 to 1.0) that Blueprint can change at runtime via `Set Scalar Parameter Value`. This is the dial that controls how shadowed the portrait is. `0.0` = fully normal, `1.0` = fully black silhouette. You can set Default Value to anything between 0–1 if you want the portrait to start partially shadowed.
+>      - **To tweak later:** Change Default Value to pre-shadow the portrait in editor preview. Raise the max beyond 1.0 only if you also want to overdrive the lerp (which just clamps to black anyway — no benefit here).
+>
 >    - Search `texture sample parameter 2d` → place **Texture Sample Parameter 2D**
 >      - In Details: `Parameter Name` = `PortraitTexture` | `Texture` = leave None
+>      - **What it does:** Samples a 2D texture and exposes its color channels as outputs. The **RGB** output is the portrait's visible color. The **A** (alpha) output is the transparency mask — pixels where alpha=0 are invisible, alpha=1 are fully visible. Making it a *Parameter* (not a plain Texture Sample) means Blueprint can swap the texture at runtime. We leave the default None because the DialogueWidget will always assign the correct portrait texture before showing the widget.
+>      - **To tweak later:** If you want a fallback/placeholder portrait in editor, assign any texture to the `Texture` field in Details. This won't affect runtime — the Dynamic Material Instance always overrides it.
+>
 >    - Search `lerp` → place **LinearInterpolate**
+>      - **What it does:** Blends between two inputs (A and B) based on a third input (Alpha, 0–1). When Alpha=0 the output is A; when Alpha=1 the output is B; values in between produce a smooth blend. Here: A=portrait texture, B=black, Alpha=ShadowIntensity. So at ShadowIntensity=0.5 the portrait is 50% blended with black — a half-silhouette. This is what allows a smooth fade-to-shadow effect if you ever animate ShadowIntensity from 0→1 instead of snapping it.
+>      - **To tweak later:** If you want a tinted silhouette instead of pure black, change B from the black Constant3Vector to a colored one (e.g. deep purple R=0.05, G=0, B=0.1 for a magical shadow look).
+>
 >    - Search `constant3vector` → place **Constant3Vector**
 >      - Double-click it → set R=0, G=0, B=0 (pure black)
-> 6. **Wire the nodes:**
+>      - **What it does:** A fixed RGB color value that never changes. This is the target color the portrait blends toward when ShadowIntensity increases. R/G/B=0 is pure black, which gives the featureless silhouette look. It has no Alpha because alpha is handled separately by the Opacity pin.
+>      - **To tweak later:** Change the RGB values to tint the shadow. R=0.1, G=0, B=0.2 gives a dark purple silhouette. R=0, G=0.05, B=0.1 gives a deep blue. Keep all values very low (under 0.15) or it won't read as a shadow.
+>
+> 6. **Wire the nodes** (drag from output pin to input pin):
 >    - `Texture Sample Parameter` → **RGB** output → wire to **LinearInterpolate** `A` input
+>      *(A = the "start" color — the normal portrait. When ShadowIntensity=0, this is what you see.)*
 >    - `Constant3Vector` (black) → wire to **LinearInterpolate** `B` input
+>      *(B = the "end" color — pure black. When ShadowIntensity=1, this is what you see.)*
 >    - `Scalar Parameter (ShadowIntensity)` → wire to **LinearInterpolate** `Alpha` input
+>      *(Alpha = the blend amount, driven by the runtime parameter Blueprint sets.)*
 >    - `LinearInterpolate` output → wire to output node **Final Color** pin
+>      *(Final Color = what actually gets drawn on screen. This drives the RGB color of each pixel.)*
 >    - `Texture Sample Parameter` → **A** (alpha) output → wire to output node **Opacity** pin
+>      *(Opacity = how transparent each pixel is. Wiring the texture's own alpha here means the portrait's original transparent edges are always respected — even at full shadow, the background stays invisible.)*
+>
 > 7. Click **Apply** then **Save** in the Material Editor toolbar
->    - Result: `ShadowIntensity=0.0` shows the portrait normally; `ShadowIntensity=1.0` renders pure black silhouette
+>    - Result: `ShadowIntensity=0.0` → portrait renders normally; `ShadowIntensity=1.0` → pure black silhouette with original alpha edges preserved
+>    - **If you want to animate the shadow transition** (fade from normal to silhouette): instead of snapping ShadowIntensity directly to 1.0 in Blueprint, use a Timeline node that interpolates from 0.0→1.0 over 0.3s and call `Set Scalar Parameter Value` on each Tick output
 >
 > ---
 >
