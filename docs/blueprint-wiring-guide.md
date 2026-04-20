@@ -256,7 +256,7 @@ Canvas Panel  (Fill Screen — root)
 > 3. Double-click to open the **Material Editor**
 > 4. In the **Details panel** (left side), set:
 >    - `Material Domain` → **User Interface** ← critical: Surface domain will not work in UMG widgets
->    - `Blend Mode` → **Translucent** ← required to preserve portrait sprite alpha edges
+>    - `Blend Mode` → **TranslucentGreyTransmittance** ← in User Interface domain, this is the standard translucent option; it uses your Opacity pin (wired to Texture.A) to control per-pixel transparency, preserving sprite alpha edges. Do NOT pick TranslucentColoredTransmittance (ignores Opacity pin) or AlphaComposite (requires premultiplied alpha textures, which game sprites usually are not)
 > 5. In the **Material Graph**, right-click empty space and add these nodes:
 >    - Search `scalar parameter` → place **Scalar Parameter**
 >      - In Details: `Parameter Name` = `ShadowIntensity` | `Default Value` = `0.0`
