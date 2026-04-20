@@ -48,11 +48,12 @@ def batch(class_path: str, pkg_path: str, names: list) -> int:
 # PART 3 — BP_DataRegistry assets
 # ===========================================================================
 
-# --- Items (35) ---
+# --- Items (43): 35 base + 8 companion bond items (Phase 96) ---
 batch(
     "/Script/VGame.VItemData",
     "/Game/Data/Items",
     [
+        # Consumables & Materials (35)
         "DA_Item_Hearthvial",
         "DA_Item_GreaterHearthvial",
         "DA_Item_Spiritdraft",
@@ -88,6 +89,15 @@ batch(
         "DA_Item_PrimalFang",
         "DA_Item_NullriteShard",
         "DA_Item_AncientPlate",
+        # Companion Bond Items (Phase 96) — KeyItem, cannot be sold or discarded
+        "DA_Item_BondItem_Keth",
+        "DA_Item_BondItem_Seriva",
+        "DA_Item_BondItem_Voss",
+        "DA_Item_BondItem_Sylara",
+        "DA_Item_BondItem_Cassin",
+        "DA_Item_BondItem_Talvara",
+        "DA_Item_BondItem_Essa",
+        "DA_Item_BondItem_Davan",
     ],
 )
 
@@ -237,22 +247,60 @@ batch(
     ],
 )
 
-# --- Skills (153): 11 classes × ~14 nodes each ---
-# Build from VAllSkillsData.h naming convention: DA_Skill_<Class>_<Tier><N>_<Name>
-# Using placeholder tier-node names — fill actual names from VAllSkillsData.h
-_skill_classes = [
-    "Warden", "Veilblade", "Thornkeeper", "Embermage", "Frostcaller",
-    "Tidecaller", "Shadowmark", "Ironvow", "Windchaser", "Nullbinder", "Soulwarden",
-]
-# Tiers 1–4 with placeholder slot numbers — replace with exact names from VAllSkillsData.h
-_skill_names = []
-for cls in _skill_classes:
-    for tier in range(1, 5):
-        for slot in range(1, 5):
-            _skill_names.append(f"DA_Skill_{cls}_T{tier}_Slot{slot}")
-# Trim to 153 (11 classes × ~14 per class via 4 tiers × 3-4 nodes)
-# NOTE: Replace these placeholder names with exact IDs from VAllSkillsData.h before running
-batch("/Script/VGame.VSkillNode", "/Game/Data/Skills", _skill_names[:153])
+# --- Skills (153): exact IDs from VAllSkillsData.h ---
+# Class skills (88 nodes across 11 classes, 8 per class)
+_class_skill_names = [f"DA_Skill_{n}" for n in [
+    # Ruinguard (RUI) — 8 nodes
+    "RUI_Cleave", "RUI_IronGuard", "RUI_RuinSlash", "RUI_BladeSurge",
+    "RUI_ShatterEdge", "RUI_CrimsonDrive", "RUI_WarsEdge", "RUI_Ruinfall",
+    # Mirrorclad (MIR) — 8 nodes
+    "MIR_MirrorStrike", "MIR_QuickStep", "MIR_EchoBlade", "MIR_SilverParry",
+    "MIR_PhantomDrift", "MIR_MirrorImage", "MIR_GlassFangs", "MIR_Mirrorform",
+    # Gravesworn (GRV) — 8 nodes
+    "GRV_BulwarkStance", "GRV_StoneSkin", "GRV_GraveSlam", "GRV_WardingShout",
+    "GRV_IronAegis", "GRV_CrushingBlow", "GRV_UnbreakingVow", "GRV_GravesFall",
+    # Loomweaver (LOM) — 8 nodes
+    "LOM_ElementalWeave", "LOM_LoomThread", "LOM_WovenBarrage", "LOM_ManaVeil",
+    "LOM_SevenfoldStrand", "LOM_ElementalMastery", "LOM_ArchWeave", "LOM_WorldUnraveling",
+    # Nullhunter (NUH) — 8 nodes
+    "NUH_NullRead", "NUH_VoidStep", "NUH_ShieldBreaker", "NUH_PurgeShot",
+    "NUH_AnchorPierce", "NUH_NullTrace", "NUH_VoidExecutioner", "NUH_NullAnnihilator",
+    # Spiritcaller (SPC) — 8 nodes
+    "SPC_SpiritBolt", "SPC_SpiritShield", "SPC_CallOfNature", "SPC_SpiritMending",
+    "SPC_AncestralWrath", "SPC_SpiritVeil", "SPC_GreatSummoning", "SPC_SpiritOverload",
+    # Veilthread (VLT) — 8 nodes
+    "VLT_ShadowStitch", "VLT_ThreadStep", "VLT_BlindingThread", "VLT_SilkTrap",
+    "VLT_FlickerStab", "VLT_VeilForm", "VLT_ThreadMastery", "VLT_VeilShred",
+    # Voidtracker (VDT) — 8 nodes
+    "VDT_TrackingShot", "VDT_VoidSense", "VDT_VoidArrow", "VDT_HuntingMark",
+    "VDT_PhaseShot", "VDT_ResonanceScan", "VDT_VoidBurst", "VDT_NullPursuit",
+    # Stormcaller (STM) — 8 nodes
+    "STM_LightningBolt", "STM_GaleStep", "STM_ThunderStrike", "STM_WindWall",
+    "STM_StormSurge", "STM_EyeOfTheStorm", "STM_TempestCall", "STM_WorldStorm",
+    # Resonancer (RSN) — 8 nodes
+    "RSN_ResonanceCut", "RSN_HarmonyRead", "RSN_FrequencyBlade", "RSN_ResonantShield",
+    "RSN_NullDisrupt", "RSN_EchoChain", "RSN_FullResonance", "RSN_CascadeStrike",
+    # Bloodrite Healer (BRH) — 8 nodes
+    "BRH_BloodMend", "BRH_LifeVeil", "BRH_PartyMend", "BRH_StatusPurge",
+    "BRH_BloodFortify", "BRH_SoulRevive", "BRH_FullBloodRite", "BRH_BloodSacrifice",
+]]
+# Weapon skill trees (65 nodes across 13 weapons, 5 per weapon)
+_weapon_skill_names = [f"DA_Skill_{n}" for n in [
+    "WT_LS_SoldiersCut", "WT_LS_ShieldCleave", "WT_LS_LungingStrike", "WT_LS_DuelistsEdge", "WT_LS_ValorsEdge",
+    "WT_GS_EarthSplitter", "WT_GS_HeavyBlow", "WT_GS_SpinningReap", "WT_GS_TitanBlade", "WT_GS_TitanMastery",
+    "WT_DB_TwinSlash", "WT_DB_SpinningStrike", "WT_DB_PoisonEdge", "WT_DB_BladeDance", "WT_DB_BladeFlurry",
+    "WT_RS_RuneSlash", "WT_RS_RuneBarrier", "WT_RS_ElementalEdge", "WT_RS_RuneExplosion", "WT_RS_RuneMastery",
+    "WT_SB_QuickShot", "WT_SB_PinningShot", "WT_SB_MultiShot", "WT_SB_ArrowStorm", "WT_SB_SwiftBowMastery",
+    "WT_SR_SpiritShot", "WT_SR_PiercingRound", "WT_SR_SpiritBurst", "WT_SR_ResonantRound", "WT_SR_SpiritRifleMastery",
+    "WT_TK_QuickThrow", "WT_TK_PoisonKnife", "WT_TK_BlindingKnife", "WT_TK_KnifeStorm", "WT_TK_QuickfingerMastery",
+    "WT_WH_CrushingStrike", "WT_WH_ShieldSunder", "WT_WH_GroundBlow", "WT_WH_NullSmasher", "WT_WH_HammerMastery",
+    "WT_BA_HewingBlow", "WT_BA_WildSwing", "WT_BA_CleaveThrough", "WT_BA_BerserkerBlow", "WT_BA_AxeMastery",
+    "WT_GT_JabCombo", "WT_GT_GuardBreak", "WT_GT_RetaliationFist", "WT_GT_IronFistRain", "WT_GT_IronbodyMastery",
+    "WT_SP_LanceThrust", "WT_SP_SweepingLance", "WT_SP_PiercingThrust", "WT_SP_DragonSpear", "WT_SP_SpearMastery",
+    "WT_BS_StaffStrike", "WT_BS_EarthWard", "WT_BS_StaffSpin", "WT_BS_ResonantSmash", "WT_BS_StaffMastery",
+    "WT_OS_ArcaneBlast", "WT_OS_OracleVision", "WT_OS_FocusedArcane", "WT_OS_MagisterBlast", "WT_OS_OracleMastery",
+]]
+batch("/Script/VGame.VSkillNode", "/Game/Data/Skills", _class_skill_names + _weapon_skill_names)
 
 
 # ===========================================================================
@@ -283,6 +331,19 @@ batch(
     "/Script/VGame.VAmbientDialogueBank",
     "/Game/Data/Dialogue/AmbientBanks",
     [f"DA_AmbientBank_{arch}_{kgd}" for arch in _archetypes for kgd in _kingdoms],
+)
+
+# Companion Recruitment Intro Scenes — Phase 90 (5 scenes)
+batch(
+    "/Script/VGame.VDialogueData",
+    "/Game/Data/Dialogue/Companions",
+    [
+        "DA_Dialogue_Quest_AKitNamedKeth",   # Keth — Firstaria (note: also in Quest batch; create here for companion folder)
+        "DA_Dialogue_Seriva_Intro",          # Seriva Thal — Tidegate dockside
+        "DA_Dialogue_Sylara_Intro",          # Sylara — Dawnmere grove
+        "DA_Dialogue_Talvara_Intro",         # Talvara — Scorchwall ember-forge
+        "DA_Dialogue_Davan_Intro",           # Davan — Fraterna ruins
+    ],
 )
 
 # Campfire Dialogue DataAssets — Phase 89 (5 scenes)
@@ -387,5 +448,5 @@ batch(
 )
 
 unreal.log("[DA Creator] All batches complete. Check Output Log for per-batch counts.")
-unreal.log("[DA Creator] IMPORTANT: Skill asset names above use placeholder slot numbers.")
-unreal.log("[DA Creator] Replace DA_Skill_<Class>_T<N>_Slot<N> with real IDs from VAllSkillsData.h")
+unreal.log("[DA Creator] Skill assets now use exact IDs from VAllSkillsData.h (88 class + 65 weapon = 153 total).")
+unreal.log("[DA Creator] Bond items: DA_Item_BondItem_<Companion> x8 — assign display names and icons in editor.")
