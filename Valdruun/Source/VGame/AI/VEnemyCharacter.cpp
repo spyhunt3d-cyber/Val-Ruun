@@ -21,12 +21,32 @@
 // Phase 99: VCurrencyManager — the single authoritative gold entry point.
 #include "Economy/VCurrencyManager.h"
 
+// Phase 100: HP bar widget — floating UMG widget above the enemy sprite in combat.
+#include "UI/VEnemyHPBarWidget.h"
+#include "Components/WidgetComponent.h"
+#include "Combat/VBreakSystem.h"
+
 
 AVEnemyCharacter::AVEnemyCharacter()
 {
     // Enemies don't use the UE5 tick  -  all per-frame logic is turn-based.
     // Disabling tick saves CPU cycles across potentially many simultaneous enemies.
     PrimaryActorTick.bCanEverTick = false;
+
+    // ── Phase 100: HP bar widget component ───────────────────────────────
+    // UWidgetComponent in Screen space projects a fixed-pixel-size UMG widget
+    // above the enemy sprite automatically. The widget class is set at runtime
+    // from HPBarWidgetClass (EditAnywhere UPROPERTY) so each enemy Blueprint
+    // can assign WBP_EnemyHPBar independently. Boss enemies leave HPBarWidgetClass
+    // null — their HP is shown by VBossHPBarWidget on the VHUD instead.
+    HPBarWidgetComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("HPBarWidget"));
+    HPBarWidgetComponent->SetupAttachment(RootComponent);
+    HPBarWidgetComponent->SetWidgetSpace(EWidgetSpace::Screen);
+    HPBarWidgetComponent->SetRelativeLocation(FVector(0.f, 0.f, ValdruunConstants::EnemyHPBarWorldOffsetZ));
+    HPBarWidgetComponent->SetDrawSize(FVector2D(ValdruunConstants::EnemyHPBarDrawWidth,
+                                               ValdruunConstants::EnemyHPBarDrawHeight));
+    // No collision — this component is purely visual.
+    HPBarWidgetComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void AVEnemyCharacter::BeginPlay()
@@ -49,6 +69,32 @@ void AVEnemyCharacter::BeginPlay()
                  "Fix: assign a DA_Enemy_ asset to the EnemyDataAsset property in the editor."),
             *GetNameSafe(this));
     }
+
+    // ── Phase 100: Initialize HP bar widget ──────────────────────────────
+    // Set the widget class on the component now that the world is ready.
+    // GetUserWidgetObject() returns null until SetWidgetClass() is called,
+    // which is why this cannot go in the constructor.
+    if (HPBarWidgetComponent && HPBarWidgetClass)
+    {
+        HPBarWidgetComponent->SetWidgetClass(HPBarWidgetClass);
+        HPBarWidget = Cast<UVEnemyHPBarWidget>(HPBarWidgetComponent->GetUserWidgetObject());
+
+        if (HPBarWidget && EnemyDataAsset)
+        {
+            // InitFromEnemy caches DisplayName, TotalShieldLayers, and fires
+            // the initial OnHPUpdated + OnShieldLayersChanged BIEs (snap, no animation).
+            HPBarWidget->InitFromEnemy(this);
+        }
+        else if (!HPBarWidget)
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("AVEnemyCharacter::BeginPlay  -  '%s': HP bar widget class '%s' was set "
+                     "but Cast<UVEnemyHPBarWidget> failed. Ensure WBP_EnemyHPBar is parented "
+                     "to UVEnemyHPBarWidget in the Widget Blueprint settings."),
+                *GetNameSafe(this), *GetNameSafe(HPBarWidgetClass));
+        }
+    }
+    // If HPBarWidgetClass is null: no HP bar shown for this enemy (boss/riftborn variant).
 }
 
 
@@ -153,6 +199,15 @@ void AVEnemyCharacter::InitializeFromData(UVEnemyData* Data)
 
 void AVEnemyCharacter::Die()
 {
+    // ── Phase 100: Hide HP bar widget immediately on death ────────────────
+    // The enemy's sprite may linger briefly for a death animation, but the
+    // HP bar should vanish at the moment of death so the bar doesn't show
+    // 0 HP on a corpse. Blueprint handles any death VFX separately.
+    if (HPBarWidgetComponent)
+    {
+        HPBarWidgetComponent->SetVisibility(false);
+    }
+
     // Only grant rewards if we actually have a data asset.
     // (Enemies without data assets already logged an error in BeginPlay.)
     if (EnemyDataAsset)
@@ -399,4 +454,60 @@ void AVEnemyCharacter::NotifyBestiaryDefeated()
                  "not found. Defeat count not recorded."),
             *GetNameSafe(this));
     }
+}
+
+
+// =============================================================================
+// HP BAR WIDGET INTERFACE (Phase 100)
+// =============================================================================
+
+void AVEnemyCharacter::RefreshHPBar()
+{
+    // Push the current live HP values to the widget.
+    // Called by VBattleManager::NotifyActionResolved() after any damage or heal resolves.
+    // No-op if the widget wasn't initialized (boss enemy with no HPBarWidgetClass).
+    if (HPBarWidget)
+    {
+        HPBarWidget->UpdateHP(BaseStats.CurrentHP, BaseStats.MaxHP);
+    }
+}
+
+void AVEnemyCharacter::NotifyHPBarShieldBroken(int32 RemainingLayers)
+{
+    // Notify the widget that one Null Shield layer was just broken.
+    // Widget updates the shield icon row (greys out the broken slot).
+    if (HPBarWidget)
+    {
+        HPBarWidget->NotifyShieldLayerBroken(RemainingLayers);
+    }
+}
+
+void AVEnemyCharacter::NotifyHPBarStaggered(bool bIsStaggered)
+{
+    // Toggle the stagger flash overlay on the HP bar widget.
+    if (HPBarWidget)
+    {
+        HPBarWidget->SetStaggered(bIsStaggered);
+    }
+}
+
+float AVEnemyCharacter::GetCurrentHP() const
+{
+    // Exposes BaseStats.CurrentHP to external callers without giving them
+    // direct access to the BaseStats struct (which is protected on VBaseCharacter).
+    return BaseStats.CurrentHP;
+}
+
+float AVEnemyCharacter::GetMaxHP() const
+{
+    // Exposes the live MaxHP value — already difficulty+chapter-scaled by InitializeFromData.
+    return BaseStats.MaxHP;
+}
+
+int32 AVEnemyCharacter::GetCurrentShieldLayerCount() const
+{
+    // Returns the number of unbroken Null Shield layers remaining.
+    // ShieldLayers is a TArray on UVBreakSystem — Num() = remaining count.
+    // Returns 0 if BreakSystem is null (enemy has no shields — F/E tier).
+    return BreakSystem ? BreakSystem->ShieldLayers.Num() : 0;
 }

@@ -3667,4 +3667,34 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Phase 100 — Enemy + Boss HP Bar Widgets ───────────────────────────────
+
+    /**
+     * Height above the enemy actor's root component (world units) where the
+     * UWidgetComponent is positioned. Positive Z = above root.
+     * Adjust per-enemy in the HPBarWidgetComponent's RelativeLocation if needed.
+     */
+    static constexpr float EnemyHPBarWorldOffsetZ = 120.0f;
+
+    /**
+     * Pixel width of the UWidgetComponent draw area for WBP_EnemyHPBar.
+     * Matches the Canvas Panel root width set in the Widget Blueprint.
+     * At 1x DPI; UMG scales automatically on higher-DPI displays.
+     */
+    static constexpr float EnemyHPBarDrawWidth = 180.0f;
+
+    /**
+     * Pixel height of the UWidgetComponent draw area for WBP_EnemyHPBar.
+     * Kept small — the bar is a quick combat read, not a full info panel.
+     */
+    static constexpr float EnemyHPBarDrawHeight = 36.0f;
+
+    /**
+     * Viewport Z-order for WBP_BossHPBar when added to the player viewport.
+     * Above base combat HUD elements (15), below skill preview (31) and menus (40+).
+     */
+    static constexpr int32 BossHPBarWidgetZOrder = 16;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
 } // namespace ValdruunConstants

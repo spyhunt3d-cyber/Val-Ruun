@@ -789,6 +789,25 @@ void UVBattleManager::NotifyActionResolved(EVElementType    ElementUsed,
     {
         ChainSystem->RecordSkillEvent(ElementUsed, StatusApplied, Attacker, Target);
     }
+
+    // ── Phase 100: Refresh HP bar widget on the target after damage resolves ──
+    // Boss HP changes broadcast via OnBossHPChanged delegate so VHUD Blueprint
+    // can update VBossHPBarWidget. Regular enemy HP pushes directly to the
+    // actor-attached widget via RefreshHPBar(). Must check AVBossCharacter FIRST
+    // because AVBossCharacter extends AVEnemyCharacter — order matters.
+    if (Target)
+    {
+        if (AVBossCharacter* BossTarget = Cast<AVBossCharacter>(Target))
+        {
+            // VHUD Blueprint listens to OnBossHPChanged → VBossHPBarWidget::UpdateBossHP()
+            OnBossHPChanged.Broadcast(BossTarget->GetCurrentHP(), BossTarget->GetMaxHP());
+        }
+        else if (AVEnemyCharacter* EnemyTarget = Cast<AVEnemyCharacter>(Target))
+        {
+            // Push current HP directly to the floating widget on the actor.
+            EnemyTarget->RefreshHPBar();
+        }
+    }
 }
 
 void UVBattleManager::NotifyEnemyKilled(AVBaseCharacter* Killer, AVBaseCharacter* Dead)
@@ -833,6 +852,28 @@ void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseChar
     if (UVCombatComponent* Comp = Attacker->FindComponentByClass<UVCombatComponent>())
     {
         Comp->NotifyBreakCompleted();
+    }
+
+    // ── Phase 100: Update HP bar shield icons and stagger state ────────────
+    // NotifyBreakCompleted is called when ALL shield layers are depleted —
+    // i.e. RemainingLayers == 0 and the stagger window just opened.
+    // Check AVBossCharacter first (extends AVEnemyCharacter — order matters).
+    if (Target)
+    {
+        if (AVBossCharacter* BossTarget = Cast<AVBossCharacter>(Target))
+        {
+            // VHUD Blueprint handles VBossHPBarWidget.NotifyShieldLayerBroken(0)
+            // and SetBossStaggered(true) when it receives OnBossHPChanged.
+            // Re-broadcast HP to ensure the bar is current.
+            OnBossHPChanged.Broadcast(BossTarget->GetCurrentHP(), BossTarget->GetMaxHP());
+        }
+        else if (AVEnemyCharacter* EnemyTarget = Cast<AVEnemyCharacter>(Target))
+        {
+            // All layers broken (RemainingLayers = 0) — grey out all shield icons.
+            EnemyTarget->NotifyHPBarShieldBroken(0);
+            // All shields gone = stagger window open.
+            EnemyTarget->NotifyHPBarStaggered(true);
+        }
     }
 }
 

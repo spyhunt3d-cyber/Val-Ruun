@@ -77,6 +77,15 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnTurnStarted, AVBaseCharacter*, 
  */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainFiredInBattle, FName, ChainID, AVBaseCharacter*, Attacker, AVBaseCharacter*, Target);
 
+/**
+ * Broadcast whenever the boss's HP changes (damage or heal during combat).
+ * VHUD Blueprint binds this and calls UVBossHPBarWidget::UpdateBossHP(CurrentHP, MaxHP).
+ *
+ * @param CurrentHP  Boss HP after the change.
+ * @param MaxHP      Boss maximum HP.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBossHPChanged, float, CurrentHP, float, MaxHP);
+
 
 // =============================================================================
 // SUBSYSTEM
@@ -186,6 +195,14 @@ public:
      */
     UPROPERTY(BlueprintAssignable, Category = "Battle Manager")
     FVOnTurnStarted OnTurnStarted;
+
+    /**
+     * Broadcast whenever the boss's HP changes during combat.
+     * VHUD Blueprint binds this and calls VBossHPBarWidget::UpdateBossHP(CurrentHP, MaxHP).
+     * Only fires for boss encounters — never broadcasts in standard enemy fights.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Battle Manager")
+    FVOnBossHPChanged OnBossHPChanged;
 
     /**
      * Broadcast when a chain reaction fires during CheckingChains state.
@@ -306,6 +323,19 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Battle Manager")
     UVEscapeSystem* GetEscapeSystem() const { return EscapeSystem; }
+
+    /**
+     * Returns the boss actor for the current encounter, or null for standard fights.
+     * VHUD Blueprint calls this in its OnBattleStateChanged handler to decide whether
+     * to create VBossHPBarWidget:
+     *
+     *   if (NewState == Initializing && GetBattleBossCharacter() != null)
+     *     → create WBP_BossHPBar, add to viewport, call InitFromBoss(GetBattleBossCharacter())
+     *
+     * Only valid while a battle is in progress — returns null when state is Idle.
+     */
+    UFUNCTION(BlueprintPure, Category = "Battle Manager")
+    AVBossCharacter* GetBattleBossCharacter() const { return BattleBossActor.Get(); }
 
     /**
      * Attempt to flee the current combat encounter.

@@ -1210,3 +1210,86 @@ When building the prototype, bring systems online in this order to avoid dead de
 24. `BP_VCampfireSystem` + companion approval scenes
 25. `BP_VCascadeWidget` — Null Anchor storyline
 26. `BP_VTrueEndingWidget` — ending gate checker
+
+---
+
+## Flow 19 — Enemy HP Bar Update Chain
+
+**Trigger:** Any skill or action resolves damage or healing on an enemy during combat.
+
+**Full event chain:**
+```
+VSkillEffectExecutor::Execute()
+  → modifies BaseStats.CurrentHP on the target
+  → calls VBattleManager::NotifyActionResolved(Element, Status, Attacker, Target)
+
+VBattleManager::NotifyActionResolved()
+  → records to VChainReactionSystem
+  → if Target is AVBossCharacter:
+      → OnBossHPChanged.Broadcast(CurrentHP, MaxHP)
+      → VHUD Blueprint HandleBossHPChanged()
+        → VBossHPBarWidget::UpdateBossHP(CurrentHP, MaxHP)
+        → BIE OnBossHPUpdated → HPBar.Percent animates
+  → else if Target is AVEnemyCharacter:
+      → AVEnemyCharacter::RefreshHPBar()
+        → HPBarWidget->UpdateHP(CurrentHP, MaxHP)
+        → BIE OnHPUpdated → HPBar.Percent animates (0.25 s lerp)
+```
+
+**Shield-break sub-chain (all layers depleted):**
+```
+VBattleManager::NotifyBreakCompleted(Attacker, Target)
+  → VMomentumGauge::AddMomentum(MomentumOnBreak)
+  → if Target is AVEnemyCharacter (non-boss):
+      → NotifyHPBarShieldBroken(0)   ← all icons grey out
+      → NotifyHPBarStaggered(true)   ← orange pulse overlay
+  → if Target is AVBossCharacter:
+      → OnBossHPChanged.Broadcast()  ← VHUD calls NotifyShieldLayerBroken(0) + SetBossStaggered(true)
+```
+
+**Stagger end sub-chain:**
+```
+VBattleManager::TickEndOfTurnEffects()
+  → VStatusEffectManager ticks stagger duration
+  → on stagger expired: Blueprint calls NotifyHPBarStaggered(false) on the enemy
+    or SetBossStaggered(false) on VBossHPBarWidget via VHUD
+```
+
+**To tweak:**
+- HP bar lerp speed: change the lerp duration in `OnHPUpdated` Blueprint implementation (default 0.25 s enemies, 0.4 s boss)
+- Bar world height: adjust `EnemyHPBarWorldOffsetZ` in `VGameConstants.h` (default 120 world units)
+- Boss bar viewport Y position: change Canvas Panel slot `Position Y` in WBP_BossHPBar (default −8 from bottom)
+- Boss bar Z-order: change `BossHPBarWidgetZOrder` in `VGameConstants.h` (default 16)
+- Shield icon count: driven by `TotalShieldLayers` set in `InitFromEnemy` / `InitFromBoss` — no code change needed; comes from enemy DataAsset's `BaseShieldElements.Num()`
+
+---
+
+## Flow 20 — Boss Phase Transition Dot Update
+
+**Trigger:** Boss HP drops below a phase threshold; `AVBossCharacter::ExecutePhaseTransition()` fires.
+
+**Full event chain:**
+```
+VBattleManager::BeginNextTurn()
+  → VCombatComponent::BeginTurn(Boss)
+  → VBossCharacter::CheckPhaseTransition()   (called by VEnemyAIController on boss turn)
+    → HP% below threshold → ExecutePhaseTransition(NewPhaseIndex)
+      → BossDialogueComp->TryPlayPhaseTransitionLine(NewPhaseIndex)
+      → OnPhaseTransition(NewPhaseIndex) BIE fires in Blueprint
+
+VHUD Blueprint (bound to VBattleManager::OnTurnStarted):
+  → Cast ActiveCombatant to AVBossCharacter succeeds?
+    → Read CurrentPhaseIndex
+    → If changed from LastKnownPhase:
+        → BossHPBarRef->NotifyPhaseTransition(NewPhaseIndex)
+          → BIE OnBossPhaseChanged(NewPhaseIndex, TotalPhases) fires
+          → Blueprint fills current dot, hollows future dots
+          → Brief pop animation on the newly filled dot
+        → Update LastKnownPhase
+```
+
+**To tweak:**
+- Phase dot size/spacing: modify the dot image widget size in WBP_BossHPBar (default 10×10, spacing 6px)
+- Phase dot colors: filled = accent gold (#C8A84B recommended), hollow = dark grey with gold border
+- Pop animation: scale 1.0 → 1.4 → 1.0 over 0.3 s on the newly filled dot
+- NG+ phase (4th dot): appears automatically when `TotalPhases = 4` is set via `SetTotalPhases(4)` in VHUD — no widget changes needed

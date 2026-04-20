@@ -478,3 +478,54 @@ and update the CLAUDE.md archive reference block.
 - IMPORTANT — anything non-obvious that must not be changed later
 ```
 
+
+---
+
+### Phase 100 — Enemy & Boss HP Bar Widgets
+
+**New files (4):**
+- `UVEnemyHPBarWidget` (UI/VEnemyHPBarWidget.h/.cpp) — UUserWidget (Abstract) hosted by UWidgetComponent on AVEnemyCharacter; floating Screen-space bar above enemy sprites; C++ owns data/state, Blueprint implements all visuals via BIEs
+- `UVBossHPBarWidget` (UI/VBossHPBarWidget.h/.cpp) — UUserWidget (Abstract) managed by VHUD Blueprint as a viewport widget; full-width screen-space boss bar with phase dots, shield layers, and stagger flash
+
+**VEnemyHPBarWidget interface:**
+- `InitFromEnemy(AVEnemyCharacter*)` — caches TWeakObjectPtr, DisplayName, TotalShieldLayers; fires initial OnHPUpdated + OnShieldLayersChanged (snap, no animation)
+- `UpdateHP(float CurrentHP, float MaxHP)` — computes NormalizedPercent, fires OnHPUpdated
+- `NotifyShieldLayerBroken(int32 RemainingLayers)` — fires OnShieldLayersChanged
+- `SetStaggered(bool)` — fires OnStaggerStateChanged
+- `SetTargetHighlight(bool)` — fires OnTargetHighlightChanged
+- BIEs: `OnHPUpdated`, `OnShieldLayersChanged`, `OnStaggerStateChanged`, `OnTargetHighlightChanged`
+
+**VBossHPBarWidget interface:**
+- `InitFromBoss(AVBossCharacter*)` — caches weak ptr, DisplayName, TotalShieldLayers; fires OnBossBarShown + OnBossHPUpdated + OnBossShieldsChanged + OnBossPhaseChanged(0, TotalPhases)
+- `SetTotalPhases(int32)` — set separately by VHUD Blueprint after InitFromBoss (avoids including VBossSkillPhaseData.h in widget header)
+- `UpdateBossHP(float, float)`, `NotifyPhaseTransition(int32)`, `NotifyShieldLayerBroken(int32)`, `SetBossStaggered(bool)`
+- BIEs: `OnBossHPUpdated`, `OnBossPhaseChanged`, `OnBossShieldsChanged`, `OnBossStaggerStateChanged`, `OnBossBarShown`, `OnBossBarHidden`
+
+**AVEnemyCharacter modifications (VEnemyCharacter.h/.cpp):**
+- Constructor creates `UWidgetComponent* HPBarWidgetComponent` in `EWidgetSpace::Screen`, offset Z=120, draw size 180×36, no collision
+- BeginPlay: sets widget class from `HPBarWidgetClass`, caches `HPBarWidget`, calls `HPBarWidget->InitFromEnemy(this)`
+- Die(): hides `HPBarWidgetComponent` before Super call
+- New UFUNCTIONs: `RefreshHPBar()`, `NotifyHPBarShieldBroken(int32)`, `NotifyHPBarStaggered(bool)`, `GetCurrentHP()`, `GetMaxHP()`, `GetCurrentShieldLayerCount()`
+- UPROPERTYs: `HPBarWidgetComponent`, `HPBarWidgetClass` (EditAnywhere — assign WBP_EnemyHPBar in each enemy Blueprint), `HPBarWidget`
+- `GetCurrentShieldLayerCount()` reads `BreakSystem->ShieldLayers.Num()` — public accessor needed because BreakSystem is protected
+
+**VBattleManager modifications (VBattleManager.h/.cpp):**
+- `FVOnBossHPChanged` delegate (TwoParams: CurrentHP, MaxHP) + `OnBossHPChanged` BlueprintAssignable UPROPERTY
+- `GetBattleBossCharacter()` BlueprintPure — returns `BattleBossActor.Get()`
+- `NotifyActionResolved(Attacker, Target)` end: Cast<AVBossCharacter> first → `OnBossHPChanged.Broadcast`; else Cast<AVEnemyCharacter> → `EnemyTarget->RefreshHPBar()`
+- `NotifyBreakCompleted(Target, RemainingLayers)` end: same cast order → boss broadcasts OnBossHPChanged; enemy calls `NotifyHPBarShieldBroken` + `NotifyHPBarStaggered(true)` when RemainingLayers==0
+
+**VGameConstants.h additions (Phase 100 block):**
+- `EnemyHPBarWorldOffsetZ = 120.0f` — Z offset above sprite anchor
+- `EnemyHPBarDrawWidth = 180.0f` — pixel width of floating bar
+- `EnemyHPBarDrawHeight = 36.0f` — pixel height of floating bar
+- `BossHPBarWidgetZOrder = 16` — above combat HUD (15), below skill preview (31)
+
+**docs/blueprint-wiring-guide.md additions:** Part 20 — WBP_EnemyHPBar (180×36 UMG layout tree; STEP A/B/C editor wiring; target highlight via VTargetLockSystem delegate) and WBP_BossHPBar (fill-width×72h anchored BottomCenter; STEP A/B/C/D; VHUD Blueprint OnBattleStateChanged + OnBossHPChanged wiring)
+**docs/blueprint-runtime-guide.md additions:** Flow 19 (Enemy HP bar update chain: skill → NotifyActionResolved → RefreshHPBar/OnBossHPChanged → widget BIE; shield-break and stagger-end sub-chains) and Flow 20 (Boss phase transition dot update: CheckPhaseTransition → VHUD OnTurnStarted → NotifyPhaseTransition → OnBossPhaseChanged)
+
+- IMPORTANT — `HPBarWidgetClass` must be assigned in the Details panel of EACH enemy Blueprint; leaving it null is valid (no bar shown) — boss enemies should leave it null (VBossHPBarWidget handles those)
+- IMPORTANT — Cast order in VBattleManager is always `Cast<AVBossCharacter>` FIRST, then `Cast<AVEnemyCharacter>` — AVBossCharacter extends AVEnemyCharacter; reversing the order routes all bosses through the enemy path
+- IMPORTANT — `SetTotalPhases()` is called by VHUD Blueprint after `InitFromBoss()` — VHUD reads `GetBattleBossCharacter()->PhaseDataAssets.Num()` to get the count; this avoids including VBossSkillPhaseData.h in the widget header
+- IMPORTANT — `EnemyHPBarWorldOffsetZ = 120.0f` is in world units (cm); adjust per enemy if a sprite is unusually tall or short — set on the `HPBarWidgetComponent` RelativeLocation.Z in the Blueprint editor
+- IMPORTANT — Stagger-end must be driven externally: VBattleManager calls `NotifyHPBarStaggered(false)` at the end of the stagger window (when stagger expires and the enemy regains full turn speed); no automatic timer in the widget

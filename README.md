@@ -236,12 +236,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~630 |
-| Total lines of C++ | ~182,870 |
+| C++ source files | ~634 |
+| Total lines of C++ | ~183,200 |
 | Game subsystems (UGameInstanceSubsystem) | 52 |
 | Actor components | 20 |
 | Data asset types (UDataAsset) | 56 |
-| UUserWidget screens | 66 |
+| UUserWidget screens | 68 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 315 |
 
@@ -249,8 +249,8 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 100 — (next pending phase)
-2. Wire Blueprint visual implementations for all UI widgets (BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
+1. Phase 101 — (next pending phase)
+2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
 5. Populate BP_DataRegistry Blueprint subclass with all DataAssets

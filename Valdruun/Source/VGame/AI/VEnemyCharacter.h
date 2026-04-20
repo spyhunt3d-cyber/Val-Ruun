@@ -5,6 +5,11 @@
 #include "VEnemyData.h"
 #include "VEnemyCharacter.generated.h"
 
+// Forward declarations for Phase 100 HP bar widget members.
+// Full headers are included in VEnemyCharacter.cpp.
+class UWidgetComponent;
+class UVEnemyHPBarWidget;
+
 
 /**
  * AVEnemyCharacter
@@ -148,6 +153,94 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Enemy")
     float GetHPPercent() const;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // HP BAR WIDGET (Phase 100)
+    //
+    // A UWidgetComponent (EWidgetSpace::Screen) is attached in the constructor.
+    // Assign HPBarWidgetClass (TSubclassOf<UVEnemyHPBarWidget>) in the editor
+    // on each enemy Blueprint. The component hosts WBP_EnemyHPBar and auto-
+    // projects it above the sprite. Boss enemies should leave HPBarWidgetClass
+    // null — their HP is shown on the screen-space VBossHPBarWidget instead.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Widget component that hosts WBP_EnemyHPBar in Screen space above the sprite.
+     * Created in the constructor; visible once HPBarWidgetClass is assigned.
+     * Width × Height = EnemyHPBarDrawWidth × EnemyHPBarDrawHeight (VGameConstants).
+     */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+    TObjectPtr<UWidgetComponent> HPBarWidgetComponent;
+
+    /**
+     * Widget class to spawn inside HPBarWidgetComponent.
+     * Assign WBP_EnemyHPBar (subclass of UVEnemyHPBarWidget) in the Details panel
+     * of each enemy Blueprint. Leave null on boss enemies — VBossHPBarWidget handles those.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
+    TSubclassOf<UVEnemyHPBarWidget> HPBarWidgetClass;
+
+    /**
+     * Cached reference to the UVEnemyHPBarWidget instance inside HPBarWidgetComponent.
+     * Resolved in BeginPlay() after SetWidgetClass(). Null until then.
+     * Never cache this externally — use RefreshHPBar() / Notify methods instead.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "UI")
+    TObjectPtr<UVEnemyHPBarWidget> HPBarWidget;
+
+    /**
+     * Push the current HP to the HP bar widget.
+     * Called by VBattleManager::NotifyActionResolved() after any damage or heal.
+     * Reads BaseStats.CurrentHP and BaseStats.MaxHP directly — no parameters needed.
+     * No-op if HPBarWidget is null (HPBarWidgetClass not assigned in editor).
+     */
+    UFUNCTION(BlueprintCallable, Category = "UI")
+    void RefreshHPBar();
+
+    /**
+     * Notify the HP bar widget that one Null Shield layer was broken.
+     * Called by VBattleManager::NotifyBreakCompleted() for non-boss enemies.
+     * No-op if HPBarWidget is null.
+     *
+     * @param RemainingLayers  Shield layers still active (0 = all broken = stagger).
+     */
+    UFUNCTION(BlueprintCallable, Category = "UI")
+    void NotifyHPBarShieldBroken(int32 RemainingLayers);
+
+    /**
+     * Notify the HP bar widget to show or clear the stagger flash overlay.
+     * Called by VBattleManager::NotifyBreakCompleted() when all shields are gone (true)
+     * and by the stagger-end path (false) when stagger window expires.
+     * No-op if HPBarWidget is null.
+     *
+     * @param bIsStaggered  True while the stagger window is active.
+     */
+    UFUNCTION(BlueprintCallable, Category = "UI")
+    void NotifyHPBarStaggered(bool bIsStaggered);
+
+    /**
+     * Returns current HP (BaseStats.CurrentHP).
+     * Used by VBossHPBarWidget and VEnemyHPBarWidget for initial display.
+     * Also accessible to VBattleManager without exposing BaseStats directly.
+     */
+    UFUNCTION(BlueprintPure, Category = "Enemy")
+    float GetCurrentHP() const;
+
+    /**
+     * Returns max HP (BaseStats.MaxHP) after difficulty and chapter scaling.
+     * Used alongside GetCurrentHP() to compute the normalized bar fill percent.
+     */
+    UFUNCTION(BlueprintPure, Category = "Enemy")
+    float GetMaxHP() const;
+
+    /**
+     * Returns the current number of unbroken Null Shield layers (ShieldLayers.Num()).
+     * Provides external read access to BreakSystem without exposing the component.
+     * Returns 0 if BreakSystem is null or the enemy has no shields.
+     */
+    UFUNCTION(BlueprintPure, Category = "Enemy")
+    int32 GetCurrentShieldLayerCount() const;
 
 
     // ─────────────────────────────────────────────────────────────────────

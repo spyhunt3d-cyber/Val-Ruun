@@ -6199,3 +6199,173 @@ One-time accessibility setup screen shown before the main menu on the very first
 - [ ] `OnSettingChanged` → apply live preview (no Confirm needed to see the effect)
 - [ ] `OnConfirmed` → `RemoveFromParent()`; trigger main menu load
 - [ ] **No Cancel/Back button** — this is intentional per GDD § 14
+
+---
+
+## Part 20 — Enemy HP Bars (VEnemyHPBarWidget + VBossHPBarWidget)
+
+### VEnemyHPBarWidget
+
+**C++ class:** `UVEnemyHPBarWidget` — `UI/VEnemyHPBarWidget.h`
+**Widget Blueprint:** `WBP_EnemyHPBar` (parent class = `UVEnemyHPBarWidget`, Abstract = true)
+**Hosted by:** `UWidgetComponent` (`EWidgetSpace::Screen`) attached to each `AVEnemyCharacter`
+**Phase:** 100
+
+**UMG Designer layout tree:**
+```
+Root: Canvas Panel  (180 × 36 — matches EnemyHPBarDrawWidth × EnemyHPBarDrawHeight)
+  ├─ [Background Blur] BGBlur         (fill — BlurStrength 2.0 — dark readability behind bar)
+  ├─ [Progress Bar] HPBar             (fill × 8h — Percent driven by OnHPUpdated)
+  │     Bar color by element: Ice=cyan, Fire=orange, Water=blue, Earth=brown,
+  │     Air=white, Light=gold, Shadow=purple, Null=grey, None=green
+  ├─ [Text Block] EnemyNameLabel      (fill × 14h — Body 11 — Visibility: Collapsed at rest,
+  │     Visible when bIsCurrentlyTargeted = true; driven in OnTargetHighlightChanged)
+  ├─ [Horizontal Box] ShieldRow       (fill × 12h — H-align Right)
+  │     └─ (dynamic children built in OnShieldLayersChanged BIE;
+  │           active layers = element-tinted small square icon;
+  │           broken layers = same icon at 30% opacity / greyscale)
+  └─ [Border] StaggerFlash           (fill — ZOrder 10 — Visibility: Hidden;
+        orange translucent color — plays repeating pulse animation in OnStaggerStateChanged)
+```
+
+**Setup steps:**
+
+**STEP A — Create the Blueprint:**
+- Content Browser → right-click → User Interface → Widget Blueprint
+- Parent Class = `UVEnemyHPBarWidget`; name `WBP_EnemyHPBar`
+- Canvas Panel root: width 180, height 36 (match constants)
+
+**STEP B — Assign to enemy Blueprints:**
+- Open any `BP_Enemy_X` Blueprint
+- In the Components panel, select `HPBarWidget` (UWidgetComponent)
+- Details → Widget Class → set to `WBP_EnemyHPBar`
+- **Alternatively:** set `HPBarWidgetClass` on the AVEnemyCharacter Details panel → inherited by all Blueprints
+- Boss enemy Blueprints (`BP_Boss_Voryn`, etc.): leave `HPBarWidgetClass` **null** — bosses use `WBP_BossHPBar` instead
+
+**STEP C — Implement BIEs in WBP_EnemyHPBar:**
+
+`OnHPUpdated(CurrentHP, MaxHP, NormalizedPercent)`:
+- Set `HPBar.Percent = NormalizedPercent`
+- On first call (from `InitFromEnemy`): snap immediately (no lerp needed)
+- On damage calls: lerp 0.25 s recommended
+
+`OnShieldLayersChanged(RemainingLayers, TotalLayers)`:
+- Clear `ShieldRow` children (`RemoveAllChildren`)
+- Loop 0 to TotalLayers−1:
+  - If index < RemainingLayers: add active icon (element tint)
+  - Else: add broken icon (30% opacity)
+
+`OnStaggerStateChanged(bIsStaggered)`:
+- `bIsStaggered = true`: show `StaggerFlash`, play repeating `A_StaggerPulse` animation
+- `bIsStaggered = false`: stop animation, set `StaggerFlash` Visibility = Hidden
+
+`OnTargetHighlightChanged(bIsTargeted)`:
+- `bIsTargeted = true`: show `EnemyNameLabel`, add highlight border (bright gold outline)
+- `bIsTargeted = false`: hide `EnemyNameLabel`, remove border
+
+**Wiring checklist:**
+- [ ] `WBP_EnemyHPBar` parent class = `UVEnemyHPBarWidget` (check in Widget Blueprint settings)
+- [ ] `HPBarWidgetClass` assigned on every non-boss enemy Blueprint
+- [ ] All 4 BIEs implemented: `OnHPUpdated`, `OnShieldLayersChanged`, `OnStaggerStateChanged`, `OnTargetHighlightChanged`
+- [ ] Boss enemy Blueprints have `HPBarWidgetClass` = null (they use `WBP_BossHPBar`)
+- [ ] `VTargetLockSystem` Blueprint calls `SetTargetHighlight(true/false)` on the target's `HPBarWidget` when lock changes
+
+---
+
+### VBossHPBarWidget
+
+**C++ class:** `UVBossHPBarWidget` — `UI/VBossHPBarWidget.h`
+**Widget Blueprint:** `WBP_BossHPBar` (parent class = `UVBossHPBarWidget`, Abstract = true)
+**Hosted by:** VHUD Blueprint — added to viewport at `BossHPBarWidgetZOrder` (16) at combat start
+**Phase:** 100
+
+**UMG Designer layout tree:**
+```
+Root: Canvas Panel  (fill-width × 72h — Anchor = Bottom Center, Position Y = −8)
+  ├─ [Background Blur] BGBlur         (fill — BlurStrength 3.0 — stronger than enemy bar)
+  ├─ [Vertical Box] ContentCol        (fill)
+  │   ├─ [Horizontal Box] HeaderRow   (fill × 24h)
+  │   │   ├─ [Text Block] BossNameLabel   (fill — font Title 16 — Left align — driven by OnBossBarShown)
+  │   │   ├─ [Horizontal Box] PhaseDotsRow (size-to-content — Center)
+  │   │   │   └─ (dynamic dot images built in OnBossPhaseChanged;
+  │   │   │         filled dot = current + past phases; hollow dot = future phases;
+  │   │   │         dot size ~10×10, spacing 6px)
+  │   │   └─ [Horizontal Box] ShieldIconRow (size-to-content — Right align)
+  │   │       └─ (dynamic shield icons — same pattern as VEnemyHPBarWidget ShieldRow)
+  │   └─ [Progress Bar] HPBar         (fill × 24h — dark red gradient — Style: no rounding)
+  └─ [Border] StaggerFlash           (fill — ZOrder 10 — Hidden; orange pulse on stagger)
+        (boss stagger: also shake BossNameLabel with a brief WiggleAnim on the TextBlock)
+```
+
+**Setup steps:**
+
+**STEP A — Create the Blueprint:**
+- Content Browser → User Interface → Widget Blueprint
+- Parent Class = `UVBossHPBarWidget`; name `WBP_BossHPBar`
+- Canvas Panel root: fill-width, 72h; Anchor = BottomCenter; Y offset = −8
+
+**STEP B — Wire VHUD Blueprint to create/destroy the boss bar:**
+
+In VHUD Blueprint `Event Graph`:
+- On `BeginPlay`:
+  - Get `VBattleManager` subsystem
+  - `Bind Event` to `OnBattleStateChanged` → custom event `HandleBattleStateChanged(OldState, NewState)`
+  - `Bind Event` to `OnBossHPChanged` → custom event `HandleBossHPChanged(CurrentHP, MaxHP)`
+- `HandleBattleStateChanged`:
+  - Branch: `NewState == Initializing`
+    - `GetBattleBossCharacter()` → Is Valid?
+      - True → `Create Widget` (WBP_BossHPBar) → `Add to Viewport` (ZOrder 16)
+        → `InitFromBoss(GetBattleBossCharacter())`
+        → `SetTotalPhases(N)` where N = boss data asset's phase count + 1
+        → Cache ref as `BossHPBarRef`
+  - Branch: `NewState == Idle`
+    - `BossHPBarRef` Is Valid? → `OnBossBarHidden()` on the widget
+    - (Widget removes itself in `OnBossBarHidden` animation's `On Finished` node)
+    - Clear `BossHPBarRef`
+- `HandleBossHPChanged(CurrentHP, MaxHP)`:
+  - `BossHPBarRef Is Valid?` → `UpdateBossHP(CurrentHP, MaxHP)`
+
+**STEP C — Implement BIEs in WBP_BossHPBar:**
+
+`OnBossBarShown(BossName)`:
+- Set `BossNameLabel.Text = BossName`
+- Play slide-up intro: animate Canvas Panel slot Y offset −72 → −8 over 0.4 s
+
+`OnBossHPUpdated(CurrentHP, MaxHP, NormalizedPercent)`:
+- Set `HPBar.Percent = NormalizedPercent`
+- Recommended: lerp 0.4 s with slight overshoot (DynamicMaterial or UMG lerp node)
+
+`OnBossPhaseChanged(NewPhaseIndex, TotalPhases)`:
+- Clear `PhaseDotsRow` children
+- Loop 0 to TotalPhases−1:
+  - If index <= NewPhaseIndex: add filled dot image (current/past)
+  - Else: add hollow dot image (future phase)
+- Play a brief pop animation on the newly filled dot if NewPhaseIndex > previous
+
+`OnBossShieldsChanged(RemainingLayers, TotalLayers)`:
+- Same pattern as VEnemyHPBarWidget `OnShieldLayersChanged`
+
+`OnBossStaggerStateChanged(bIsStaggered)`:
+- Same as enemy stagger, plus: play `A_BossNameWiggle` on `BossNameLabel` for drama
+
+`OnBossBarHidden()`:
+- Play slide-down outro: Y offset −8 → −72 over 0.4 s
+- `Bind to OnAnimationFinished` → `RemoveFromParent` on the widget
+
+**STEP D — Phase transition notification:**
+
+In VHUD Blueprint, also bind to `VBattleManager::OnTurnStarted`:
+- If `ActiveCombatant` is boss (`Cast to AVBossCharacter` succeeds):
+  - Read `BossActor.CurrentPhaseIndex`
+  - If different from `LastKnownPhase`: call `BossHPBarRef.NotifyPhaseTransition(NewPhaseIndex)`
+  - Update `LastKnownPhase`
+
+**Wiring checklist:**
+- [ ] `WBP_BossHPBar` parent class = `UVBossHPBarWidget`
+- [ ] VHUD `OnBattleStateChanged` handler creates/destroys boss bar on Initializing/Idle
+- [ ] VHUD `OnBossHPChanged` handler calls `UpdateBossHP()`
+- [ ] All 6 BIEs implemented in WBP_BossHPBar
+- [ ] `OnBossBarHidden` calls `RemoveFromParent` at animation end (not before)
+- [ ] `SetTotalPhases(N)` called immediately after `InitFromBoss()`
+- [ ] Boss Blueprints (`BP_Boss_Voryn` etc.) have `HPBarWidgetClass` = null (no floating bar)
+- [ ] `NotifyBreakCompleted` path tested: VBattleManager calls `NotifyHPBarShieldBroken(0)` + `NotifyHPBarStaggered(true)` on all-layers-broken
