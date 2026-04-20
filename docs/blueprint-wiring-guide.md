@@ -219,27 +219,38 @@ These SVG files are in `docs/placeholders/`. Import them into UE5 as Texture2D a
 | `portrait_listener_real.svg` | `Content/UI/Portraits/T_ListenerPortrait_Real` | VDialogueWidget — Listener Portrait real state (post-Quest 3) |
 | `portrait_speaker.svg` | `Content/UI/Portraits/T_SpeakerPortrait_Placeholder` | VDialogueWidget — Speaker Portrait placeholder |
 
-> After importing: In the texture asset details, set **Compression Settings** = `UserInterface2D` and **Never Stream** = true for all UI textures.
+> After importing: In the texture asset details, set **Compression Settings** = `Uncompressed (RGBA8)` and **Never Stream** = true for all UI textures. Uncompressed preserves sharp edges and exact colors for portrait art — compressed formats like BC1/BC3 introduce visible artifacts on flat UI images.
 
 ---
 
 #### Sub-Widget Blueprints (create before the parent widget that uses them)
 
-Each sub-widget needs its own Blueprint class first. Create them as regular Widget Blueprints (not based on a C++ class) unless noted.
+Five of these have a C++ parent class and must be created a specific way. The rest are pure Blueprint widgets.
 
-| Blueprint name | Content path | Minimum contents | Used by |
-|---|---|---|---|
-| `WBP_ChoiceButton` | `Content/UI/Dialogue/WBP_ChoiceButton` | Button (Is Variable, name: `Button`) + child Text Block (Is Variable, name: `Label`) | VDialogueWidget → RebuildChoiceButtons |
-| `WBP_InventoryItemSlot` | `Content/UI/Inventory/WBP_InventoryItemSlot` | Button (Is Variable) + child Image for item icon (Is Variable, name: `ItemIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`) | VInventoryWidget → PopulateItemGrid |
-| `WBP_SkillNodeButton` | `Content/UI/SkillTree/WBP_SkillNodeButton` | Button 80×80 (Is Variable) + Overlay → Image for border state (Is Variable, name: `BorderImage`) + Image for skill icon (Is Variable, name: `SkillIcon`); needs `InitNode(NodeData)` custom function | VSkillTreeWidget → PopulateNodeWidgets |
-| `WBP_WaystonePin` | `Content/UI/WorldMap/WBP_WaystonePin` | Button (Is Variable) + Image for pin icon (Is Variable, name: `PinIcon`); needs a stored `ZoneID` FName variable and `SetElementTint(Color)` custom function | VWorldMapWidget → PopulateBeaconPins |
-| `WBP_ShopItemSlotWidget` | `Content/UI/Shop/WBP_ShopItemSlotWidget` | Button (Is Variable) + Image for item icon (Is Variable) + Text Block for item name + Text Block for price; needs `InitSlot(ItemID, Price)` custom function | VShopWidget → OnShopOpened |
-| `WBP_AoETargetIcon` | `Content/UI/Combat/WBP_AoETargetIcon` | Image for portrait (Is Variable, name: `PortraitImage`) + Text Block for projected damage (Is Variable, name: `DamageLabel`) | VAOEPreviewWidget → OnAoEPreviewShown |
-| `WBP_HotbarSlot` | `Content/UI/Hotbar/WBP_HotbarSlot` | Button (Is Variable) + Image for item icon (Is Variable, name: `SlotIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`); needs `InitSlot(SlotIndex)` | VHotbarWidget → OnOpenAssignMenu |
-| `WBP_CombatAdvisoryWidget` | `Content/UI/Combat/WBP_CombatAdvisoryWidget` | Text Block for advisory text + optional portrait Image; needs `PopulateAdvisory(Advisory)` custom function | VHUD → OnShowCombatAdvisory |
-| `WBP_ZoneTooltipWidget` | `Content/UI/WorldMap/WBP_ZoneTooltipWidget` | Text Block for zone name + Text Block for biome type + element icon Image; needs `PopulateTooltip(ZoneID)` custom function | VWorldMapWidget → OnZoneHovered |
-| `WBP_ZoneBiomeInfoPanel` | `Content/UI/WorldMap/WBP_ZoneBiomeInfoPanel` | Text Blocks for zone detail info; needs `PopulateBiomeInfo(ZoneID)` custom function | VWorldMapWidget → OnZoneSelected |
-| `WBP_QuestJournalEntryWidget` | `Content/UI/Journal/WBP_QuestJournalEntryWidget` | Button (Is Variable) + Text Block for quest name + Text Block for tier; needs `InitEntry(Entry, bTracked)` custom function and OnClicked bound to parent | VQuestJournalWidget → OnJournalOpened |
+**How to create a C++ parent Blueprint:**
+1. In the Content Browser, enable **Show C++ Classes** (View Options → Show C++ Classes)
+2. Search for the C++ class name (e.g. `VShopItemSlotWidget`) — it appears with a grey C++ icon
+3. Right-click it → **Create Blueprint class based on…**
+4. Name it `WBP_<ClassName>` and save to the path shown in the table
+
+**How to create a pure Blueprint widget:**
+1. Right-click in the Content Browser → **User Interface → Widget Blueprint**
+2. In the "Pick Parent Class" dialog, select **UserWidget**
+3. Name it as shown below
+
+| Blueprint name | Content path | How to create | Minimum contents | Used by |
+|---|---|---|---|---|
+| `WBP_ChoiceButton` | `Content/UI/Dialogue/WBP_ChoiceButton` | Pure Blueprint (UserWidget parent) | Button (Is Variable, name: `Button`) + child Text Block (Is Variable, name: `Label`) | VDialogueWidget → RebuildChoiceButtons |
+| `WBP_InventoryItemSlot` | `Content/UI/Inventory/WBP_InventoryItemSlot` | Pure Blueprint (UserWidget parent) | Button (Is Variable) + child Image for item icon (Is Variable, name: `ItemIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`) | VInventoryWidget → PopulateItemGrid |
+| `WBP_SkillNodeButton` | `Content/UI/SkillTree/WBP_SkillNodeButton` | Pure Blueprint (UserWidget parent) | Button 80×80 (Is Variable) + Overlay → Image for border state (Is Variable, name: `BorderImage`) + Image for skill icon (Is Variable, name: `SkillIcon`); needs `InitNode(NodeData)` custom function | VSkillTreeWidget → PopulateNodeWidgets |
+| `WBP_WaystonePin` | `Content/UI/WorldMap/WBP_WaystonePin` | Pure Blueprint (UserWidget parent) | Button (Is Variable) + Image for pin icon (Is Variable, name: `PinIcon`); needs a stored `ZoneID` FName variable and `SetElementTint(Color)` custom function | VWorldMapWidget → PopulateBeaconPins |
+| `WBP_AoETargetIcon` | `Content/UI/Combat/WBP_AoETargetIcon` | Pure Blueprint (UserWidget parent) | Image for portrait (Is Variable, name: `PortraitImage`) + Text Block for projected damage (Is Variable, name: `DamageLabel`) | VAOEPreviewWidget → OnAoEPreviewShown |
+| `WBP_HotbarSlot` | `Content/UI/Hotbar/WBP_HotbarSlot` | Pure Blueprint (UserWidget parent) | Button (Is Variable) + Image for item icon (Is Variable, name: `SlotIcon`) + Text Block for quantity (Is Variable, name: `QuantityLabel`); needs `InitSlot(SlotIndex)` | VHotbarWidget → OnOpenAssignMenu |
+| `WBP_ShopItemSlotWidget` | `Content/UI/Shop/WBP_ShopItemSlotWidget` | **C++ parent: right-click `UVShopItemSlotWidget` → Create Blueprint class based on** | Button (Is Variable) + Image for item icon (Is Variable) + Text Block for item name + Text Block for price; needs `InitSlot(ItemID, Price)` custom function | VShopWidget → OnShopOpened |
+| `WBP_CombatAdvisoryWidget` | `Content/UI/Combat/WBP_CombatAdvisoryWidget` | **C++ parent: right-click `UVCombatAdvisoryWidget` → Create Blueprint class based on** | Text Block for advisory text + optional portrait Image; needs `PopulateAdvisory(Advisory)` custom function | VHUD → OnShowCombatAdvisory |
+| `WBP_ZoneTooltipWidget` | `Content/UI/WorldMap/WBP_ZoneTooltipWidget` | **C++ parent: right-click `UVZoneTooltipWidget` → Create Blueprint class based on** | Text Block for zone name + Text Block for biome type + element icon Image; needs `PopulateTooltip(ZoneID)` custom function | VWorldMapWidget → OnZoneHovered |
+| `WBP_ZoneBiomeInfoPanel` | `Content/UI/WorldMap/WBP_ZoneBiomeInfoPanel` | **C++ parent: right-click `UVZoneBiomeInfoPanel` → Create Blueprint class based on** | Text Blocks for zone detail info; needs `PopulateBiomeInfo(ZoneID)` custom function | VWorldMapWidget → OnZoneSelected |
+| `WBP_QuestJournalEntryWidget` | `Content/UI/Journal/WBP_QuestJournalEntryWidget` | **C++ parent: right-click `UVQuestJournalEntryWidget` → Create Blueprint class based on** | Button (Is Variable) + Text Block for quest name + Text Block for tier; needs `InitEntry(Entry, bTracked)` custom function and OnClicked bound to parent | VQuestJournalWidget → OnJournalOpened |
 
 ---
 
