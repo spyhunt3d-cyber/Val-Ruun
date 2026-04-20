@@ -3583,25 +3583,7 @@ Create one per kingdom (9 total) + any special locations (overworld, dungeons).
 
 ---
 
-## Summary — Total Asset Count
-
-| Category | Count |
-|----------|-------|
-| Widget Blueprints (WBP_*) | ~40 |
-| VoiceLineRegistry entries | 87 |
-| Item DataAssets | 35 |
-| Weapon DataAssets | 69 |
-| Enemy DataAssets | 38 |
-| Boss Display DataAssets | 24 |
-| NPC DataAssets | 30 |
-| Quest DataAssets | 36 |
-| Zone DataAssets | 36 |
-| Skill DataAssets | 153 |
-| Boss Dialogue DataAssets | 1 (Voryn) + future bosses |
-| Ambient Dialogue Banks | 24 |
-| Campfire Dialogue DataAssets | 5 |
-| Regional Music DataAssets | 9+ |
-| **Total** | **~587** |
+<!-- Total asset count is maintained in the "Updated Summary" section near Part 8. See Part 19 for ZOrder reference. -->
 
 ---
 
@@ -3826,7 +3808,7 @@ function HandleRelTierChanged(SubjectID, ObjectID, NewTier):
 
 ---
 
-## Part 8 — Phase 98 Blueprint Events (Dungeon Lock Gate)
+## Part 18 — Phase 98 Blueprint Events (Dungeon Lock Gate)
 
 ### OnDungeonZoneLocked — Locked Dungeon Door Response
 
@@ -3857,9 +3839,9 @@ void OnDungeonZoneLocked(FName InZoneName, FName InLockFlagID)
 
 ---
 
-## Part 9 — Viewport Z-Order Quick Reference
+## Part 19 — Viewport Z-Order Quick Reference
 
-For debugging widget overlap issues. All per-widget layout trees are inline in Part 1.
+For debugging widget overlap issues. All per-widget layout trees are inline in Parts 1 and 8–17.
 
 | Z-order | Widget |
 |---:|---|
@@ -3927,7 +3909,24 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 ### VInCombatSkillMenuWidget
 
 **Blueprint class:** `BP_VInCombatSkillMenuWidget`  
-**Added:** Phase 33 (Pre-Confirm Skill Preview)
+**Added:** Phase 33 (Pre-Confirm Skill Preview)  
+**Created by:** `BP_VHUD` when `VBattleManager` state enters `AwaitingInput` (player's turn) → `AddToViewport(30)`  
+**Input mode:** Game And UI (cursor visible; character movement still active)
+
+**UMG Designer layout:**
+```
+Canvas Panel  (Fill Screen — root)
+└── [right-center]  Skill Panel Frame          pos (-300, -200)  size 280×400
+    └── Vertical Box  (padding 12px, spacing 6px)
+        ├── Text Block  [Character Name]        bold 14pt    (Is Variable: CharNameLabel)
+        ├── Text Block  [MP Display]            12pt right   "MP: XX / YY"  (Is Variable: MPLabel)
+        ├── Separator                           1px grey
+        └── Scroll Box  [Skill Slot Container]  height 310   (Is Variable: SkillSlotContainer)
+            └── [×8]  WBP_SkillSlotButton       full width, 48px height each
+```
+
+> The `WBP_SkillPreviewWidget` (ZOrder 31) is a separate widget — not a child of this layout.
+> It renders to the left of the Skill Panel Frame and is added/removed by this widget's BIEs.
 
 **Callables (wire to input/buttons):**
 
@@ -3966,12 +3965,93 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `bIsBuffSkill` | bool | Show buff description line |
 | `MPCost` | int32 | Show cost; red when `bCostsAllMP` |
 
+**STEP A — OnSkillMenuOpened wiring**
+
+Fires when it becomes the player's turn. Populates the skill list and focuses the first slot.
+
+Pins on the event node:
+- **Active Character** — `AVBaseCharacter*`
+- **b Preview Enabled** — `bool`
+
+1. GET `CharNameLabel` (Is Variable) → call `GetDisplayName()` on **Active Character** → **Set Text**
+2. GET `MPLabel` → **Get Stat With Modifiers** on **Active Character** with `CurrentMP` → local var `CurMP`; repeat with `MaxMP` → local var `MaxMP`; build string: **To Text (Int)** ← CurMP → **Append** `" / "` → **Append** **To Text (Int)** ← MaxMP → **Set Text**
+3. GET `SkillSlotContainer` Scroll Box → **Clear Children**
+4. Drag from **Active Character** → **Get Component by Class** → Class = `UVSkillTree` → call `GetEquippedSkillNodes()` → local var `Nodes`
+5. **For Each Loop** over `Nodes`:
+   - **Loop Body**: **Create Widget** → Class = `WBP_SkillSlotButton` → call `InitSlot(Node, bPreviewEnabled)` on new widget → **Add Child** to `SkillSlotContainer`
+6. After loop: GET child at index 0 from `SkillSlotContainer` → **Set Keyboard Focus**
+7. GET Skill Panel Frame → **Set Visibility (Visible)**
+
+---
+
+**STEP B — OnSkillPreviewReady wiring**
+
+Fires on skill hover/clear. Shows or hides the preview panel with populated fields.
+
+Pins on the event node:
+- **b Visible** — `bool`
+- **Preview Data** — `FVSkillPreviewData`
+
+1. **Branch** on **b Visible**:
+
+   **True** (show preview):
+   - **Break** the **Preview Data** struct pin
+   - **Branch** on **b Is Damage Skill**:
+     - True: GET damage range label → call `GetDamageRangeText()` on this widget → **Set Text**; **Set Color and Opacity** ← **Damage Estimate Color**; Branch on **b Is Element Weakness** → True: GET effectiveness label → **Set Text** `"WEAK!"`, color (0,1,0.2,1); branch **b Is Element Resisted** → True: **Set Text** `"RESIST"`, grey (0.5,0.5,0.5,1); else clear text
+     - False: GET damage Vertical Box section (Is Variable) → **Set Visibility (Hidden)**
+   - **Branch** on **b Is Healing Skill**:
+     - True: **Append** `"~"` + **To Text (Int)** ← Estimated Heal Min + `" – ~"` + **To Text (Int)** ← Estimated Heal Max + `" HP"` → GET heal label → **Set Text**
+     - False: GET heal section → **Set Visibility (Hidden)**
+   - **Branch** on **Applied Status Effect** != None (use Not Equal (Byte/Enum) node):
+     - True: **To Text (Enum)** ← Applied Status Effect → GET status label → **Set Text**
+     - False: GET status section → **Set Visibility (Hidden)**
+   - **Branch** on **b Costs All MP**:
+     - True: GET MP label → **Set Color and Opacity** red (1,0.2,0.2,1)
+     - False: **Set Color and Opacity** white
+   - GET preview panel root → **Set Visibility (Visible)**
+
+   **False** (hide preview):
+   - GET preview panel root → **Set Visibility (Hidden)**
+
+---
+
+**STEP C — OnSkillMenuClosed wiring**
+
+Fires on confirm, cancel, or turn end. Removes the skill menu widget.
+
+Pins on the event node: none.
+
+1. **Remove From Parent**
+   Note: Do NOT call `Set Input Mode Game Only` here — VBattleManager handles input mode transitions when advancing the turn state.
+
 ---
 
 ### VSkillPreviewWidget (Phase 94)
 
 **Blueprint class:** `BP_VSkillPreviewWidget`  
-**ZOrder:** 31 (`SkillPreviewPanelZOrder`)
+**ZOrder:** 31 (`SkillPreviewPanelZOrder`)  
+**Created by:** `WBP_InCombatSkillMenuWidget` alongside itself — added at ZOrder 31, removed when skill menu closes  
+**Anchor:** `[right-center]` — renders to the LEFT of the skill panel (pos ~ -590 from right edge)
+
+**UMG Designer layout:**
+```
+Canvas Panel  (Fill Screen — root)
+└── [right-center]  Preview Panel              pos (-590, -200)  size 270×400
+    └── Vertical Box  (padding 12px, spacing 8px)
+        ├── Text Block  [Skill Name]            bold 13pt    (Is Variable: SkillNameLabel)
+        ├── Separator                           1px grey
+        ├── Vertical Box  [Damage Section]      (Is Variable: DamageSection)
+        │   ├── Horizontal Box
+        │   │   ├── Text Block  "DMG"           11pt dim
+        │   │   └── Text Block  [Range]         "XX – YY" 14pt bold  (Is Variable: DamageRangeLabel)
+        │   └── Text Block  [Effectiveness]     "WEAK!" / "RESIST" / ""  (Is Variable: EffectivenessLabel)
+        ├── Text Block  [Break Summary]         small amber  (Is Variable: BreakSummaryLabel)
+        ├── Vertical Box  [Heal Section]        (Is Variable: HealSection)
+        │   └── Text Block  [Heal Range]        "~X – ~Y HP" 12pt green
+        ├── Vertical Box  [Status Section]      (Is Variable: StatusSection)
+        │   └── Text Block  [Status Name]       12pt tinted by status color
+        └── Text Block  [MP Cost]              "MP: XX" 11pt  (Is Variable: MPCostLabel)
+```
 
 **Callables:**
 
@@ -3996,12 +4076,61 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `GetElementEffectivenessText()` | `"WEAK!"`, `"RESIST"`, or empty |
 | `GetBreakSummaryText()` | `"Breaks N Shield(s) — STAGGER"` (em-dash) or empty |
 
+**STEP A — OnPreviewRefreshed wiring**
+
+Fires each time the hovered skill changes. Populates the panel with calculated preview data.
+
+Pins on the event node:
+- **Result** — `FVSkillPreviewResult`
+
+1. **Break** the **Result** struct pin (right-click → Split Struct Pin)
+2. GET `SkillNameLabel` → call `GetSkillName()` on the cached Skill reference (store the skill node passed to `ShowPreviewForSkill` as a class variable) → **Set Text**
+3. **Branch** on **b Is Valid** (if false, hide panel and return):
+   - False → GET Preview Panel root → **Set Visibility (Hidden)** → **Return**
+4. Damage section:
+   - **Branch** on `ShieldLayersWouldBreak` > 0: True → call `GetBreakSummaryText()` → GET `BreakSummaryLabel` → **Set Text** → **Set Visibility (Visible)**; False → **Set Visibility (Hidden)**
+   - call `GetDamageRangeText()` → GET `DamageRangeLabel` → **Set Text**
+   - call `GetElementEffectivenessText()` → GET `EffectivenessLabel` → **Set Text** (blank string hides visual impact automatically)
+5. Heal section:
+   - **Branch** on `ProjectedDamageMin` == 0 (no damage means heal or utility):
+     - If heal: GET `HealSection` → **Set Visibility (Visible)** and populate heal label
+     - else: **Set Visibility (Hidden)**
+6. GET `MPCostLabel` → **To Text (Int)** ← `MPCost` field → **Append** prefix `"MP: "` → **Set Text**
+7. GET Preview Panel root → **Set Visibility (Visible)**
+
+---
+
+**STEP B — OnPreviewHidden wiring**
+
+Fires when no skill is hovered or the menu closes. Hides the panel.
+
+Pins on the event node: none.
+
+1. GET Preview Panel root (Is Variable, the Canvas Panel Slot container) → **Set Visibility (Hidden)**
+
 ---
 
 ### VTurnOrderWidget
 
 **Blueprint class:** `BP_VTurnOrderWidget`  
-**Used by:** VHUD; created once at battle start and kept alive until `ClearBattle()`
+**Used by:** VHUD; created once at battle start and kept alive until `ClearBattle()`  
+**Created by:** `BP_VHUD` when `VBattleManager::OnTurnQueueUpdated` fires → `AddToPlayerScreen(8)`  
+**Input mode:** no change (belongs to HUD layer)
+
+**UMG Designer layout:**
+```
+Canvas Panel  (Fill Screen — root)
+└── [top-center]  Turn Strip Container         pos (-480, 8)   size 960×72
+    └── Scroll Box  (Horizontal orientation, no scrollbar visible)  (Is Variable: TurnStripScrollBox)
+        └── [×16 max]  WBP_TurnPortraitWidget   64×64 each, 4px gap
+            Each portrait contains internally:
+            ├── Image  [Portrait]               60×60  (filled by C++ from character's portrait texture)
+            ├── Image  [Intent Icon Overlay]    20×20 bottom-right  (enemy only — action telegraph)
+            ├── Progress Bar  [HP Thin Bar]     60×4  bottom of portrait
+            └── Image  [Active Border]          64×64 frame — gold tint when it's this combatant's turn
+```
+
+**Setup (must do before wiring BIEs):** Open `BP_VTurnOrderWidget` → **Class Defaults** → find `Turn Portrait Widget Class` → dropdown → browse to `BP_VTurnPortraitWidget` → select it → **Compile + Save**.
 
 **Callables:**
 
@@ -4027,14 +4156,66 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnPortraitInserted` | `(NewPortrait: UVTurnPortraitWidget*, InsertIndex: int32)` | Slide new card in at position |
 | `OnQueueReordered` | `(ReorderedPortraits: TArray<UVTurnPortraitWidget*>)` | Re-parent all portrait widgets in new order |
 
-**Setup:** Open `BP_VTurnOrderWidget` → **Class Defaults** → find `Turn Portrait Widget Class` → dropdown → browse to `BP_VTurnPortraitWidget` → select it → **Compile** + **Save**.
+**STEP A — OnQueueBuilt wiring**
+
+Fires at battle start. C++ has already created each `WBP_TurnPortraitWidget` and populated portrait, HP bar, and intent icon data. Blueprint just adds them to the scroll box.
+
+Pins on the event node:
+- **Portraits** — `TArray<UVTurnPortraitWidget*>` (already created by C++)
+
+1. GET `TurnStripScrollBox` Scroll Box (Is Variable) → **Clear Children**
+2. **For Each Loop** over **Portraits**:
+   - **Loop Body**: **Add Child** ← Array Element (`UVTurnPortraitWidget*`)
+3. After loop: play a brief slide-down animation on the Turn Strip Container (Render Translation Y: -72→0 over 0.3 s) so it feels like the strip drops in from above
+
+---
+
+**STEP B — OnTurnAdvanced wiring**
+
+Fires each time a new combatant's turn begins. Highlights the active portrait.
+
+Pins on the event node:
+- **Active Portrait** — `UVTurnPortraitWidget*`
+
+1. GET all children from `TurnStripScrollBox` → **For Each Loop**:
+   - **Branch**: Array Element (cast to `UVTurnPortraitWidget*`) == **Active Portrait**?
+     - True: call a custom function `SetActiveTint(true)` on the portrait — inside WBP_TurnPortraitWidget, this sets the Active Border image color to gold (1.0, 0.85, 0.2, 1.0) and plays `Anim_ActivateTurn` (Render Scale 1.0→1.1→1.0, 0.2 s)
+     - False: call `SetActiveTint(false)` — restores white (1,1,1,1) border tint and cancels any scale animation
+2. GET `TurnStripScrollBox` → **Set Scroll Offset** (0.0) — ensure strip starts from the leftmost position (does not scroll out of view)
+
+---
+
+**STEP C — OnPortraitRemoved wiring**
+
+Fires when a combatant dies. Removes their card from the strip.
+
+Pins on the event node:
+- **Removed Portrait** — `UVTurnPortraitWidget*`
+
+1. **Remove Child** from `TurnStripScrollBox` ← **Removed Portrait**
+   (This is `UScrollBox::RemoveChild()` — right-click graph → search `Remove Child`)
 
 ---
 
 ### VChainReactionWidget
 
 **Blueprint class:** `BP_VChainReactionWidget`  
-**Kept as persistent HUD instance; hide on `OnAllChainsDismissed`, don't destroy.**
+**Kept as persistent HUD instance; hide on `OnAllChainsDismissed`, don't destroy.**  
+**Created by:** `BP_VHUD NativeConstruct` (persistent, always exists) → `AddToPlayerScreen(38)`, starts hidden
+
+**UMG Designer layout:**
+```
+Canvas Panel  (Fill Screen — root)
+└── [top-center]  Chain Banner                 pos (-320, 84)  size 640×80
+    └── Horizontal Box  (Is Variable: ChainBannerBox)
+        ├── Image  [Element A Icon]             48×48   (Is Variable: ElementAIcon)
+        ├── Text Block  "→"                     bold 20pt, centered, left/right padding 8px
+        ├── Image  [Element B Icon]             48×48   (Is Variable: ElementBIcon)
+        ├── Text Block  [Chain Name]            14pt, left padding 12px  (Is Variable: ChainNameLabel)
+        └── Progress Bar  [Countdown Bar]       width 120, 10px tall, right-aligned  (Is Variable: CountdownBar)
+```
+
+> Start with `ChainBannerBox` Set Visibility = **Hidden** in Designer (it shows only when a chain fires).
 
 **Callables:**
 
@@ -4053,12 +4234,58 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **BlueprintReadOnly:** `NotificationDuration: float` — use as total duration for the countdown `UProgressBar`.
 
+**STEP A — OnChainDataReady wiring**
+
+Fires when a chain reaction triggers. Populates the banner and plays the entrance animation.
+
+Pins on the event node:
+- **Chain Data** — `UVChainReactionData*`
+
+1. **Is Valid** check on **Chain Data** — if not valid, **Set Visibility (Hidden)** on `ChainBannerBox` and return
+2. GET `ElementAIcon` Image → call `GetElementIcon(ChainData→ElementA)` (a custom function or library call that returns a `UTexture2D*` for the element) → **Set Brush from Texture**
+3. GET `ElementBIcon` Image → same for `ChainData→ElementB`
+4. GET `ChainNameLabel` → call `GetChainName()` on **Chain Data** → **Set Text**
+5. GET `CountdownBar` → **Set Percent** (1.0 — full, counts down to 0 via a Timeline or Tick bind on `NotificationDuration`)
+6. GET `ChainBannerBox` → **Set Visibility (Visible)**
+7. **Play Animation** → `Anim_ChainBannerSlideIn` (create: Chain Banner → Render Translation Y: -80→0 over 0.25 s + Render Opacity 0→1 over 0.15 s)
+8. Wire countdown: place a **Timeline** named `TL_ChainCountdown` with Float Track 1→0 over `NotificationDuration` seconds → **Update**: GET `CountdownBar` → **Set Percent** ← Timeline float output → **Finished**: call `DismissAndShowNext()`
+
+---
+
+**STEP B — OnAutoDismiss wiring**
+
+Fires when the countdown expires. Blueprint MUST call `DismissAndShowNext()` — do not skip this.
+
+Pins on the event node: none.
+
+1. **Play Animation with Finished event** → `Anim_ChainBannerSlideOut` (reverse of SlideIn)
+2. From **On Finished**: call **Dismiss And Show Next** (BlueprintCallable on this widget)
+
 ---
 
 ### VActiveBuffPanelWidget
 
 **Blueprint class:** `BP_VActiveBuffPanelWidget`  
-**Used in:** VCharacterPageWidget Tab 4
+**Used in:** VCharacterPageWidget Tab 4  
+**Created by:** Pause menu → Character Page when Tab 4 is selected → `AddToViewport(51)`
+
+**UMG Designer layout:**
+```
+Canvas Panel  (Fill Screen — root)
+└── [fill]  Scroll Box  [Effect List]           (Is Variable: EffectListScrollBox)
+    └── Vertical Box  (spacing 4px, padding 8px)
+        ├── [Buffs header]  Text Block "ACTIVE BUFFS"   10pt dim caps
+        └── [×N]  Horizontal Box  per buff entry        (created dynamically in BIEs)
+            ├── Image  [Effect Icon]            32×32
+            ├── Text Block  [Effect Name]       12pt
+            ├── Text Block  [Duration]          "X turns" 11pt right-align   (green = buff)
+            └── Text Block  [Source]            9pt grey e.g. "from Keth"
+        ── [Debuffs header]  Text Block "DEBUFFS"       10pt dim caps
+        └── [×N]  same row pattern above               (red text for debuffs)
+        ── [Nullrift section]  (only visible when NullriftStacks > 0)
+            ├── Text Block  "NULLRIFT"          bold 12pt crimson
+            └── Progress Bar  [NullriftBar]     amber→crimson tint based on stack count
+```
 
 **Callables:**
 
@@ -4076,12 +4303,42 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `HasAnyActiveEffects()`, `GetNullriftStacks()`, `GetNullriftMaxStacks()`.
 
+**STEP A — OnBuffPanelDataReady wiring**
+
+Fires when character tab opens. Builds the buff and debuff rows.
+
+Pins on the event node:
+- **Buffs** — `TArray<FVActiveBuffEntry>` (positive effects)
+- **Debuffs** — `TArray<FVStatusEffectDisplayEntry>` (negative effects)
+
+1. GET `EffectListScrollBox` → **Clear Children**
+2. **Branch** on `Buffs.Num()` == 0:
+   - True: Create a Text Block inline (or a small notice widget) → **Set Text** `"No active buffs"` → **Add Child** to scroll box
+   - False: **For Each Loop** over **Buffs** → Loop Body:
+     a. **Create Widget** → Class = a simple `WBP_EffectRow` (Horizontal Box: icon Image + name Text Block + duration Text Block)
+     b. Call `InitBuffRow(Entry)` on the new widget: set icon texture from `Entry.EffectIcon`, name from `Entry.EffectName`, duration from `To Text (Int)` ← `Entry.TurnsRemaining` + `" turns"`
+     c. **Add Child** to scroll box
+3. **For Each Loop** over **Debuffs** → same pattern with red tint on duration label
+4. Call `GetNullriftStacks()` → **Branch** on result > 0 → True: set NullriftBar percent = stacks / `GetNullriftMaxStacks()`; **Branch** on stacks >= 3 → True: tint bar crimson; else amber
+
 ---
 
 ### VDamageNumberWidget
 
 **Blueprint class:** `BP_VDamageNumberWidget`  
-**Pattern:** Pool-managed; call `ReturnToPool()` after animation, never `RemoveFromParent()`
+**Pattern:** Pool-managed; call `ReturnToPool()` after animation, never `RemoveFromParent()`  
+**Created by:** VBattleManager hit-resolve path via pool manager → `AddToViewport(45)` at world-projected position
+
+**UMG Designer layout:**
+```
+Canvas Panel  (64×32 — small overlay, not fill-screen)
+└── [center]  Text Block  [Damage Value]        bold 18pt  (Is Variable: DamageValueLabel)
+              (Color set at runtime by DisplayColor; auto-positioned above target by pool manager)
+```
+
+> In NativeConstruct: set `Canvas Panel Slot` Anchors to `[center]` and Position to (0,0).
+> The pool manager positions the entire widget in screen-space above the hit target using
+> `Slot as Canvas Panel Slot → Set Position` on the viewport-level canvas.
 
 **Callable:**
 
@@ -4101,6 +4358,19 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 `DisplayValue`, `NumberType`, `HitElement`, `DisplayColor`, `bIsNullDamage`, `StatusApplied`
 
 **Static color getters (BlueprintPure):** `GetElementDisplayColor(Element)`, `GetHealingColor()`, `GetCritColor()`, `GetMissColor()`
+
+**STEP A — OnDamageNumberReady wiring**
+
+Fires after C++ sets all read-only fields. Blueprint reads them and plays the float+fade animation.
+
+Pins on the event node: none.
+
+1. GET `DamageValueLabel` → **To Text (Int)** ← **GET `DisplayValue`** → **Set Text**
+2. **Set Color and Opacity** on label ← **GET `DisplayColor`** (C++ already computed correct color from element/crit/heal)
+3. **Branch** on **GET `bIsNullDamage`** → True: prepend `"NULL "` prefix to the text for extra visibility
+4. Play the float-up + fade-out animation using a **Timeline** named `TL_DamageFloat` (Float Track 0→1 over 0.8 s):
+   - **Update**: **Slot as Canvas Panel Slot** → **Set Position** ← (0, Lerp(0, -48, Alpha)) to float upward; **Set Render Opacity** ← Lerp(1, 0, Alpha) to fade out
+   - **Finished**: call **Return To Pool** (BlueprintCallable on this widget — NEVER call Remove From Parent)
 
 ---
 
@@ -4138,6 +4408,76 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Setup:** Open `BP_VCombatRewardsWidget` → **Class Defaults** → find `XP Bar Widget Class` → dropdown → browse to `BP_VXPBarWidget` → select it → **Compile** + **Save**.
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Image] BackgroundBlur  (fill — anchored 0,0 → 1,1 — Style: brush black 40% opacity, enable BackgroundBlur kernel 12)
+ └─ [Border] RewardsPanel  (center — anchored 0.5,0.5 — pos -350,-280 — size 700×560 — Brush: dark panel)
+     ├─ [Vertical Box]
+     │   ├─ [Text Block] VictoryBanner  (center-aligned — font MedievalHeader 36 — text "VICTORY" — color gold)
+     │   ├─ [Text Block] EnemyNamesLabel  (center-aligned — font Body 14 — color light gray)
+     │   ├─ [Text Block] DifficultyBanner  (center-aligned — font Body 12 — color amber — Visibility: Hidden by default)
+     │   ├─ [Spacer]  (height 8)
+     │   ├─ [Scroll Box] SectionsContainer  (size 680×380 — ScrollBarVisibility: AutoHideScrollBar)
+     │   │   │   (sections populated dynamically by OnSectionRevealed)
+     │   │   ├─ [Border] ItemsSection  (Visibility: Collapsed — brush subtle divider)
+     │   │   │   └─ [Vertical Box] ItemRowsContainer  (populated by OnItemsReady)
+     │   │   ├─ [Border] GoldSection  (Visibility: Collapsed)
+     │   │   │   └─ [Horizontal Box]
+     │   │   │       ├─ [Text Block] "Gil:" label
+     │   │   │       └─ [Text Block] GoldCountLabel  (animated by GetDisplayGold())
+     │   │   ├─ [Border] XPSection  (Visibility: Collapsed)
+     │   │   │   └─ [Vertical Box] XPBarsContainer  (WBP_VXPBarWidget instances added here)
+     │   │   └─ [Border] StatsSection  (Visibility: Collapsed)
+     │   │       └─ [Grid Panel] BattleStatsGrid  (TurnsLabel, BreaksLabel, ChainsLabel, BurstLabel)
+     │   └─ [Button] ContinueButton  (size fill×48 — text "Continue" — Is Enabled: false by default)
+```
+
+**STEP A — OnRewardsScreenOpened(Stats)**
+- **Event** `OnRewardsScreenOpened` (BIE)
+- **Set Text** `VictoryBanner` ← "VICTORY"
+- **Set Text** `EnemyNamesLabel` ← `Stats` → **Break FVBattleStats** → `EnemyNames` (TArray<FText>) → **Array to Text** (join with ", ")
+- Branch on `Stats.DifficultyName != ""`: **Set Visibility** `DifficultyBanner` ← Visible; **Set Text** `DifficultyBanner` ← `Stats.DifficultyName`
+- Play `Anim_VictoryFanfare` (entrance animation on VictoryBanner — scale punch + gold glow)
+- **Set Is Enabled** `ContinueButton` ← `false`
+
+**STEP B — OnSectionRevealed(Section)**
+- **Event** `OnSectionRevealed` receives `Section: EVRewardsSection`
+- **Switch on EVRewardsSection**:
+  - `Items` → **Set Visibility** `ItemsSection` ← Visible → play `Anim_SlideIn` on `ItemsSection`
+  - `Gold` → **Set Visibility** `GoldSection` ← Visible → play `Anim_SlideIn` on `GoldSection`
+  - `XP` → **Set Visibility** `XPSection` ← Visible → play `Anim_SlideIn` on `XPSection`
+  - `BattleStats` → **Set Visibility** `StatsSection` ← Visible → play `Anim_SlideIn` on `StatsSection`
+- **Scroll Box** `SectionsContainer` → **Scroll To End** (so newly revealed section is always visible)
+
+**STEP C — OnItemsReady(Results)**
+- **Event** `OnItemsReady` receives `Results: TArray<FVLootResult>`
+- **Clear Children** `ItemRowsContainer`
+- **For Each Loop** `Results`:
+  - **Create Widget** `WBP_LootItemRow` → cast → **Set Item Data** (ItemID, Quantity, Rarity color)
+  - **Add Child** to `ItemRowsContainer`
+  - Play `Anim_RowFadeIn` on new row (stagger using **Delay** 0.05 × loop index)
+
+**STEP D — OnActiveXPBarsReady(ActiveData) / OnBenchXPBarsReady(BenchData)**
+- **Event** `OnActiveXPBarsReady` receives `ActiveData: TArray<FVCharacterXPData>`
+- **Clear Children** `XPBarsContainer`
+- **For Each Loop** `ActiveData`:
+  - **Create Widget** `XPBarWidgetClass` (set in Class Defaults) → cast to `BP_VXPBarWidget`
+  - **Initialize For Character** ← current element
+  - **Bind** `OnXPBarAnimationComplete` → custom event → **Notify XP Bar Complete** ← `Element.CharacterID`
+  - **Add Child** `XPBarsContainer` ← new XP bar
+- Same pattern for `OnBenchXPBarsReady`; after adding, **Set Text** on a sibling label → "Bench companions received 100% XP"
+
+**STEP E — OnReadyToDismiss**
+- **Event** `OnReadyToDismiss`
+- **Set Is Enabled** `ContinueButton` ← `true`
+- Play `Anim_ContinuePulse` on `ContinueButton` (looping glow — set **Num Loops Override** = 0 = infinite)
+
+**STEP F — OnDismissConfirmed**
+- **Event** `OnDismissConfirmed`
+- Play `Anim_ClosePanel` (scale-out + fade — duration ~0.3 s)
+- **Bind** `Anim_ClosePanel` → **On Animation Finished** → **Remove From Parent**
+
 ---
 
 ### VXPBarWidget
@@ -4162,6 +4502,41 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries (bind to UProgressBar each tick):** `GetCurrentBarFill()`, `IsAnimationComplete()`, `IsBenchedCompanion()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (size 640×72 — used as child of VCombatRewardsWidget's XPBarsContainer)
+ └─ [Horizontal Box]  (fill)
+     ├─ [Image] CharPortrait  (size 56×56 — anchor left-center)
+     ├─ [Vertical Box]  (fill horizontal — padding left 8)
+     │   ├─ [Horizontal Box]
+     │   │   ├─ [Text Block] CharNameLabel  (font Body 13 — fill)
+     │   │   └─ [Text Block] LevelLabel  (font Body 13 — right-aligned — e.g. "Lv 12 → 13")
+     │   ├─ [Progress Bar] XPBar  (fill horizontal — height 10 — fill color: teal — bg: dark gray)
+     │   └─ [Text Block] XPAmountLabel  (font Body 11 — color light gray — e.g. "+1,240 XP")
+```
+
+**STEP A — OnXPBarDataReady(Data)**
+- **Event** `OnXPBarDataReady` receives `Data: FVCharacterXPData`
+- **Break FVCharacterXPData** → `CharacterName`, `PortraitBrush`, `CurrentLevel`, `StartXP`, `EndXP`, `XPGained`
+- **Set Text** `CharNameLabel` ← `CharacterName`
+- **Set Brush** `CharPortrait` ← `PortraitBrush`
+- **Set Text** `LevelLabel` ← `"Lv " + CurrentLevel` (level-up text updated in OnLevelUpThresholdCrossed)
+- **Set Text** `XPAmountLabel` ← `"+" + XPGained + " XP"`
+- **Set Percent** `XPBar` ← `StartXP / XPToNextLevel` (initial fill)
+- Play `Anim_BarEntrance` (fade-in slide from left)
+- Start **Timeline** `TL_XPFill` — **float track** 0 → 1 over `FillDurationSeconds` (computed from XPGained)
+
+**STEP B — OnLevelUpThresholdCrossed(NewLevel)**
+- **Event** `OnLevelUpThresholdCrossed` receives `NewLevel: int32`
+- **Set Text** `LevelLabel` ← `"Lv " + (NewLevel - 1) + " → " + NewLevel`
+- **Set Percent** `XPBar` ← 0.0 (reset to empty for new level's fill)
+- Play `Anim_LevelUpFlash` (gold glow on portrait + level label scale-up)
+
+**STEP C — OnXPBarAnimationComplete**
+- **Event** `OnXPBarAnimationComplete`
+- Play `Anim_BarSettle` (brief bounce)
+- **Get Parent** → **Cast to BP_VCombatRewardsWidget** → **Notify XP Bar Complete** ← `CachedCharacterID` (store CharacterID in a local variable during InitializeForCharacter)
+
 ---
 
 ### VCombatLogWidget
@@ -4177,6 +4552,42 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `NotifyScrollToNewest` | `()` |
 
 **BIEs:** `OnLogEntryAdded(Entry: FVCombatLogEntry, bCanScrollUp, bCanScrollDown)`, `OnScrollStateChanged(bCanScrollUp, bCanScrollDown)`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor bottom-left — pos 8,-8 — size 360×220 — ZOrder 15)
+ └─ [Border]  (fill — Brush: black 55% opacity — Padding 6)
+     └─ [Vertical Box]
+         ├─ [Horizontal Box]  (height 20)
+         │   ├─ [Text Block] "Combat Log"  (font Body Bold 11 — fill — color light gray)
+         │   ├─ [Button] ScrollUpButton  (size 18×18 — text "▲")
+         │   └─ [Button] ScrollDownButton  (size 18×18 — text "▼")
+         ├─ [Scroll Box] LogScrollBox  (fill — ScrollBarVisibility: AlwaysHideScrollBar)
+         │   └─ (Text Block rows added dynamically — see STEP A)
+         └─ [Button] ScrollToNewestButton  (fill horizontal — height 16 — text "▼ Latest" — Visibility: Collapsed)
+```
+
+**STEP A — OnLogEntryAdded(Entry, bCanScrollUp, bCanScrollDown)**
+- **Event** `OnLogEntryAdded` receives `Entry: FVCombatLogEntry`, `bCanScrollUp`, `bCanScrollDown`
+- **Break FVCombatLogEntry** → `DisplayText`, `EntryColor`, `bIsHighlighted`
+- **Create Widget** `WBP_LogTextRow` (simple Text Block row) → **Set Text** ← `DisplayText` → **Set Color** ← `EntryColor`
+- Branch on `bIsHighlighted`: **Set Font Size** ← 13 (normal = 11); **Set Color** ← white (highlighted)
+- **Add Child** `LogScrollBox` ← new row
+- **Scroll Box** `LogScrollBox` → **Scroll To End** (newest entry always visible unless user has scrolled up)
+- **Set Visibility** `ScrollUpButton` ← `bCanScrollUp ? Visible : Hidden`
+- **Set Visibility** `ScrollDownButton` ← `bCanScrollDown ? Visible : Hidden`
+
+**STEP B — OnScrollStateChanged(bCanScrollUp, bCanScrollDown)**
+- **Event** `OnScrollStateChanged`
+- **Set Visibility** `ScrollUpButton` ← `bCanScrollUp ? Visible : Hidden`
+- **Set Visibility** `ScrollDownButton` ← `bCanScrollDown ? Visible : Hidden`
+- Branch on `bCanScrollDown == false` (at bottom): **Set Visibility** `ScrollToNewestButton` ← Collapsed
+- Branch on `bCanScrollDown == true` (scrolled away): **Set Visibility** `ScrollToNewestButton` ← Visible
+
+**Wire scroll buttons:**
+- `ScrollUpButton` → **On Clicked** → **Notify Scroll Up** (callable)
+- `ScrollDownButton` → **On Clicked** → **Notify Scroll Down** (callable)
+- `ScrollToNewestButton` → **On Clicked** → **Notify Scroll To Newest** (callable)
 
 ---
 
@@ -4206,6 +4617,40 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries (bind each tick):** `GetFadeAlpha()`, `GetCurrentPhase()`, `ShouldShowText()`, `ShouldShowLoadingIndicator()`, `GetZoneName()`, `GetKingdomDisplayData()`, `GetTextDisplayProgress()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 90)
+ └─ [Image] FadeOverlay  (fill — Brush: solid black — Opacity bound to GetFadeAlpha())
+ └─ [Vertical Box] ZoneInfoPanel  (center — anchored 0.5,0.5 — pos -300,-80 — size 600×160
+ │                                  Visibility bound to ShouldShowText())
+ │   ├─ [Image] KingdomBannerIcon  (center — size 64×64 — brush from GetKingdomDisplayData().KingdomIcon)
+ │   ├─ [Text Block] ZoneNameLabel  (center — font MedievalHeader 32 — text from GetZoneName()
+ │   │                               Opacity driven by GetTextDisplayProgress())
+ │   └─ [Text Block] KingdomSubLabel  (center — font Body 14 — color light gray
+ │                                     text from GetKingdomDisplayData().DisplayName)
+ └─ [Image] LoadingSpinner  (anchor bottom-right — pos -48,-48 — size 32×32
+                              Visibility bound to ShouldShowLoadingIndicator()
+                              RenderTransformAngle driven by a looping Timeline in OnPhaseChanged)
+```
+
+**STEP A — OnScreenFullyBlack**
+- **Event** `OnScreenFullyBlack`
+- **Set Visibility** `ZoneInfoPanel` ← Hidden (zone name not shown while black — reveal happens in fade-in)
+- Call any level streaming or zone loading here (in the outer Blueprint that owns this widget)
+
+**STEP B — OnPhaseChanged(NewPhase)**
+- **Event** `OnPhaseChanged` receives `NewPhase: EVZoneTransitionPhase`
+- **Switch on EVZoneTransitionPhase**:
+  - `FadingOut` → Play `Anim_FadeOut` (FadeOverlay opacity 0 → 1 over ~0.4 s)
+  - `Loading` → **Set Visibility** `LoadingSpinner` bound; start `TL_SpinnerRotation` (looping timeline 0 → 360 → bind to RenderTransformAngle on spinner)
+  - `FadingIn` → **Set Visibility** `ZoneInfoPanel` ← Visible; Play `Anim_FadeIn` (FadeOverlay opacity 1 → 0 over ~0.6 s; ZoneInfoPanel text fades in with 0.2 s delay)
+  - `Complete` → **Set Visibility** `LoadingSpinner` ← Hidden
+
+**STEP C — OnTransitionComplete**
+- **Event** `OnTransitionComplete`
+- **Stop Timeline** `TL_SpinnerRotation`
+- **Remove From Parent**
+
 ---
 
 ### VLoadingScreenWidget
@@ -4227,6 +4672,28 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnTipChanged` | `(NewTip: FText)` | Fade-in tip text animation |
 
 **Queries:** `GetCurrentTip()`, `GetDestinationZoneName()`, `GetKingdomDisplayData()`, `GetLoadProgressNormalized()` (bind to bottom progress bar), `IsReadyToClose()`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 95)
+ └─ [Image] Background  (fill — Brush: kingdom art or solid black fallback)
+ └─ [Vertical Box] ContentPanel  (center — anchored 0.5,0.5 — pos -360,-200 — size 720×400)
+ │   ├─ [Image] KingdomBannerIcon  (center — size 80×80)
+ │   ├─ [Text Block] DestinationLabel  (center — font MedievalHeader 28)
+ │   └─ [Text Block] TipLabel  (center — font Body 13 — color light gray — AutoWrap=true — max size 640)
+ └─ [Progress Bar] LoadProgressBar  (anchor bottom-fill — pos 0,-8 — size fill×6 — fill teal
+                                      Percent bound to GetLoadProgressNormalized())
+```
+
+**STEP A — OnLoadReadyToClose**
+- **Event** `OnLoadReadyToClose`
+- Play `Anim_FadeOut` (Background + ContentPanel opacity 1 → 0 over ~0.5 s)
+- **Bind** `Anim_FadeOut` → **On Animation Finished** → **Remove From Parent**
+
+**STEP B — OnTipChanged(NewTip)**
+- **Event** `OnTipChanged` receives `NewTip: FText`
+- Play `Anim_TipFadeOut` on `TipLabel` (opacity 1 → 0 over 0.2 s)
+- **Bind** `Anim_TipFadeOut` → **On Animation Finished** → **Set Text** `TipLabel` ← `NewTip` → Play `Anim_TipFadeIn` (opacity 0 → 1 over 0.3 s)
 
 ---
 
@@ -4256,6 +4723,49 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Content getters:** `GetChapterNumberText()`, `GetChapterTitleText()`, `GetChapterSubtitleText()`, `GetCurrentKingdomIconSet()`, `GetChapterTextColor()`, `ShouldShowContent()`, `ShouldShowSkipIndicator()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 92)
+ └─ [Image] FadeOverlay  (fill — Brush: solid black — Opacity bound to GetOverlayAlpha())
+ └─ [Canvas Panel] ContentRoot  (fill — Visibility bound to ShouldShowContent())
+ │   ├─ [Image] KingdomIcon0  (anchor center — pos -360,-80 — size 64×64
+ │   │                          Opacity bound to GetIconAlpha() — brush from GetCurrentKingdomIconSet()[0])
+ │   │   (... icons 1–8 arranged around center with radial offsets, same opacity binding)
+ │   ├─ [Text Block] ChapterNumberLabel  (center — font MedievalNumber 64
+ │   │                                    text from GetChapterNumberText()
+ │   │                                    Opacity bound to GetNumberAlpha()
+ │   │                                    color from GetChapterTextColor())
+ │   ├─ [Text Block] ChapterTitleLabel  (center — pos 0,48 — font MedievalHeader 28
+ │   │                                   text from GetChapterTitleText()
+ │   │                                   Opacity bound to GetTitleAlpha())
+ │   └─ [Text Block] ChapterSubtitleLabel  (center — pos 0,86 — font Body 16 — color amber
+ │                                          text from GetChapterSubtitleText()
+ │                                          Opacity bound to GetSubtitleAlpha())
+ └─ [Progress Bar] SkipBar  (anchor bottom-fill — pos 0,-4 — size fill×4 — fill white
+                              Percent bound to GetSkipProgress()
+                              Visibility bound to ShouldShowSkipIndicator())
+```
+
+**STEP A — OnPhaseChanged(NewPhase)**
+- **Event** `OnPhaseChanged` receives `NewPhase: EVAnnouncementPhase`
+- **Switch on EVAnnouncementPhase**:
+  - `FadeIn` → Play `Anim_AnnounceFadeIn` (overlay 1 → 0)
+  - `IconReveal` → Play `Anim_IconsReveal` (icons scale from 0 + fade in)
+  - `TitleReveal` → Play `Anim_TitleReveal` (NumberLabel + TitleLabel fade in sequentially)
+  - `HoldPhase` → Play `Anim_TitleHold` (subtle pulse on title); show skip bar
+  - `IconConverge` → Play `Anim_IconsConverge` (8 icons translate to center)
+  - `FadeOut` → Play `Anim_AnnounceFadeOut` (entire ContentRoot + overlay fade to black)
+
+**STEP B — OnHoldPhaseBegin**
+- **Event** `OnHoldPhaseBegin` (only fires on final chapter / Cascade intro)
+- Start `TL_IconConverge` — 9 tracks, each driving an icon's translation from its radial position to center (0,0); ease-in-cubic over 1.2 s
+- On `TL_IconConverge` Finished → play `Anim_FinalFlash` (white flash, scale all text to 0)
+
+**STEP C — OnAnnouncementComplete**
+- **Event** `OnAnnouncementComplete`
+- **Get Game Instance** → **Get Subsystem** `VAudioManager` → **Set Current Kingdom** ← `GetChapterData().KingdomID`
+- **Remove From Parent**
+
 ---
 
 ### VFastTravelWidget
@@ -4282,6 +4792,48 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 **Delegates (BlueprintAssignable):**
 - `OnDestinationSelected` — bind to call `ShowConfirmationPanel()`
 - `OnFastTravelConfirmed(ZoneID)` — bind in WorldMap/PlayerController to load level
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Border] PanelFrame  (center — anchored 0.5,0.5 — pos -440,-300 — size 880×600 — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Text Block] TitleLabel  (center — font MedievalHeader 22 — text "Fast Travel")
+         ├─ [Horizontal Box] ChargesRow  (height 24 — Visibility: Visible unless bInnFreeTravel)
+         │   ├─ [Text Block] "Waystone Charges:"
+         │   └─ [Text Block] ChargesLabel  (bound to GetCurrentCharges() / GetMaxCharges())
+         ├─ [Scroll Box] DestinationList  (fill — populated by PopulateDestinationList BIE)
+         │   └─ (WBP_FastTravelRow widgets added dynamically)
+         └─ [Border] ConfirmPanel  (fill — Visibility: Collapsed by default)
+             └─ [Vertical Box]
+                 ├─ [Text Block] ConfirmZoneLabel  (center — font Body 18)
+                 ├─ [Text Block] CostLabel  (center — font Body 14 — "Free" or "1 Charge")
+                 ├─ [Button] ConfirmButton  → OnClicked → ConfirmTravel(SelectedZoneID)
+                 └─ [Button] CancelButton  → OnClicked → DismissConfirmationPanel()
+```
+
+**STEP A — PopulateDestinationList BIE**
+- **Event** `PopulateDestinationList` (BIE — fires after Open / OpenFromInn)
+- **Get** `CachedDestinations` (TArray<FVFastTravelEntry>)
+- **Clear Children** `DestinationList`
+- **For Each Loop** `CachedDestinations`:
+  - **Create Widget** `WBP_FastTravelRow` → **Set Entry Data** ← current element
+  - **Bind** row's `OnRowClicked` → **Get Game Instance** → **Cast** → call `NotifyDestinationSelected(EntryID)` on this widget (drives `OnDestinationSelected` delegate → `ShowConfirmationPanel`)
+  - **Add Child** `DestinationList` ← new row
+- Branch on `bInnFreeTravel`: **Set Visibility** `ChargesRow` ← Hidden
+
+**STEP B — ShowConfirmationPanel BIE (Entry)**
+- **Event** `ShowConfirmationPanel` receives `Entry: FVFastTravelEntry`
+- Store `Entry.ZoneID` in local variable `SelectedZoneID`
+- **Set Text** `ConfirmZoneLabel` ← `Entry.DisplayName`
+- **Set Text** `CostLabel` ← `bInnFreeTravel ? "Free" : "1 Waystone Charge"`
+- **Set Visibility** `ConfirmPanel` ← Visible
+- Play `Anim_ConfirmSlideIn`
+
+**STEP C — DismissConfirmationPanel BIE**
+- **Event** `DismissConfirmationPanel`
+- Play `Anim_ConfirmSlideOut`
+- **Bind** Finished → **Set Visibility** `ConfirmPanel` ← Collapsed
 
 ---
 
@@ -4312,6 +4864,41 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Key tick getters:** `WorldToMinimapPosition(WorldPos) → FVector2D`, `IsPositionInMinimapRange(WorldPos)`, `GetBearingToPosition(WorldPos)`, `GetNormalizedTimeOfDay()`, `GetCurrentTimeZone()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor top-right — pos -8,8 — size 200×200 — ZOrder 10)
+ └─ [Image] MinimapBackground  (fill — Brush: circle mask dark panel — Opacity 0.75)
+ └─ [Canvas Panel] MarkerContainer  (fill — clip content: true)
+ │   └─ (marker dots added/moved dynamically — see STEP B)
+ └─ [Image] PlayerDotCenter  (anchor center — pos -6,-6 — size 12×12 — Brush: white circle)
+ └─ [Image] NorthIndicator  (anchor top-center — pos -4,4 — size 8×8 — Brush: "N" arrow)
+ └─ [Text Block] ZoneAbbrevLabel  (anchor bottom-left — pos 4,-4 — font Body 10 — color light gray)
+ └─ [Image] TimeOfDayTint  (fill — Brush: gradient circle — color blend from GetNormalizedTimeOfDay()
+                             Blend Mode: Multiply — Opacity 0.3)
+```
+
+**STEP A — OnMinimapVisibilityChanged(bNowVisible)**
+- **Event** `OnMinimapVisibilityChanged`
+- Branch `bNowVisible`:
+  - True → Play `Anim_MinimapFadeIn` (root Canvas Panel opacity 0 → 1 over 0.2 s)
+  - False → Play `Anim_MinimapFadeOut` → **Bind** Finished → **Set Visibility** Self ← Hidden
+
+**STEP B — OnMinimapTick (called each frame from Event Tick)**
+- **Event** `OnMinimapTick` (BIE — called from NativeConstruct's Tick binding)
+- **For Each** marker in `GetRegisteredMarkers()`:
+  - **World To Minimap Position** ← marker.WorldPos → `MapPos: FVector2D`
+  - Branch on **Is Position In Minimap Range** ← marker.WorldPos:
+    - True: find cached `WBP_MinimapMarker` by MarkerID → **Set Visibility** Visible → **Slot as Canvas Panel Slot** → **Set Position** ← `MapPos`
+    - False: **Set Visibility** Hidden (marker exits minimap circle — show compass arrow instead)
+- Update **RenderTransformAngle** on `NorthIndicator` ← negate player yaw (keeps N pointing up)
+- **Set Brush Color** `TimeOfDayTint` ← interpolate day/night gradient using `GetNormalizedTimeOfDay()`
+
+**STEP C — OnKingdomChanged(NewKingdomID, TargetTint)**
+- **Event** `OnKingdomChanged`
+- Start `TL_KingdomTintTransition` — float 0 → 1 over 1.0 s
+  - **Update**: **Set Brush Color** `MinimapBackground` ← **Lerp(LinearColor)** (current → TargetTint, Alpha)
+- **Set Text** `ZoneAbbrevLabel` ← abbreviation for NewKingdomID (use a local function that maps FName → 3-letter code)
+
 ---
 
 ## Part 10 — Menu & UI Screen Widgets
@@ -4339,6 +4926,35 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnSaveStateChecked` | `(bHasSave: bool)` | Set Continue button's `IsEnabled` |
 
 **ReadOnly:** `bHasAnySave: bool`, `MostRecentSaveSlot: int32` (−1 when no saves)
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Image] Background  (fill — Brush: kingdom splash art or solid dark)
+ └─ [Vertical Box] ButtonPanel  (anchor center-left — pos 160,-140 — size 280×360)
+ │   ├─ [Button] NewGameButton   → OnClicked → OnNewGamePressed()
+ │   ├─ [Button] ContinueButton  → OnClicked → OnContinuePressed() — Is Enabled: from bHasAnySave
+ │   ├─ [Button] LoadGameButton  → OnClicked → OnLoadGamePressed()
+ │   ├─ [Button] SettingsButton  → OnClicked → OnSettingsPressed()
+ │   └─ [Button] QuitButton      → OnClicked → OnQuitPressed()
+ └─ [Image] LogoImage  (anchor top-center — pos -200,40 — size 400×120 — Brush: game logo)
+ └─ [Text Block] VersionLabel  (anchor bottom-right — pos -8,-8 — font Body 10 — color gray)
+```
+
+**STEP A — OnSaveStateChecked(bHasSave)**
+- **Event** `OnSaveStateChecked` receives `bHasSave: bool`
+- **Set Is Enabled** `ContinueButton` ← `bHasSave`
+- Branch on `bHasSave == false`: **Set Color** button text ← dim gray (visual cue that it's locked)
+
+**STEP B — OpenSaveLoadScreen BIE**
+- **Event** `OpenSaveLoadScreen`
+- **Create Widget** `BP_VSaveLoadWidget` → cast → **Set Mode** ← Load
+- **Add To Viewport** ← ZOrder 50 (above main menu)
+
+**STEP C — OpenSettingsScreen BIE**
+- **Event** `OpenSettingsScreen`
+- **Create Widget** `BP_VSettingsWidget`
+- **Add To Viewport** ← ZOrder 50
 
 ---
 
@@ -4369,6 +4985,34 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **ReadOnly:** `bHasUnsavedChanges: bool`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Image] BackgroundBlur  (fill — BackgroundBlur kernel 8 — Color black 60%)
+ └─ [Border] MenuPanel  (anchor center-left — pos 48,-160 — size 280×320 — brush dark panel)
+     └─ [Vertical Box]  (padding 12)
+         ├─ [Button] ResumeButton    → OnClicked → OnResumePressed()
+         ├─ [Button] SaveGameButton  → OnClicked → OnSaveGamePressed()
+         ├─ [Button] LoadGameButton  → OnClicked → OnLoadGamePressed()
+         ├─ [Button] SettingsButton  → OnClicked → OnSettingsPressed()
+         └─ [Button] QuitToMenuButton → OnClicked → OnQuitToMenuPressed()
+ └─ [Border] UnsavedDialog  (center — size 480×200 — Visibility: Collapsed — brush dark modal)
+     └─ [Vertical Box]
+         ├─ [Text Block] "You have unsaved progress. Save before leaving?"
+         ├─ [Button] SaveBeforeQuitButton  → OnClicked → SaveAndReturnToMenu()
+         ├─ [Button] DontSaveButton  → OnClicked → ReturnToMenuWithoutSaving()
+         └─ [Button] CancelDialogButton  → OnClicked → Set Visibility UnsavedDialog ← Collapsed
+```
+
+**STEP A — ShowUnsavedChangesDialog BIE**
+- **Event** `ShowUnsavedChangesDialog`
+- **Set Visibility** `UnsavedDialog` ← Visible
+- **Set Keyboard Focus** `SaveBeforeQuitButton`
+- Play `Anim_DialogFadeIn`
+
+**STEP B — OpenSaveScreen / OpenLoadScreen / OpenSettingsScreen BIEs**
+- All three follow the same pattern: **Create Widget** (respective class) → **Add To Viewport** ZOrder 45 → optionally pass mode (Save/Load)
+
 ---
 
 ### VSaveLoadWidget
@@ -4397,6 +5041,41 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnSaveFailed` | `(SlotIndex: int32)` | Error message |
 
 **ReadOnly:** `SlotDisplayData: TArray<FVSaveSlotDisplayData>`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Image] Overlay  (fill — brush black 50%)
+ └─ [Border] SlotPanel  (center — anchored 0.5,0.5 — pos -320,-220 — size 640×440 — brush dark panel)
+     └─ [Vertical Box]  (padding 16)
+         ├─ [Text Block] ModeLabel  (center — font Body Bold 18 — "Save Game" or "Load Game")
+         ├─ [Scroll Box] SlotList  (fill — max 4 slots)
+         │   └─ (WBP_SaveSlotRow × 4 — populated by PopulateSlots BIE)
+         └─ [Button] CancelButton → OnClicked → OnCancelPressed()
+ └─ [Border] ConfirmDialog  (center — size 480×160 — Visibility: Collapsed)
+     └─ [Vertical Box]
+         ├─ [Text Block] ConfirmLabel  ("Overwrite slot X?" / "Delete slot X?")
+         ├─ [Button] YesButton  → OnClicked → ConfirmOverwrite(PendingSlotIndex) or ConfirmDeleteSlot(PendingSlotIndex)
+         └─ [Button] NoButton   → OnClicked → Set Visibility ConfirmDialog ← Collapsed
+```
+
+**STEP A — PopulateSlots BIE (Slots)**
+- **Event** `PopulateSlots` receives `Slots: TArray<FVSaveSlotDisplayData>`
+- **Clear Children** `SlotList`
+- **For Each Loop** `Slots` (index 0–3):
+  - **Create Widget** `WBP_SaveSlotRow` → **Set Slot Data** ← element, index
+  - Branch on save mode: **Bind** row's `OnSaveClicked` → `OnSlotSelectedForSave(SlotIndex)`; **Bind** `OnLoadClicked` → `OnSlotSelectedForLoad(SlotIndex)`; **Bind** `OnDeleteClicked` → `OnDeleteSlotPressed(SlotIndex)`
+  - **Add Child** `SlotList` ← new row
+
+**STEP B — ShowOverwriteConfirmation BIE / ShowDeleteConfirmation BIE**
+- Both events set `PendingSlotIndex` local variable ← `SlotIndex`
+- **Set Text** `ConfirmLabel` ← appropriate message
+- Wire `YesButton` → correct callable (Overwrite or Delete)
+- **Set Visibility** `ConfirmDialog` ← Visible; Play `Anim_DialogSlideIn`
+
+**STEP C — OnSaveSuccess / OnSaveFailed BIEs**
+- `OnSaveSuccess`: **Set Text** `ModeLabel` ← `"Saved!"` for 1.5 s (use **Delay** node) → restore original label
+- `OnSaveFailed`: Play `Anim_ErrorShake` on `SlotPanel`; **Set Text** `ModeLabel` ← `"Save Failed"` briefly
 
 ---
 
@@ -4432,6 +5111,45 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnSpeedSettingsReset` | `()` | Reset all four speed toggle buttons to 1× display |
 
 **ReadOnly:** `PendingSettings: FVSettingsSaveData`, `OriginalSettings: FVSettingsSaveData`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Image] Overlay  (fill — brush black 60%)
+ └─ [Border] SettingsPanel  (center — anchored 0.5,0.5 — pos -480,-300 — size 960×600 — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Text Block] "Settings"  (center — font MedievalHeader 24)
+         ├─ [Horizontal Box]  (fill)
+         │   ├─ [Scroll Box] SettingsList  (size 300×480 — tab-like section list)
+         │   └─ [Canvas Panel] SettingsContent  (fill — content swaps per section)
+         │       (each section is its own child panel, only one Visible at a time)
+         │       ├─ [Border] GameplaySection  (contains Difficulty radio buttons, Day Length, etc.)
+         │       ├─ [Border] DisplaySection  (contains Colorblind Mode, Text Size, Subtitles, etc.)
+         │       └─ [Border] SpeedSection  (contains Combat/Dialogue/Overworld/Cutscene speed toggles)
+         └─ [Horizontal Box] ButtonRow  (height 48)
+             ├─ [Button] ApplyButton  → OnClicked → ApplyAndSave()
+             └─ [Button] CancelButton → OnClicked → RevertChanges()
+```
+
+**STEP A — PopulateControls BIE (CurrentSettings)**
+- **Event** `PopulateControls` receives `CurrentSettings: FVSettingsSaveData`
+- **Break FVSettingsSaveData** → individual fields
+- Set each control to match current settings:
+  - Difficulty → **Set active radio** to CurrentSettings.Difficulty (Switch on EVDifficulty)
+  - Colorblind → **Set Selection** combo box ← CurrentSettings.ColorblindMode
+  - Text Size → **Set active radio** ← CurrentSettings.TextSize
+  - Subtitles → **Set Is Checked** checkbox ← CurrentSettings.bSubtitlesEnabled
+  - Reduced VFX → **Set Is Checked** ← CurrentSettings.bReducedVFX
+  - Speed buttons → match all four speed values to their toggles
+
+**STEP B — OnSettingsApplied BIE**
+- **Event** `OnSettingsApplied`
+- Play `Anim_SettingsClose` → **Bind** Finished → **Remove From Parent**
+
+**STEP C — OnSpeedSettingsReset BIE**
+- **Event** `OnSpeedSettingsReset`
+- **Set active toggle** each speed group ← 1× (Normal)
+- Brief **Set Color** all speed buttons ← reset confirmation tint (flash white then back to default)
 
 ---
 
@@ -4470,6 +5188,29 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `GetCurrentStep()`, `GetInnCostGold()`, `WasCampfireSceneTriggered()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 70)
+ └─ [Image] BlackoutOverlay  (fill — Brush: solid black — Opacity 0 by default — animated by OnPlayRestAnimation)
+ └─ [Border] CostDialog  (center — size 440×180 — Visibility: Collapsed)
+ │   └─ [Vertical Box]
+ │       ├─ [Text Block] CostPromptLabel  (e.g. "Rest at Dawnrest Inn for 50 Vethri?")
+ │       ├─ [Button] ConfirmButton  → OnClicked → NotifyCostConfirmed()
+ │       └─ [Button] CancelButton   → OnClicked → NotifyCostCancelled()
+ └─ [Border] SaveOfferDialog  (center — size 380×160 — Visibility: Collapsed)
+     └─ [Vertical Box]
+         ├─ [Text Block] "Save your game?"
+         ├─ [Button] SaveYesButton  → OnClicked → (save logic) → NotifySaveOfferComplete()
+         └─ [Button] SaveNoButton   → OnClicked → NotifySaveOfferComplete()
+```
+
+**Key wiring notes:**
+- `OnPlayRestAnimation` BIE: animate `BlackoutOverlay` opacity 0 → 1 over 0.5 s, hold 0.3 s, fade back 1 → 0; on fade-complete call `NotifyRestAnimationComplete()`
+- `OnPlayCampfireScene` BIE: **Create Widget** `BP_VCampfireSceneWidget` → pass `SceneID` → **Add To Viewport** ZOrder 75 → bind `OnCampfireSceneClosed` → `NotifyCampfireSceneComplete()`
+- `OnShowCompanionSwap` BIE: **Create Widget** `BP_VPartySwapWidget` → **Add To Viewport** ZOrder 72 → bind closed event → `NotifyCompanionSwapComplete()`
+- `OnShowSaveOffer` BIE: **Set Visibility** `SaveOfferDialog` ← Visible; both buttons call `NotifySaveOfferComplete()`
+- `OnSequenceComplete` BIE: Play `Anim_InnClose` → **Remove From Parent**
+
 ---
 
 ### VLootResultWidget
@@ -4496,6 +5237,25 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Setup:** `bIncrementalMode: bool` — set before `AddToViewport()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (center — anchored 0.5,0.5 — pos -300,-220 — size 600×440 — ZOrder 35)
+ └─ [Border]  (fill — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Text Block] TitleLabel  (center — "Loot" / "Battle Results")
+         ├─ [Scroll Box] LootRowsContainer  (fill — rows added by OnEntryAppended)
+         ├─ [Horizontal Box] TotalsRow
+         │   ├─ [Text Block] "Total Gil:" + GoldTotalLabel  (bound to GetDisplayTotalGold())
+         │   └─ [Text Block] "Unveiled Marks:" + MarksLabel  (bound to GetDisplayTotalUnveiledMarks()
+         │                                                     Visibility: Hidden when 0)
+         └─ [Button] ContinueButton → OnClicked → OnContinuePressed()
+```
+
+**Key wiring notes:**
+- `OnEntryAppended` BIE: **Create Widget** `WBP_LootRow` → set item name/icon/qty/rarity → **Add Child** `LootRowsContainer`; **Set Text** `GoldTotalLabel` ← `TotalGoldSoFar`
+- `OnAllEntriesPopulated` BIE: **Set Is Enabled** `ContinueButton` ← true; play `Anim_ResultsReveal`
+- `OnLootResultDismissed` BIE: Play `Anim_Close` → **Bind** Finished → **Remove From Parent**
+
 ---
 
 ### VLevelUpWidget
@@ -4510,6 +5270,23 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnDismissRequested` | `()` | C++ triggers auto-dismiss; Blueprint plays exit animation |
 
 **Callable:** `OnContinuePressed()` — wire to Continue/Confirm button; feeds back to `VCombatRewardsWidget::NotifyXPBarComplete`.
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (center — anchored 0.5,0.5 — pos -360,-260 — size 720×520 — ZOrder 40)
+ └─ [Border]  (fill — brush dark panel with gold border)
+     └─ [Vertical Box]
+         ├─ [Text Block] LevelUpBanner  (center — font MedievalHeader 40 — "LEVEL UP!" — color gold)
+         ├─ [Text Block] CharNameLabel  (center — font Body 16)
+         ├─ [Text Block] NewLevelLabel  (center — font Body Bold 22 — "Level X")
+         ├─ [Scroll Box] StatGainsContainer  (size fill×200 — stat gain rows built by OnLevelUpDataReady)
+         ├─ [Text Block] NewSkillsLabel  (center — font Body 13 — color teal — Visibility: Collapsed if no new skills)
+         └─ [Button] ContinueButton → OnClicked → OnContinuePressed()
+```
+
+**Key wiring notes:**
+- `OnLevelUpDataReady` BIE: **Break FVLevelUpResult** → populate all labels; for each stat delta in `StatGains`, **Create Widget** `WBP_StatDeltaRow` → **Add Child** `StatGainsContainer`; if `NewSkillIDs.Num() > 0` → **Set Visibility** `NewSkillsLabel` ← Visible; **Set Text** ← comma-joined skill names; play `Anim_LevelUp` (banner scale-bounce + gold flash)
+- `OnDismissRequested` BIE: Play `Anim_LevelUpDismiss` → **Remove From Parent**
 
 ---
 
@@ -4533,6 +5310,19 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnBreakdownCollapsed` | `()` | Play close animation |
 
 **Queries:** `GetCurrentStat()`, `IsExpanded()`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor fill-horizontal — pos 0,0 — size fill×0 — expands on open — ZOrder inline with parent stat row)
+ └─ [Border]  (fill — brush dark blue-gray panel — Padding 8)
+     └─ [Vertical Box] BreakdownRowsContainer
+         ├─ [Text Block] HeaderLabel  (font Body Bold 13 — e.g. "ATK Breakdown")
+         └─ (FVStatBreakdownLine rows added dynamically — each is a Horizontal Box: SourceLabel + "+" + ValueLabel)
+```
+
+**Key wiring notes:**
+- `OnBreakdownReady` BIE: **Set Text** `HeaderLabel` ← `StatName + ": " + FinalValue`; **Clear Children** container; **For Each** `Lines` → **Create Widget** `WBP_BreakdownRow` → populate SourceName, Delta, DeltaColor (green = buff, red = debuff) → **Add Child**; play `Anim_ExpandDown`
+- `OnBreakdownCollapsed` BIE: play `Anim_CollapseUp` → when done set size-override to 0
 
 ---
 
@@ -4568,6 +5358,30 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `GetActiveTab()`, `HasSelectedRecipe()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Border] CraftingPanel  (fill — anchor center — pos -560,-320 — size 1120×640 — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Horizontal Box] TabRow  (height 40)
+         │   ├─ [Button] AlchemyTab  → OnClicked → SwitchDisciplineTab(Alchemy)
+         │   ├─ [Button] SmithingTab → OnClicked → SwitchDisciplineTab(Smithing)
+         │   └─ [Button] EnhanceTab  → OnClicked → SwitchDisciplineTab(Enhancement)
+         └─ [Horizontal Box] ContentRow  (fill)
+             ├─ [Scroll Box] RecipeList  (size 340×fill — populated by OnRecipeListReady)
+             ├─ [Border] DetailPanel  (size 400×fill — populated by OnRecipeDetailReady)
+             │   └─ [Vertical Box]
+             │       ├─ [Text Block] RecipeNameLabel
+             │       ├─ (ingredient rows: name + qty + have/need indicator)
+             │       └─ [Button] CraftButton → OnClicked → NotifyCraftPressed()
+             └─ [Border] EnhancePanel  (size 380×fill — Visibility: Collapsed — shown by OnEnhancementTabOpened)
+```
+
+**Key wiring notes:**
+- `OnRecipeListReady` BIE: **Clear Children** `RecipeList`; **For Each** `Recipes` → **Create Widget** `WBP_RecipeRow` → **Bind** `OnRowClicked` → `NotifyRecipeSelected(RecipeID)` → **Add Child**
+- `OnCraftSuccess` BIE: play `Anim_CraftFlash`; delay 0.3 s → re-call `OpenCrafting(CachedChar)` to refresh
+- `OnCraftFailed` BIE: **Set Text** error toast label ← `Reason`; play `Anim_FailShake` on `CraftButton`; auto-clear after 2 s
+
 ---
 
 ### VEquipmentWidget
@@ -4602,6 +5416,27 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `GetEquippedWeapon(Slot)`, `GetEquippedItem(Slot)`, `GetEquippedArmor(Slot)`, `IsSlotLocked(Slot)`, `GetActiveSlot()`, `HasActiveSlot()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Horizontal Box]  (fill — padding 24)
+     ├─ [Vertical Box] SlotColumn  (size 160×fill)
+     │   ├─ [Image+Button] WeaponSlot0  → OnClicked → NotifySlotSelected(PrimaryWeapon)
+     │   ├─ [Image+Button] WeaponSlot1  → OnClicked → NotifySlotSelected(SecondaryWeapon)
+     │   ├─ [Image+Button] AccessorySlot → OnClicked → NotifySlotSelected(Accessory)
+     │   └─ [Image+Button] ArmorSlot    → OnClicked → NotifySlotSelected(Armor)
+     │       (each slot: Icon 56×56, Name label, "Locked" overlay when IsSlotLocked())
+     ├─ [Scroll Box] ItemList  (fill — populated by OnInventoryFiltered)
+     └─ [Border] ComparisonPanel  (size 280×fill — Visibility: Collapsed
+                                   shown by OnStatComparisonReady, hidden by OnStatComparisonCleared)
+         └─ (stat delta rows — see VLootComparisonWidget)
+```
+
+**Key wiring notes:**
+- `OnSlotsRefreshed` BIE: query `GetEquippedWeapon/Item/Armor()` for all 4 slots → **Set Brush** icons; query `IsSlotLocked()` → **Set Visibility** "Locked" overlays
+- `OnInventoryFiltered` BIE: **Clear Children** `ItemList`; for each weapon/item in filtered arrays → **Create Widget** `WBP_InventoryItemRow` → bind hover events (`NotifyItemHovered`, `NotifyItemUnhovered`) and confirm → **Add Child**
+- `OnWidgetClosed` BIE: Play `Anim_EquipClose` → **Remove From Parent**
+
 ---
 
 ### VFormationWidget
@@ -4634,6 +5469,27 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 **Delegates (BlueprintAssignable):** `OnFormationConfirmed`, `OnFormationSkipped`, `OnFormationCancelled`
 
 **Queries:** `GetFocusedRow()`, `GetFocusedColumn()`, `GetCurrentFormation()`, `GetRecommendedRowForClass(ClassType)` (static)
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Border] FormationPanel  (center — pos -560,-280 — size 1120×560 — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Text Block] TitleLabel  (center — "Battle Formation" / "Prepare Formation")
+         ├─ [Horizontal Box] GridArea  (fill height)
+         │   ├─ [Grid Panel] FormationGrid  (3 rows × 3 columns — each cell = WBP_VFormationSlotWidget)
+         │   │   (Row 0=Vanguard, Row 1=Mid, Row 2=Rearguard — row labels shown on left)
+         │   └─ [Border] AdvisoryPanel  (size 280×fill — Visibility: Collapsed
+         │                               shown by OnAdvisoryContextSet in VPartySwapWidget)
+         └─ [Horizontal Box] ButtonRow
+             ├─ [Button] ConfirmButton → OnClicked → ConfirmFormation()
+             ├─ [Button] SkipButton    → OnClicked → SkipFormation()
+             └─ [Button] CancelButton  → OnClicked → CancelFormation() — Visibility: Hidden when not in pause menu
+```
+
+**Key wiring notes:**
+- `OnFormationScreenOpened` BIE: **Clear Children** `FormationGrid`; **For Each** `FormationEntries` (9 entries, Row×Column) → **Create Widget** `WBP_VFormationSlotWidget` → bind `OnSlotClicked` → `HandleSlotClicked(Row, Column, CharacterID)` → `RegisterSlotWidget` → **Add Child To Grid** with Row/Column span
+- `OnFormationRowChanged` BIE: translate the moved card's `WBP_VFormationSlotWidget` to its new grid position using a **Timeline** for smooth animation; if `SwappedCharacterID != NAME_None` translate the swapped card simultaneously
 
 ---
 
@@ -4678,6 +5534,30 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
   - Key: `Davan` → Value: `DA_CompanionDisplay_Davan`
 - **Compile** + **Save**
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 72)
+ └─ [Image] Overlay  (fill — brush black 40%)
+ └─ [Border] SwapPanel  (center — pos -480,-300 — size 960×600 — brush dark panel)
+     └─ [Vertical Box]
+         ├─ [Text Block] "Party Swap"
+         ├─ [Border] AdvisoryBanner  (fill-horizontal — height 40 — Visibility: Collapsed
+         │                            shown by OnAdvisoryContextSet)
+         ├─ [Horizontal Box] CardArea  (fill)
+         │   ├─ [Vertical Box] ActivePartyZone  (size 420×fill — label "Active Party")
+         │   │   └─ (WBP_VCompanionCard × 3 slots — layout set in OnSwapScreenOpened)
+         │   └─ [Vertical Box] BenchZone  (fill — label "Bench")
+         │       └─ (remaining companion cards)
+         └─ [Horizontal Box] ButtonRow
+             ├─ [Button] ConfirmButton → OnClicked → ConfirmSwap()
+             └─ [Button] CancelButton  → OnClicked → CancelSwap()
+```
+
+**Key wiring notes:**
+- `OnSwapScreenOpened` BIE: **Create Widget** `Companion Card Widget Class` per active + bench companion → populate from `Display Data Assets` TMap → add to respective zones; bind each card's `OnClicked` → `HandleCardClicked(CompanionID)`
+- `OnPendingSwapOccurred` BIE: find cards for CompanionA and CompanionB by ID → **Lerp** their canvas positions over 0.2 s to swapped slots (use Timeline)
+- `OnCardSelected` BIE: find card by `InSelectedCompanionID` → **Set Border Color** ← gold; all others → default
+
 ---
 
 ## Part 13 — Utility & Secondary Widgets
@@ -4707,6 +5587,24 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnDialogShown` | `()` | Populate text blocks from ReadOnly props; set Confirm `IsEnabled` from `bCanAfford`; play modal enter animation |
 | `OnDialogHidden` | `()` | Play modal exit animation; restore focus to previous widget |
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (center — anchored 0.5,0.5 — pos -240,-100 — size 480×200 — ZOrder 80)
+ └─ [Border]  (fill — brush dark panel + gold border)
+     └─ [Vertical Box]  (padding 16)
+         ├─ [Text Block] DialogTitleLabel  (font Body Bold 16 — bound to DialogTitle)
+         ├─ [Text Block] DialogDescLabel  (font Body 13 — AutoWrap — bound to DialogDescription)
+         ├─ [Horizontal Box] CostRow  (height 24 — Visibility: Collapsed when CostAmount == 0)
+         │   ├─ [Text Block] CostLabel  (bound to CostLabel)
+         │   └─ [Text Block] CostAmountLabel  (color: green when bCanAfford, red when not)
+         └─ [Horizontal Box] ButtonRow
+             ├─ [Button] ConfirmButton  (Is Enabled: bound to bCanAfford) → OnClicked → NotifyConfirmed()
+             └─ [Button] CancelButton → OnClicked → NotifyCancelled()
+```
+**Key wiring notes:**
+- `OnDialogShown` BIE: populate all text labels from ReadOnly properties; **Set Is Enabled** `ConfirmButton` ← `bCanAfford`; branch on `CostAmount > 0` → show/hide `CostRow`; play `Anim_DialogIn`
+- `OnDialogHidden` BIE: play `Anim_DialogOut` → **Bind** Finished → **Remove From Parent**
+
 ---
 
 ### VLoreItemReaderWidget
@@ -4735,6 +5633,28 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `GetCurrentPageText()`, `GetCurrentPage()`, `GetTotalPages()`, `GetPageProgress()`, `IsOnLastPage()`, `IsOnFirstPage()`, `GetAutoAdvanceProgress()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (center — anchored 0.5,0.5 — pos -300,-220 — size 600×440 — ZOrder 65)
+ └─ [Image] ParchmentBackground  (fill — Brush: parchment texture SVG)
+     └─ [Vertical Box]  (padding 24)
+         ├─ [Text Block] TitleLabel  (center — font MedievalHeader 22)
+         ├─ [Text Block] AuthorLabel  (center — font Body Italic 12 — color brown)
+         ├─ [Scroll Box] PageTextContainer  (fill — single Text Block inside — AutoWrap)
+         │   └─ [Text Block] PageBodyLabel  (bound to GetCurrentPageText())
+         ├─ [Horizontal Box] NavRow  (height 32 — Visibility: Collapsed when single page)
+         │   ├─ [Button] PrevButton  (Is Enabled: bound to IsOnFirstPage() inverted) → GoToPreviousPage()
+         │   ├─ [Text Block] PageIndicator  (center-fill — "Page X of Y")
+         │   └─ [Button] NextButton  (Is Enabled: bound to IsOnLastPage() inverted) → GoToNextPage()
+         ├─ [Progress Bar] AutoAdvanceBar  (fill-h × 4 — Percent: bound to GetAutoAdvanceProgress()
+         │                                  Visibility: Collapsed when no auto-advance)
+         └─ [Button] CloseButton  (fill-h — text "Close") → OnClicked → CloseReader()
+```
+**Key wiring notes:**
+- `OnReaderOpened` BIE: **Set Text** `TitleLabel` ← `Title`; **Set Text** `AuthorLabel` ← `Author`; **Set Visibility** `NavRow` ← `bMultiPage ? Visible : Collapsed`; play `Anim_ParchmentUnroll`; **Set Text** `PageBodyLabel` ← `GetCurrentPageText()`
+- `OnPageTurned` BIE: play `Anim_PageFlip` → mid-animation callback → **Set Text** `PageBodyLabel` ← `GetCurrentPageText()`; **Set Text** `PageIndicator` ← `"Page " + NewPage + " of " + TotalPgs`
+- `OnReaderClosed` BIE: play `Anim_ParchmentRoll` → **Bind** Finished → **Remove From Parent**
+
 ---
 
 ### VTutorialWidget
@@ -4758,6 +5678,22 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `IsTutorialShowing()`, `GetCurrentTutorial()`, `GetCurrentTitle()`, `GetCurrentBodyText()`, `IsAutoDissmiss()`, `GetAutoDismissProgress()` (bind to progress bar), `GetQueueCount()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor bottom-center — pos -200,−56 — size 400×104 — ZOrder 25)
+ └─ [Border]  (fill — brush dark panel with teal left-edge accent — Padding 12)
+     └─ [Horizontal Box]
+         ├─ [Image] TutorialIcon  (size 40×40 — Brush: from GetCurrentTutorial().Icon)
+         └─ [Vertical Box]  (fill — padding left 8)
+             ├─ [Text Block] TitleLabel  (font Body Bold 13 — bound to GetCurrentTitle())
+             ├─ [Text Block] BodyLabel  (font Body 12 — AutoWrap — bound to GetCurrentBodyText())
+             └─ [Progress Bar] AutoDismissBar  (fill-h × 3 — Percent: GetAutoDismissProgress()
+                                                Visibility: Collapsed when not auto-dismiss)
+```
+**Key wiring notes:**
+- `OnTutorialShown` BIE: **Set Brush** `TutorialIcon` ← tutorial icon; **Set Text** labels; **Set Visibility** `AutoDismissBar` ← `bAutoDissmiss`; play `Anim_ToastSlideUp`
+- `OnTutorialDismissed` BIE: play `Anim_ToastSlideDown` → **Bind** Finished → Branch on `GetQueueCount() == 0` → **Remove From Parent**; else call `ShowTutorial(GetNextQueued())` for back-to-back tutorials
+
 ---
 
 ### VTrueEndingWidget
@@ -4775,6 +5711,23 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `UpdateRowPathClear` | `(bComplete: bool)` | "The path made clear." — Path C chosen |
 
 > **Note:** All four `UpdateRow*` BIEs fire whenever any condition changes (bound to `OnConditionsChanged`). Blueprint checks the `bComplete` param to show checkmark vs. empty icon.
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (center — anchored 0.5,0.5 — pos -240,-120 — size 480×240 — ZOrder 55)
+ └─ [Border]  (fill — brush dark panel + gold border)
+     └─ [Vertical Box]  (padding 16)
+         ├─ [Text Block] "Path to the True Ending"  (center — font MedievalHeader 18)
+         ├─ (4 rows — each: Horizontal Box → [Image] checkmark/empty + [Text Block] condition text)
+         │   Row 1: UpdateRowEmber    → "A soldier's name remembered."
+         │   Row 2: UpdateRowBonds    → "Bonds forged across the journey."
+         │   Row 3: UpdateRowDossier  → "Truth shared without walls."
+         │   Row 4: UpdateRowPathClear → "The path made clear."
+         └─ [Text Block] FooterHint  (center — font Body 11 — color amber)
+```
+**Key wiring notes:**
+- Each `UpdateRow*` BIE: **Set Brush** on checkmark Image ← `bComplete ? CheckmarkBrush : EmptyCircleBrush`; **Set Color** on condition text ← `bComplete ? white : gray`
+- Bind to `UVTrueEndingTracker::OnConditionsChanged` in BP_VHUD's Event Graph (not inside the widget itself)
 
 ---
 
@@ -4800,6 +5753,24 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `GetDismissProgress()` (bind to progress bar), `IsShowing()`, `IsPinned()`, `GetCurrentAdvisory()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor top-right — pos -8,64 — size 320×200 — ZOrder 22)
+ └─ [Border]  (fill — brush dark panel + amber left accent)
+     └─ [Vertical Box]  (padding 12)
+         ├─ [Horizontal Box]
+         │   ├─ [Text Block] EnemyNameLabel  (fill — font Body Bold 14)
+         │   └─ [Button] PinButton  (size 20×20 — icon pin) → OnClicked → TogglePin()
+         ├─ [Horizontal Box] ElementIconRow  (height 28 — element icons from GetCurrentAdvisory())
+         ├─ [Text Block] ThreatLabel  (font Body 12 — e.g. "Threat: High")
+         └─ [Progress Bar] DismissBar  (fill-h × 3 — Percent: bound to GetDismissProgress()
+                                         Visibility: Collapsed when IsPinned())
+```
+**Key wiring notes:**
+- `OnAdvisoryShown` BIE: **Break FVCombatAdvisory** → populate name, element icons, threat label; play `Anim_AdvisorySlideIn`
+- `OnPinStateChanged` BIE: **Set Visibility** `DismissBar` ← `bNewPinnedState ? Collapsed : Visible`; **Set Brush** `PinButton` icon ← pinned/unpinned asset
+- `OnAdvisoryDismissed` BIE: play `Anim_AdvisorySlideOut` → **Remove From Parent**
+
 ---
 
 ### VCompanionRecommendationWidget
@@ -4821,6 +5792,21 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnDismissed` | `()` | Play close animation; hide widget |
 
 **Queries:** `IsPanelShowing()`, `GetActiveZoneID()`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor top-right — pos -8,120 — size 300×280 — ZOrder 20)
+ └─ [Border]  (fill — brush dark panel + teal accent)
+     └─ [Vertical Box]  (padding 10)
+         ├─ [Horizontal Box]
+         │   ├─ [Text Block] ZoneLabel  (fill — font Body Bold 13)
+         │   └─ [Image] MatchBadge  (size 60×20 — Brush from EVPartyMatchState color/icon)
+         ├─ (3 recommendation rows, each: Horizontal Box → Portrait 36×36 + Name + Score)
+         └─ [Button] DismissButton  (fill-h — text "Dismiss") → OnClicked → NotifyDismissed()
+```
+**Key wiring notes:**
+- `OnRecommendationsReady` BIE: **Set Text** `ZoneLabel` ← zone display name; set `MatchBadge` color/icon from `MatchState`; for each entry in `Recommendations` (up to 3), populate one recommendation row (portrait, name, score bar); play `Anim_SlideInFromRight`
+- `OnDismissed` BIE: play `Anim_SlideOut` → **Set Visibility** Self ← Hidden
 
 ---
 
@@ -4845,6 +5831,28 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 
 **Queries:** `CanProceedNow()` (bind to Next button `IsEnabled`), `ShouldShowBackButton()`, `GetCurrentScreen()`
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 85)
+ └─ [Horizontal Box]  (fill — padding 32)
+     ├─ [Canvas Panel] PreviewPane  (size 480×fill — hosts VCreationPreviewWidget)
+     └─ [Vertical Box] StepPanel  (fill)
+         ├─ [Text Block] ScreenTitleLabel  (center — font MedievalHeader 24)
+         ├─ [Canvas Panel] StepContent  (fill — child panels swap via OnScreenTransitioned)
+         │   ├─ [Border] NamePanel  (size fill×180 — screen 1: text input)
+         │   ├─ [Border] RacePanel  (size fill×fill — screen 2: race/half-race grid)
+         │   ├─ [Border] ClassPanel  (size fill×fill — screen 3: class carousel)
+         │   ├─ [Border] WeaponPanel  (size fill×fill — screen 4: weapon grid)
+         │   └─ [Border] OriginPanel  (size fill×fill — screen 5: 4 origin cards)
+         └─ [Horizontal Box] NavRow  (height 48)
+             ├─ [Button] BackButton  (Visibility: Hidden on screen 1) → OnClicked → OnBackPressed()
+             └─ [Button] NextButton  (Is Enabled: bound to CanProceedNow()) → OnClicked → OnNextPressed()
+```
+**Key wiring notes:**
+- `OnCreationWidgetReady` BIE: **Create Widget** `BP_VCreationPreviewWidget` → **Add Child** `PreviewPane`; all step panels start Collapsed; show first panel (NamePanel)
+- `OnScreenTransitioned` BIE: **Switch on EVCreationScreen** → **Set Visibility** active panel ← Visible, all others ← Collapsed; play `Anim_PanelSlideIn`; update `ScreenTitleLabel`
+- `OnCreationFinished` BIE: **Get** `BP_VCreationPreviewWidget` reference → **Trigger Shadow Resolve**; play `Anim_CreationClose` → **Remove From Parent**
+
 ---
 
 ## Part 14 — Economy & Story Widgets
@@ -4861,6 +5869,8 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnNewThisVisitStockAvailable` | `(NewItems: TArray<FName>)` | Add "NEW" badge on matching slot widgets; optional "New stock!" banner |
 
 **Additional queries:** `IsNewThisVisit(ItemID: FName) → bool`, `GetNewThisVisitItems() → TArray<FName>`, `GetFettlewickSellPriceText(BaseValue: int32) → FText`
+
+**UMG Designer layout:** Identical to VShopWidget (see Part 7 or wherever VShopWidget is documented) with one addition: a `[Border] NewStockBanner` (fill-h × 28 — "New items in stock!" — Visibility: Collapsed — shown briefly on `OnNewThisVisitStockAvailable`). Each item slot `WBP_ShopItemSlotWidget` gains a `[Border] NewBadge` overlay (top-right corner, 24×16, text "NEW", color teal — Visibility: Collapsed by default, set Visible via `IsNewThisVisit(ItemID)`).
 
 ---
 
@@ -4886,6 +5896,27 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnProgressCountersUpdated` | `(DiscoveredCount: int32, DestroyedCount: int32)` | Update "X / 9 Discovered/Destroyed" counter text |
 
 **Queries:** `GetSelectedAnchorID()`, `GetEntryForAnchor(AnchorID)`, `GetDiscoveredCountText()`, `GetDestroyedCountText()`, `AreAllAnchorsDestroyed()`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1)
+ └─ [Horizontal Box]  (fill — padding 24)
+     ├─ [Vertical Box] AnchorListPanel  (size 320×fill)
+     │   ├─ [Horizontal Box] CounterRow  (height 28)
+     │   │   ├─ [Text Block] DiscoveredLabel  (bound to GetDiscoveredCountText())
+     │   │   └─ [Text Block] DestroyedLabel   (bound to GetDestroyedCountText())
+     │   └─ [Scroll Box] AnchorCardList  (fill — populated by OnAnchorListReady)
+     │       └─ (WBP_NullAnchorCard × up to 9 — each has State badge: Dormant/Discovered/Destroyed)
+     └─ [Border] DetailPanel  (fill — populated by OnAnchorSelected)
+         └─ [Vertical Box]
+             ├─ [Text Block] AnchorNameLabel  (font MedievalHeader 22)
+             ├─ [Text Block] KingdomLabel  (font Body 14 — color kingdom tint)
+             ├─ [Text Block] StateLabel  (font Body Bold 16 — color: gray/amber/red per state)
+             └─ [Text Block] DescriptionLabel  (font Body 13 — AutoWrap)
+```
+**Key wiring notes:**
+- `OnAnchorListReady` BIE: **Clear Children** `AnchorCardList`; **For Each** `Entries` → **Create Widget** `WBP_NullAnchorCard` → set state badge/color → **Bind** `OnClicked` → `SelectAnchor(Entry.AnchorID)` → **Add Child**
+- `OnAnchorStateUpdated` BIE: find card by AnchorID from `AnchorCardList` children → update its state badge without rebuilding the whole list
 
 ---
 
@@ -4914,6 +5945,26 @@ For debugging widget overlap issues. All per-widget layout trees are inline in P
 | `OnCascadeResolved` | `(bIsTrueEnding: bool)` | Begin ending cinematic |
 
 **Queries:** `GetIsTrueEndingEligible()`, `GetCompanionAssignedTeamCount()`, `GetBondCompanionCount()`, `GetTeamSuccessChanceText(TeamID: int32) → FText`
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 88)
+ └─ [Vertical Box]  (fill — padding 32)
+     ├─ [Text Block] TitleLabel  (center — font MedievalHeader 28 — "The Cascade")
+     ├─ [Horizontal Box] PlanningArea  (fill — Visibility: Visible in Planning phase)
+     │   ├─ [Grid Panel] TeamGrid  (3×3 — 9 team card slots — populated by OnPlanningScreenReady)
+     │   │   └─ (WBP_CascadeTeamCard × 9 — each has Name, MembersArea, SuccessChance label)
+     │   └─ [Vertical Box] BenchArea  (size 200×fill — companion bench)
+     │       └─ [Scroll Box] BenchList  (populated by OnPlanningScreenReady)
+     └─ [Border] ExecutionOverlay  (fill — Visibility: Collapsed in Planning — shown by OnCascadePhaseChanged)
+         └─ [Vertical Box]
+             ├─ [Text Block] "Cascade in Progress..."
+             └─ [Grid Panel] ResultGrid  (matches TeamGrid layout — shows victory/defeat per card)
+```
+**Key wiring notes:**
+- `OnPlanningScreenReady` BIE: **For Each** `TeamCards` → **Create Widget** `WBP_CascadeTeamCard` → add to `TeamGrid` at correct row/column; **For Each** `BenchEntries` → create companion bench rows
+- `OnTeamResultRevealed` BIE: find `TeamGrid` child at `TeamID` index → play `Anim_Victory` or `Anim_Defeat` depending on `bSucceeded`; color card green or red
+- `OnCascadePhaseChanged` BIE: **Switch on EVCascadePhase** → `Planning`: show PlanningArea, hide ExecutionOverlay; `Executing`: reverse; `Resolved`: show/hide based on `bIsTrueEnding` route
 
 ---
 
@@ -4988,6 +6039,28 @@ Full zone intelligence panel opened from the world map when the player clicks a 
 | `ActiveZoneID` | FName | Current zone; NAME_None when cleared |
 | `Is Panel Open` | bool | b-prefix stripped; true between Populate/Clear |
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor right-center — pos -8,-280 — size 360×560 — ZOrder 75)
+ └─ [Border]  (fill — brush dark panel + kingdom tint border)
+     └─ [Vertical Box]  (padding 16)
+         ├─ [Horizontal Box] HeaderRow
+         │   ├─ [Text Block] ZoneNameLabel  (fill — font MedievalHeader 20 — bound to ZoneName)
+         │   └─ [Button] CloseButton  (size 24×24 — text "✕") → OnClicked → ClearPanel()
+         ├─ [Horizontal Box] ThreatRow  (height 24)
+         │   ├─ [Text Block] "Threat:"
+         │   └─ [Progress Bar] ThreatBar  (fill — color from ThreatLevel: green/amber/red/crimson)
+         ├─ [Text Block] "Enemy Elements:"
+         ├─ [Horizontal Box] EnemyElemRow  (height 32 — element icon images, filled from DominantEnemyElements)
+         ├─ [Text Block] "Bring These:"
+         ├─ [Horizontal Box] WeaknessRow  (height 32 — element icons, color: green tint)
+         ├─ [Border] BriefingSection  (fill-h — Visibility: Collapsed unless bHasFullIntel)
+         │   └─ [Text Block] BriefingLabel  (font Body 12 — AutoWrap — bound to BriefingText)
+         ├─ [Text Block] SpecialHazardLabel  (font Body 11 — color amber — bound to SpecialHazard
+         │                                    Visibility: Collapsed when SpecialHazard is empty)
+         └─ [Button] QuickActionButton  (fill-h — text "Set Waypoint" / "Fast Travel") → NotifyQuickActionPressed()
+```
+
 **Wiring checklist:**
 - [ ] Zone node OnClicked → `PopulateForZone(ZoneID)`
 - [ ] Close button → `ClearPanel()`
@@ -5026,13 +6099,26 @@ Compact hover popup shown over a world map zone node after `ZoneTooltipHoverDela
 | `CurrentData` | FVZoneTooltipData | Last data passed to ShowTooltip |
 | `Is Tooltip Visible` | bool | b-prefix stripped; gate for cursor-position tracking in Tick |
 
+**UMG Designer layout:**
+```
+[Canvas Panel]  (anchor: positioned each tick at mouse cursor — ZOrder 80 — size 220×120)
+ └─ [Border]  (fill — brush dark panel 85% opacity + thin border)
+     └─ [Vertical Box]  (padding 8)
+         ├─ [Horizontal Box]  (height 20)
+         │   ├─ [Text Block] ZoneNameLabel  (font Body Bold 12 — fill)
+         │   └─ [Image] ThreatDot  (size 10×10 — color from ThreatLevel)
+         ├─ [Horizontal Box] ElementRow  (height 20 — up to 3 element icons — DominantEnemyElements)
+         └─ [Border] MatchBadge  (fill-h — height 16 — color from EVPartyMatchState)
+             └─ [Text Block] MatchLabel  (center — font Body 10 — bound to MatchStateText)
+```
+
 **Wiring checklist:**
 - [ ] Widget created once in VHUD/VWorldMapWidget `NativeConstruct`; added to viewport at ZOrder 80; NOT removed between hovers
 - [ ] Zone node hover timer (0.4 s) fires → `ShowTooltip(Data)`
 - [ ] Zone node unhover / map closed → `HideTooltip()`
 - [ ] `OnTooltipShown` → populate all fields; play fade-in
 - [ ] `OnTooltipHidden` → play fade-out; guard Tick cursor-follow on `Is Tooltip Visible`
-- [ ] Blueprint Tick: if `Is Tooltip Visible`, call `GetMousePosition()` and set tooltip position near cursor
+- [ ] Blueprint Tick: if `Is Tooltip Visible`, call `GetMousePosition()` and set tooltip position near cursor (offset +12, -60 so it appears above-right of cursor)
 
 ---
 
@@ -5078,6 +6164,30 @@ One-time accessibility setup screen shown before the main menu on the very first
 | Text Size | Normal | Readable without setup |
 | Subtitles | On | Accessibility compliance |
 | Colorblind | None | Majority don't need filter |
+
+**UMG Designer layout:**
+```
+[Canvas Panel]  (fill — anchored 0,0 → 1,1 — ZOrder 300)
+ └─ [Image] Background  (fill — Brush: solid deep dark — color #0D0D0D)
+ └─ [Border] SetupPanel  (center — anchored 0.5,0.5 — pos -340,-260 — size 680×520 — brush dark panel)
+     └─ [Vertical Box]  (padding 24)
+         ├─ [Text Block] "Accessibility Settings"  (center — font MedievalHeader 26 — color white)
+         ├─ [Text Block] "These can be changed later in the Settings menu."  (center — font Body 12 — color gray)
+         ├─ [Spacer]  (height 16)
+         ├─ [Horizontal Box] TextSizeRow  (height 48)
+         │   ├─ [Text Block] "Text Size"  (size 200×fill — font Body 16)
+         │   └─ [Horizontal Box] TextSizePicker  (fill — 3 radio-style buttons: Small | Normal | Large)
+         │       each → OnClicked → NotifyTextSizeChanged(EVTextSize value)
+         ├─ [Horizontal Box] SubtitleRow  (height 48)
+         │   ├─ [Text Block] "Subtitles"  (size 200×fill — font Body 16)
+         │   └─ [CheckBox] SubtitleToggle  → OnCheckStateChanged → NotifySubtitleToggled(bEnabled)
+         ├─ [Horizontal Box] ColorblindRow  (height 48)
+         │   ├─ [Text Block] "Colorblind Mode"  (size 200×fill — font Body 16)
+         │   └─ [ComboBoxString] ColorblindDropdown  (fill — options: None/Protanopia/Deuteranopia/Tritanopia)
+         │       → OnSelectionChanged → NotifyColorblindModeChanged(NewMode)
+         ├─ [Border] PreviewStrip  (fill-h — height 60 — element color swatch row for live preview)
+         └─ [Button] ConfirmButton  (fill-h — height 48 — text "Continue") → OnClicked → NotifyConfirmPressed()
+```
 
 **Wiring checklist:**
 - [ ] Widget created in `AVValdruunGameMode::BeginPlay()` when `UVFirstBootManager::IsFirstBoot()` returns true; added at ZOrder 300

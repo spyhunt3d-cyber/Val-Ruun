@@ -1042,6 +1042,92 @@ Final chapter gate:
 
 ---
 
+## Flow 17 — Skill Preview Panel (Pre-Confirm)
+
+**Trigger:** Player hovers over or selects a skill in the in-combat skill menu while it is their turn.
+
+```
+Player navigates to a skill in BP_VInCombatSkillMenuWidget
+  └── VInCombatSkillMenuWidget::OnSkillHighlighted(SkillNode, TargetArray)
+        └── VSkillPreviewWidget::ShowPreviewForSkill(SkillNode, TargetArray)
+              ├── Guard: GetBattleState() == EVBattleState::AwaitingInput (no-op if not player's turn)
+              └── VSkillPreviewSystem::CalculateSkillPreview(SkillNode, Attacker, Targets)
+                    ├── VDamageCalculator::CalculateDamage(bIsCritical=false) → ProjectedDamageMin
+                    ├── VDamageCalculator::CalculateDamage(bIsCritical=true) → ProjectedDamageMax
+                    ├── VBreakSystem::ShieldLayers.Contains(SkillElement) → ShieldLayersWouldBreak
+                    └── returns FVSkillPreviewResult
+
+VSkillPreviewWidget receives FVSkillPreviewResult:
+  └── OnPreviewRefreshed(Result) BIE fires
+        ├── DamageSection: GetDamageRangeText() → "XX – YY"
+        ├── EffectivenessLabel: GetElementEffectivenessText() → "WEAK!" / "RESIST" / ""
+        ├── BreakSummaryLabel: GetBreakSummaryText() → "Breaks 2 Shield(s) — STAGGER"
+        ├── HealSection: visible if bIsHealSkill → heal estimate text
+        └── StatusSection: visible if bHasStatusEffect → status name + duration
+
+Player navigates away / closes menu / turn ends:
+  └── VSkillPreviewWidget::HidePreview()
+        └── OnPreviewHidden() BIE fires → Set Visibility Hidden
+```
+
+> **What this flow does:** Gives the player a read-only damage estimate before committing
+> to an action — core to the "read-and-react" combat design. `VSkillPreviewSystem` is a
+> stateless UObject: it runs the math once per query and discards the result. All persistent
+> display state lives in the widget.
+>
+> **To tweak:**
+> - **Which skills show a preview** — `ShowPreviewForSkill` guards on
+>   `GetBattleState() == AwaitingInput`; skills that trigger cutscenes or have no
+>   quantifiable effect can return `FVSkillPreviewResult{bIsValid=false}` from
+>   `CalculateSkillPreview` to suppress the panel.
+> - **Damage range spread** — min = normal hit, max = critical hit. To widen the range
+>   (show more uncertainty), multiply min by 0.85 before displaying.
+> - **Preview panel position** — ZOrder 31, positioned at `(-590, -200)` in the wiring
+>   guide layout tree. Change the Canvas Panel Slot position to move it relative to the
+>   skill menu.
+
+---
+
+## Flow 18 — Dungeon Zone Lock Gate
+
+**Trigger:** Player attempts to enter a locked dungeon zone.
+
+```
+Player walks into VDungeonZone boundary trigger
+  └── VDungeonZone::OnZoneBoundaryOverlap(OtherActor)
+        ├── Guard: bIsLocked == true && LockFlagID != NAME_None
+        └── VQuestManager::GetFlag(LockFlagID) == 0 (zone is locked)
+              ├── OnDungeonZoneLocked(ZoneName, LockFlagID) BIE fires
+              │     └── Blueprint implements: rattle door SFX + "Requires: {quest name}" UI prompt
+              └── RETURN (OnDungeonZoneEntered does NOT fire)
+
+        OR: GetFlag(LockFlagID) > 0 (zone is unlocked)
+              └── OnDungeonZoneEntered(ZoneName) fires normally
+                    └── VDungeonManager / streaming proceeds as usual
+
+Later: player completes the unlock quest
+  └── VQuestManager::SetFlag(LockFlagID, 1)
+        └── No automatic re-trigger — player must walk into the boundary again
+              └── GetFlag check now returns 1 → zone enters normally
+```
+
+> **What this flow does:** Provides a data-driven dungeon gate: designers set `bIsLocked=true`
+> and `LockFlagID` on a `VDungeonZone` actor in the editor; no C++ change required. The
+> flag name is arbitrary — it just needs to be set to 1 by whichever quest completes the
+> unlock.
+>
+> **To tweak:**
+> - **Lock flag** — set `LockFlagID` on the `AVDungeonZone` actor in the editor to any
+>   quest flag name (e.g. `"Quest_ElderBram_Complete"`). The zone unlocks the moment that
+>   flag is set to 1 by `VQuestManager::SetFlag()`.
+> - **Door rattle / hint VO** — implement `OnDungeonZoneLocked` BIE in `BP_VDungeonZone`.
+>   C++ only calls the BIE; all audio/visual feedback is Blueprint's responsibility.
+> - **Soft lock protection** — if `VSoftLockManager` has already flagged the player as
+>   soft-locked in this zone, you may want `OnDungeonZoneLocked` to also call
+>   `VSoftLockManager::NotifySoftLock()` so a hint is offered.
+
+---
+
 ## Widget Lifetime Summary
 
 > **How to read this table:**
