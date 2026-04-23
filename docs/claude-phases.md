@@ -529,3 +529,39 @@ and update the CLAUDE.md archive reference block.
 - IMPORTANT — `SetTotalPhases()` is called by VHUD Blueprint after `InitFromBoss()` — VHUD reads `GetBattleBossCharacter()->PhaseDataAssets.Num()` to get the count; this avoids including VBossSkillPhaseData.h in the widget header
 - IMPORTANT — `EnemyHPBarWorldOffsetZ = 120.0f` is in world units (cm); adjust per enemy if a sprite is unusually tall or short — set on the `HPBarWidgetComponent` RelativeLocation.Z in the Blueprint editor
 - IMPORTANT — Stagger-end must be driven externally: VBattleManager calls `NotifyHPBarStaggered(false)` at the end of the stagger window (when stagger expires and the enemy regains full turn speed); no automatic timer in the widget
+
+---
+
+### Phase 101 — Enchantment Slot System & Bond Recipe Auto-Learn
+
+**Gap 1 — Bond Recipe Auto-Learn (~10-line fix)**
+- `UVCraftingSystem` (Items/VCraftingSystem.h/.cpp) — two additions:
+  1. `RegisterBondItemRecipe(FName RewardRecipeID, UVRecipeData* RecipeData)` UFUNCTION — call from `BP_DataRegistry::BeginPlay` for each companion bond recipe DA
+  2. `HandlePersonalQuestCompleted(FName CompanionID, FName RewardRecipeID)` — UFUNCTION bound to `VPersonalQuestTracker::OnPersonalQuestCompleted` in `Initialize()`; calls `LearnRecipe()` on the registered DataAsset when a companion arc completes
+- `BondItemRecipeRegistry TMap<FName, TObjectPtr<UVRecipeData>>` — private UPROPERTY storing registered assets
+- Delegate binding in Initialize(): `PQT->OnPersonalQuestCompleted.AddDynamic(this, &UVCraftingSystem::HandlePersonalQuestCompleted)`
+- `BondItemRecipeRegistry.Empty()` added to Initialize() alongside the existing KnownRecipes/DisciplineLevels clears
+- New include: `Quests/VPersonalQuestTracker.h` in VCraftingSystem.cpp
+
+**Gap 2 — Enchantment Slot System**
+- **`VTypes.h`** — `EVEnchantmentType` enum added (None/Imprint/Weave/Binding)
+- **`VGameConstants.h`** — Phase 101 block: `EnchantmentMaxSlotsHardCap = 3`, `EnchantmentWidgetZOrder = 35`, `EnchantmentHiredEnchanterCostMultiplier = 2.0f`
+- **`VWeaponData.h`** — new `MaxEnchantmentSlots int32` UPROPERTY, `Category = "Enchantment"`, ClampMin=0 ClampMax=3, default=1
+- **`VArmorData.h`** — same `MaxEnchantmentSlots` UPROPERTY added
+- **`VEquipmentSlot.h`** — `MaxMPBonus float` field added to `FVEquipmentStatBonuses` (was missing; needed by Weave enchantments with `StatTag = "MaxMP"`)
+- **`UVEnchantmentData`** (new Items/VEnchantmentData.h) — UDataAsset: EnchantmentID, DisplayName, Description, EVEnchantmentType; Imprint fields (ImprintATKBonus, ImprintMAGBonus); Weave fields (WeaveStatTag FName, WeaveStatBonus); Binding field (BindingRESBonus); RequiredEnchantingLevel (1–5), GoldCost, EnchantmentIcon, EnchantmentColor
+- **`FVEnchantmentSlotIDs`** (defined in VEnchantmentSystem.h) — USTRUCT wrapping `TArray<FName> EnchantmentIDs`; UHT does not allow `TArray<FName>` as a direct TMap value in UPROPERTY
+- **`UVEnchantmentSystem`** (new Items/VEnchantmentSystem.h/.cpp) — UGameInstanceSubsystem; state: `TMap<FName, TArray<TObjectPtr<UVEnchantmentData>>> AppliedEnchantments`; `TMap<FName, TObjectPtr<UVEnchantmentData>> EnchantmentRegistry`; key methods: `RegisterEnchantmentData`, `GetEnchantmentData`, `CanApplyEnchantment`, `GetAppliedEnchantments`, `GetUsedSlotCount`, `GetEnchantmentStatBonuses`, `ApplyEnchantment`, `RemoveEnchantment`, `ClearEnchantments`, `SaveToSaveData`, `LoadFromSaveData`; delegates: `OnEnchantmentApplied`, `OnEnchantmentRemoved`; `EVEnchantFailReason` enum for UI error display
+- **`UVEnchantmentWidget`** (new UI/VEnchantmentWidget.h/.cpp) — Abstract UUserWidget at ZOrder 35; entry points `ShowEnchantmentsForWeapon(UVWeaponData*)` and `ShowEnchantmentsForArmor(UVArmorData*)`; C++ owns logic, Blueprint implements visuals via BIEs; weapon ItemKey = `WeaponData->GetFName()`, armor ItemKey = `ArmorData->ItemID`; implements `ConfirmApply()`, `ConfirmRemove()`, `SetSelectedEnchantment()`, `SetSelectedAppliedSlot()`; triggers `VStatRecalculationSystem::RecalculateAll` on protagonist after apply/remove
+- **`VEquipmentComponent.cpp`** — `GetAggregateStatBonuses()` extended with Phase 101 enchantment block; queries `VEnchantmentSystem::GetEnchantmentStatBonuses(ItemKey)` for all 4 equipped slots and sums into `FVEquipmentStatBonuses`; no changes to VStatRecalculationSystem — enchantments fold into the existing Stage 2 pipeline transparently
+- **`VValdruunSaveGame.h`** — `FVEnchantmentSaveData` struct (holds `TMap<FName, FVEnchantmentSlotIDs> EnchantedItems`); added `EnchantmentData FVEnchantmentSaveData` UPROPERTY at top-level save game class (same level as `CraftingData`)
+- **`VSaveManager.cpp`** — `VEnchantmentSystem` collect block (after Enhancement System): `EncSys->SaveToSaveData(SaveGame->EnchantmentData.EnchantedItems)`; distribute block: `EncSysLoad->LoadFromSaveData(SaveGame->EnchantmentData.EnchantedItems)`; new include `Items/VEnchantmentSystem.h`
+- **docs/blueprint-wiring-guide.md** — Part 21: WBP_EnchantmentPanel layout tree + STEP A/B/C/D + wiring checklist
+- **docs/blueprint-runtime-guide.md** — Flow 21: Enchantment apply chain (ConfirmApply → SpendGold → ApplyEnchantment → RecalculateAll → GetEnchantmentStatBonuses → BIE); Flow 22: Bond recipe auto-learn chain (OnPersonalQuestCompleted → HandlePersonalQuestCompleted → LearnRecipe)
+
+**IMPORTANT notes:**
+- `FVEnchantmentSlotIDs` is the canonical wrapper for `TArray<FName>` as a TMap value in UPROPERTY — UHT rejects bare `TMap<FName, TArray<FName>>` in UPROPERTY context
+- `ItemKey` for weapons = `UVWeaponData::GetFName()` (DataAsset object name, unique per asset); for armor = `UVArmorData::ItemID` (must be unique across all armor DataAssets — naming convention enforced by wiring guide)
+- `RegisterEnchantmentData()` and `RegisterBondItemRecipe()` must be called from `BP_DataRegistry::BeginPlay` before any save load triggers `LoadFromSaveData`; both registrations are idempotent (safe to call multiple times)
+- `GetEnchantmentStatBonuses()` returns a zeroed `FVEquipmentStatBonuses` for unenchanted items — zero overhead for items with no enchantments
+- Enchantment Remove: removes enchantment permanently, no refund (by design per GDD §5.3); player must re-apply with a new enchantment

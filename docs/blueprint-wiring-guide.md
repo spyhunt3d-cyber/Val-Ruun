@@ -6369,3 +6369,84 @@ In VHUD Blueprint, also bind to `VBattleManager::OnTurnStarted`:
 - [ ] `SetTotalPhases(N)` called immediately after `InitFromBoss()`
 - [ ] Boss Blueprints (`BP_Boss_Voryn` etc.) have `HPBarWidgetClass` = null (no floating bar)
 - [ ] `NotifyBreakCompleted` path tested: VBattleManager calls `NotifyHPBarShieldBroken(0)` + `NotifyHPBarStaggered(true)` on all-layers-broken
+
+---
+
+## Part 21 — Enchantment Station Panel (WBP_EnchantmentPanel) — Phase 101
+
+### WBP_EnchantmentPanel layout tree
+
+```
+WBP_EnchantmentPanel (UVEnchantmentWidget)
+└── Canvas Panel
+    ├── Text_ItemName           ← bound to OnEnchantmentPanelRefreshed → ItemDisplayName
+    ├── Text_SlotStatus         ← "X / Y Slots Used" from UsedSlots / MaxSlots
+    ├── HBox_AppliedSlots       ← populated in OnEnchantmentPanelRefreshed
+    │   └── [per slot] WBP_EnchantedSlotEntry
+    │       ├── Image_Icon      ← EnchantmentData->EnchantmentIcon
+    │       ├── Text_Name       ← EnchantmentData->DisplayName
+    │       └── Btn_Remove      ← calls SetSelectedAppliedSlot(index) + ConfirmRemove()
+    ├── ScrollBox_Available     ← built from station's AvailableEnchantments array
+    │   └── [per enchant] WBP_EnchantmentListRow
+    │       ├── Image_Icon
+    │       ├── Text_Name + Text_Cost (GoldCost)
+    │       ├── Text_LevelReq   ← grayed if player Enchanting level < RequiredEnchantingLevel
+    │       └── Btn_Select      ← calls SetSelectedEnchantment(EnchantmentID)
+    ├── Button_Confirm          ← calls ConfirmApply(); disabled if !CanAffordSelected()
+    └── Button_Close            ← RemoveFromParent
+```
+
+### STEP A — Create widget Blueprint
+
+1. Content Browser → right-click → Blueprint Class → pick `UVEnchantmentWidget` as parent
+2. Name it `WBP_EnchantmentPanel`
+3. Build the layout tree above in UMG
+
+### STEP B — Wire the enchantment station actor
+
+Each enchantment station in the world (smithy, mage tower, etc.) is a Blueprint actor:
+
+1. Add a component `UVEnchantmentStationComponent` (pure Blueprint — no C++ needed)
+2. Add `TArray<UVEnchantmentData*> AvailableEnchantments` as an editor-assigned property
+3. On `Interact` event:
+   - Create `WBP_EnchantmentPanel` and add to viewport at `EnchantmentWidgetZOrder` (35)
+   - Call `WBP_EnchantmentPanel.ShowEnchantmentsForWeapon(EquippedWeapon)` or `ShowEnchantmentsForArmor(EquippedArmor)` depending on which item the player wants to enchant
+4. Pass the station's `AvailableEnchantments` array to the scroll box builder in `OnEnchantmentPanelRefreshed`
+
+### STEP C — Register DataAssets in BP_DataRegistry
+
+In `BP_DataRegistry::BeginPlay` (after all existing DA registration calls):
+
+```blueprint
+// For each enchantment DataAsset (DA_Enchant_SteelImprint, etc.):
+VEnchantmentSystem::RegisterEnchantmentData(DA_Enchant_SteelImprint)
+VEnchantmentSystem::RegisterEnchantmentData(DA_Enchant_SwiftWeave)
+VEnchantmentSystem::RegisterEnchantmentData(DA_Enchant_IronBinding)
+// ... all enchantment DataAssets
+
+// For each companion bond item recipe:
+VCraftingSystem::RegisterBondItemRecipe("Recipe_KethBondItem", DA_Recipe_KethBondItem)
+VCraftingSystem::RegisterBondItemRecipe("Recipe_SerivaBondItem", DA_Recipe_SerivaBondItem)
+// ... all 8 companion bond recipes (one per companion)
+```
+
+The `RegisterBondItemRecipe` RewardRecipeID must match the `RewardRecipeID` broadcast by `VPersonalQuestTracker::OnPersonalQuestCompleted` for that companion's arc.
+
+### STEP D — Implement BIEs in WBP_EnchantmentPanel
+
+| BIE | Blueprint Action |
+|-----|-----------------|
+| `OnEnchantmentPanelRefreshed(Name, Used, Max)` | Rebuild applied slot entries + available list; update header text and slot counter |
+| `OnEnchantmentConfirmed(Enchantment)` | Play apply animation; show "+EnchantmentName" flash; call `OnEnchantmentPanelRefreshed` logic |
+| `OnEnchantmentFailed(FailReason)` | Show error toast: "Slots Full" / "Already Applied" / "Level Too Low" / "Not Enough Gold" |
+| `OnEnchantmentRemoveConfirmed(RemovedID)` | Play remove animation; update slot display |
+
+**Wiring checklist:**
+- [ ] `WBP_EnchantmentPanel` parent class = `UVEnchantmentWidget`
+- [ ] All 4 BIEs implemented
+- [ ] Station actor passes its `AvailableEnchantments` list to the scroll box
+- [ ] `BP_DataRegistry::BeginPlay` calls `RegisterEnchantmentData` for all DA_Enchant assets
+- [ ] `BP_DataRegistry::BeginPlay` calls `RegisterBondItemRecipe` for all 8 companion bond recipes
+- [ ] `ConfirmApply()` button is disabled (`!CanAffordSelected()`) when player can't afford it
+- [ ] Enchanting level-locked options are shown grayed, not hidden
+- [ ] `VEnchantmentSystem` is accessed via `GetGameInstance → GetSubsystem` (never construct one manually)

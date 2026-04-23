@@ -1293,3 +1293,63 @@ VHUD Blueprint (bound to VBattleManager::OnTurnStarted):
 - Phase dot colors: filled = accent gold (#C8A84B recommended), hollow = dark grey with gold border
 - Pop animation: scale 1.0 → 1.4 → 1.0 over 0.3 s on the newly filled dot
 - NG+ phase (4th dot): appears automatically when `TotalPhases = 4` is set via `SetTotalPhases(4)` in VHUD — no widget changes needed
+
+---
+
+## Flow 21 — Enchantment Apply Chain (Phase 101)
+
+**Trigger:** Player selects an enchantment in WBP_EnchantmentPanel and confirms.
+
+```
+WBP_EnchantmentPanel::ConfirmApply()
+  │
+  ├─ VEnchantmentSystem::CanApplyEnchantment() — validates slots/type/level/gold
+  │
+  ├─ VCurrencyManager::SpendGold(GoldCost)
+  │
+  ├─ VEnchantmentSystem::ApplyEnchantment()
+  │   └─ AppliedEnchantments[ItemKey].Add(EnchantmentAsset)
+  │   └─ Broadcasts OnEnchantmentApplied
+  │
+  ├─ VStatRecalculationSystem::RecalculateAll(Protagonist)
+  │   └─ Stage 2: VEquipmentComponent::GetAggregateStatBonuses()
+  │       └─ VEnchantmentSystem::GetEnchantmentStatBonuses(WeaponFName)
+  │       └─ VEnchantmentSystem::GetEnchantmentStatBonuses(ArmorItemID)
+  │       └─ Returns summed FVEquipmentStatBonuses (base + enhancement + enchantment)
+  │
+  └─ BIE: OnEnchantmentConfirmed(AppliedEnchantment) → Blueprint plays apply animation
+```
+
+**Enchantment stat contribution breakdown:**
+- `EVEnchantmentType::Imprint` → adds to `ATKBonus + MAGBonus`
+- `EVEnchantmentType::Weave` → adds to whichever stat `WeaveStatTag` names (ATK/DEF/MAG/RES/SPD/MaxHP/MaxMP)
+- `EVEnchantmentType::Binding` → adds to `RESBonus`
+
+**To tweak:**
+- Gold cost: set `GoldCost` in the enchantment's DataAsset (DA_Enchant_*)
+- Hired enchanter markup: `EnchantmentHiredEnchanterCostMultiplier` (×2.0 in VGameConstants.h)
+- Max slots per item: set `MaxEnchantmentSlots` (0–3) on each UVWeaponData or UVArmorData DataAsset
+- Hard cap across all items: `EnchantmentMaxSlotsHardCap = 3` in VGameConstants.h
+
+---
+
+## Flow 22 — Bond Recipe Auto-Learn (Phase 101)
+
+**Trigger:** Companion personal quest completes, broadcasting `FOnPersonalQuestCompleted`.
+
+```
+VPersonalQuestTracker::CompletePersonalQuest(CompanionID, RewardRecipeID)
+  └─ Broadcasts OnPersonalQuestCompleted(CompanionID, RewardRecipeID)
+
+VCraftingSystem::HandlePersonalQuestCompleted(CompanionID, RewardRecipeID)
+  │
+  ├─ BondItemRecipeRegistry.Find(RewardRecipeID) → UVRecipeData*
+  │
+  └─ LearnRecipe(RecipeData) → KnownRecipes.Add(RecipeID, RecipeData)
+      └─ Broadcasts OnRecipeLearned(RecipeID)
+          └─ VCraftingMenuWidget refreshes recipe list automatically
+```
+
+**Prerequisite:** `BP_DataRegistry::BeginPlay` must call
+`VCraftingSystem::RegisterBondItemRecipe(RewardRecipeID, DA_Recipe_*)`
+for each companion arc before any personal quest can complete.
