@@ -57,6 +57,7 @@ void UVDialogueWidget::NativeConstruct()
     DialogueManagerRef = DM;
 
     // Bind to dialogue events so we know when to update.
+    DM->OnDialogueStarted.AddDynamic(this, &UVDialogueWidget::HandleOnDialogueStarted);
     DM->OnNodeDisplayed.AddDynamic(this, &UVDialogueWidget::HandleOnNodeDisplayed);
     DM->OnDialogueEnded.AddDynamic(this, &UVDialogueWidget::HandleOnDialogueEnded);
 
@@ -103,6 +104,7 @@ void UVDialogueWidget::NativeDestruct()
     if (DialogueManagerRef.IsValid())
     {
         UVDialogueManager* DM = DialogueManagerRef.Get();
+        DM->OnDialogueStarted.RemoveDynamic(this, &UVDialogueWidget::HandleOnDialogueStarted);
         DM->OnNodeDisplayed.RemoveDynamic(this, &UVDialogueWidget::HandleOnNodeDisplayed);
         DM->OnDialogueEnded.RemoveDynamic(this, &UVDialogueWidget::HandleOnDialogueEnded);
     }
@@ -244,6 +246,16 @@ EVDialogueTone UVDialogueWidget::GetChoiceTone(int32 FilteredChoiceIndex) const
 // ─────────────────────────────────────────────────────────────────────────────
 // DELEGATE HANDLERS
 // ─────────────────────────────────────────────────────────────────────────────
+
+void UVDialogueWidget::HandleOnDialogueStarted(FName DialogueID)
+{
+    // Fire the BIE so Blueprint can animate the panel in and set input mode
+    // before the very first node appears.
+    OnDialogueOpened(DialogueID);
+
+    UE_LOG(LogDialogueWidget, Log,
+        TEXT("VDialogueWidget: Dialogue '%s' opened."), *DialogueID.ToString());
+}
 
 void UVDialogueWidget::HandleOnNodeDisplayed(FName NodeID)
 {

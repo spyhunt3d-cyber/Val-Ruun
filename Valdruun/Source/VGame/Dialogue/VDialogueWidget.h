@@ -148,6 +148,18 @@ public:
     // ─────────────────────────────────────────────────────────────────────
 
     /**
+     * Called once when a dialogue session begins — before the first node is shown.
+     * Blueprint should:
+     *   1. Animate the dialogue panel in (slide up, fade in, etc.).
+     *   2. Disable player movement input / set input mode to Game and UI.
+     *   3. Show any letterbox or cinematic border if desired.
+     *
+     * @param DialogueID  The ID of the dialogue asset that just started.
+     */
+    UFUNCTION(BlueprintImplementableEvent, Category = "Dialogue")
+    void OnDialogueOpened(FName DialogueID);
+
+    /**
      * Called when a new dialogue node begins displaying.
      * Blueprint should:
      *   1. Set the speaker name label text (empty for shadow protagonist).
@@ -280,6 +292,16 @@ private:
     // ─────────────────────────────────────────────────────────────────────
     // DELEGATE HANDLERS (bound in NativeConstruct)
     // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Bound to VDialogueManager::OnDialogueStarted.
+     * Fires the OnDialogueOpened BlueprintImplementableEvent so Blueprint can
+     * animate the panel in and set up input mode before the first node shows.
+     *
+     * @param DialogueID  The ID of the dialogue asset that just started.
+     */
+    UFUNCTION()
+    void HandleOnDialogueStarted(FName DialogueID);
 
     /**
      * Bound to VDialogueManager::OnNodeDisplayed.
