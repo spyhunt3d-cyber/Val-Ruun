@@ -3667,6 +3667,31 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Phase 101 — Enchantment Slot System & Bond Recipe Auto-Learn ──────────
+
+    /**
+     * Maximum enchantment slots a weapon or armor DataAsset may declare.
+     * Clamped in VEnchantmentSystem::CanApplyEnchantment() so no single item can
+     * have more than this many enchantments regardless of the DataAsset value.
+     */
+    static constexpr int32 EnchantmentMaxSlotsHardCap = 3;
+
+    /**
+     * Viewport Z-order for WBP_EnchantmentPanel when added to the player viewport
+     * at an Enchanting station. Below pause menu (40+) and above main HUD (15).
+     */
+    static constexpr int32 EnchantmentWidgetZOrder = 35;
+
+    /**
+     * Gold cost multiplier applied to UVEnchantmentData::GoldCost when the
+     * Enchanting discipline is below RequiredEnchantingLevel (emergency crafting
+     * fee at a hired enchanter NPC — costs 2× the normal fee).
+     * Not used if the player's discipline level meets the requirement.
+     */
+    static constexpr float EnchantmentHiredEnchaterCostMultiplier = 2.0f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
     // ── Phase 100 — Enemy + Boss HP Bar Widgets ───────────────────────────────
 
     /**

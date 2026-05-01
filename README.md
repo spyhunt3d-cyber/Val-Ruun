@@ -106,11 +106,11 @@ cd valdruun
 
 ## Development Approach
 
-**Brenden handles:** Visual elements (sprites, environments, lighting, shaders), audio implementation, Blueprint visual scripting for non-logic elements.
+**Dev handles:** Visual elements (sprites, environments, lighting, shaders), audio implementation, Blueprint visual scripting for non-logic elements.
 
-**Claude Code handles:** All C++ gameplay architecture — combat engine, character systems, save system, quest logic, UI data binding.
+**Claude Code handles:** Most of the C++ gameplay architecture — combat engine, character systems, save system, quest logic, UI data binding.
 
-**Workflow:** Use Claude Code CLI (via UnrealClaude plugin or terminal) for all C++ work. Always read `CLAUDE.md` first for full project context.
+**Workflow:** Use Claude Code CLI (via UnrealClaude plugin or terminal) for finalizing C++ work and compiling. Always read `CLAUDE.md` first for full project context.
 
 ---
 
@@ -227,6 +227,8 @@ cd valdruun
 | 97 | Stat TODO Closure — ClassDataAsset UPROPERTY on VBaseCharacter, difficulty HP scaling, Lv20 class mastery, NullriftStack zone scaling, ApplyStatGrowth via grade table, OriginChoice 4-path switch, VInCombatSkillMenuWidget 3 stubs replaced | ✅ Complete |
 | 98 | Codebase Audit — VStatBreakdownWidget mastery+difficulty display, VActiveBuffPanelWidget VBuffStackManager wiring, VBaseCharacter NG+ cap live, VDungeonZone lock gate + `OnDungeonZoneLocked` BIE, VHalfRaceComponent + VBuffStackManager RecalculateAll hookups | ✅ Complete |
 | 99 | Economy Integration — shop gold wired to VDataRegistry (4 stubs), enemy gold drop through VCurrencyManager, stale HasElementShield() TODO removed | ✅ Complete |
+| 100 | Enemy & Boss HP Bar Widgets — `VEnemyHPBarWidget` floating Screen-space bar via UWidgetComponent on AVEnemyCharacter; `VBossHPBarWidget` full-width viewport bar managed by VHUD Blueprint; `VBattleManager::OnBossHPChanged` delegate | ✅ Complete |
+| 101 | Enchantment Slot System + Bond Recipe Auto-Learn — `UVEnchantmentData` DataAsset, `UVEnchantmentSystem` GameInstanceSubsystem (3 enchantment types: Imprint/Weave/Binding), `UVEnchantmentWidget` UI, stat pipeline integration via `VEquipmentComponent::GetAggregateStatBonuses`, save/load wired in VSaveManager, bond recipe auto-learn via `VCraftingSystem::HandlePersonalQuestCompleted` | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -236,12 +238,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~634 |
+| C++ source files | ~641 |
 | Total lines of C++ | ~183,200 |
-| Game subsystems (UGameInstanceSubsystem) | 52 |
+| Game subsystems (UGameInstanceSubsystem) | 53 |
 | Actor components | 20 |
-| Data asset types (UDataAsset) | 56 |
-| UUserWidget screens | 68 |
+| Data asset types (UDataAsset) | 57 |
+| UUserWidget screens | 69 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 315 |
 
@@ -249,8 +251,8 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 101 — (next pending phase)
-2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
+1. Phase 102 — (next pending phase)
+2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
 5. Populate BP_DataRegistry Blueprint subclass with all DataAssets

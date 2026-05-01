@@ -14,6 +14,9 @@
 // the base weapon/armor numbers in GetAggregateStatBonuses().
 #include "Items/VEquipmentEnhancementSystem.h"
 
+// VEnchantmentSystem contributes enchantment slot bonuses on top of enhancement bonuses.
+#include "Items/VEnchantmentSystem.h"
+
 // VSkillStateTracker and VWeaponSkillTree are on VBaseCharacter subclasses.
 // We find them via component-owner casts rather than hard-coupling here.
 #include "Classes/VSkillStateTracker.h"
@@ -557,6 +560,61 @@ FVEquipmentStatBonuses UVEquipmentComponent::GetAggregateStatBonuses() const
             Bonuses.RESBonus += ES->GetArmorRESEnhancementBonus(ArmorAsset);
             Bonuses.DEFBonus += ES->GetArmorDEFEnhancementBonus(AccessoryAsset);
             Bonuses.RESBonus += ES->GetArmorRESEnhancementBonus(AccessoryAsset);
+        }
+    }
+
+    // ── Enchantment system flat bonuses (Phase 101) ──────────────────────────
+    //
+    // Each equipped item's applied enchantments add flat bonuses via
+    // VEnchantmentSystem::GetEnchantmentStatBonuses(ItemKey).
+    // ItemKey for weapons = DataAsset FName; for armor = VArmorData::ItemID.
+    // Follows the same OwnerCharacter guard as the enhancement system above.
+    if (OwnerCharacter)
+    {
+        UGameInstance* GI = OwnerCharacter->GetGameInstance();
+        UVEnchantmentSystem* EncSys = GI
+            ? GI->GetSubsystem<UVEnchantmentSystem>()
+            : nullptr;
+
+        if (EncSys)
+        {
+            // Weapon enchantment bonuses — keyed by DataAsset FName
+            if (PrimaryWeapon)
+            {
+                FVEquipmentStatBonuses WB = EncSys->GetEnchantmentStatBonuses(PrimaryWeapon->GetFName());
+                Bonuses.ATKBonus += WB.ATKBonus;
+                Bonuses.MAGBonus += WB.MAGBonus;
+            }
+            if (SecondaryWeapon)
+            {
+                FVEquipmentStatBonuses WB = EncSys->GetEnchantmentStatBonuses(SecondaryWeapon->GetFName());
+                Bonuses.ATKBonus += WB.ATKBonus;
+                Bonuses.MAGBonus += WB.MAGBonus;
+            }
+
+            // Armor enchantment bonuses — keyed by VArmorData::ItemID
+            if (UVArmorData* ArmorAsset = GetEquippedArmor(EVEquipmentSlot::Armor))
+            {
+                FVEquipmentStatBonuses AB = EncSys->GetEnchantmentStatBonuses(ArmorAsset->ItemID);
+                Bonuses.ATKBonus    += AB.ATKBonus;
+                Bonuses.DEFBonus    += AB.DEFBonus;
+                Bonuses.MAGBonus    += AB.MAGBonus;
+                Bonuses.RESBonus    += AB.RESBonus;
+                Bonuses.SPDBonus    += AB.SPDBonus;
+                Bonuses.MaxHPBonus  += AB.MaxHPBonus;
+                Bonuses.MaxMPBonus  += AB.MaxMPBonus;
+            }
+            if (UVArmorData* AccessoryAsset = GetEquippedArmor(EVEquipmentSlot::Accessory))
+            {
+                FVEquipmentStatBonuses AB = EncSys->GetEnchantmentStatBonuses(AccessoryAsset->ItemID);
+                Bonuses.ATKBonus    += AB.ATKBonus;
+                Bonuses.DEFBonus    += AB.DEFBonus;
+                Bonuses.MAGBonus    += AB.MAGBonus;
+                Bonuses.RESBonus    += AB.RESBonus;
+                Bonuses.SPDBonus    += AB.SPDBonus;
+                Bonuses.MaxHPBonus  += AB.MaxHPBonus;
+                Bonuses.MaxMPBonus  += AB.MaxMPBonus;
+            }
         }
     }
 

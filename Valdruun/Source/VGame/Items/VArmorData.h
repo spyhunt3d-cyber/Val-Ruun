@@ -164,6 +164,26 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // ENCHANTMENT (Phase 101)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * How many enchantment slots this armor or accessory has (0–3).
+     *
+     * 0 = cannot be enchanted (quest-reward armor, starting gear).
+     * 1 = standard enchantable armor (most buyable pieces).
+     * 2 = crafted or high-tier armor.
+     * 3 = Resonant-tier or unique named armor only.
+     *
+     * VEnchantmentSystem::CanApplyEnchantment() enforces this cap.
+     * Hard-capped at EnchantmentMaxSlotsHardCap (3) in VGameConstants.h.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchantment",
+              meta = (ClampMin = "0", ClampMax = "3"))
+    int32 MaxEnchantmentSlots = 1;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // ECONOMY
     // ─────────────────────────────────────────────────────────────────────
 

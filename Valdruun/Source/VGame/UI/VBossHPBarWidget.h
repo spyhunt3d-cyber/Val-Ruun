@@ -165,7 +165,7 @@ public:
      * @param TotalPhases    Total phase count; 0 if not yet set via SetTotalPhases().
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Boss|HUD")
-    void OnBossPhaseChanged(int32 NewPhaseIndex, int32 TotalPhases);
+    void OnBossPhaseChanged(int32 NewPhaseIndex, int32 InTotalPhases);
 
     /**
      * Rebuild the shield icon row.
@@ -195,7 +195,7 @@ public:
      * @param BossName  Pre-localized boss display name for the label.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Boss|HUD")
-    void OnBossBarShown(FText BossName);
+    void OnBossBarShown(const FText& BossName);
 
     /**
      * Play the bar outro animation.

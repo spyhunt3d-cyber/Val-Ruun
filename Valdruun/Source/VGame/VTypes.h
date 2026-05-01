@@ -291,6 +291,39 @@ enum class EVBattleRow : uint8
 
 
 // =========================================================
+// ENCHANTMENT SYSTEM (Phase 101)
+// =========================================================
+
+/**
+ * EVEnchantmentType
+ *
+ * The three categories of ley-infused enchantments that can be applied to
+ * equipped weapons and armor at an Enchanting station (GDD § 8 — Crafting).
+ *
+ * Imprint  — Weapon augment. Adds flat ATK and/or MAG bonus. May override the
+ *            weapon's element for purely cosmetic purposes (element override in
+ *            damage calculation requires a future VDamageCalculator extension).
+ *
+ * Weave    — Stat-linked. Grants a flat bonus to a single character stat
+ *            (ATK, DEF, RES, SPD, MAG, or MaxHP) while the enchanted piece is
+ *            equipped. Scales with the item's quality tier implicitly (higher-
+ *            tier items accept higher Enchanting-level recipes).
+ *
+ * Binding  — Ley-seal. Provides a flat RES bonus and/or elemental resistance.
+ *            Elemental resistance reduces incoming damage of that element type.
+ *            The resistance float is used by VDamageCalculator when available.
+ */
+UENUM(BlueprintType)
+enum class EVEnchantmentType : uint8
+{
+    None     = 0  UMETA(DisplayName = "None"),
+    Imprint  = 1  UMETA(DisplayName = "Imprint"),   // Weapon augment — ATK/MAG flat bonus
+    Weave    = 2  UMETA(DisplayName = "Weave"),      // Stat-linked — flat bonus to one stat
+    Binding  = 3  UMETA(DisplayName = "Binding"),    // Ley-seal — flat RES + elemental resist
+};
+
+
+// =========================================================
 // SKILL NODE TYPES
 // =========================================================
 

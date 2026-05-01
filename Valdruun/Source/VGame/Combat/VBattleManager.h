@@ -531,6 +531,61 @@ private:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // BLUEPRINT-READABLE CACHED STATE
+    // These are updated in InitiateCombat(), ClearCombatState(), and
+    // whenever the underlying data changes. Blueprint widgets read them
+    // directly off the subsystem — no function call or exec pin needed.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Active party members for this encounter.
+     * Populated in InitiateCombat(), cleared in ClearCombatState().
+     * Blueprint: drag off BattleManager reference → CachedParty pin.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    TArray<TObjectPtr<AVBaseCharacter>> CachedParty;
+
+    /**
+     * Active enemy combatants for this encounter.
+     * Populated in InitiateCombat(), cleared in ClearCombatState().
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    TArray<TObjectPtr<AVBaseCharacter>> CachedEnemies;
+
+    /**
+     * Full turn queue sorted by SPD, index 0 = next to act.
+     * Updated by InitiateCombat() and RefreshTurnOrder().
+     * Blueprint TurnOrderWidget reads this to build portrait cards.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    TArray<TObjectPtr<AVBaseCharacter>> CachedTurnQueue;
+
+    /**
+     * Index into CachedTurnQueue for whose turn it currently is.
+     * Advanced by BeginNextTurn(). Blueprint skill menus read this
+     * to highlight the active character portrait.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    int32 ActiveTurnIndex = 0;
+
+    /**
+     * Weak ref to the shared VMomentumGauge.
+     * Same object as GetMomentumGauge() — exposed here so Blueprint can
+     * read it as a property pin without calling a function.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    TWeakObjectPtr<UVMomentumGauge> CachedMomentumGauge;
+
+    /**
+     * Momentum 0.0–1.0, pre-computed each turn for Blueprint HUD bars.
+     * Updated at the end of NotifyActionResolved() and in ClearCombatState().
+     * Reading this directly is cheaper than calling into VMomentumGauge every tick.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    float CachedMomentumPercent = 0.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // INTERNAL STATE
     // ─────────────────────────────────────────────────────────────────────
 

@@ -205,6 +205,28 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // ENCHANTMENT (Phase 101)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * How many enchantment slots this weapon has (0–3).
+     *
+     * 0 = cannot be enchanted (common starter weapons, enemy-drop junk).
+     * 1 = standard enchantable weapon (most buyable weapons).
+     * 2 = crafted or Silver/Gold-tier weapons.
+     * 3 = Resonant-tier or unique named weapons only.
+     *
+     * VEnchantmentSystem::CanApplyEnchantment() enforces this against the current
+     * number of applied enchantments. Hard-capped at EnchantmentMaxSlotsHardCap (3).
+     *
+     * Assign in the weapon's DataAsset in the UE5 editor.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enchantment",
+              meta = (ClampMin = "0", ClampMax = "3"))
+    int32 MaxEnchantmentSlots = 1;
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // ECONOMY
     // ─────────────────────────────────────────────────────────────────────
 

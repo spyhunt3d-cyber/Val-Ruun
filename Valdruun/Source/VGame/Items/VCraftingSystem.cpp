@@ -1,6 +1,7 @@
 #include "VCraftingSystem.h"
 #include "VInventoryComponent.h"
 #include "VGameConstants.h"
+#include "Quests/VPersonalQuestTracker.h"   // FOnPersonalQuestCompleted delegate
 
 
 // =============================================================================
@@ -13,6 +14,7 @@ void UVCraftingSystem::Initialize(FSubsystemCollectionBase& Collection)
 
     KnownRecipes.Empty();
     DisciplineLevels.Empty();
+    BondItemRecipeRegistry.Empty();
 
     // All three disciplines start at level 1 (Apprentice).
     // Level 5 is Grandmaster  -  the maximum. Constants from VGameConstants.h.
@@ -22,6 +24,30 @@ void UVCraftingSystem::Initialize(FSubsystemCollectionBase& Collection)
                          ValdruunConstants::CraftingDisciplineMinLevel);
     DisciplineLevels.Add(static_cast<uint8>(EVCraftingDiscipline::Enchanting),
                          ValdruunConstants::CraftingDisciplineMinLevel);
+
+    // Bind to VPersonalQuestTracker so bond item recipes are auto-learned when
+    // a companion's personal quest completes and returns a RewardRecipeID.
+    // VPersonalQuestTracker is a GameInstanceSubsystem — safe to access in Initialize()
+    // because subsystem initialization order is declaration-order in the module,
+    // and both subsystems are in the same module. Use DependsOn() if order matters.
+    if (UGameInstance* GI = GetGameInstance())
+    {
+        if (UVPersonalQuestTracker* PQT = GI->GetSubsystem<UVPersonalQuestTracker>())
+        {
+            PQT->OnPersonalQuestCompleted.AddDynamic(this,
+                &UVCraftingSystem::HandlePersonalQuestCompleted);
+
+            UE_LOG(LogTemp, Log,
+                TEXT("UVCraftingSystem: Bound to VPersonalQuestTracker::OnPersonalQuestCompleted "
+                     "for bond recipe auto-learn."));
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("UVCraftingSystem: VPersonalQuestTracker not found — bond recipe auto-learn "
+                     "will not fire. Ensure VPersonalQuestTracker is registered in the GameInstance."));
+        }
+    }
 
     UE_LOG(LogTemp, Log,
         TEXT("UVCraftingSystem: Initialized. All %d disciplines at level %d (Apprentice)."),
@@ -295,6 +321,68 @@ void UVCraftingSystem::RestoreFromSaveData(const TArray<FName>& SavedKnownRecipe
         DisciplineLevels[static_cast<uint8>(EVCraftingDiscipline::AlchemicalBrewing)],
         DisciplineLevels[static_cast<uint8>(EVCraftingDiscipline::Enchanting)],
         SavedKnownRecipes.Num());
+}
+
+
+// =============================================================================
+// BOND ITEM RECIPE AUTO-LEARN (Phase 101 — Gap 1)
+// =============================================================================
+
+void UVCraftingSystem::RegisterBondItemRecipe(FName RewardRecipeID, UVRecipeData* RecipeData)
+{
+    if (RewardRecipeID.IsNone())
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCraftingSystem::RegisterBondItemRecipe — RewardRecipeID is None. "
+                 "Skipping registration."));
+        return;
+    }
+    if (!IsValid(RecipeData))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCraftingSystem::RegisterBondItemRecipe — null RecipeData for ID '%s'. "
+                 "Skipping registration."),
+            *RewardRecipeID.ToString());
+        return;
+    }
+    // Overwrite is intentional — designers may update an assignment in the Blueprint
+    BondItemRecipeRegistry.Add(RewardRecipeID, RecipeData);
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVCraftingSystem: Registered bond recipe '%s' → DataAsset '%s'."),
+        *RewardRecipeID.ToString(), *RecipeData->RecipeID.ToString());
+}
+
+void UVCraftingSystem::HandlePersonalQuestCompleted(FName CompanionID, FName RewardRecipeID)
+{
+    // A personal quest with no recipe reward (RewardRecipeID == NAME_None) is normal —
+    // only some companion arcs grant a bond item crafting recipe. Silently skip.
+    if (RewardRecipeID.IsNone())
+    {
+        return;
+    }
+
+    // Look up the pre-registered DataAsset
+    const TObjectPtr<UVRecipeData>* FoundPtr = BondItemRecipeRegistry.Find(RewardRecipeID);
+    if (!FoundPtr || !IsValid(*FoundPtr))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVCraftingSystem::HandlePersonalQuestCompleted — companion '%s' quest "
+                 "completed with RewardRecipeID '%s', but no DataAsset was registered. "
+                 "Call RegisterBondItemRecipe() from BP_DataRegistry::BeginPlay."),
+            *CompanionID.ToString(), *RewardRecipeID.ToString());
+        return;
+    }
+
+    // LearnRecipe is idempotent — already-known recipes are silently skipped
+    const bool bNewRecipe = LearnRecipe(FoundPtr->Get());
+
+    if (bNewRecipe)
+    {
+        UE_LOG(LogTemp, Log,
+            TEXT("UVCraftingSystem: Bond recipe '%s' learned from companion '%s' quest completion."),
+            *RewardRecipeID.ToString(), *CompanionID.ToString());
+    }
 }
 
 

@@ -321,6 +321,27 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
         EscapeSystem->InitializeCombatants(PartyMembers, EnemyMembers, this);
     }
 
+    // ── Step 8d: Populate Blueprint-readable cached arrays ───────────────────
+    // Split AllCombatants into party and enemy arrays so Blueprint can read them
+    // directly without iterating AllCombatants or calling functions.
+    CachedParty.Reset();
+    CachedEnemies.Reset();
+    for (AVBaseCharacter* C : AllCombatants)
+    {
+        if (C->ActorHasTag(FName("CombatEnemy")))
+        {
+            CachedEnemies.Add(C);
+        }
+        else
+        {
+            CachedParty.Add(C);
+        }
+    }
+    // Expose the momentum gauge and its 0–1 value as readable properties.
+    CachedMomentumGauge  = MomentumGauge;
+    CachedMomentumPercent = 0.0f; // Reset at battle start; updated by each action
+    ActiveTurnIndex       = 0;
+
     // ── Step 9: Bind OnTurnEnded on all combatants ───────────────────────────
     for (AVBaseCharacter* C : AllCombatants)
     {
@@ -339,6 +360,13 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
         {
             SortedForWidget.Add(W.Get());
         }
+    }
+    // Cache the sorted queue as a BlueprintReadOnly array so widgets can read
+    // it directly without going through the delegate or calling a function.
+    CachedTurnQueue.Reset(SortedForWidget.Num());
+    for (AVBaseCharacter* C : SortedForWidget)
+    {
+        CachedTurnQueue.Add(C);
     }
     OnTurnQueueUpdated.Broadcast(SortedForWidget);
 
@@ -413,6 +441,7 @@ void UVBattleManager::BeginNextTurn()
     }
 
     Canon->CurrentTurnIndex = (Canon->CurrentTurnIndex + 1) % QueueSize;
+    ActiveTurnIndex = Canon->CurrentTurnIndex; // Keep BlueprintReadOnly cache in sync
 
     // New round when index wraps to 0.
     if (Canon->CurrentTurnIndex == 0)
@@ -769,6 +798,14 @@ void UVBattleManager::ClearCombatState()
     bCurrentEncounterIsBoss = false;
     CurrentRound = 0;
 
+    // Clear Blueprint-readable cached arrays so stale data is never visible.
+    CachedParty.Reset();
+    CachedEnemies.Reset();
+    CachedTurnQueue.Reset();
+    ActiveTurnIndex       = 0;
+    CachedMomentumGauge.Reset();
+    CachedMomentumPercent = 0.0f;
+
     SetBattleState(EVBattleState::Idle);
 }
 
@@ -821,6 +858,7 @@ void UVBattleManager::NotifyEnemyKilled(AVBaseCharacter* Killer, AVBaseCharacter
     if (MomentumGauge)
     {
         MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnKill);
+        CachedMomentumPercent = MomentumGauge->GetMomentumPercent();
     }
 
     // Notify the killer's own VCombatComponent so it can report to BurstSystem etc.
@@ -847,6 +885,7 @@ void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseChar
     if (MomentumGauge)
     {
         MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnBreak);
+        CachedMomentumPercent = MomentumGauge->GetMomentumPercent();
     }
 
     if (UVCombatComponent* Comp = Attacker->FindComponentByClass<UVCombatComponent>())
@@ -969,6 +1008,13 @@ void UVBattleManager::RefreshTurnOrder()
         }
     }
 
+    // Keep the BlueprintReadOnly cache in sync with the new sort order.
+    CachedTurnQueue.Reset(SortedForWidget.Num());
+    for (AVBaseCharacter* C : SortedForWidget)
+    {
+        CachedTurnQueue.Add(C);
+    }
+
     OnTurnQueueUpdated.Broadcast(SortedForWidget);
 }
 
@@ -990,6 +1036,7 @@ void UVBattleManager::HandleChainDetected(FName ChainID,
     if (MomentumGauge)
     {
         MomentumGauge->AddMomentum(ValdruunConstants::MomentumOnChain);
+        CachedMomentumPercent = MomentumGauge->GetMomentumPercent();
     }
 
     // Notify the attacker's VCombatComponent for burst charge.

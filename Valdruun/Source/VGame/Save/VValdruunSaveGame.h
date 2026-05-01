@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "VTypes.h"
+#include "Items/VEnchantmentSystem.h"   // FVEnchantmentSlotIDs (Phase 101)
 #include "VValdruunSaveGame.generated.h"
 
 
@@ -609,6 +610,31 @@ struct FVCraftingSaveData
     /** Enchanting discipline level (1–5). */
     UPROPERTY(BlueprintReadWrite, Category = "Save")
     int32 EnchantingLevel = 1;
+};
+
+
+/**
+ * FVEnchantmentSaveData
+ *
+ * Applied enchantments for all player-owned equipment items.
+ * Serialized from VEnchantmentSystem. Keyed by item key (weapon DataAsset FName
+ * or armor ItemID), value is the ordered list of applied enchantment IDs.
+ *
+ * Phase 101 — Enchantment Slot System
+ */
+USTRUCT(BlueprintType)
+struct FVEnchantmentSaveData
+{
+    GENERATED_BODY()
+
+    /**
+     * Maps ItemKey → FVEnchantmentSlotIDs (wrapper around TArray<FName>).
+     * ItemKey = UVWeaponData::GetFName() for weapons, UVArmorData::ItemID for armor.
+     * UHT does not allow TArray as a TMap value — FVEnchantmentSlotIDs wraps it.
+     * Empty on new game.
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Save")
+    TMap<FName, FVEnchantmentSlotIDs> EnchantedItems;
 };
 
 
@@ -1325,6 +1351,10 @@ public:
     /** Crafting progression: known recipes and discipline levels. */
     UPROPERTY(BlueprintReadWrite, Category = "Crafting")
     FVCraftingSaveData CraftingData;
+
+    /** Applied enchantments per equipment item. Phase 101. */
+    UPROPERTY(BlueprintReadWrite, Category = "Enchantment")
+    FVEnchantmentSaveData EnchantmentData;
 
 
     // ─────────────────────────────────────────────────────────────────────

@@ -36,6 +36,7 @@
 #include "Codex/VCodexManager.h"
 #include "Economy/VShopBuybackSystem.h"
 #include "Items/VEquipmentEnhancementSystem.h"
+#include "Items/VEnchantmentSystem.h"   // Phase 101 — Enchantment Slot System
 #include "Progression/VNewGamePlusManager.h"
 #include "UI/VTutorialManager.h"
 
@@ -766,6 +767,14 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         EnhSys->SaveToSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
     }
 
+    // ── Enchantment System (Phase 101) ────────────────────────────────────────
+    // Saves applied enchantment IDs per item key (weapon FName or armor ItemID).
+    UVEnchantmentSystem* EncSys = GI->GetSubsystem<UVEnchantmentSystem>();
+    if (EncSys)
+    {
+        EncSys->SaveToSaveData(SaveGame->EnchantmentData.EnchantedItems);
+    }
+
     // ── Protagonist actor data ────────────────────────────────────────────────
     // Collect Level, XP, and shadow state from the live protagonist actor.
     // TActorIterator finds the actor in the current world. There is always exactly
@@ -1154,6 +1163,16 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     if (EnhSys)
     {
         EnhSys->RestoreFromSaveData(SaveGame->ProtagonistData.EquipmentEnhancementLevels);
+    }
+
+    // ── Enchantment System (Phase 101) ────────────────────────────────────────
+    // Restore applied enchantment state. DataAsset registry must be populated by
+    // BP_DataRegistry::BeginPlay() before this is called (registration is idempotent
+    // and happens at game start, before save loading triggers DistributeLoadedData).
+    UVEnchantmentSystem* EncSysLoad = GI->GetSubsystem<UVEnchantmentSystem>();
+    if (EncSysLoad)
+    {
+        EncSysLoad->LoadFromSaveData(SaveGame->EnchantmentData.EnchantedItems);
     }
 
     // ── Protagonist actor data ────────────────────────────────────────────────

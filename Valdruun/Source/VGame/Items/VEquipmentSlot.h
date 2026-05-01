@@ -116,4 +116,11 @@ struct FVEquipmentStatBonuses
      */
     UPROPERTY(BlueprintReadOnly, Category = "Equipment Bonuses")
     float MaxHPBonus = 0.0f;
+
+    /**
+     * Flat MaxMP bonus from accessories (e.g. Aethori Tideband).
+     * Phase 101: populated by Weave enchantments with StatTag = "MaxMP".
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Equipment Bonuses")
+    float MaxMPBonus = 0.0f;
 };

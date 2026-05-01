@@ -279,6 +279,26 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
+    // BOND ITEM RECIPE AUTO-LEARN (Phase 101 — Gap 1)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Register the DataAsset for a bond item crafting recipe so that
+     * HandlePersonalQuestCompleted can look it up by RewardRecipeID when
+     * the companion's personal quest fires the OnPersonalQuestCompleted delegate.
+     *
+     * Call this from BP_DataRegistry::BeginPlay() for each companion bond recipe
+     * (e.g. DA_Recipe_KethBondItem, DA_Recipe_SerivaBondItem, etc.).
+     *
+     * @param RewardRecipeID  The FName ID that VPersonalQuestTracker broadcasts in
+     *                        FOnPersonalQuestCompleted::RewardRecipeID.
+     * @param RecipeData      The DataAsset to learn when that ID is broadcast.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Crafting|Bond Recipes")
+    void RegisterBondItemRecipe(FName RewardRecipeID, UVRecipeData* RecipeData);
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // SAVE / LOAD SUPPORT
     // ─────────────────────────────────────────────────────────────────────
 
@@ -336,4 +356,24 @@ private:
      * @param RecipeID  The recipe to find.
      */
     UVRecipeData* FindKnownRecipe(FName RecipeID) const;
+
+    /**
+     * Registry of bond item recipes, keyed by RewardRecipeID.
+     * Populated by RegisterBondItemRecipe() at startup.
+     * Used by HandlePersonalQuestCompleted() to resolve the DataAsset on demand.
+     */
+    UPROPERTY()
+    TMap<FName, TObjectPtr<UVRecipeData>> BondItemRecipeRegistry;
+
+    /**
+     * Bound to VPersonalQuestTracker::OnPersonalQuestCompleted in Initialize().
+     * When a companion's personal quest completes and returns a RewardRecipeID,
+     * this handler calls LearnRecipe() with the registered DataAsset.
+     * No-op if the RewardRecipeID is NAME_None or not in BondItemRecipeRegistry.
+     *
+     * @param CompanionID     The companion whose personal quest completed.
+     * @param RewardRecipeID  The recipe to learn (empty = no recipe reward).
+     */
+    UFUNCTION()
+    void HandlePersonalQuestCompleted(FName CompanionID, FName RewardRecipeID);
 };
