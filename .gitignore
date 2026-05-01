@@ -71,3 +71,4 @@ Plugins/**/Intermediate/
 .claude/graph-index.json
 .claude/code-map.md
 dev/
+.claude/tsc-cache/
