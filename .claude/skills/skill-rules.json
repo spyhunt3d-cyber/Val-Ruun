@@ -52,6 +52,47 @@
         ],
         "intentPatterns": []
       }
+    },
+    "enchantment": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "scope": "all",
+      "alwaysActivate": false,
+      "filePatterns": [
+        "Valdruun/Source/VGame/Items/VEnchantmentData.*",
+        "Valdruun/Source/VGame/Items/VEnchantmentSystem.*",
+        "Valdruun/Source/VGame/UI/VEnchantmentWidget.*",
+        "Valdruun/Source/VGame/Items/VEquipmentComponent.*"
+      ],
+      "promptTriggers": {
+        "keywords": [
+          "enchantment",
+          "EnchantmentSystem",
+          "EnchantmentData",
+          "Imprint",
+          "Weave",
+          "Binding",
+          "enchantment slot",
+          "VEnchantmentWidget",
+          "uvenchantmentsystem",
+          "subsystem",
+          "uvenchantmentdata",
+          "dataasset",
+          "uvenchantmentwidget",
+          "Valdruun",
+          "Source",
+          "VGame",
+          "Items",
+          "VEnchantmentData",
+          "VEnchantmentSystem",
+          "VEquipmentComponent"
+        ],
+        "intentPatterns": [
+          "(create|update|fix|add|modify|change|debug|refactor|implement|build).*enchantment slot",
+          "enchantment slot.*(create|update|fix|add|modify|change|debug|refactor|implement|build)"
+        ]
+      }
     }
   }
 }

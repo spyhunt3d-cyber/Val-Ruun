@@ -21,6 +21,8 @@ Read this entire file before writing or editing any code.
 ## Skills
 
 - `.claude/skills/base/skill.md` — Core conventions, tech stack, and project structure
+- `.claude/skills/dialogue/skill.md` — VDialogueWidget BIE contract, VDialogueManager delegate lifecycle, Blueprint wiring
+- `.claude/skills/enchantment/skill.md` — Enchantment slot system: UVEnchantmentSystem, UVEnchantmentData, stat pipeline integration
 
 ---
 
