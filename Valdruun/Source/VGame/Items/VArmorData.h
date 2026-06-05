@@ -93,40 +93,99 @@ public:
     // STAT BONUSES
     // ─────────────────────────────────────────────────────────────────────
 
+    // ─────────────────────────────────────────────────────────────────────
+    // STAT BONUSES — Armor (DEF / RES / SPD)
+    // ─────────────────────────────────────────────────────────────────────
+    //
+    // These three stats are primarily used by body armor.
+    // Accessories typically leave these at 0 and use the ATK/MAG/MaxHP/MaxMP
+    // fields below instead.
+
     /**
      * Flat DEF bonus added to the character's DEF stat while this armor is equipped.
      * Consumed by UVEquipmentComponent::GetAggregateStatBonuses() → Stage 2 of
      * UVStatRecalculationSystem, which applies the equipment layer.
+     * Accessories should leave this at 0.
      */
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Armor",
               meta = (ClampMin = "0.0"))
     float DEFBonus = 0.0f;
 
     /**
      * Flat RES bonus added to the character's RES stat while this armor is equipped.
      * RES reduces magical damage and status effect durations (GDD § 4.1).
+     * Light robes may have high RES; heavy plate has low RES.
+     * Accessories should leave this at 0.
      */
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Armor",
               meta = (ClampMin = "0.0"))
     float RESBonus = 0.0f;
 
     /**
-     * Flat SPD bonus (or penalty — can be negative in Blueprint but ClampMin = 0 in editor)
-     * added to the character's SPD stat while this armor is equipped.
-     * Heavy armor may have SPD penalties; light armor may provide a small SPD buff.
+     * Flat SPD bonus added to the character's SPD stat while this armor is equipped.
+     * Heavy armor may leave this at 0 while light armor may add +4–14 SPD.
+     * Can also appear on SPD-focused accessories.
      *
-     * Note: The ClampMin = 0 applies in the editor data asset only. C++ code may still
-     * read negative values if imported via save data or set programmatically — always
-     * clamp at the stat recalculation pipeline level if needed.
+     * Note: ClampMin = 0 applies in the editor data asset only. C++ may still read
+     * negative values if set programmatically — clamp at stat recalculation stage.
      */
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Armor",
               meta = (ClampMin = "0.0"))
     float SPDBonus = 0.0f;
 
+
+    // ─────────────────────────────────────────────────────────────────────
+    // STAT BONUSES — Accessory (ATK / MAG / MaxHP / MaxMP)
+    // ─────────────────────────────────────────────────────────────────────
+    //
+    // These four stats are primarily used by accessories (rings, amulets, talismans).
+    // Body armor should leave these at 0.
+    // Phase 102 — VAllAccessoriesData.h populates these for each accessory.
+
     /**
-     * Minimum character level required to equip this armor.
+     * Flat ATK bonus added while this accessory is equipped.
+     * Used by combat accessories (e.g. BerserkerBand, StrengthBracelet).
+     * Consumed by UVEquipmentComponent::GetAggregateStatBonuses().
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Accessory",
+              meta = (ClampMin = "0.0"))
+    float ATKBonus = 0.0f;
+
+    /**
+     * Flat MAG bonus added while this accessory is equipped.
+     * Used by spellcaster accessories (e.g. ArcaneRing, LeylineAmber).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Accessory",
+              meta = (ClampMin = "0.0"))
+    float MAGBonus = 0.0f;
+
+    /**
+     * Flat MaxHP bonus added while this accessory is equipped.
+     * Increases maximum HP (does NOT restore current HP on equip).
+     * Used by survivability accessories (e.g. GuardianTalisman, MarenCoralRing).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Accessory",
+              meta = (ClampMin = "0.0"))
+    float MaxHPBonus = 0.0f;
+
+    /**
+     * Flat MaxMP bonus added while this accessory is equipped.
+     * Increases maximum MP (does NOT restore current MP on equip).
+     * Used by caster accessories (e.g. EtherBand, LeylineAmber).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats|Accessory",
+              meta = (ClampMin = "0.0"))
+    float MaxMPBonus = 0.0f;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // LEVEL REQUIREMENT
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Minimum character level required to equip this armor or accessory.
      * Enforced by EquipArmor() — attempts below this level are rejected.
-     * 1 = no level requirement (common armor).
+     * 1 = no level requirement (starting/common gear).
      */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stats",
               meta = (ClampMin = "1", ClampMax = "50"))

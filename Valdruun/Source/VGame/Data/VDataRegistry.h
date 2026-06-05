@@ -7,6 +7,7 @@
 // Forward declarations — full includes in VDataRegistry.cpp
 class UVItemData;
 class UVWeaponData;
+class UVArmorData;     // Phase 102 — body armor and accessory DataAssets
 class UVSkillNode;
 class UVQuestData;
 class UVEnemyData;
@@ -14,7 +15,6 @@ class UVNPCData;
 class UVZoneData;
 class UVCompanionData;
 class UVClassBase;
-class UVZoneData;
 
 #include "VDataRegistry.generated.h"
 
@@ -123,6 +123,72 @@ public:
      */
     UFUNCTION(BlueprintCallable, Category = "Data Registry|Items")
     TArray<UVItemData*> GetAllItems() const;
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ARMOR LOOKUP (Phase 102)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Look up a body armor DataAsset by its ItemID.
+     * Returns nullptr and logs a warning if the ID is not registered.
+     *
+     * Use VArmorIDs namespace constants (VAllArmorData.h):
+     *   GetArmor(VArmorIDs::IronBrigandine)
+     *   GetArmor(VArmorIDs::ResonantCitadelArmor)
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Armor")
+    UVArmorData* GetArmor(FName ArmorID) const;
+
+    /**
+     * Get all registered body armor DataAssets.
+     * Used by equipment screens and shop stock generation for armor.
+     * Does NOT include accessories — use GetAllAccessories() for those.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Armor")
+    TArray<UVArmorData*> GetAllArmor() const;
+
+    /**
+     * Get all armor pieces at or below a required level.
+     * Used by shops to filter stock to level-appropriate gear.
+     *
+     * @param MaxLevel  Only return armor with RequiredLevel <= MaxLevel.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Armor")
+    TArray<UVArmorData*> GetArmorByMaxLevel(int32 MaxLevel) const;
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ACCESSORY LOOKUP (Phase 102)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Look up an accessory DataAsset by its ItemID.
+     * Returns nullptr and logs a warning if the ID is not registered.
+     *
+     * Use VAccessoryIDs namespace constants (VAllAccessoriesData.h):
+     *   GetAccessory(VAccessoryIDs::LeylineAmber)
+     *   GetAccessory(VAccessoryIDs::BerserkerBand)
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Accessories")
+    UVArmorData* GetAccessory(FName AccessoryID) const;
+
+    /**
+     * Get all registered accessory DataAssets.
+     * Used by equipment screens and accessory shop stock.
+     * Does NOT include body armor — use GetAllArmor() for those.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Accessories")
+    TArray<UVArmorData*> GetAllAccessories() const;
+
+    /**
+     * Get all accessories at or below a required level.
+     * Used by shops to filter stock to level-appropriate gear.
+     *
+     * @param MaxLevel  Only return accessories with RequiredLevel <= MaxLevel.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Data Registry|Accessories")
+    TArray<UVArmorData*> GetAccessoriesByMaxLevel(int32 MaxLevel) const;
 
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -328,6 +394,26 @@ public:
     TArray<TObjectPtr<UVItemData>> AllItemAssets;
 
     /**
+     * All body armor DataAssets. Populated in BP_DataRegistry with all DA_Armor_* assets.
+     * Count: 33 armor pieces minimum (VAllArmorData.h defines 33 entries).
+     * Only EVEquipmentSlot::Armor assets go here — accessories go in AllAccessoryAssets.
+     * GDD §5.2 Equipment Slots (Armor slot).
+     * Phase 102 — VAllArmorData.h.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Registry|Armor")
+    TArray<TObjectPtr<UVArmorData>> AllArmorAssets;
+
+    /**
+     * All accessory DataAssets. Populated in BP_DataRegistry with all DA_Accessory_* assets.
+     * Count: 21 accessories minimum (VAllAccessoriesData.h defines 21 entries).
+     * Only EVEquipmentSlot::Accessory assets go here — body armor goes in AllArmorAssets.
+     * GDD §5.2 Equipment Slots (Accessory slot).
+     * Phase 102 — VAllAccessoriesData.h.
+     */
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Registry|Accessories")
+    TArray<TObjectPtr<UVArmorData>> AllAccessoryAssets;
+
+    /**
      * All weapon DataAssets. Populated with all DA_Weapon_* assets.
      * Count: 13 weapons × 5 tiers = 65 standard + Runesword variants + 2 specials.
      */
@@ -379,6 +465,20 @@ private:
     /** Indexed on UVItemData::ItemID. Built in Initialize(). */
     TMap<FName, TObjectPtr<UVItemData>>     ItemMap;
 
+    /**
+     * Indexed on UVArmorData::ItemID for body armor assets.
+     * Built from AllArmorAssets in Initialize() via BuildArmorMap().
+     * Phase 102.
+     */
+    TMap<FName, TObjectPtr<UVArmorData>>    ArmorMap;
+
+    /**
+     * Indexed on UVArmorData::ItemID for accessory assets.
+     * Built from AllAccessoryAssets in Initialize() via BuildAccessoryMap().
+     * Phase 102.
+     */
+    TMap<FName, TObjectPtr<UVArmorData>>    AccessoryMap;
+
     /** Indexed on UVWeaponData asset ID (WeaponType + Tier as string). Built in Initialize(). */
     TMap<FName, TObjectPtr<UVWeaponData>>   WeaponMap;
 
@@ -404,7 +504,7 @@ private:
     // INTERNAL HELPERS
     // ─────────────────────────────────────────────────────────────────────────
 
-    /** Builds all 7 lookup maps from the designer-assigned asset arrays. */
+    /** Builds all 9 lookup maps from the designer-assigned asset arrays. */
     void BuildAllMaps();
 
     /** Builds ItemMap from AllItemAssets. Logs duplicates and nulls. */
@@ -427,6 +527,18 @@ private:
 
     /** Builds ZoneMap from AllZoneAssets. */
     void BuildZoneMap();
+
+    /**
+     * Builds ArmorMap from AllArmorAssets (body armor only, ValidSlot == Armor).
+     * Phase 102.
+     */
+    void BuildArmorMap();
+
+    /**
+     * Builds AccessoryMap from AllAccessoryAssets (accessories, ValidSlot == Accessory).
+     * Phase 102.
+     */
+    void BuildAccessoryMap();
 
     /**
      * Validates that the registry is populated with the correct number of assets.
@@ -458,4 +570,16 @@ private:
 
     /** Total zones: 27 overworld + 9 dungeons = 36. VAllZonesData.h. */
     static constexpr int32 ExpectedZoneCount        = 36;
+
+    /**
+     * Total armor pieces: 33 minimum (6 heavy + 6 medium + 6 light + 10 kingdom + 3 special).
+     * VAllArmorData.h. Phase 102.
+     */
+    static constexpr int32 ExpectedArmorMinCount    = 33;
+
+    /**
+     * Total accessories: 21 minimum (6 survival + 4 ATK + 5 MAG + 4 SPD + 3 special).
+     * VAllAccessoriesData.h. Phase 102.
+     */
+    static constexpr int32 ExpectedAccessoryMinCount = 21;
 };

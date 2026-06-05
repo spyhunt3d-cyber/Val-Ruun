@@ -2,9 +2,11 @@
 
 #include "Kismet/GameplayStatics.h"
 
-// Data asset types for map building
+// Data asset types for map building — full includes required in .cpp only.
+// VDataRegistry.h forward-declares all of these to keep compile times low.
 #include "Items/VItemData.h"
 #include "Items/VWeaponData.h"
+#include "Items/VArmorData.h"   // Phase 102 — body armor and accessory DataAssets
 #include "Classes/VSkillNode.h"
 #include "Quests/VQuestData.h"
 #include "AI/VEnemyData.h"
@@ -32,6 +34,8 @@ void UVDataRegistry::Deinitialize()
 {
     // Clear maps to avoid holding stale pointers after the game instance ends.
     ItemMap.Empty();
+    ArmorMap.Empty();      // Phase 102
+    AccessoryMap.Empty();  // Phase 102
     WeaponMap.Empty();
     SkillMap.Empty();
     QuestMap.Empty();
@@ -97,6 +101,105 @@ TArray<UVItemData*> UVDataRegistry::GetAllItems() const
     for (const auto& Pair : ItemMap)
     {
         if (IsValid(Pair.Value))
+        {
+            Result.Add(Pair.Value);
+        }
+    }
+    return Result;
+}
+
+
+// =============================================================================
+// ARMOR LOOKUP  (Phase 102)
+// =============================================================================
+
+UVArmorData* UVDataRegistry::GetArmor(FName ArmorID) const
+{
+    // Look up body armor by ItemID. Logs a warning on miss — callers must null-check.
+    const TObjectPtr<UVArmorData>* Found = ArmorMap.Find(ArmorID);
+    if (!Found || !IsValid(*Found))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVDataRegistry::GetArmor — ArmorID '%s' not found in registry. "
+                 "Assign DA_Armor_%s in BP_DataRegistry."),
+            *ArmorID.ToString(), *ArmorID.ToString());
+        return nullptr;
+    }
+    return *Found;
+}
+
+TArray<UVArmorData*> UVDataRegistry::GetAllArmor() const
+{
+    // Return all valid entries from ArmorMap (body armor only — no accessories).
+    TArray<UVArmorData*> Result;
+    Result.Reserve(ArmorMap.Num());
+    for (const auto& Pair : ArmorMap)
+    {
+        if (IsValid(Pair.Value))
+        {
+            Result.Add(Pair.Value);
+        }
+    }
+    return Result;
+}
+
+TArray<UVArmorData*> UVDataRegistry::GetArmorByMaxLevel(int32 MaxLevel) const
+{
+    // Filter armor to pieces the player can currently equip.
+    // Useful for shops that gate stock by zone chapter level.
+    TArray<UVArmorData*> Result;
+    for (const auto& Pair : ArmorMap)
+    {
+        if (IsValid(Pair.Value) && Pair.Value->RequiredLevel <= MaxLevel)
+        {
+            Result.Add(Pair.Value);
+        }
+    }
+    return Result;
+}
+
+
+// =============================================================================
+// ACCESSORY LOOKUP  (Phase 102)
+// =============================================================================
+
+UVArmorData* UVDataRegistry::GetAccessory(FName AccessoryID) const
+{
+    // Look up an accessory by ItemID. Logs a warning on miss — callers must null-check.
+    const TObjectPtr<UVArmorData>* Found = AccessoryMap.Find(AccessoryID);
+    if (!Found || !IsValid(*Found))
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVDataRegistry::GetAccessory — AccessoryID '%s' not found in registry. "
+                 "Assign DA_Accessory_%s in BP_DataRegistry."),
+            *AccessoryID.ToString(), *AccessoryID.ToString());
+        return nullptr;
+    }
+    return *Found;
+}
+
+TArray<UVArmorData*> UVDataRegistry::GetAllAccessories() const
+{
+    // Return all valid entries from AccessoryMap (accessories only — no body armor).
+    TArray<UVArmorData*> Result;
+    Result.Reserve(AccessoryMap.Num());
+    for (const auto& Pair : AccessoryMap)
+    {
+        if (IsValid(Pair.Value))
+        {
+            Result.Add(Pair.Value);
+        }
+    }
+    return Result;
+}
+
+TArray<UVArmorData*> UVDataRegistry::GetAccessoriesByMaxLevel(int32 MaxLevel) const
+{
+    // Filter accessories to pieces the player can currently equip.
+    TArray<UVArmorData*> Result;
+    for (const auto& Pair : AccessoryMap)
+    {
+        if (IsValid(Pair.Value) && Pair.Value->RequiredLevel <= MaxLevel)
         {
             Result.Add(Pair.Value);
         }
@@ -405,13 +508,15 @@ void UVDataRegistry::ValidateRegistry() const
         }
     };
 
-    CheckCount(ItemMap.Num(),   ExpectedItemCount,      TEXT("Items"));
-    CheckCount(WeaponMap.Num(), ExpectedWeaponMinCount, TEXT("Weapons"));
-    CheckCount(SkillMap.Num(),  ExpectedSkillCount,     TEXT("Skills"));
-    CheckCount(QuestMap.Num(),  ExpectedQuestMinCount,  TEXT("Quests"));
-    CheckCount(EnemyMap.Num(),  ExpectedEnemyMinCount,  TEXT("Enemies"));
-    CheckCount(NPCMap.Num(),    ExpectedNPCMinCount,    TEXT("NPCs"));
-    CheckCount(ZoneMap.Num(),   ExpectedZoneCount,      TEXT("Zones"));
+    CheckCount(ItemMap.Num(),      ExpectedItemCount,         TEXT("Items"));
+    CheckCount(ArmorMap.Num(),     ExpectedArmorMinCount,     TEXT("Armor"));       // Phase 102
+    CheckCount(AccessoryMap.Num(), ExpectedAccessoryMinCount, TEXT("Accessories")); // Phase 102
+    CheckCount(WeaponMap.Num(),    ExpectedWeaponMinCount,    TEXT("Weapons"));
+    CheckCount(SkillMap.Num(),     ExpectedSkillCount,        TEXT("Skills"));
+    CheckCount(QuestMap.Num(),     ExpectedQuestMinCount,     TEXT("Quests"));
+    CheckCount(EnemyMap.Num(),     ExpectedEnemyMinCount,     TEXT("Enemies"));
+    CheckCount(NPCMap.Num(),       ExpectedNPCMinCount,       TEXT("NPCs"));
+    CheckCount(ZoneMap.Num(),      ExpectedZoneCount,         TEXT("Zones"));
 
     if (bAllValid)
     {
@@ -433,6 +538,8 @@ void UVDataRegistry::BuildAllMaps()
 {
     // Build each map type in sequence. Order doesn't matter.
     BuildItemMap();
+    BuildArmorMap();       // Phase 102 — body armor
+    BuildAccessoryMap();   // Phase 102 — accessories
     BuildWeaponMap();
     BuildSkillMap();
     BuildQuestMap();
@@ -577,6 +684,61 @@ void UVDataRegistry::BuildZoneMap()
         ZoneMap.Add(Asset->ZoneID, Asset);
     }
 }
+
+// =============================================================================
+// ARMOR + ACCESSORY MAP BUILDERS  (Phase 102)
+// =============================================================================
+
+void UVDataRegistry::BuildArmorMap()
+{
+    // Index AllArmorAssets into ArmorMap keyed by UVArmorData::ItemID.
+    // ValidSlot check is skipped here — designers are responsible for putting only
+    // Armor-slot assets into AllArmorAssets in BP_DataRegistry.
+    ArmorMap.Empty(AllArmorAssets.Num());
+    for (const TObjectPtr<UVArmorData>& Asset : AllArmorAssets)
+    {
+        if (!IsValid(Asset))
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("UVDataRegistry: Null entry in AllArmorAssets — check BP_DataRegistry."));
+            continue;
+        }
+        if (ArmorMap.Contains(Asset->ItemID))
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("UVDataRegistry: Duplicate ArmorID '%s' in AllArmorAssets."),
+                *Asset->ItemID.ToString());
+            continue;
+        }
+        ArmorMap.Add(Asset->ItemID, Asset);
+    }
+}
+
+void UVDataRegistry::BuildAccessoryMap()
+{
+    // Index AllAccessoryAssets into AccessoryMap keyed by UVArmorData::ItemID.
+    // Same pattern as BuildArmorMap — separate map so GetAllArmor() and
+    // GetAllAccessories() remain distinct without needing a ValidSlot filter at query time.
+    AccessoryMap.Empty(AllAccessoryAssets.Num());
+    for (const TObjectPtr<UVArmorData>& Asset : AllAccessoryAssets)
+    {
+        if (!IsValid(Asset))
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("UVDataRegistry: Null entry in AllAccessoryAssets — check BP_DataRegistry."));
+            continue;
+        }
+        if (AccessoryMap.Contains(Asset->ItemID))
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("UVDataRegistry: Duplicate AccessoryID '%s' in AllAccessoryAssets."),
+                *Asset->ItemID.ToString());
+            continue;
+        }
+        AccessoryMap.Add(Asset->ItemID, Asset);
+    }
+}
+
 
 void UVDataRegistry::ValidateAssetCounts() const
 {

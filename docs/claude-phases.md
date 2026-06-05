@@ -565,3 +565,45 @@ and update the CLAUDE.md archive reference block.
 - `RegisterEnchantmentData()` and `RegisterBondItemRecipe()` must be called from `BP_DataRegistry::BeginPlay` before any save load triggers `LoadFromSaveData`; both registrations are idempotent (safe to call multiple times)
 - `GetEnchantmentStatBonuses()` returns a zeroed `FVEquipmentStatBonuses` for unenchanted items — zero overhead for items with no enchantments
 - Enchantment Remove: removes enchantment permanently, no refund (by design per GDD §5.3); player must re-apply with a new enchantment
+
+---
+
+### Phase 102 — Armor & Accessory Data System
+
+**No new gameplay logic.** Two new data-definition headers, one data-class extension, stat pipeline wiring, and registry support.
+
+**New files (2):**
+- `VAllArmorData.h` (Data/) — 33 body armor definitions; `FVArmorDef` POD struct, `VArmorIDs` FName namespace, `VArmorDefs` default-value namespace; 6 tiers (Iron→Null-forged) × 3 weight classes (heavy/medium/light) + 10 kingdom-flavored pieces + 3 named specials; follows exact `VAllItemsData.h` pattern
+- `VAllAccessoriesData.h` (Data/) — 21 accessory definitions; `FVAccessoryDef` POD struct, `VAccessoryIDs` FName namespace, `VAccessoryDefs` default-value namespace; 4 stat focus categories (survivability/combat/magic/mobility) + 3 high-tier specials
+
+**Extended files (4):**
+- `VArmorData.h` — 4 new UPROPERTY fields in "Stats|Accessory" category: `ATKBonus`, `MAGBonus`, `MaxHPBonus`, `MaxMPBonus` (float, default 0); allows accessories to provide offense/survival bonuses without a separate class; DEF/RES/SPD stay primary armor stats, ATK/MAG/MaxHP/MaxMP are accessory primary stats (but all 7 are valid on any piece)
+- `VEquipmentComponent.cpp` — `GetAggregateStatBonuses()` now reads all 7 stat fields from both Armor and Accessory slots; previously only read DEF/RES/SPD (Phase 77); ATK/MAGBonus are now additive with weapon ATK via the same pipeline; comment block updated to explain hybrid piece support
+- `VDataRegistry.h` — added `UVArmorData` forward declaration; 3 new lookup UFUNCTIONs each for armor and accessories (`GetArmor`, `GetAllArmor`, `GetArmorByMaxLevel`, `GetAccessory`, `GetAllAccessories`, `GetAccessoriesByMaxLevel`); `AllArmorAssets` and `AllAccessoryAssets` TArray<TObjectPtr<>> UPROPERTYs for BP_DataRegistry population; private `ArmorMap` and `AccessoryMap` TMap fields; `BuildArmorMap()` and `BuildAccessoryMap()` private helpers; `ExpectedArmorMinCount = 33` and `ExpectedAccessoryMinCount = 21` validation constants
+- `VDataRegistry.cpp` — added `#include "Items/VArmorData.h"`; `BuildAllMaps()` now calls `BuildArmorMap()` + `BuildAccessoryMap()`; `Deinitialize()` clears both new maps; `ValidateRegistry()` checks both new counts; full implementations for all 6 new lookup methods and both map builders
+
+**Tier stat reference (sell prices are from VArmorDefs / VAccessoryDefs):**
+- Iron (Lv1): Heavy DEF=8, Medium DEF=5/SPD=2, Light DEF=3/SPD=5/RES=4
+- Bronze (Lv8): Heavy DEF=14, Medium DEF=10/SPD=3, Light DEF=6/SPD=6/RES=7
+- Silver (Lv15): Heavy DEF=22, Medium DEF=16/SPD=4, Light DEF=10/SPD=8/RES=12
+- Gold (Lv22): Heavy DEF=34, Medium DEF=26/SPD=5, Light DEF=16/SPD=10/RES=18
+- Resonant (Lv30): Heavy DEF=48, Medium DEF=38/SPD=7, Light DEF=24/SPD=12/RES=26; 2 enchantment slots; light tier gains small MAGBonus
+- Null-forged (Lv40): Heavy DEF=65/MaxHP=80, Medium DEF=52, Light DEF=32/RES=35/MaxMP=50; 3 enchantment slots
+
+**Accessory stat reference:**
+- Iron/Bronze: +8–25 ATK or MAG or MaxHP or MaxMP; +2–4 SPD
+- Silver: +14–22 ATK/MAG, +80 MaxHP, +40 MaxMP
+- Gold: +30–36 ATK/MAG, +120 MaxHP
+- Resonant: LeylineAmber (+45 MAG +50 MaxMP); ResonantOrb (+30 ATK +30 MAG); 2 slots
+- Null-forged: NullforgedFocusSeal (+55 MAG +80 MaxMP); 3 slots; best-in-slot caster
+
+**Editor wiring (required before first playtest with equipment):**
+1. Create `DA_Armor_<ArmorID>` DataAssets for each VArmorIDs entry — assign DEFBonus/RESBonus/SPDBonus per VArmorDefs values; set ValidSlot = Armor
+2. Create `DA_Accessory_<AccessoryID>` DataAssets for each VAccessoryIDs entry — assign ATKBonus/MAGBonus/MaxHPBonus/MaxMPBonus per VAccessoryDefs values; set ValidSlot = Accessory
+3. Open BP_DataRegistry → assign all DA_Armor_* to `AllArmorAssets`; all DA_Accessory_* to `AllAccessoryAssets`
+4. ValidateRegistry() called automatically on PIE start — check Output Log for any count mismatches
+
+IMPORTANT — `GetArmorByMaxLevel()` and `GetAccessoriesByMaxLevel()` use `RequiredLevel <=` (inclusive); shop widgets should call these to filter stock by zone chapter
+IMPORTANT — `VethranMemoryFragment` has `MaxEnchantSlots = 0` and `GoldValue = 0` — it cannot be enchanted and cannot be sold; treat it as a key-item-adjacent accessory (but stored in the accessory slot, not inventory)
+IMPORTANT — `ResonantMysticVestments` has both `MAGBonus = 8` and `MaxMPBonus = 30` — it is the only armor piece with Accessory-category stat bonuses by design; light-armor mage hybrid build support
+IMPORTANT — `NullforgedEternalArmor` has `MaxHPBonus = 80` — it's not an accessory, but the pipeline now reads `MaxHPBonus` on armor too; no special handling needed, both slots read all 7 fields

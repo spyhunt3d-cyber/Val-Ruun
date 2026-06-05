@@ -514,24 +514,42 @@ FVEquipmentStatBonuses UVEquipmentComponent::GetAggregateStatBonuses() const
         Bonuses.ATKBonus += SecondaryWeapon->ATKBonus;
     }
 
-    // ── Armor DEF / RES / SPD bonuses (Phase 77 — VArmorData live) ──────────
+    // ── Armor DEF / RES / SPD / ATK / MAG / MaxHP / MaxMP bonuses ───────────
+    //
+    // Phase 77: Armor slot (body armor) was wired for DEF/RES/SPD.
+    // Phase 102: All seven stat fields are now read for both armor and accessory slots.
+    //   - Body armor uses DEF/RES/SPD; ATK/MAG/MaxHP/MaxMP stay 0.
+    //   - Accessories use ATK/MAG/MaxHP/MaxMP; DEF/RES/SPD stay 0.
+    //   Both paths read all seven fields so designers can make hybrid pieces if needed.
 
-    // Armor slot — check the VArmorData path first (EquipArmor), then the legacy
-    // VItemData path (Equip). Only VArmorData carries stat bonuses; VItemData items
-    // in armor slots contribute 0 stats (they use EquipArmor() going forward).
+    // Armor slot — primary body protection.
     if (UVArmorData* ArmorAsset = GetEquippedArmor(EVEquipmentSlot::Armor))
     {
-        Bonuses.DEFBonus += ArmorAsset->DEFBonus;
-        Bonuses.RESBonus += ArmorAsset->RESBonus;
-        Bonuses.SPDBonus += ArmorAsset->SPDBonus;
+        // Body armor stats: defense-oriented.
+        Bonuses.DEFBonus   += ArmorAsset->DEFBonus;
+        Bonuses.RESBonus   += ArmorAsset->RESBonus;
+        Bonuses.SPDBonus   += ArmorAsset->SPDBonus;
+
+        // Accessory-style stats on armor (rare but supported for unique pieces).
+        Bonuses.ATKBonus   += ArmorAsset->ATKBonus;
+        Bonuses.MAGBonus   += ArmorAsset->MAGBonus;
+        Bonuses.MaxHPBonus += ArmorAsset->MaxHPBonus;
+        Bonuses.MaxMPBonus += ArmorAsset->MaxMPBonus;
     }
 
-    // Accessory slot — same dual-path check.
+    // Accessory slot — rings, amulets, talismans.
     if (UVArmorData* AccessoryAsset = GetEquippedArmor(EVEquipmentSlot::Accessory))
     {
-        Bonuses.DEFBonus += AccessoryAsset->DEFBonus;
-        Bonuses.RESBonus += AccessoryAsset->RESBonus;
-        Bonuses.SPDBonus += AccessoryAsset->SPDBonus;
+        // Accessory stats: offense/magic/survival-oriented.
+        Bonuses.ATKBonus   += AccessoryAsset->ATKBonus;
+        Bonuses.MAGBonus   += AccessoryAsset->MAGBonus;
+        Bonuses.MaxHPBonus += AccessoryAsset->MaxHPBonus;
+        Bonuses.MaxMPBonus += AccessoryAsset->MaxMPBonus;
+
+        // Defense stats on accessories (rare but supported for tanky jewelry).
+        Bonuses.DEFBonus   += AccessoryAsset->DEFBonus;
+        Bonuses.RESBonus   += AccessoryAsset->RESBonus;
+        Bonuses.SPDBonus   += AccessoryAsset->SPDBonus;
     }
 
     // ── Enhancement system flat bonuses (Phase 77 — VEquipmentEnhancementSystem) ─
