@@ -12,6 +12,8 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VTypes.h"                 // EVBattleState, EVElementType, EVStatusEffect
 #include "VBattleManagerData.h"     // FVCombatInitParams
+#include "Combat/VDamageCalculator.h"       // FVDamageResult — needed by NotifyDamageResolved
+#include "Combat/VHitFeedbackComponent.h"   // EVHitType — used in OnDamageDealt delegate
 #include "VBattleManager.generated.h"
 
 // Forward declarations — full headers included in the .cpp.
@@ -85,6 +87,24 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FVOnChainFiredInBattle, FName, Ch
  * @param MaxHP      Boss maximum HP.
  */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FVOnBossHPChanged, float, CurrentHP, float, MaxHP);
+
+/**
+ * Broadcast from NotifyDamageResolved() after damage is resolved and the hit
+ * type is determined. Blueprint VHUD binds this to spawn a pooled
+ * UVDamageNumberWidget and call ShowDamageNumber() on it.
+ *
+ * @param Attacker      The character who dealt damage.
+ * @param Target        The character who received damage.
+ * @param DamageAmount  Resolved FinalDamage rounded to int32.
+ * @param HitType       Hit category — determines colour and animation in Blueprint.
+ * @param ElementUsed   Element of the attack — used to tint the damage number.
+ */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FVOnDamageDealt,
+    AVBaseCharacter*, Attacker,
+    AVBaseCharacter*, Target,
+    int32,            DamageAmount,
+    EVHitType,        HitType,
+    EVElementType,    ElementUsed);
 
 
 // =============================================================================
@@ -211,6 +231,16 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Battle Manager")
     FVOnChainFiredInBattle OnChainFiredInBattle;
 
+    /**
+     * Broadcast from NotifyDamageResolved() after damage and hit type are
+     * resolved. Blueprint VHUD binds this to acquire a pooled
+     * UVDamageNumberWidget and call ShowDamageNumber() with the resolved values.
+     *
+     * Phase 103 — Hit Feedback & Damage Numbers
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Battle Manager")
+    FVOnDamageDealt OnDamageDealt;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // ACTION NOTIFICATION (called by skill effects and damage resolution)
@@ -257,6 +287,34 @@ public:
      */
     UFUNCTION(BlueprintCallable, Category = "Battle Manager")
     void NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseCharacter* Target);
+
+    /**
+     * Notify the battle manager that a damage calculation has resolved.
+     * Call this from VSkillEffectDamage or VSkillEffectHeal AFTER damage is
+     * applied to the target and BEFORE calling NotifyActionResolved().
+     *
+     * This triggers:
+     *   1. VHitFeedbackComponent::TriggerHitFlash() on the target.
+     *   2. OnDamageDealt broadcast so Blueprint VHUD can spawn a pooled
+     *      UVDamageNumberWidget and call ShowDamageNumber() on it.
+     *
+     * NOT the same as NotifyActionResolved() — that handles chain detection
+     * and HP bar refresh. Call BOTH: NotifyDamageResolved first, then
+     * NotifyActionResolved.
+     *
+     * Phase 103 — Hit Feedback & Damage Numbers
+     *
+     * @param DamageResult  Fully resolved FVDamageResult from VDamageCalculator.
+     * @param ElementUsed   Element used by the skill (determines number tint).
+     * @param Attacker      The character who dealt the damage.
+     * @param Target        The character who received the damage.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Battle Manager")
+    void NotifyDamageResolved(
+        const FVDamageResult& DamageResult,
+        EVElementType         ElementUsed,
+        AVBaseCharacter*      Attacker,
+        AVBaseCharacter*      Target);
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -542,14 +600,14 @@ private:
      * Populated in InitiateCombat(), cleared in ClearCombatState().
      * Blueprint: drag off BattleManager reference → CachedParty pin.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     TArray<TObjectPtr<AVBaseCharacter>> CachedParty;
 
     /**
      * Active enemy combatants for this encounter.
      * Populated in InitiateCombat(), cleared in ClearCombatState().
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     TArray<TObjectPtr<AVBaseCharacter>> CachedEnemies;
 
     /**
@@ -557,7 +615,7 @@ private:
      * Updated by InitiateCombat() and RefreshTurnOrder().
      * Blueprint TurnOrderWidget reads this to build portrait cards.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     TArray<TObjectPtr<AVBaseCharacter>> CachedTurnQueue;
 
     /**
@@ -565,7 +623,7 @@ private:
      * Advanced by BeginNextTurn(). Blueprint skill menus read this
      * to highlight the active character portrait.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     int32 ActiveTurnIndex = 0;
 
     /**
@@ -573,7 +631,7 @@ private:
      * Same object as GetMomentumGauge() — exposed here so Blueprint can
      * read it as a property pin without calling a function.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     TWeakObjectPtr<UVMomentumGauge> CachedMomentumGauge;
 
     /**
@@ -581,7 +639,7 @@ private:
      * Updated at the end of NotifyActionResolved() and in ClearCombatState().
      * Reading this directly is cheaper than calling into VMomentumGauge every tick.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache")
+    UPROPERTY(BlueprintReadOnly, Category = "Battle Manager|Cache", meta=(AllowPrivateAccess="true"))
     float CachedMomentumPercent = 0.0f;
 
 

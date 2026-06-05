@@ -38,6 +38,10 @@
 #include "Items/VInventoryComponent.h"  // AttemptEscape() checks for SmokeBomb
 #include "AI/VEnemyCharacter.h"         // Cast<AVEnemyCharacter> for EscapeSystem init
 
+// Phase 103 — Hit Feedback & Damage Numbers
+#include "Combat/VHitFeedbackComponent.h"  // TriggerHitFlash() on the target
+#include "UI/VDamageNumberWidget.h"        // ShowDamageNumber() pool-based widget
+
 // UE5 engine
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -207,7 +211,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     for (TActorIterator<AVBaseCharacter> It(World); It; ++It)
     {
         AVBaseCharacter* Char = *It;
-        if (Char && Char->ActorHasTag(FName("CombatEnemy")) && !AllCombatants.Contains(Char))
+        if (Char && Char->ActorHasTag(ValdruunConstants::CombatEnemyTag) && !AllCombatants.Contains(Char))
         {
             AllCombatants.Add(Char);
         }
@@ -264,7 +268,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     for (AVBaseCharacter* C : AllCombatants)
     {
         // Only party members share the gauge — enemies do not use momentum.
-        if (!C->ActorHasTag(FName("CombatEnemy")))
+        if (!C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
         {
             if (UVCombatComponent* Comp = C->FindComponentByClass<UVCombatComponent>())
             {
@@ -291,7 +295,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
         TArray<AVBaseCharacter*> PartyMembers;
         for (AVBaseCharacter* C : AllCombatants)
         {
-            if (!C->ActorHasTag(FName("CombatEnemy")))
+            if (!C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
             {
                 PartyMembers.Add(C);
             }
@@ -306,7 +310,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
         TArray<AVEnemyCharacter*> EnemyMembers;
         for (AVBaseCharacter* C : AllCombatants)
         {
-            if (C->ActorHasTag(FName("CombatEnemy")))
+            if (C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
             {
                 if (AVEnemyCharacter* E = Cast<AVEnemyCharacter>(C))
                 {
@@ -328,7 +332,7 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
     CachedEnemies.Reset();
     for (AVBaseCharacter* C : AllCombatants)
     {
-        if (C->ActorHasTag(FName("CombatEnemy")))
+        if (C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
         {
             CachedEnemies.Add(C);
         }
@@ -440,55 +444,70 @@ void UVBattleManager::BeginNextTurn()
         return;
     }
 
-    Canon->CurrentTurnIndex = (Canon->CurrentTurnIndex + 1) % QueueSize;
-    ActiveTurnIndex = Canon->CurrentTurnIndex; // Keep BlueprintReadOnly cache in sync
+    // Iterative turn advance — skips stale/invalid slots without recursion.
+    // Recursion would risk a stack overflow if every slot in a 16-combatant queue
+    // were simultaneously stale (all dead mid-queue). We iterate with a bounded
+    // skip counter and call CheckCombatEnd() if the entire queue is exhausted.
+    int32 SkipsRemaining = QueueSize;
 
-    // New round when index wraps to 0.
-    if (Canon->CurrentTurnIndex == 0)
+    while (SkipsRemaining > 0)
     {
-        ++CurrentRound;
-        ChainSystem->ClearEventHistory();
-        UE_LOG(LogTemp, Verbose, TEXT("VBattleManager: Round %d begins."), CurrentRound);
+        --SkipsRemaining;
+
+        Canon->CurrentTurnIndex = (Canon->CurrentTurnIndex + 1) % QueueSize;
+        ActiveTurnIndex = Canon->CurrentTurnIndex; // Keep BlueprintReadOnly cache in sync
+
+        // New round when index wraps to 0.
+        if (Canon->CurrentTurnIndex == 0)
+        {
+            ++CurrentRound;
+            ChainSystem->ClearEventHistory();
+            UE_LOG(LogTemp, Verbose, TEXT("VBattleManager: Round %d begins."), CurrentRound);
+        }
+
+        TWeakObjectPtr<AVBaseCharacter> Next = Canon->TurnQueue[Canon->CurrentTurnIndex];
+        if (!Next.IsValid())
+        {
+            // Slot is stale — character was removed from queue. Advance again.
+            continue;
+        }
+
+        AVBaseCharacter* ActiveChar = Next.Get();
+
+        // Broadcast for camera, banter, enemy telegraph systems.
+        const bool bIsParty = !ActiveChar->ActorHasTag(ValdruunConstants::CombatEnemyTag);
+        OnTurnStarted.Broadcast(ActiveChar, bIsParty);
+
+        if (CachedEventDispatcher)
+        {
+            CachedEventDispatcher->BroadcastTurnBegan(
+                FName(*ActiveChar->GetName()), bIsParty);
+        }
+
+        // Call BeginTurn on the character's own VCombatComponent.
+        // For enemies, VEnemyAIController is bound to OnTurnBegun and will
+        // immediately run SelectSkill(), execute the action, and call EndTurn().
+        // For party members, OnTurnBegun fires so the HUD opens the skill menu.
+        if (UVCombatComponent* Comp = ActiveChar->FindComponentByClass<UVCombatComponent>())
+        {
+            Comp->BeginTurn();
+            return;  // Turn has been handed off — exit cleanly.
+        }
+        else
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("VBattleManager: %s has no VCombatComponent — skipping turn."),
+                *ActiveChar->GetName());
+            // Continue the loop to try the next slot.
+        }
     }
 
-    // Get the next combatant.
-    TWeakObjectPtr<AVBaseCharacter> Next = Canon->TurnQueue[Canon->CurrentTurnIndex];
-    if (!Next.IsValid())
-    {
-        // Slot is stale (character died and was removed from queue by RemoveFromTurnQueue).
-        // Skip forward to the next valid slot.
-        BeginNextTurn();
-        return;
-    }
-
-    AVBaseCharacter* ActiveChar = Next.Get();
-
-    // Broadcast for camera, banter, enemy telegraph systems.
-    const bool bIsParty = !ActiveChar->ActorHasTag(FName("CombatEnemy"));
-    OnTurnStarted.Broadcast(ActiveChar, bIsParty);
-
-    // Broadcast the global per-turn event for Blueprint HUD overlays.
-    if (CachedEventDispatcher)
-    {
-        CachedEventDispatcher->BroadcastTurnBegan(
-            FName(*ActiveChar->GetName()), bIsParty);
-    }
-
-    // Call BeginTurn on the character's own VCombatComponent.
-    // For enemies, their VEnemyAIController is bound to OnTurnBegun and will
-    // immediately run SelectSkill(), execute the action, and call EndTurn().
-    // For party members, OnTurnBegun fires so the HUD opens the skill menu.
-    if (UVCombatComponent* Comp = ActiveChar->FindComponentByClass<UVCombatComponent>())
-    {
-        Comp->BeginTurn();
-    }
-    else
-    {
-        UE_LOG(LogTemp, Warning,
-            TEXT("VBattleManager: %s has no VCombatComponent — skipping turn."),
-            *ActiveChar->GetName());
-        BeginNextTurn();
-    }
+    // Entire queue was exhausted (all slots stale or missing components).
+    // This means combat should resolve — check for a win/loss condition.
+    UE_LOG(LogTemp, Warning,
+        TEXT("VBattleManager: BeginNextTurn exhausted all %d queue slots — calling CheckCombatEnd."),
+        QueueSize);
+    CheckCombatEnd();
 }
 
 void UVBattleManager::HandleTurnEnded(AVBaseCharacter* Character)
@@ -594,7 +613,7 @@ void UVBattleManager::CheckCombatEnd()
         {
             // Only companions (non-enemies, non-protagonist) can be downed.
             // Protagonist is AVProtagonist — we distinguish via bIsDead + party tag.
-            if (!C || C->ActorHasTag(FName("CombatEnemy")))
+            if (!C || C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
             {
                 continue; // Enemies die permanently; skip them
             }
@@ -620,7 +639,7 @@ void UVBattleManager::CheckCombatEnd()
         {
             continue;
         }
-        if (C->ActorHasTag(FName("CombatEnemy")))
+        if (C->ActorHasTag(ValdruunConstants::CombatEnemyTag))
         {
             // Enemies: alive = IsAlive() (no downed state for enemies)
             if (C->IsAlive())
@@ -845,6 +864,69 @@ void UVBattleManager::NotifyActionResolved(EVElementType    ElementUsed,
             EnemyTarget->RefreshHPBar();
         }
     }
+
+}
+
+
+// Phase 103: Called by VSkillEffectDamage and VSkillEffectHeal AFTER the damage
+// result has been resolved. Separate from NotifyActionResolved so the chain
+// detection + HP bar logic stays independent from the visual feedback path.
+void UVBattleManager::NotifyDamageResolved(const FVDamageResult&  DamageResult,
+                                           EVElementType           ElementUsed,
+                                           AVBaseCharacter*        Attacker,
+                                           AVBaseCharacter*        Target)
+{
+    if (!Attacker || !Target)
+    {
+        return;
+    }
+
+    // ── Determine hit type from damage result flags ────────────────────────
+    // Check stagger first: if the target just had all their shields broken
+    // this turn, the Stagger status will already be present.
+    bool bWasStagger = false;
+    if (UVStatusEffectManager* SEM = Target->FindComponentByClass<UVStatusEffectManager>())
+    {
+        bWasStagger = SEM->HasStatusEffect(EVStatusEffect::Stagger);
+    }
+
+    EVHitType HitType = EVHitType::Normal;
+    if (bWasStagger)
+    {
+        // Stagger takes priority — it visually dominates the hit feedback.
+        HitType = EVHitType::Stagger;
+    }
+    else if (DamageResult.bWasWeakness && DamageResult.bWasCritical)
+    {
+        HitType = EVHitType::WeaknessCrit;
+    }
+    else if (DamageResult.bWasWeakness)
+    {
+        HitType = EVHitType::Weakness;
+    }
+    else if (DamageResult.bWasCritical)
+    {
+        HitType = EVHitType::Critical;
+    }
+    else if (DamageResult.bWasResisted)
+    {
+        HitType = EVHitType::Resisted;
+    }
+
+    // ── Trigger material flash on the target ──────────────────────────────
+    // UVHitFeedbackComponent handles the timer-driven intensity lerp and
+    // optional camera shake (bTriggerCameraShake set only on the protagonist).
+    if (UVHitFeedbackComponent* HitComp = Target->FindComponentByClass<UVHitFeedbackComponent>())
+    {
+        HitComp->TriggerHitFlash(HitType);
+    }
+
+    // ── Broadcast for floating damage numbers ─────────────────────────────
+    // Blueprint VHUD binds OnDamageDealt → AcquireFromPool() → ShowDamageNumber().
+    // The pool is managed entirely in Blueprint so C++ stays free of widget
+    // allocation. If no Blueprint is bound, this broadcast is a no-op.
+    int32 FinalDamageInt = FMath::RoundToInt(DamageResult.FinalDamage);
+    OnDamageDealt.Broadcast(Attacker, Target, FinalDamageInt, HitType, ElementUsed);
 }
 
 void UVBattleManager::NotifyEnemyKilled(AVBaseCharacter* Killer, AVBaseCharacter* Dead)

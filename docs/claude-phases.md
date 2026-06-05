@@ -607,3 +607,36 @@ IMPORTANT — `GetArmorByMaxLevel()` and `GetAccessoriesByMaxLevel()` use `Requi
 IMPORTANT — `VethranMemoryFragment` has `MaxEnchantSlots = 0` and `GoldValue = 0` — it cannot be enchanted and cannot be sold; treat it as a key-item-adjacent accessory (but stored in the accessory slot, not inventory)
 IMPORTANT — `ResonantMysticVestments` has both `MAGBonus = 8` and `MaxMPBonus = 30` — it is the only armor piece with Accessory-category stat bonuses by design; light-armor mage hybrid build support
 IMPORTANT — `NullforgedEternalArmor` has `MaxHPBonus = 80` — it's not an accessory, but the pipeline now reads `MaxHPBonus` on armor too; no special handling needed, both slots read all 7 fields
+
+---
+
+### Phase 103 — Hit Feedback & Damage Numbers
+
+**New files (2):**
+- `UVHitFeedbackComponent` (Combat/VHitFeedbackComponent.h/.cpp) — UActorComponent; attach one to every combat character; drives a "HitFlashIntensity" scalar on the character's `UMaterialInstanceDynamic` over `HitFlashTickInterval` (0.033 s) repeating timers; `TriggerHitFlash(EVHitType)` is the single entry point; `CancelHitFlash()` silently resets material on death; `bTriggerCameraShake` (default false) enables camera shake on the protagonist only via `VCameraManager::NotifyHeavyAttackLanded()` / `NotifyStaggerOccurred()`; delegates `OnHitFlashStarted(EVHitType)` + `OnHitFlashEnded` for Blueprint portrait overlays and SFX
+
+**VTypes additions — `EVHitType`:** None, Normal, Weakness, Critical, WeaknessCrit, Resisted, Stagger — defined in `VHitFeedbackComponent.h`
+
+**VGameConstants.h additions (Phase 103 block):** `HitFlashTickInterval` (0.033f); `HitFlashDurationNormal` (0.10f), `HitFlashDurationResisted` (0.08f), `HitFlashDurationWeakness` (0.18f), `HitFlashDurationCritical` (0.18f), `HitFlashDurationWeaknessCrit` (0.26f), `HitFlashDurationStagger` (0.35f); `DamageNumberWidgetZOrder = 20`
+
+**VBattleManager modifications (VBattleManager.h/.cpp):**
+- `FVOnDamageDealt` — new `DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams` (Attacker, Target, DamageAmount int32, HitType EVHitType, ElementUsed EVElementType)
+- `OnDamageDealt` — new `BlueprintAssignable` UPROPERTY; Blueprint VHUD binds this to acquire a pooled `UVDamageNumberWidget` and call `ShowDamageNumber()`
+- `NotifyDamageResolved(const FVDamageResult&, EVElementType, AVBaseCharacter* Attacker, Target)` — new `BlueprintCallable` UFUNCTION; resolves `EVHitType` from `FVDamageResult.bWasWeakness/bWasCritical/bWasResisted` flags plus Stagger status check; calls `TriggerHitFlash()` on target; broadcasts `OnDamageDealt`
+- New includes: `Combat/VHitFeedbackComponent.h` (EVHitType + TriggerHitFlash), `Combat/VDamageCalculator.h` (FVDamageResult), `UI/VDamageNumberWidget.h`
+
+**VDamageNumberWidget.h — ALREADY EXISTS (Phase 55):** Phase 103 wires into it via `OnDamageDealt` delegate; the widget's `ShowDamageNumber()` / `EVDamageNumberType` / `GetElementDisplayColor()` APIs are unchanged; Blueprint pool manager calls `ShowDamageNumber()` when it receives the `OnDamageDealt` broadcast
+
+**Blueprint wiring (Part 22):** VHUD Blueprint
+1. Bind `OnDamageDealt` in `BeginPlay`
+2. Handler: `AcquireFromPool()` → `UVDamageNumberWidget*`; map `EVHitType` → `EVDamageNumberType` (Weakness/Critical/WeaknessCrit → Critical; Resisted → Normal with grey tint; Stagger → Normal with blue tint); call `ShowDamageNumber(DamageAmount, MappedType, ElementUsed)`
+3. `WBP_DamageNumber::OnDamageNumberReady()`: set Canvas Slot position from projected world location of Target actor; play fly-up/fade UMG animation; call `ReturnToPool()` at animation end
+
+**Skill effect wiring:** After `VSkillEffectDamage` calls `VDamageCalculator::CalculateDamage()` and applies the result to the target's HP, it should call:
+  1. `BattleManager->NotifyDamageResolved(Result, ElementUsed, Attacker, Target)` — hit flash + damage number
+  2. `BattleManager->NotifyActionResolved(ElementUsed, StatusApplied, Attacker, Target)` — chain detection + HP bar
+
+IMPORTANT — `NotifyDamageResolved` and `NotifyActionResolved` are TWO separate calls; one does NOT call the other; skill effects must call both in the order above
+IMPORTANT — `EVHitType` is defined in `VHitFeedbackComponent.h` NOT in VTypes.h; include `Combat/VHitFeedbackComponent.h` wherever EVHitType is needed
+IMPORTANT — `bTriggerCameraShake = true` must be set ONLY on the protagonist Blueprint's `VHitFeedbackComponent` — setting it on enemy/companion components would fire shake on every hit in a group fight (nauseating)
+IMPORTANT — `UVDamageNumberWidget::ShowDamageNumber()` is called by Blueprint, NOT by `NotifyDamageResolved`; C++ only broadcasts the delegate; the pool logic stays 100% in Blueprint (Phase 55 design)

@@ -3657,6 +3657,13 @@ namespace ValdruunConstants
      */
     static constexpr float BattleManagerStatusTickDelay = 0.10f;
 
+    /**
+     * Actor tag string used to identify enemy combatants in the world.
+     * All spawned enemy actors must have this tag set at spawn time.
+     * Centralised here to avoid 9+ scattered FName("CombatEnemy") literals.
+     */
+    inline const FName CombatEnemyTag = TEXT("CombatEnemy");
+
     // ── Phase 95 — VBattleManager Downed Window + Inn Rest Scaling ───────────
 
     /**
@@ -3719,6 +3726,34 @@ namespace ValdruunConstants
      * Above base combat HUD elements (15), below skill preview (31) and menus (40+).
      */
     static constexpr int32 BossHPBarWidgetZOrder = 16;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ── Phase 103 — Hit Feedback & Damage Numbers ─────────────────────────────
+
+    /**
+     * How often the hit flash timer ticks (seconds).
+     * 0.033 s ≈ 30 Hz — sufficient for a smooth linear intensity lerp.
+     * All flash durations below should be multiples of this value for clean endings.
+     */
+    static constexpr float HitFlashTickInterval = 0.033f;
+
+    /**
+     * Hit flash durations (seconds) per hit type.
+     * Longer = more dramatic.  Matches VHitFeedbackComponent::GetFlashDurationForType().
+     */
+    static constexpr float HitFlashDurationNormal      = 0.10f;  // quick, clean
+    static constexpr float HitFlashDurationResisted    = 0.08f;  // very brief — de-emphasise
+    static constexpr float HitFlashDurationWeakness    = 0.18f;  // clearly visible
+    static constexpr float HitFlashDurationCritical    = 0.18f;  // clearly visible
+    static constexpr float HitFlashDurationWeaknessCrit = 0.26f; // impactful
+    static constexpr float HitFlashDurationStagger     = 0.35f;  // long — dramatic moment
+
+    /**
+     * Viewport Z-order for the WBP_DamageNumber widget instances.
+     * Above combat HUD elements (15) and boss HP bar (16), below skill preview (31).
+     */
+    static constexpr int32 DamageNumberWidgetZOrder = 20;
 
     // ─────────────────────────────────────────────────────────────────────────
 
