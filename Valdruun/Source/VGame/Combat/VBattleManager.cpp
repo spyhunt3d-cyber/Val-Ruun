@@ -42,6 +42,13 @@
 #include "Combat/VHitFeedbackComponent.h"  // TriggerHitFlash() on the target
 #include "UI/VDamageNumberWidget.h"        // ShowDamageNumber() pool-based widget
 
+// Phase 104 — Weather Combat Modifiers
+// Included here so VBattleManager can call:
+//   1. ResetBattleStartGuard() at the start of each new battle (friend-class access)
+//   2. ApplyWeatherTurnEffects() at the start of each new turn
+#include "Combat/VWeatherCombatModifier.h"
+#include "World/VZoneManager.h"            // GetCurrentZoneID() for ApplyWeatherTurnEffects
+
 // UE5 engine
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -168,6 +175,13 @@ void UVBattleManager::InitiateCombat(const FVCombatInitParams& Params)
 
     bCurrentEncounterIsBoss = Params.bIsBossEncounter;
     CurrentRound = 0;
+
+    // ── Phase 104: Reset the Snow/Blizzard battle-start guard ─────────────────
+    // VWeatherCombatModifier uses a static bool to ensure Snow/Blizzard Slow
+    // fires only once per battle (at turn 1), not every turn.
+    // Resetting it here — before any turns are processed — ensures the first
+    // turn of THIS new battle can apply the Slow correctly.
+    UVWeatherCombatModifier::ResetBattleStartGuard();
 
     // ── Step 1: Collect party members ────────────────────────────────────────
     // Walk actors in the world to find the protagonist and active companions.
@@ -463,6 +477,23 @@ void UVBattleManager::BeginNextTurn()
             ++CurrentRound;
             ChainSystem->ClearEventHistory();
             UE_LOG(LogTemp, Verbose, TEXT("VBattleManager: Round %d begins."), CurrentRound);
+
+            // ── Phase 104: Apply turn-start weather side-effects ──────────────
+            // Fired once per full ATB round (when the queue wraps).
+            //   • Rain/Storm: clears Burn from all combatants.
+            //   • Snow:       applies Slow to grounded combatants (once per battle).
+            //   • Blizzard:   same as Snow but also hits companions.
+            // The ZoneID is read from VZoneManager at the moment of the call so it
+            // reflects any zone transitions that occurred mid-combat.
+            UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+            if (GI)
+            {
+                if (UVZoneManager* ZoneMgr = GI->GetSubsystem<UVZoneManager>())
+                {
+                    const FName CurrentZone = ZoneMgr->GetCurrentZoneID();
+                    UVWeatherCombatModifier::ApplyWeatherTurnEffects(this, CurrentZone, AllCombatants);
+                }
+            }
         }
 
         TWeakObjectPtr<AVBaseCharacter> Next = Canon->TurnQueue[Canon->CurrentTurnIndex];

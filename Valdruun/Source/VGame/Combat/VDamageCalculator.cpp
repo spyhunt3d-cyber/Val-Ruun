@@ -200,7 +200,7 @@ FVDamageResult UVDamageCalculator::CalculateDamage(const FVDamageParams& Params)
 
     // ── Step 8: Assemble final damage ─────────────────────────────────────────
 
-    // Full formula (GDD § 3.1):
+    // Full formula (GDD § 3.1) + Phase 104 weather modifier:
     //   FinalDamage = BaseDamage
     //               × ElementMod
     //               × RowMod
@@ -208,13 +208,20 @@ FVDamageResult UVDamageCalculator::CalculateDamage(const FVDamageParams& Params)
     //               × StaggerMod
     //               × CritMod
     //               × DifficultyMod
+    //               × WeatherMod     (1.0 if no weather; Phase 104)
     Result.FinalDamage = Result.BaseDamage
                        * Result.ElementMultiplier
                        * Result.RowMultiplier
                        * (1.0f - Result.DefenseReduction)
                        * Result.StaggerMultiplier
                        * Result.CritMultiplier
-                       * Params.DifficultyMultiplier;
+                       * Params.DifficultyMultiplier
+                       * Params.WeatherMultiplier;  // Phase 104
+
+    // Store the weather modifier in the result for Blueprint display and
+    // the VSkillPreviewWidget "Weather: +10%" tooltip.
+    Result.WeatherMultiplier    = Params.WeatherMultiplier;
+    Result.bWasWeatherModified  = !FMath::IsNearlyEqual(Params.WeatherMultiplier, 1.0f, 0.001f);
 
     // ── Step 9: Minimum damage clamp ─────────────────────────────────────────
 

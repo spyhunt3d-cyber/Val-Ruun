@@ -640,3 +640,57 @@ IMPORTANT — `NotifyDamageResolved` and `NotifyActionResolved` are TWO separate
 IMPORTANT — `EVHitType` is defined in `VHitFeedbackComponent.h` NOT in VTypes.h; include `Combat/VHitFeedbackComponent.h` wherever EVHitType is needed
 IMPORTANT — `bTriggerCameraShake = true` must be set ONLY on the protagonist Blueprint's `VHitFeedbackComponent` — setting it on enemy/companion components would fire shake on every hit in a group fight (nauseating)
 IMPORTANT — `UVDamageNumberWidget::ShowDamageNumber()` is called by Blueprint, NOT by `NotifyDamageResolved`; C++ only broadcasts the delegate; the pool logic stays 100% in Blueprint (Phase 55 design)
+
+---
+
+### Phase 104 — Weather Combat Modifiers
+
+**New files (2):**
+- `UVWeatherCombatModifier` (Combat/VWeatherCombatModifier.h/.cpp) — stateless utility UObject; all methods are static BlueprintPure/BlueprintCallable; no Tick, no UPROPERTYs; queries `UVWeatherSystem` for zone weather and maps (weather, element) → multiplier per the GDD § 3.1 table; `friend class UVBattleManager` grants access to `ResetBattleStartGuard()`
+
+**Weather → element multiplier table (GDD § 3.1):**
+- Rain: Water ×1.10, Fire ×0.90
+- Storm: Air ×1.10, Fire ×0.90
+- Snow: Ice ×1.10
+- Blizzard: Ice ×1.10 (same bonus as Snow; stronger Slow side-effect)
+- Sandstorm: Earth ×1.10
+- Fog, Clear, Cloudy: ×1.0 (no modifier)
+
+**`FVDamageParams` additions (VDamageCalculator.h):**
+- `float WeatherMultiplier = 1.0f` — set by skill effects calling `GetDamageMultiplier()` before `CalculateDamage()`; defaults to 1.0 so all existing callers are backward compatible
+
+**`FVDamageResult` additions (VDamageCalculator.h):**
+- `bool bWasWeatherModified = false` — true when `WeatherMultiplier` differs from 1.0 by more than 0.001
+- `float WeatherMultiplier = 1.0f` — stores the multiplier for Blueprint tooltip display ("Weather: +10%")
+
+**VDamageCalculator.cpp — Step 8:** Final damage formula now includes `× Params.WeatherMultiplier` (Phase 104); result flags are populated after the multiplication
+
+**VBattleManager.cpp modifications:**
+- Include added: `Combat/VWeatherCombatModifier.h`, `World/VZoneManager.h`
+- `InitiateCombat()`: calls `UVWeatherCombatModifier::ResetBattleStartGuard()` before collecting combatants — resets the Snow/Blizzard Slow once-per-battle guard at the start of each new encounter
+- `BeginNextTurn()` round-wrap block (index == 0): calls `UVWeatherCombatModifier::ApplyWeatherTurnEffects(this, CurrentZoneID, AllCombatants)` via `UVZoneManager::GetCurrentZoneID()`; fires once per full ATB round
+
+**`ApplyWeatherTurnEffects` behavior per weather:**
+- Rain / Storm: clears `EVStatusEffect::Burn` from ALL combatants each round; Storm shares rain's Burn-clear because it "also brings heavy rain"
+- Snow: applies `EVStatusEffect::Slow` (1 stack, 2 turns) to all combatants ONCE per battle (guarded by `bBattleStartWeatherApplied` static bool); non-flying exemption is a TODO for Phase 6 creature traits
+- Blizzard: same as Snow but explicitly extends Slow to companions too (currently same code path until flying flag exists)
+- Fog, Sandstorm, Clear, Cloudy: no turn-start effects
+
+**VGameConstants.h additions (Phase 104 block):**
+`WeatherRainWaterBonus` (1.10f), `WeatherRainFirePenalty` (0.90f), `WeatherStormAirBonus` (1.10f), `WeatherSnowIceBonus` (1.10f), `WeatherSandstormEarthBonus` (1.10f)
+
+**Skill effect call order (VSkillEffectDamage):**
+```
+Params.WeatherMultiplier = UVWeatherCombatModifier::GetDamageMultiplier(
+    this, VZoneManager::GetCurrentZoneID(), AttackElement);
+FVDamageResult Result = UVDamageCalculator::CalculateDamage(Params);
+```
+The multiplier is set on `FVDamageParams` BEFORE calling `CalculateDamage()` — not after.
+
+**VSkillPreviewWidget:** `FVDamageResult::WeatherMultiplier` is available for the "Weather: +10%" tooltip; read `Result.bWasWeatherModified` to decide whether to show the row.
+
+IMPORTANT — `UVWeatherCombatModifier` is a plain `UObject` subclass (not a subsystem, not a component); never store a persistent pointer to it — call static methods directly
+IMPORTANT — `bBattleStartWeatherApplied` is a `static bool` on the class (not per-instance); it is shared across all calls; `ResetBattleStartGuard()` MUST be called at every `InitiateCombat()` start or Snow/Blizzard Slow will never fire after the first encounter in a session
+IMPORTANT — `ResetBattleStartGuard()` is private with `friend class UVBattleManager`; only VBattleManager may call it; do not make it public
+IMPORTANT — Storm gets `Air +10%` (not Water); storm is electrostatic, not watery — it also gets `Fire -10%` because heavy rain accompanies storms
+IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in the GDD table; do NOT add extra modifiers here without updating the GDD § 3.1 reference

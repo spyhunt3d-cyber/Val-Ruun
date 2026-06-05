@@ -119,6 +119,26 @@ struct VGAME_API FVDamageParams
     UPROPERTY(BlueprintReadWrite, Category = "Damage")
     bool bIsPhysical = true;
 
+    // ── Weather modifier (Phase 104) ───────────────────────────────────────
+
+    /**
+     * Elemental bonus or penalty from the current zone's weather condition.
+     * Obtain via UVWeatherCombatModifier::GetDamageMultiplier(World, ZoneID, Element).
+     *
+     * Examples:
+     *   Rain  + Water attack  → 1.10 (+10% bonus)
+     *   Rain  + Fire  attack  → 0.90 (-10% penalty)
+     *   Snow  + Ice   attack  → 1.10
+     *   Storm + Air   attack  → 1.10
+     *   Clear / Cloudy / Fog  → 1.0  (no modifier)
+     *
+     * Default is 1.0 — skipping the lookup leaves the result unchanged.
+     * Call UVWeatherCombatModifier::GetDamageMultiplier() in VSkillEffectDamage
+     * BEFORE calling CalculateDamage().
+     */
+    UPROPERTY(BlueprintReadWrite, Category = "Damage")
+    float WeatherMultiplier = 1.0f;
+
     // ── Difficulty ─────────────────────────────────────────────────────────
 
     /**
@@ -227,6 +247,24 @@ struct VGAME_API FVDamageResult
      */
     UPROPERTY(BlueprintReadOnly, Category = "Damage Result")
     bool bWasTrueDamage = false;
+
+    /**
+     * True if a weather modifier (not 1.0) was applied to this hit.
+     * Blueprint HUD can use this to show a small weather icon next to the
+     * damage number (e.g. a rain drop when Water hits in Rain weather).
+     * Phase 104 — Weather Combat Modifiers.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Damage Result")
+    bool bWasWeatherModified = false;
+
+    /**
+     * The actual WeatherMultiplier that was applied.
+     * 1.0 when no weather modifier was active.
+     * Stored so Blueprint VSkillPreviewWidget can show "Weather: +10%" tooltip.
+     * Phase 104 — Weather Combat Modifiers.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Damage Result")
+    float WeatherMultiplier = 1.0f;
 };
 
 

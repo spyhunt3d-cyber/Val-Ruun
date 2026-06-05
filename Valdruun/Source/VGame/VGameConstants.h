@@ -3757,4 +3757,38 @@ namespace ValdruunConstants
 
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Phase 104 — Weather Combat Modifiers ──────────────────────────────────
+
+    /**
+     * Damage multiplier applied to Water attacks during Rain weather.
+     * +10% matches GDD § 3.1 weather table.
+     */
+    static constexpr float WeatherRainWaterBonus = 1.10f;
+
+    /**
+     * Damage multiplier applied to Fire attacks during Rain or Storm weather.
+     * -10% — rain suppresses fire-based attacks.
+     */
+    static constexpr float WeatherRainFirePenalty = 0.90f;
+
+    /**
+     * Damage multiplier applied to Air attacks during Storm weather.
+     * +10% — electric storms amplify wind/lightning magic.
+     */
+    static constexpr float WeatherStormAirBonus = 1.10f;
+
+    /**
+     * Damage multiplier applied to Ice attacks during Snow or Blizzard weather.
+     * +10% — cold air amplifies frost-based attacks.
+     */
+    static constexpr float WeatherSnowIceBonus = 1.10f;
+
+    /**
+     * Damage multiplier applied to Earth attacks during Sandstorm weather.
+     * +10% — airborne grit amplifies earth/sand magic.
+     */
+    static constexpr float WeatherSandstormEarthBonus = 1.10f;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
 } // namespace ValdruunConstants
