@@ -1353,3 +1353,59 @@ VCraftingSystem::HandlePersonalQuestCompleted(CompanionID, RewardRecipeID)
 **Prerequisite:** `BP_DataRegistry::BeginPlay` must call
 `VCraftingSystem::RegisterBondItemRecipe(RewardRecipeID, DA_Recipe_*)`
 for each companion arc before any personal quest can complete.
+
+---
+
+## Flow 23 — Combat Speed Change Chain (Phase 106)
+
+**Trigger:** Player presses the speed button (or calls `CycleSpeed()` on VBattleManager/VCombatSpeedWidget).
+
+```
+Player presses SpeedButton (WBP_CombatSpeedWidget)
+  │
+  ├── CycleSpeed() called
+  │     ├── VGameSpeedManager::GetRawMultiplier(Combat) → current raw speed
+  │     ├── Find next step in CombatSpeedSteps[] (1.0→2.0→3.0→1.0)
+  │     └── VGameSpeedManager::SetSpeedMultiplier(Combat, NextSpeed)
+  │           │
+  │           └── OnGameSpeedChanged.Broadcast(Combat, NewEffectiveMultiplier)
+  │                 │
+  │                 ├── VCombatSpeedWidget::HandleGameSpeedChanged
+  │                 │     ├── (no lock transition) → no BIE fires
+  │                 │     ├── OnSpeedChanged(NewMultiplier) BIE → label refresh
+  │                 │     └── OnCombatSpeedChanged.Broadcast(NewMultiplier)
+  │                 │
+  │                 └── (any other OnGameSpeedChanged listeners — e.g. VAnimationStateComponent)
+  │
+  └── New speed is stored — takes effect from the NEXT SetTimer call in VBattleManager
+        │
+        └── Next HandleTurnEnded() fires:
+              ├── ChainCheckDelay = BattleManagerChainCheckDelay / CombatSpeed
+              └── StatusTickDelay = BattleManagerStatusTickDelay / CombatSpeed
+              (Both clamped to CombatSpeedMinDelay = 0.05s)
+```
+
+**Locked Moment Sub-flow (e.g. boss phase transition starts):**
+
+```
+VBossCharacter::ExecutePhaseTransition()
+  └── VGameSpeedManager::NotifyLockedMomentStarted("BossPhaseTransition")
+        └── OnGameSpeedChanged.Broadcast(Combat, 1.0)  ← effective is now forced to 1.0
+              └── VCombatSpeedWidget::HandleGameSpeedChanged
+                    ├── bIsLockedNow = true, bWasLockedLastFrame = false
+                    ├── OnSpeedLocked() BIE → button dimmed
+                    └── OnSpeedChanged(1.0) → label shows "1×" during lock
+
+Lock ends:
+VBossCharacter (or caller) → NotifyLockedMomentEnded("BossPhaseTransition")
+  └── OnGameSpeedChanged.Broadcast(Combat, PlayerRawSpeed)  ← effective resumes
+        └── VCombatSpeedWidget::HandleGameSpeedChanged
+              ├── bIsLockedNow = false, bWasLockedLastFrame = true
+              ├── OnSpeedUnlocked() BIE → button restored
+              └── OnSpeedChanged(PlayerRawSpeed) → label shows "2×" or "3×" again
+```
+
+**Key rules:**
+- Speed changes take effect on the NEXT timer set, not mid-timer — changing from 1× to 2× mid-chain-check does not accelerate the current check; it affects the next turn
+- During a lock, `SetSpeedMultiplier()` still saves the new raw value, but `GetEffectiveMultiplier()` returns 1.0 — so queuing up a speed change during Burst Phase works correctly
+- `NotifyLockedMomentStarted` is re-entrant (counter-based); speed only resumes when ALL locks end

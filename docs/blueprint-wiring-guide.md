@@ -11401,3 +11401,94 @@ For Each Loop  (over ShopInventory array)
 
 ---
 
+
+---
+
+## Part 23 — Combat Speed Toggle (WBP_CombatSpeedWidget) — Phase 106
+
+### Overview
+
+`WBP_CombatSpeedWidget` is a small button on the combat HUD that cycles combat
+speed between 1×, 2×, and 3×. C++ owns all logic; Blueprint owns the visual
+presentation (label text, button animation, lock dimming).
+
+Add the widget to the combat HUD Blueprint at ZOrder **18** (`CombatSpeedWidgetZOrder`).
+
+---
+
+### UMG Designer Layout
+
+```
+[CanvasPanel]
+  └── [Button] SpeedButton  (anchor: top-right corner — suggested position)
+        └── [HorizontalBox]
+              ├── [Image] SpeedIcon        (clock/lightning icon — optional)
+              └── [TextBlock] SpeedLabel   (text: "1×", font: Bold, size 18)
+```
+
+Suggested button size: 80×40px. Add a dimmed/lock overlay if desired for locked moments.
+
+---
+
+### STEP A — Set Up the Widget
+
+1. Create `WBP_CombatSpeedWidget` as a Blueprint subclass of `UVCombatSpeedWidget`.
+2. Add it to the combat HUD Blueprint in `BeginPlay`:
+   ```
+   Create Widget (WBP_CombatSpeedWidget) → Add to Viewport (ZOrder: 18)
+   Store reference as CombatSpeedWidgetRef
+   ```
+3. The widget caches `VGameSpeedManager` and fires `OnSpeedChanged(1.0)` in `NativeConstruct`
+   — no additional setup needed; the label shows "1×" immediately.
+
+---
+
+### STEP B — Bind the Button
+
+In `WBP_CombatSpeedWidget` Graph:
+
+1. Select `SpeedButton` in the Designer.
+2. Add `OnClicked` binding → call `CycleSpeed()` (no arguments).
+3. Optionally bind a controller input action (e.g. `IA_CycleSpeed`) in the level Blueprint:
+   ```
+   Enhanced Input → IA_CycleSpeed triggered → Get CombatSpeedWidgetRef → CycleSpeed()
+   ```
+
+---
+
+### STEP C — Override BIEs
+
+Override all three Blueprint Implementable Events in `WBP_CombatSpeedWidget`:
+
+**`OnSpeedChanged(NewMultiplier)`:**
+```
+GetSpeedDisplayText() → Set Text (SpeedLabel)
+Play Button "tick" animation (brief scale pulse — optional)
+```
+
+**`OnSpeedLocked()`:**
+```
+SpeedButton → Set IsEnabled (false)
+SpeedLabel → Set ColorAndOpacity (dim gray, alpha 0.5)
+```
+
+**`OnSpeedUnlocked()`:**
+```
+SpeedButton → Set IsEnabled (true)
+SpeedLabel → Set ColorAndOpacity (white, alpha 1.0)
+OnSpeedChanged(GetCurrentSpeedMultiplier())  ← refresh label after lock ends
+```
+
+---
+
+### STEP D — Wiring Checklist
+
+- [ ] `WBP_CombatSpeedWidget` created as subclass of `UVCombatSpeedWidget`
+- [ ] Added to combat HUD at ZOrder 18
+- [ ] `SpeedButton` OnClicked → `CycleSpeed()`
+- [ ] `OnSpeedChanged` overridden → updates `SpeedLabel` text
+- [ ] `OnSpeedLocked` overridden → dims button
+- [ ] `OnSpeedUnlocked` overridden → restores button + refreshes label
+- [ ] **Do NOT** call `VGameSpeedManager::SetSpeedMultiplier()` directly from
+      Blueprint — always route through `CycleSpeed()` or the widget to maintain
+      consistent step progression
