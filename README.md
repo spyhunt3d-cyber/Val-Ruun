@@ -25,7 +25,7 @@ Valdruun is a single-player narrative RPG featuring:
 valdruun/
 ├── docs/
 │   ├── game-bible/              Full design documentation (5 documents)
-│   └── claude-phases.md         Per-phase implementation notes
+│   └── phases.md                Per-phase implementation notes
 ├── Valdruun/                    UE5 project root (.uproject lives here)
 │   ├── Source/
 │   │   ├── VGame/               C++ module — compiled by UBT into VGame.so
@@ -58,9 +58,7 @@ valdruun/
 │   ├── Content/                 UE5 assets (Blueprints, Maps, Audio, Sprites)
 │   ├── Config/                  UE5 configuration files
 │   └── Plugins/
-│       ├── UnrealClaude/        Claude Code MCP integration for the editor
 │       └── SpinePlugin/         2D skeletal animation runtime
-├── CLAUDE.md                    Claude Code project context (read first)
 └── ARCHITECTURE.md              Full engineering specification
 ```
 
@@ -84,15 +82,7 @@ All documents are in `docs/game-bible/`:
 
 ### Prerequisites
 - Unreal Engine 5.7 — [Download from Epic Games Launcher](https://www.unrealengine.com)
-- Node.js >= 18.0.0 — for UnrealClaude MCP bridge
 - Git
-
-### UnrealClaude Plugin (Claude Code inside UE5 Editor)
-```bash
-git clone https://github.com/Natfii/UnrealClaude.git
-# Follow installation instructions at:
-# https://github.com/Natfii/UnrealClaude
-```
 
 ### First Time Setup
 ```bash
@@ -107,9 +97,7 @@ cd valdruun
 
 **Dev handles:** Visual elements (sprites, environments, lighting, shaders), audio implementation, Blueprint visual scripting for non-logic elements.
 
-**Claude Code handles:** Most of the C++ gameplay architecture — combat engine, character systems, save system, quest logic, UI data binding.
-
-**Workflow:** Use Claude Code CLI (via UnrealClaude plugin or terminal) for finalizing C++ work and compiling. Always read `CLAUDE.md` first for full project context.
+**C++ gameplay architecture** — combat engine, character systems, save system, quest logic, UI data binding — is AI-assisted and human-reviewed.
 
 ---
 
@@ -118,7 +106,7 @@ cd valdruun
 - [x] Game bible documentation complete
 - [x] Repository structure initialized
 - [x] UE5 project created
-- [x] UnrealClaude plugin installed
+- [x] Editor plugin installed
 
 ### Phase Progress
 
