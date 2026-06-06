@@ -66,9 +66,7 @@ Plugins/**/Intermediate/
 # Cache files for the editor to use
 **/DerivedDataCache/
 
-# aspens graph artifacts (generated — do not commit)
-.claude/graph.json
-.claude/graph-index.json
-.claude/code-map.md
+# Claude Code internal folder — never commit this
+.claude/
+
 dev/
-.claude/tsc-cache/
