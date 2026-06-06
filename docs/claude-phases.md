@@ -738,3 +738,46 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `NullbarkTreant` in Lumaveth has `NullShieldLayers = 1` (Light shield) — breaking it requires a Shadow skill; this is intentional for encounter design variety
 - IMPORTANT — Noxvael enemies have `bHasPhases = false` — espionage-themed encounters end quickly (no drawn-out multi-phase fights); GDD espionage combat design principle
 - IMPORTANT — All 30 new enemies follow the same `FVEnemyDef` POD struct field order as Phase 92 entries; `VAllEnemiesData.h` was not restructured, only appended
+
+---
+
+### Phase 106 — Combat Speed Toggle
+
+**New files (2):**
+- `UVCombatSpeedWidget` (UI/VCombatSpeedWidget.h/.cpp) — Abstract UUserWidget; small battle HUD button that cycles combat speed between 1×, 2×, and 3×; ZOrder 18 (`CombatSpeedWidgetZOrder`)
+
+**VCombatSpeedWidget interface:**
+- `CycleSpeed()` BlueprintCallable — advances through CombatSpeedSteps[] (1.0→2.0→3.0→1.0), calls `VGameSpeedManager::SetSpeedMultiplier(Combat, NextSpeed)`; reads raw multiplier so cycles during locked moments queue up the next speed correctly
+- `GetCurrentSpeedMultiplier()` BlueprintPure — returns effective multiplier (1.0 during locks regardless of player setting)
+- `GetSpeedDisplayText()` BlueprintPure — returns `FText` "1×", "2×", or "3×" for Blueprint label binding
+- `IsSpeedLocked()` BlueprintPure — true during boss phase transitions, Burst Phase, Sevenfold Motif, etc.
+- `OnCombatSpeedChanged(NewMultiplier)` BlueprintAssignable delegate — external systems can bind without polling
+- BIEs: `OnSpeedChanged(NewMultiplier)`, `OnSpeedLocked()`, `OnSpeedUnlocked()` — Blueprint overrides for label refresh, button dim, and lock indicator
+- `NativeConstruct()` caches VGameSpeedManager and binds `HandleGameSpeedChanged` to `OnGameSpeedChanged`; fires `OnSpeedChanged` immediately so the label is correct on first frame
+- `NativeDestruct()` unbinds `HandleGameSpeedChanged` before destruction to prevent stale-pointer callbacks
+- `bWasLockedLastFrame` private bool — detects lock-state transitions to fire the right BIE (OnSpeedLocked vs OnSpeedUnlocked vs OnSpeedChanged)
+
+**VBattleManager modifications (VBattleManager.h/.cpp):**
+- New forward decl: `class UVGameSpeedManager;`
+- New `CycleSpeed()` BlueprintCallable — convenience wrapper over `VGameSpeedManager::SetSpeedMultiplier(Combat, ...)` for Blueprint bindings that have a BattleManager ref but not a SpeedManager ref; reads raw multiplier to cycle correctly during locks
+- New `GetCombatSpeedMultiplier()` BlueprintPure — returns effective multiplier via VGameSpeedManager; returns 1.0 if unavailable; lets Blueprint speed widgets read from BattleManager without an extra subsystem ref
+- `HandleTurnEnded()` — `ChainCheckTimerHandle` delay now computed as `BattleManagerChainCheckDelay / CombatSpeed`, clamped to `CombatSpeedMinDelay`; same for `StatusTickTimerHandle` with `BattleManagerStatusTickDelay / CombatSpeed`; speed read fresh on every timer set so it reflects mid-combat speed changes immediately; separate local vars (`CombatSpeedForStatus`) to keep reads explicit and avoid accidental sharing
+- Include added: `Core/VGameSpeedManager.h`
+
+**VGameConstants.h additions (Phase 106 block):**
+- `CombatSpeedSteps[3] = { 1.0f, 2.0f, 3.0f }` — constexpr array of valid cycle values; VCombatSpeedWidget and VBattleManager::CycleSpeed() both iterate this array
+- `CombatSpeedStepCount = 3` — avoids magic numbers at call sites
+- `CombatSpeedWidgetZOrder = 18` — above enemy HP bars (16), below skill preview (31)
+
+**Blueprint wiring:**
+1. Add `WBP_CombatSpeedWidget` to the combat HUD at ZOrder 18 (corner placement, e.g. top-right)
+2. In `BeginPlay`: call `InitialRefresh()` or just rely on `NativeConstruct` firing `OnSpeedChanged(1.0)`
+3. Bind a Button `OnClicked` → `CycleSpeed()` (or map to an input action for controller)
+4. Override `OnSpeedChanged(NewMultiplier)` → set button label text to `GetSpeedDisplayText()`
+5. Override `OnSpeedLocked()` → set button `IsEnabled = false`, apply dimmed brush
+6. Override `OnSpeedUnlocked()` → set button `IsEnabled = true`, restore brush; call `OnSpeedChanged(GetCurrentSpeedMultiplier())` to refresh label
+
+- IMPORTANT — `CycleSpeed()` reads the raw multiplier (not effective) so cycling during a locked moment (boss phase, Burst Phase) correctly queues the next speed; the new setting takes effect when the lock ends via `OnGameSpeedChanged`
+- IMPORTANT — `VGameSpeedManager::SetSpeedMultiplier(Combat, 3.0)` is valid — 3.0 is in the allowed set for the Combat context (defined in VGameSpeedManager's `ValidateSpeedValue()`); do NOT pass 4.0 or other values
+- IMPORTANT — Both `ChainCheckTimerHandle` and `StatusTickTimerHandle` delays are now divided by the speed multiplier; they are already clamped to `CombatSpeedMinDelay (0.05s)` so they never reach zero even at extreme values
+- IMPORTANT — `GetCombatSpeedMultiplier()` returns the EFFECTIVE multiplier (1.0 during locks); use `VGameSpeedManager::GetRawMultiplier(Combat)` if you need what the player has set regardless of lock state

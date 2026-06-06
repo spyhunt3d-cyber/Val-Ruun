@@ -233,6 +233,7 @@ cd valdruun
 | 103 | Hit Feedback & Damage Numbers — `UVHitFeedbackComponent` (per-character hit flash via material parameter lerp), `EVHitType` enum (Normal/Weakness/Critical/WeaknessCrit/Resisted/Stagger), `VBattleManager::OnDamageDealt` BlueprintAssignable delegate, `NotifyDamageResolved()` resolves hit type + triggers flash + broadcasts to Blueprint pool | ✅ Complete |
 | 104 | Weather Combat Modifiers — `UVWeatherCombatModifier` stateless utility, GDD §3.1 weather×element table (Rain Water+10%/Fire-10%, Storm Air+10%/Fire-10%, Snow/Blizzard Ice+10%, Sandstorm Earth+10%), `FVDamageParams::WeatherMultiplier` field wired into VDamageCalculator Step 8, `ApplyWeatherTurnEffects` fires Rain Burn-clear and Snow/Blizzard Slow at battle start | ✅ Complete |
 | 105 | Enemy Content Expansion — 30 new field enemies across 8 kingdoms (Traderna, Aethori, Rimvael, Embral, Durmghal, Lumaveth, Ferakhul, Noxvael, Selmyra); E/D/C/B tier; stat budgets follow Phase 92 tier reference; fills mid-game encounter gaps | ✅ Complete |
+| 106 | Combat Speed Toggle — UVCombatSpeedWidget HUD button cycles 1×/2×/3× combat speed; VBattleManager timer delays scaled by multiplier; CycleSpeed()/GetCombatSpeedMultiplier() UFUNCTIONs; locked-moment override via VGameSpeedManager | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -242,12 +243,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~647 |
-| Total lines of C++ | ~185,100 |
+| C++ source files | ~649 |
+| Total lines of C++ | ~185,400 |
 | Game subsystems (UGameInstanceSubsystem) | 53 |
 | Actor components | 21 |
 | Data asset types (UDataAsset) | 57 |
-| UUserWidget screens | 69 |
+| UUserWidget screens | 70 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 348 |
 
@@ -255,7 +256,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 106 — Combat Speed Toggle (next pending phase)
+1. Phase 107 — Quest Waypoint System (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

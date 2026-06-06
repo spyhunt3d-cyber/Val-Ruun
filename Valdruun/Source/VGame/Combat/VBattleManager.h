@@ -36,6 +36,7 @@ class UVDownedStateSystem;   // companion downed-state window management
 class UVEscapeSystem;        // flee-from-combat mechanic
 struct FVEscapeResult;       // returned by AttemptEscape()
 class UVInventoryComponent;  // AttemptEscape() checks for SmokeBomb
+class UVGameSpeedManager;    // Phase 106 — speed-scaled timer delays + CycleSpeed()
 
 
 // =============================================================================
@@ -422,6 +423,36 @@ public:
      */
     UFUNCTION(BlueprintCallable, Category = "Battle Manager")
     void RefreshTurnOrder();
+
+    /**
+     * Cycle the combat speed multiplier: 1× → 2× → 3× → 1× → …
+     *
+     * Convenience wrapper around VGameSpeedManager::SetSpeedMultiplier(Combat, ...).
+     * Blueprint can call this directly (e.g. from a shortcut button binding) without
+     * needing a separate reference to VGameSpeedManager. The VCombatSpeedWidget
+     * also calls the manager directly — both routes are safe.
+     *
+     * VBattleManager's own timer delays are re-read from the manager on each timer
+     * set, so the new speed takes effect from the very next turn transition.
+     *
+     * No-op if VGameSpeedManager is unavailable.
+     *
+     * Phase 106 — Combat Speed Toggle
+     */
+    UFUNCTION(BlueprintCallable, Category = "Battle Manager")
+    void CycleSpeed();
+
+    /**
+     * Returns the current effective combat speed multiplier.
+     * Reads from VGameSpeedManager::GetEffectiveMultiplier(Combat).
+     * Returns 1.0 when no battle is active or the manager is unavailable.
+     * Blueprint speed indicator widgets can use this for display without
+     * needing a separate manager reference.
+     *
+     * Phase 106 — Combat Speed Toggle
+     */
+    UFUNCTION(BlueprintPure, Category = "Battle Manager")
+    float GetCombatSpeedMultiplier() const;
 
 
 private:

@@ -49,6 +49,11 @@
 #include "Combat/VWeatherCombatModifier.h"
 #include "World/VZoneManager.h"            // GetCurrentZoneID() for ApplyWeatherTurnEffects
 
+// Phase 106 — Combat Speed Toggle
+// Speed-scaled timer delays: timer durations are divided by the active combat
+// speed multiplier so they play back faster at 2× and 3× speed.
+#include "Core/VGameSpeedManager.h"        // GetEffectiveMultiplier(Combat), SetSpeedMultiplier
+
 // UE5 engine
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -562,11 +567,29 @@ void UVBattleManager::HandleTurnEnded(AVBaseCharacter* Character)
         return;
     }
 
+    // ── Phase 106: Speed-scaled timer ────────────────────────────────────
+    // Divide the base delay by the active combat speed multiplier so the
+    // turn pipeline runs faster at 2× and 3× speed.
+    // GetEffectiveMultiplier() returns 1.0 during locked moments (boss phase
+    // transitions, Burst Phase, etc.) so those always play at real-time.
+    float CombatSpeed = 1.0f;
+    if (UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+    {
+        if (UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>())
+        {
+            CombatSpeed = SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Combat);
+        }
+    }
+    // Guard against divide-by-zero (shouldn't happen — 1.0 is the minimum valid speed).
+    const float ScaledChainDelay = FMath::Max(
+        ValdruunConstants::CombatSpeedMinDelay,
+        ValdruunConstants::BattleManagerChainCheckDelay / FMath::Max(CombatSpeed, 0.1f));
+
     World->GetTimerManager().SetTimer(
         ChainCheckTimerHandle,
         this,
         &UVBattleManager::OnChainCheckDelayElapsed,
-        ValdruunConstants::BattleManagerChainCheckDelay,
+        ScaledChainDelay,
         false);
 }
 
@@ -583,11 +606,27 @@ void UVBattleManager::OnChainCheckDelayElapsed()
         return;
     }
 
+    // ── Phase 106: Speed-scaled status tick delay ─────────────────────────
+    // CombatSpeed was already read in the chain-check block above (same frame).
+    // Re-read here in case BeginNextTurn calls this function independently;
+    // in practice both timers always fire in the same HandleTurnEnded() call.
+    float CombatSpeedForStatus = 1.0f;
+    if (UGameInstance* GI2 = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+    {
+        if (UVGameSpeedManager* SpeedMgr2 = GI2->GetSubsystem<UVGameSpeedManager>())
+        {
+            CombatSpeedForStatus = SpeedMgr2->GetEffectiveMultiplier(EVGameSpeedContext::Combat);
+        }
+    }
+    const float ScaledStatusDelay = FMath::Max(
+        ValdruunConstants::CombatSpeedMinDelay,
+        ValdruunConstants::BattleManagerStatusTickDelay / FMath::Max(CombatSpeedForStatus, 0.1f));
+
     World->GetTimerManager().SetTimer(
         StatusTickTimerHandle,
         this,
         &UVBattleManager::OnStatusTickDelayElapsed,
-        ValdruunConstants::BattleManagerStatusTickDelay,
+        ScaledStatusDelay,
         false);
 }
 
@@ -1183,4 +1222,75 @@ void UVBattleManager::SetBattleState(EVBattleState NewState)
     const EVBattleState OldState = CurrentBattleState;
     CurrentBattleState = NewState;
     OnBattleStateChanged.Broadcast(OldState, NewState);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 106 — Combat Speed Toggle
+// ─────────────────────────────────────────────────────────────────────────────
+
+void UVBattleManager::CycleSpeed()
+{
+    // Get VGameSpeedManager from the game instance.
+    UGameInstance* GI = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    if (!GI)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("VBattleManager::CycleSpeed — no world/GI."));
+        return;
+    }
+
+    UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+    if (!SpeedMgr)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("VBattleManager::CycleSpeed — VGameSpeedManager unavailable."));
+        return;
+    }
+
+    // Read the raw player-chosen speed (not the effective one, so a cycle during a
+    // locked moment queues up the next speed correctly for when the lock ends).
+    const float CurrentRaw = SpeedMgr->GetRawMultiplier(EVGameSpeedContext::Combat);
+
+    // Find the current index in CombatSpeedSteps[] and advance to the next.
+    int32 CurrentIndex = 0;
+    for (int32 i = 0; i < ValdruunConstants::CombatSpeedStepCount; ++i)
+    {
+        if (FMath::IsNearlyEqual(CurrentRaw, ValdruunConstants::CombatSpeedSteps[i], 0.01f))
+        {
+            CurrentIndex = i;
+            break;
+        }
+    }
+
+    const int32 NextIndex = (CurrentIndex + 1) % ValdruunConstants::CombatSpeedStepCount;
+    const float NextSpeed = ValdruunConstants::CombatSpeedSteps[NextIndex];
+
+    // SetSpeedMultiplier validates the value, no-ops if unchanged, and fires
+    // OnGameSpeedChanged — VCombatSpeedWidget is bound and will update its label.
+    SpeedMgr->SetSpeedMultiplier(EVGameSpeedContext::Combat, NextSpeed);
+
+    UE_LOG(LogTemp, Log,
+        TEXT("VBattleManager: Combat speed cycled %.1f× → %.1f×."),
+        CurrentRaw, NextSpeed);
+}
+
+
+float UVBattleManager::GetCombatSpeedMultiplier() const
+{
+    // Helper so Blueprint widgets can read the current speed from VBattleManager
+    // without needing a separate VGameSpeedManager reference.
+    UWorld* World = GetWorld();
+    UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+    if (!GI)
+    {
+        return 1.0f;
+    }
+
+    UVGameSpeedManager* SpeedMgr = GI->GetSubsystem<UVGameSpeedManager>();
+    if (!SpeedMgr)
+    {
+        return 1.0f;
+    }
+
+    // Return effective (not raw) multiplier — during locked moments this correctly
+    // returns 1.0 so any Blueprint that reads this for display shows the right value.
+    return SpeedMgr->GetEffectiveMultiplier(EVGameSpeedContext::Combat);
 }

@@ -3789,6 +3789,28 @@ namespace ValdruunConstants
      */
     static constexpr float WeatherSandstormEarthBonus = 1.10f;
 
+    // ── Phase 106 — Combat Speed Toggle ──────────────────────────────────────
+
+    /**
+     * The three valid combat speed multiplier values the player can cycle through.
+     * VGameSpeedManager::SetSpeedMultiplier(Combat, ...) accepts these values.
+     * Values are: Normal (1×), Fast (2×), Turbo (3×).
+     * VCombatSpeedWidget::CycleSpeed() advances through this array and wraps.
+     */
+    static constexpr float CombatSpeedSteps[3] = { 1.0f, 2.0f, 3.0f };
+
+    /**
+     * Number of entries in CombatSpeedSteps — avoids hard-coding 3 at call sites.
+     */
+    static constexpr int32 CombatSpeedStepCount = 3;
+
+    /**
+     * Z-order for the combat speed toggle widget on the battle HUD.
+     * Sits above the main combat HUD (15) and enemy HP bars (16),
+     * but below the skill preview panel (31).
+     */
+    static constexpr int32 CombatSpeedWidgetZOrder = 18;
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants
