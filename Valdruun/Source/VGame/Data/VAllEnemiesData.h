@@ -243,6 +243,139 @@ namespace VEnemyIDs
         inline const FName NullCrownedAspirant      = TEXT("LRD_NullCrownedAspirant");
     }
 
+    // ─── PHASE 105 — MID-GAME FIELD EXPANSION ────────────────────────────────
+    // 30 new field enemies filling kingdom coverage gaps left after Phase 92.
+    // Organized by kingdom/biome. All are non-boss field encounters.
+
+    // Traderna — merchant roads and lowland plains (E/D tier)
+    namespace Traderna
+    {
+        /** E-tier highway bandit. Physical-only. Light Null affiliation; 1 Null shield. Traderna roads. */
+        inline const FName RoadProwler      = TEXT("TRD_RoadProwler");
+
+        /** D-tier armored mercenary. High DEF; low SPD. Earth element. Hired by Veilbound. */
+        inline const FName IronhideContract = TEXT("TRD_IronhideContract");
+
+        /** E-tier pack rat swarm. Low individual HP; attacks 3 times per turn. Fire weakness. */
+        inline const FName MireRatSwarm     = TEXT("TRD_MireRatSwarm");
+    }
+
+    // Aethori — sky islands and high-altitude wind corridors (E/D/C tier)
+    namespace Aethori
+    {
+        /** E-tier gliding mantis. Air element; inflicts Dizzy on crit. Fast. */
+        inline const FName GaleMantis       = TEXT("AET_GaleMantis");
+
+        /** D-tier stone-plated sky tortoise. Earth element; high DEF. Slow. 1 Earth shield. */
+        inline const FName SkyshellTortoise = TEXT("AET_SkyshellTortoise");
+
+        /** D-tier thunder sprite. Air/magic. Applies Stun on Critical. 2 Air shields. */
+        inline const FName ThunderSprite    = TEXT("AET_ThunderSprite");
+
+        /** C-tier corrupted wind colossal. Null-infused Air; 2 shields. Miniboss of Driftfall lower levels. */
+        inline const FName NullwindColossus = TEXT("AET_NullwindColossus");
+    }
+
+    // Rimvael — frozen tundra and glacial caves (E/D tier)
+    namespace Rimvael
+    {
+        /** E-tier glacier wyrm hatchling. Ice element; Frozen on hit (low chance). */
+        inline const FName GlacierHatchling = TEXT("RIM_GlacierHatchling");
+
+        /** D-tier frost golem. Ice; very high DEF; low ATK. 1 Ice shield. */
+        inline const FName FrostGolem       = TEXT("RIM_FrostGolem");
+
+        /** D-tier blizzard stalker. Fast ice predator; inflicts Slow. 2 Ice shields. */
+        inline const FName BlizzardStalker  = TEXT("RIM_BlizzardStalker");
+    }
+
+    // Embral — volcanic fields, ash wastes, and ember caves (E/D/C tier)
+    namespace Embral
+    {
+        /** E-tier volcanic salamander. Fire element; chance to inflict Burn. */
+        inline const FName EmberSalamander  = TEXT("EMB_EmberSalamander");
+
+        /** D-tier lava crab. High DEF; Burn aura damages melee attackers. 1 Fire shield. */
+        inline const FName MagmaCrab        = TEXT("EMB_MagmaCrab");
+
+        /** C-tier Cinderhollow sentry golem. Null-Forged Fire. 2 shields. Guard construct. */
+        inline const FName AshforgedGuard   = TEXT("EMB_AshforgedGuard");
+    }
+
+    // Durmghal — underground caverns, deep stone tunnels (D/C/B tier)
+    namespace Durmghal
+    {
+        /** D-tier cave troll. Earth element. High HP; low SPD; heavy Bleed on hit. */
+        inline const FName DeepTroll        = TEXT("DRM_DeepTroll");
+
+        /** D-tier fungal horror. Earth/Null; applies Poison; no shield. Dim cavern enemy. */
+        inline const FName FungalHorror     = TEXT("DRM_FungalHorror");
+
+        /** C-tier stone guardian. Earth/Null. 3 shields; very high DEF. Ring Seven approach. */
+        inline const FName RiftbornColossus = TEXT("DRM_RiftbornColossus");
+
+        /** B-tier null-driller. High ATK; Nullrift aura; attacks all rows. Named tunnel boss. */
+        inline const FName VoidboreWyrm     = TEXT("DRM_VoidboreWyrm");
+    }
+
+    // Lumaveth — enchanted forests and crystal groves (D/C tier)
+    namespace Lumaveth
+    {
+        /** D-tier hollow dryad. Light element; heals allies for small HP each turn. */
+        inline const FName HollowDryad      = TEXT("LUM_HollowDryad");
+
+        /** D-tier light wisp swarm. 3 fast wisp attacks per turn; individually fragile. Shadow weakness. */
+        inline const FName LightWispSwarm   = TEXT("LUM_LightWispSwarm");
+
+        /** C-tier corrupted treant. Null/Light. 2 shields; applies Paranoia on hit. */
+        inline const FName NullbarkTreant   = TEXT("LUM_NullbarkTreant");
+
+        /** C-tier radiant golem. Light construct; reflects some elemental damage. 1 Light shield. */
+        inline const FName RadiantConstruct = TEXT("LUM_RadiantConstruct");
+    }
+
+    // Ferakhul — pridefields savanna and ancient stone ruins (D/C/B tier)
+    namespace Ferakhul
+    {
+        /** D-tier pride hunter. Earth element. Pack tactics — gains ATK bonus per living ally. */
+        inline const FName PridelandsHunter = TEXT("FRK_PridelandsHunter");
+
+        /** D-tier ruin golem fragment. Earth; animated ruins fragment. 1 Earth shield. */
+        inline const FName RuinFragment     = TEXT("FRK_RuinFragment");
+
+        /** C-tier ancient stone sentinel. Earth/Null. 2 shields; reduces player SPD aura. */
+        inline const FName AncientSentinel  = TEXT("FRK_AncientSentinel");
+
+        /** B-tier apex predator. High ATK and SPD; Bleed + Paranoia on hit. Named hunt target. */
+        inline const FName SavageRiftstrider= TEXT("FRK_SavageRiftstrider");
+    }
+
+    // Noxvael — underground shadow city and mirror labyrinths (D/C/B tier)
+    namespace Noxvael
+    {
+        /** D-tier shadow operative. Shadow element. Inflicts Blind; high evasion. */
+        inline const FName ShadowOperative  = TEXT("NOX_ShadowOperative");
+
+        /** D-tier mirror phantom. Shadow/Null; copies exact HP of target at battle start. */
+        inline const FName MirrorPhantom    = TEXT("NOX_MirrorPhantom");
+
+        /** C-tier night warden. Shadow; 2 shields; applies Paranoia and Slow. Noxvael city patrol. */
+        inline const FName NightWarden      = TEXT("NOX_NightWarden");
+    }
+
+    // Selmyra — undercroft ruins and collapsed Fraterna halls (D/C tier)
+    namespace Selmyra
+    {
+        /** D-tier collapsed construct. Shadow/Null; reanimate mechanic — revives once after first defeat. */
+        inline const FName UndercroftRevenant  = TEXT("SEL_UndercroftRevenant");
+
+        /** D-tier hollow knight fragment. Shadow; fragile but inflicts Bleed + NullriftStack. */
+        inline const FName FragmentedKnight    = TEXT("SEL_FragmentedKnight");
+
+        /** C-tier Veilbound consecrate. Shadow/Null; applies NullriftStack aura + Burn. 2 shields. */
+        inline const FName VeilboundConsecrate = TEXT("SEL_VeilboundConsecrate");
+    }
+
     // ─── ARCHONS ──────────────────────────────────────────────────────────────
     // The Seven Veil Archons. S-tier bosses. GDD §15.
     namespace Archons
@@ -484,5 +617,70 @@ namespace VEnemyDefs
         3300.f, 168.f, 60.f, 17.f, 162.f, 55.f,   // HP ATK DEF SPD MAG RES — fast mirror; highest combined offense
         TEXT("Archon 7. Shadow/Null. Copies all party skills. Blind spot: half-race dual ability. GDD §15.")
     };
+
+    // ─── PHASE 105 — MID-GAME FIELD EXPANSION ────────────────────────────────
+    // 30 new field enemies organized by kingdom. Stat budgets follow Phase 92 tier reference:
+    //   E: HP 110–130, ATK 20–26, DEF 10–14, SPD 10–16, MAG 0–18, RES 8–10
+    //   D: HP 200–220, ATK 35–40, DEF 15–18, SPD 12–16, MAG 0–35, RES 12–14
+    //   C: HP 380–560, ATK 50–68, DEF 22–36, SPD 8–16, MAG 0–50, RES 16–24
+    //   B: HP 700, ATK 78, DEF 32, SPD 14, MAG 62, RES 26
+
+    // ── Traderna ──────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef TRD_RoadProwler      = { Traderna::RoadProwler,      EVEnemyTier::E, EVElementType::None,  EVElementType::Light,  1, false, false, 1,  40,  20, 115.f, 24.f, 12.f, 14.f,  0.f,  8.f, TEXT("Highway bandit. Physical/Null. 1 Null shield. Traderna roads. GDD §13.") };
+    inline const FVEnemyDef TRD_IronhideContract = { Traderna::IronhideContract, EVEnemyTier::D, EVElementType::Earth, EVElementType::Air,    0, false, false, 1, 100,  48, 220.f, 38.f, 18.f, 10.f,  0.f, 13.f, TEXT("Armored mercenary. High DEF; low SPD. No shield. Traderna. GDD §13.") };
+    inline const FVEnemyDef TRD_MireRatSwarm     = { Traderna::MireRatSwarm,     EVEnemyTier::E, EVElementType::None,  EVElementType::Fire,   0, false, false, 1,  38,  18, 110.f, 22.f, 10.f, 16.f,  0.f,  8.f, TEXT("Pack-attacks x3 per turn; individually fragile. No shield. Traderna. GDD §13.") };
+
+    // ── Aethori ───────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef AET_GaleMantis       = { Aethori::GaleMantis,       EVEnemyTier::E, EVElementType::Air,   EVElementType::Earth,  0, false, false, 1,  36,  16, 110.f, 20.f, 10.f, 16.f, 16.f,  8.f, TEXT("Fast gliding mantis. Dizzy on crit. No shield. Aethori sky fields. GDD §13.") };
+    inline const FVEnemyDef AET_SkyshellTortoise = { Aethori::SkyshellTortoise, EVEnemyTier::D, EVElementType::Earth, EVElementType::Air,    1, false, false, 1,  90,  45, 215.f, 35.f, 18.f, 10.f,  0.f, 13.f, TEXT("Stone-plated; high DEF. 1 Earth shield. Aethori islands. GDD §13.") };
+    inline const FVEnemyDef AET_ThunderSprite    = { Aethori::ThunderSprite,    EVEnemyTier::D, EVElementType::Air,   EVElementType::Earth,  2, false, false, 1, 110,  55, 200.f, 36.f, 14.f, 16.f, 34.f, 12.f, TEXT("Magic-forward. Stun on crit. 2 Air shields. Aethori storm corridors. GDD §13.") };
+    inline const FVEnemyDef AET_NullwindColossus = { Aethori::NullwindColossus, EVEnemyTier::C, EVElementType::Null,  EVElementType::Earth,  2, false, false, 1, 260, 100, 420.f, 56.f, 24.f, 12.f, 45.f, 18.f, TEXT("Null/Air. 2 shields. Miniboss role in Driftfall lower levels. GDD §13.") };
+
+    // ── Rimvael ───────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef RIM_GlacierHatchling = { Rimvael::GlacierHatchling, EVEnemyTier::E, EVElementType::Ice,   EVElementType::Fire,   0, false, false, 1,  38,  18, 120.f, 22.f, 12.f, 14.f, 14.f,  9.f, TEXT("Ice wyrm hatchling. Low Frozen chance on hit. Rimvael tundra. GDD §13.") };
+    inline const FVEnemyDef RIM_FrostGolem       = { Rimvael::FrostGolem,       EVEnemyTier::D, EVElementType::Ice,   EVElementType::Fire,   1, false, false, 1, 100,  50, 218.f, 36.f, 18.f,  9.f, 20.f, 14.f, TEXT("Ice; very high DEF; low SPD. 1 Ice shield. Glacial caves. GDD §13.") };
+    inline const FVEnemyDef RIM_BlizzardStalker  = { Rimvael::BlizzardStalker,  EVEnemyTier::D, EVElementType::Ice,   EVElementType::Fire,   2, false, false, 1, 105,  52, 205.f, 38.f, 15.f, 16.f, 26.f, 12.f, TEXT("Fast ice predator. Inflicts Slow. 2 Ice shields. Rimvael overworld. GDD §13.") };
+
+    // ── Embral ────────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef EMB_EmberSalamander  = { Embral::EmberSalamander,  EVEnemyTier::E, EVElementType::Fire,  EVElementType::Water,  0, false, false, 1,  40,  20, 115.f, 24.f, 11.f, 14.f, 18.f,  8.f, TEXT("Volcanic salamander. Burn chance on hit. Embral caves. GDD §13.") };
+    inline const FVEnemyDef EMB_MagmaCrab        = { Embral::MagmaCrab,        EVEnemyTier::D, EVElementType::Fire,  EVElementType::Water,  1, false, false, 1,  95,  48, 210.f, 37.f, 18.f, 10.f,  0.f, 13.f, TEXT("High DEF; Burn aura damages melee attackers. 1 Fire shield. Embral. GDD §13.") };
+    inline const FVEnemyDef EMB_AshforgedGuard   = { Embral::AshforgedGuard,   EVEnemyTier::C, EVElementType::Null,  EVElementType::Water,  2, false, false, 1, 250,  95, 430.f, 58.f, 28.f, 10.f, 38.f, 20.f, TEXT("Null-Forged Fire construct. Guard of Cinderhollow. 2 shields. GDD §13.") };
+
+    // ── Durmghal ──────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef DRM_DeepTroll        = { Durmghal::DeepTroll,        EVEnemyTier::D, EVElementType::Earth, EVElementType::Air,   0, false, false, 1, 105,  50, 220.f, 40.f, 17.f,  9.f,  0.f, 12.f, TEXT("Earth; very high HP for tier; Bleed on hit. Deep caverns. GDD §13.") };
+    inline const FVEnemyDef DRM_FungalHorror     = { Durmghal::FungalHorror,     EVEnemyTier::D, EVElementType::Earth, EVElementType::Fire,   0, false, false, 1, 100,  48, 205.f, 36.f, 14.f, 12.f, 30.f, 12.f, TEXT("Earth/Null. Inflicts Poison. No shield. Durmghal dim caverns. GDD §13.") };
+    inline const FVEnemyDef DRM_RiftbornColossus = { Durmghal::RiftbornColossus, EVEnemyTier::C, EVElementType::Null,  EVElementType::Air,    3, false, false, 1, 260, 100, 540.f, 64.f, 36.f,  8.f, 30.f, 22.f, TEXT("Earth/Null stone giant. 3 shields; very high DEF. Ring Seven approach. GDD §13.") };
+    inline const FVEnemyDef DRM_VoidboreWyrm     = { Durmghal::VoidboreWyrm,     EVEnemyTier::B, EVElementType::Null,  EVElementType::Air,    3, false, false, 1, 580, 190,  700.f, 78.f, 32.f, 14.f, 60.f, 26.f, TEXT("High ATK; Nullrift aura; multi-row attacks. Named tunnel boss. GDD §13.") };
+
+    // ── Lumaveth ──────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef LUM_HollowDryad      = { Lumaveth::HollowDryad,      EVEnemyTier::D, EVElementType::Light, EVElementType::Shadow, 0, false, false, 1,  95,  45, 210.f, 35.f, 14.f, 12.f, 30.f, 13.f, TEXT("Light; heals allies each turn. Priority target. Lumaveth groves. GDD §13.") };
+    inline const FVEnemyDef LUM_LightWispSwarm   = { Lumaveth::LightWispSwarm,   EVEnemyTier::D, EVElementType::Light, EVElementType::Shadow, 0, false, false, 1, 100,  48, 210.f, 36.f, 12.f, 16.f, 32.f, 10.f, TEXT("3-hit combo per turn; fragile. Shadow insta-breaks. No shield. Lumaveth. GDD §13.") };
+    inline const FVEnemyDef LUM_NullbarkTreant   = { Lumaveth::NullbarkTreant,   EVEnemyTier::C, EVElementType::Null,  EVElementType::Shadow, 2, false, false, 1, 250,  92, 440.f, 55.f, 28.f,  9.f, 42.f, 20.f, TEXT("Corrupted treant. Applies Paranoia on hit. 2 shields. Lumaveth deep grove. GDD §13.") };
+    inline const FVEnemyDef LUM_RadiantConstruct = { Lumaveth::RadiantConstruct, EVEnemyTier::C, EVElementType::Light, EVElementType::Shadow, 1, false, false, 1, 240,  88, 410.f, 52.f, 26.f, 11.f, 46.f, 22.f, TEXT("Light golem; reflects partial elemental damage. 1 Light shield. Lumaveth. GDD §13.") };
+
+    // ── Ferakhul ──────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef FRK_PridelandsHunter = { Ferakhul::PridelandsHunter, EVEnemyTier::D, EVElementType::Earth, EVElementType::Air,    0, false, false, 1, 100,  46, 208.f, 38.f, 14.f, 15.f,  0.f, 12.f, TEXT("Pack tactics — +ATK per living ally. No shield. Ferakhul savanna. GDD §13.") };
+    inline const FVEnemyDef FRK_RuinFragment     = { Ferakhul::RuinFragment,     EVEnemyTier::D, EVElementType::Earth, EVElementType::Air,    1, false, false, 1,  95,  44, 215.f, 36.f, 17.f, 11.f,  0.f, 13.f, TEXT("Animated ruins shard. 1 Earth shield. Ancient Grounds approach. GDD §13.") };
+    inline const FVEnemyDef FRK_AncientSentinel  = { Ferakhul::AncientSentinel,  EVEnemyTier::C, EVElementType::Null,  EVElementType::Air,    2, false, false, 1, 255,  96, 460.f, 60.f, 32.f,  9.f, 36.f, 20.f, TEXT("Earth/Null. Reduces party SPD aura. 2 shields. Ferakhul ruins. GDD §13.") };
+    inline const FVEnemyDef FRK_SavageRiftstrider= { Ferakhul::SavageRiftstrider,EVEnemyTier::B, EVElementType::Earth, EVElementType::Air,    2, false, false, 1, 560, 185,  700.f, 78.f, 30.f, 16.f, 58.f, 26.f, TEXT("Apex predator. Bleed + Paranoia on hit. Named hunt target. Ferakhul. GDD §13.") };
+
+    // ── Noxvael ───────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef NOX_ShadowOperative  = { Noxvael::ShadowOperative,  EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light,   0, false, false, 1, 100,  46, 200.f, 36.f, 13.f, 15.f, 28.f, 12.f, TEXT("Inflicts Blind; high evasion trait. No shield. Noxvael city patrol. GDD §13.") };
+    inline const FVEnemyDef NOX_MirrorPhantom    = { Noxvael::MirrorPhantom,    EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light,   0, false, false, 1, 100,  48, 205.f, 38.f, 14.f, 14.f, 32.f, 12.f, TEXT("Copies target HP at battle start. Shadow/Null. No shield. Mirror labyrinths. GDD §13.") };
+    inline const FVEnemyDef NOX_NightWarden      = { Noxvael::NightWarden,      EVEnemyTier::C, EVElementType::Shadow,EVElementType::Light,   2, false, false, 1, 245,  90, 400.f, 55.f, 25.f, 14.f, 45.f, 20.f, TEXT("Shadow; applies Paranoia + Slow. 2 shields. Noxvael inner city. GDD §13.") };
+
+    // ── Selmyra ───────────────────────────────────────────────────────────────
+
+    inline const FVEnemyDef SEL_UndercroftRevenant  = { Selmyra::UndercroftRevenant,  EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light,  0, false, false, 1, 105,  50, 218.f, 38.f, 15.f, 12.f, 26.f, 13.f, TEXT("Revives once after first defeat at 30% HP. Shadow/Null. Selmyra undercroft. GDD §13.") };
+    inline const FVEnemyDef SEL_FragmentedKnight    = { Selmyra::FragmentedKnight,    EVEnemyTier::D, EVElementType::Shadow,EVElementType::Light,  0, false, false, 1,  98,  48, 200.f, 36.f, 14.f, 14.f, 22.f, 12.f, TEXT("Inflicts Bleed + NullriftStack. Fragile but threatening. No shield. GDD §13.") };
+    inline const FVEnemyDef SEL_VeilboundConsecrate = { Selmyra::VeilboundConsecrate, EVEnemyTier::C, EVElementType::Null,  EVElementType::Light,  2, false, false, 1, 250,  92, 420.f, 56.f, 25.f, 12.f, 48.f, 20.f, TEXT("NullriftStack aura + Burn. 2 shields. Undercroft of Fraterna halls. GDD §13.") };
 
 } // namespace VEnemyDefs

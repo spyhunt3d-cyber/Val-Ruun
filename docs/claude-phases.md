@@ -694,3 +694,47 @@ IMPORTANT — `bBattleStartWeatherApplied` is a `static bool` on the class (not 
 IMPORTANT — `ResetBattleStartGuard()` is private with `friend class UVBattleManager`; only VBattleManager may call it; do not make it public
 IMPORTANT — Storm gets `Air +10%` (not Water); storm is electrostatic, not watery — it also gets `Fire -10%` because heavy rain accompanies storms
 IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in the GDD table; do NOT add extra modifiers here without updating the GDD § 3.1 reference
+
+---
+
+### Phase 105 — Enemy Content Expansion
+
+**No new files created.** Extended `VAllEnemiesData.h` with 30 enemy definitions covering 9 kingdoms that were under-represented after Phase 92's initial 38-enemy roster.
+
+**Problem solved:** Phase 92 populated 38 enemies primarily for Firstaria, Rimvael Wardens, Embral Wardens, and the Archons. Mid-game kingdoms (Traderna, Aethori, non-Warden Rimvael, non-Warden Embral, Durmghal, Lumaveth, Ferakhul, Noxvael, Selmyra) had sparse or zero standard encounter coverage.
+
+**New FName sub-namespaces added to `VEnemyIDs` (9):**
+- `VEnemyIDs::Traderna` — RoadProwler, IronhideContract, MireRatSwarm
+- `VEnemyIDs::Aethori` — GaleMantis, SkyshellTortoise, ThunderSprite, NullwindColossus
+- `VEnemyIDs::Rimvael` — GlacierHatchling, FrostGolem, BlizzardStalker
+- `VEnemyIDs::Embral` — EmberSalamander, MagmaCrab, AshforgedGuard
+- `VEnemyIDs::Durmghal` — DeepTroll, FungalHorror, RiftbornColossus, VoidboreWyrm
+- `VEnemyIDs::Lumaveth` — HollowDryad, LightWispSwarm, NullbarkTreant, RadiantConstruct
+- `VEnemyIDs::Ferakhul` — PridelandsHunter, RuinFragment, AncientSentinel, SavageRiftstrider
+- `VEnemyIDs::Noxvael` — ShadowOperative, MirrorPhantom, NightWarden
+- `VEnemyIDs::Selmyra` — UndercroftRevenant, FragmentedKnight, VeilboundConsecrate
+
+**Stat tier assignment (all at Chapter-appropriate Normal baseline):**
+- E-tier (HP 110–130, ATK 20–26): RoadProwler, MireRatSwarm, GaleMantis, GlacierHatchling, EmberSalamander
+- D-tier (HP 200–220, ATK 35–40): IronhideContract, SkyshellTortoise, ThunderSprite, FrostGolem, BlizzardStalker, MagmaCrab, DeepTroll, FungalHorror, HollowDryad, LightWispSwarm, PridelandsHunter, RuinFragment, ShadowOperative, MirrorPhantom, UndercroftRevenant, FragmentedKnight
+- C-tier (HP 380–560, ATK 50–68): NullwindColossus, AshforgedGuard, RiftbornColossus, NullbarkTreant, RadiantConstruct, AncientSentinel, NightWarden, VeilboundConsecrate
+- B-tier (HP 700, ATK 78): VoidboreWyrm, SavageRiftstrider
+
+**Element coverage by kingdom:**
+- Traderna: Earth + Shadow (trade route neutral ground, corruption seeping in)
+- Aethori: Air + Shadow (mountain winds; NullwindColossus is Null-element)
+- Rimvael: Ice (pure ice kingdom; BlizzardStalker exploits Blizzard weather modifier from Phase 104)
+- Embral: Fire (volcanic; AshforgedGuard Warden-class C-tier)
+- Durmghal: Earth + Shadow + Null (deep mines; VoidboreWyrm is Null-element B-tier)
+- Lumaveth: Light + Null (holy forest; NullbarkTreant represents corruption spreading into Lumaveth)
+- Ferakhul: Earth + Shadow (ancient ruins, pride-land apex predators)
+- Noxvael: Shadow (espionage capital; all 3 enemies are Shadow-element operatives)
+- Selmyra: Shadow + Light (ruined sacred kingdom; VeilboundConsecrate is Light-element C-tier)
+
+**Total enemy roster after Phase 105:** 68 enemies (38 original + 30 new)
+
+- IMPORTANT — `FVEnemyDef` stat fields are "editor reference values" — the authoritative runtime values live in `UVEnemyData` DataAssets; these constants tell Brenden what to enter in the UE5 editor
+- IMPORTANT — `VoidboreWyrm` and `NullwindColossus` have `PrimaryElement = EVElementType::Null` — they bypass elemental resistances; place them in late-game encounters only (RequiredChapter ≥ 4)
+- IMPORTANT — `NullbarkTreant` in Lumaveth has `NullShieldLayers = 1` (Light shield) — breaking it requires a Shadow skill; this is intentional for encounter design variety
+- IMPORTANT — Noxvael enemies have `bHasPhases = false` — espionage-themed encounters end quickly (no drawn-out multi-phase fights); GDD espionage combat design principle
+- IMPORTANT — All 30 new enemies follow the same `FVEnemyDef` POD struct field order as Phase 92 entries; `VAllEnemiesData.h` was not restructured, only appended

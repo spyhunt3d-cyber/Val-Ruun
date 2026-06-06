@@ -229,6 +229,10 @@ cd valdruun
 | 99 | Economy Integration — shop gold wired to VDataRegistry (4 stubs), enemy gold drop through VCurrencyManager, stale HasElementShield() TODO removed | ✅ Complete |
 | 100 | Enemy & Boss HP Bar Widgets — `VEnemyHPBarWidget` floating Screen-space bar via UWidgetComponent on AVEnemyCharacter; `VBossHPBarWidget` full-width viewport bar managed by VHUD Blueprint; `VBattleManager::OnBossHPChanged` delegate | ✅ Complete |
 | 101 | Enchantment Slot System + Bond Recipe Auto-Learn — `UVEnchantmentData` DataAsset, `UVEnchantmentSystem` GameInstanceSubsystem (3 enchantment types: Imprint/Weave/Binding), `UVEnchantmentWidget` UI, stat pipeline integration via `VEquipmentComponent::GetAggregateStatBonuses`, save/load wired in VSaveManager, bond recipe auto-learn via `VCraftingSystem::HandlePersonalQuestCompleted` | ✅ Complete |
+| 102 | Armor & Accessory Data System — `VAllArmorData.h` (33 body armor definitions), `VAllAccessoriesData.h` (21 accessory definitions), 4 new UPROPERTY stat fields on `VArmorData` (ATKBonus/MAGBonus/MaxHPBonus/MaxMPBonus), `VEquipmentComponent::GetAggregateStatBonuses` reads all 7 stat fields, `VDataRegistry` armor/accessory lookup API | ✅ Complete |
+| 103 | Hit Feedback & Damage Numbers — `UVHitFeedbackComponent` (per-character hit flash via material parameter lerp), `EVHitType` enum (Normal/Weakness/Critical/WeaknessCrit/Resisted/Stagger), `VBattleManager::OnDamageDealt` BlueprintAssignable delegate, `NotifyDamageResolved()` resolves hit type + triggers flash + broadcasts to Blueprint pool | ✅ Complete |
+| 104 | Weather Combat Modifiers — `UVWeatherCombatModifier` stateless utility, GDD §3.1 weather×element table (Rain Water+10%/Fire-10%, Storm Air+10%/Fire-10%, Snow/Blizzard Ice+10%, Sandstorm Earth+10%), `FVDamageParams::WeatherMultiplier` field wired into VDamageCalculator Step 8, `ApplyWeatherTurnEffects` fires Rain Burn-clear and Snow/Blizzard Slow at battle start | ✅ Complete |
+| 105 | Enemy Content Expansion — 30 new field enemies across 8 kingdoms (Traderna, Aethori, Rimvael, Embral, Durmghal, Lumaveth, Ferakhul, Noxvael, Selmyra); E/D/C/B tier; stat budgets follow Phase 92 tier reference; fills mid-game encounter gaps | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -238,20 +242,20 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~641 |
-| Total lines of C++ | ~183,200 |
+| C++ source files | ~647 |
+| Total lines of C++ | ~185,100 |
 | Game subsystems (UGameInstanceSubsystem) | 53 |
-| Actor components | 20 |
+| Actor components | 21 |
 | Data asset types (UDataAsset) | 57 |
 | UUserWidget screens | 69 |
 | Save structs | 14 |
-| Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 315 |
+| Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 348 |
 
 ---
 
 ## Next Steps
 
-1. Phase 102 — (next pending phase)
+1. Phase 106 — Combat Speed Toggle (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
