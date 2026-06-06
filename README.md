@@ -85,7 +85,6 @@ All documents are in `docs/game-bible/`:
 ### Prerequisites
 - Unreal Engine 5.7 — [Download from Epic Games Launcher](https://www.unrealengine.com)
 - Node.js >= 18.0.0 — for UnrealClaude MCP bridge
-- Claude Code CLI — `npm install -g @anthropic-ai/claude-code`
 - Git
 
 ### UnrealClaude Plugin (Claude Code inside UE5 Editor)
