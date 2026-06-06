@@ -1409,3 +1409,80 @@ VBossCharacter (or caller) → NotifyLockedMomentEnded("BossPhaseTransition")
 - Speed changes take effect on the NEXT timer set, not mid-timer — changing from 1× to 2× mid-chain-check does not accelerate the current check; it affects the next turn
 - During a lock, `SetSpeedMultiplier()` still saves the new raw value, but `GetEffectiveMultiplier()` returns 1.0 — so queuing up a speed change during Burst Phase works correctly
 - `NotifyLockedMomentStarted` is re-entrant (counter-based); speed only resumes when ALL locks end
+
+---
+
+## Flow 24 — Quest Waypoint System (Phase 107)
+
+### Objective-to-Compass Chain
+
+```
+Player tracks quest / objective advances
+  │
+  ▼
+VQuestManager::SetTrackedQuest() or CompleteObjective()
+  → broadcasts OnTrackedQuestChanged(QuestID)
+  │
+  ▼
+UVQuestWaypointSubsystem::HandleTrackedQuestChanged(QuestID)
+  → GetActiveObjectiveIndex(QuestID)           ← reads current incomplete objective
+  → GetQuestData(QuestID)->ObjectiveLocations[index]
+  → TransitionToWaypoint(WaypointActorID, ZoneID, ZoneHint)
+     │
+     ├── Deactivate old AVQuestWaypointActor (disable sphere)
+     ├── TActorIterator finds new actor by WaypointID tag
+     ├── ActivateWaypoint() on new actor (enable sphere overlaps)
+     ├── Bind OnProximityReached delegate
+     └── Broadcast OnActiveWaypointChanged(NewWaypointID, ZoneID)
+           │
+           ▼
+      UVQuestWaypointWidget::HandleActiveWaypointChanged()
+        → Restart CompassUpdateTimerHandle (0.1 s repeating)
+        → TickCompassUpdate() immediately
+           │
+           ├── Compare WaypointZoneID vs VZoneManager::GetCurrentZoneID()
+           │
+           ├── [Same zone] → OnArrowModeActivated() BIE
+           │                  → OnCompassArrowUpdated(angle, distance) BIE
+           │                     every 0.1 s
+           │
+           └── [Different zone] → OnHintModeActivated(ZoneHintName) BIE
+```
+
+### Proximity Reached Chain
+
+```
+Protagonist walks into ProximitySphere radius
+  │
+  ▼
+AVQuestWaypointActor::HandleProximityOverlap()
+  → Checks OtherActor IsA<AVProtagonist>()
+  → Broadcasts OnProximityReached(WaypointID)
+  │
+  ▼
+UVQuestWaypointSubsystem::HandleWaypointProximityReached()
+  → Re-broadcasts OnWaypointProximityReached(WaypointID)
+  │
+  ▼
+UVQuestWaypointWidget::HandleProximityReached()
+  → Fires OnProximityReached() BIE
+     → Blueprint: Play ProximityPulse animation + SFX_Waypoint_Arrived
+```
+
+### No-Waypoint Objective
+
+```
+OnTrackedQuestChanged fires
+  → ObjectiveLocations[index].WaypointActorID == NAME_None
+  → TransitionToWaypoint(NAME_None, ...)
+  → Broadcasts OnActiveWaypointChanged(NAME_None, NAME_None)
+  → Widget::HandleActiveWaypointChanged
+     → Clears timer
+     → Fires OnWaypointHidden() BIE → compass hidden
+```
+
+**Key rules:**
+- Every placed `AVQuestWaypointActor` must have the `"QuestWaypoint"` actor tag — without it, `TActorIterator` in `FindWaypointActorByID()` will skip it
+- `ObjectiveLocations` is parallel with `ObjectiveIDs` — index 0 is the first objective, index 2 is the third; mismatched array lengths cause silent misses (shorter array = no waypoint for trailing objectives)
+- `WaypointZoneID == NAME_None` means "no zone restriction" → always show the arrow (useful for objectives accessible from any zone)
+- The compass angle is computed in 2D (XY plane) from protagonist forward vector — it correctly handles walking backwards or strafing

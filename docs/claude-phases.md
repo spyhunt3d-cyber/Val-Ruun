@@ -781,3 +781,31 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `VGameSpeedManager::SetSpeedMultiplier(Combat, 3.0)` is valid — 3.0 is in the allowed set for the Combat context (defined in VGameSpeedManager's `ValidateSpeedValue()`); do NOT pass 4.0 or other values
 - IMPORTANT — Both `ChainCheckTimerHandle` and `StatusTickTimerHandle` delays are now divided by the speed multiplier; they are already clamped to `CombatSpeedMinDelay (0.05s)` so they never reach zero even at extreme values
 - IMPORTANT — `GetCombatSpeedMultiplier()` returns the EFFECTIVE multiplier (1.0 during locks); use `VGameSpeedManager::GetRawMultiplier(Combat)` if you need what the player has set regardless of lock state
+
+---
+
+### Phase 107 — Quest Waypoint System
+
+**New files (6):**
+- `AVQuestWaypointActor` (World/VQuestWaypointActor.h/.cpp) — level-placed invisible marker actor; `UBillboardComponent` (editor-visible, bHiddenInGame=true) as root, `USphereComponent` (proximity trigger, collision disabled by default); `ActivateWaypoint()` enables overlaps, `DeactivateWaypoint()` disables; `HandleProximityOverlap()` checks `IsA<AVProtagonist>()` before firing `OnProximityReached` delegate; `PrimaryActorTick.bCanEverTick = false`; `bIsActive bool` private state; tag convention: every placed actor must have `"QuestWaypoint"` actor tag
+- `UVQuestWaypointSubsystem` (World/VQuestWaypointSubsystem.h/.cpp) — UGameInstanceSubsystem; binds to `VQuestManager::OnTrackedQuestChanged(FName QuestID)`; calls `GetActiveObjectiveIndex(QuestID)` then reads `QuestData->ObjectiveLocations[index]`; `TransitionToWaypoint()` deactivates old actor, TActorIterator finds new actor by WaypointID tag, activates it, binds proximity callback, broadcasts `OnActiveWaypointChanged`; `FindWaypointActorByID()` iterates actors with `"QuestWaypoint"` tag; `HandleWaypointProximityReached()` re-broadcasts `OnWaypointProximityReached` upward
+- `UVQuestWaypointWidget` (UI/VQuestWaypointWidget.h/.cpp) — Abstract UUserWidget; caches `UVQuestWaypointSubsystem` in `NativeConstruct`; `CompassUpdateTimerHandle` repeating at `WaypointArrowUpdateInterval (0.1 s)`; `TickCompassUpdate()` compares `WaypointZoneID` vs `VZoneManager::GetCurrentZoneID()` → arrow mode or hint mode; angle computed via `FVector::DotProduct + Atan2(CrossZ, Dot)` on XY plane (protagonist forward vs. direction to waypoint); BIEs: `OnCompassArrowUpdated(float AngleDegrees, float DistanceMeters)`, `OnArrowModeActivated()`, `OnHintModeActivated(FText)`, `OnWaypointHidden()`, `OnProximityReached()`
+
+**Modified files (2):**
+- `VQuestData.h` — added `FVQuestObjectiveLocation` USTRUCT before `UVQuestData`; added `TArray<FVQuestObjectiveLocation> ObjectiveLocations` UPROPERTY to `UVQuestData` (parallel with ObjectiveIDs); `FVQuestObjectiveLocation` fields: `WaypointActorID FName`, `WaypointZoneID FName`, `ZoneHintName FText`
+- `VGameConstants.h` — Phase 107 block: `WaypointProximityRadius (800.0f cm)`, `WaypointArrowUpdateInterval (0.1f s)`, `WaypointCompassWidgetZOrder (19)`
+
+**Design decisions:**
+- No floating 3D world-space markers (GDD §5.2); compass direction only
+- `WaypointZoneID == NAME_None` = no zone restriction, always show arrow
+- Arrow angle = signed Atan2(CrossZ, Dot) on XY plane — correct regardless of camera rotation
+- `TickCompassUpdate()` runs every 0.1 s (timer), not every frame — avoids TActorIterator<AVProtagonist> on tick
+- `bWasLockedLastFrame` pattern NOT used here (no speed lock needed for compass); the timer continues during speed locks (it is not combat-speed-sensitive)
+
+**Blueprint wiring:** WBP_QuestWaypointCompass; Part 24 in blueprint-wiring-guide.md; Flow 24 in blueprint-runtime-guide.md
+
+- IMPORTANT — Every placed `AVQuestWaypointActor` must have the `"QuestWaypoint"` actor tag in the Details panel; without it `FindWaypointActorByID()` skips it
+- IMPORTANT — `ObjectiveLocations` is parallel with `ObjectiveIDs`; if `ObjectiveLocations` is shorter than `ObjectiveIDs`, trailing objectives silently get no waypoint (treated as NAME_None)
+- IMPORTANT — `HandleTrackedQuestChanged(FName QuestID)` matches the existing `FOnTrackedQuestChanged` delegate signature (one param, FName only); objective index is read separately via `GetActiveObjectiveIndex(QuestID)` — do NOT add a two-param override to the delegate
+- IMPORTANT — `ProximitySphere` radius is set again in `ActivateWaypoint()` in case the designer changed `ProximityRadius` UPROPERTY in the editor after construction (ensures the sphere matches the property value at activation time)
+- IMPORTANT — `TWeakObjectPtr<AVQuestWaypointActor> ActiveWaypointActor` in the subsystem — weak because the actor is level-placed (not owned by the subsystem) and may be GC'd on level unload; always check `.IsValid()` before dereferencing

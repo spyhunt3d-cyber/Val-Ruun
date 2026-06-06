@@ -3811,6 +3811,30 @@ namespace ValdruunConstants
      */
     static constexpr int32 CombatSpeedWidgetZOrder = 18;
 
+    // ── Phase 107 — Quest Waypoint System ────────────────────────────────────
+
+    /**
+     * Default proximity radius (in cm) for AVQuestWaypointActor.
+     * When the protagonist enters this radius, the "you're here" pulse fires.
+     * 800 cm = 8 meters — close enough to feel intentional without being
+     * so small the player walks past it. Designers can override per-actor.
+     */
+    static constexpr float WaypointProximityRadius = 800.0f;
+
+    /**
+     * How often (in seconds) the compass arrow angle recalculates.
+     * 0.1 s = 10 Hz — responsive without running every frame.
+     * The widget uses a repeating FTimerHandle at this interval.
+     */
+    static constexpr float WaypointArrowUpdateInterval = 0.1f;
+
+    /**
+     * Z-order for WBP_QuestWaypointCompass on the game HUD.
+     * Sits above the main HUD (15) and enemy bars (16),
+     * below the skill preview panel (31) and enchantment widget (35).
+     */
+    static constexpr int32 WaypointCompassWidgetZOrder = 19;
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants

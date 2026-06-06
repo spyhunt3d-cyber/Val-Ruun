@@ -11492,3 +11492,76 @@ OnSpeedChanged(GetCurrentSpeedMultiplier())  ← refresh label after lock ends
 - [ ] **Do NOT** call `VGameSpeedManager::SetSpeedMultiplier()` directly from
       Blueprint — always route through `CycleSpeed()` or the widget to maintain
       consistent step progression
+
+---
+
+## Part 24 — WBP_QuestWaypointCompass (Phase 107)
+
+**Purpose:** Directional compass arrow + cross-zone hint text for the active quest objective.
+No floating 3D world markers (GDD §5.2 — compass hints only).
+
+### UMG Layout Tree
+```
+WBP_QuestWaypointCompass (Canvas Panel root)
+├── CompassContainer (Overlay, anchored Top-Right, ~120×120)
+│   ├── ArrowImage (Image, centered, rotated by C++ angle)
+│   └── DistanceText (TextBlock, below arrow — "~42m")
+└── HintBar (Horizontal Box, anchored Bottom-Center, visible in hint mode only)
+    └── HintText (TextBlock — "Head to Fraterna")
+```
+
+### STEP A — Add to HUD
+In `BP_VHUD → Event BeginPlay`:
+```
+GetGameInstance → GetSubsystem (Class: VQuestWaypointSubsystem)
+   → IsValid?
+       YES → Create Widget (Class: WBP_QuestWaypointCompass)
+           → Add to Viewport (ZOrder: 19)
+```
+
+### STEP B — Override Blueprint Implementable Events
+
+**`OnCompassArrowUpdated(AngleDegrees, DistanceMeters)`**
+```
+Set Render Angle (ArrowImage) ← AngleDegrees
+Set Text (DistanceText) ← Format "~{DistanceMeters | Round}m"
+```
+
+**`OnArrowModeActivated()`**
+```
+Set Visibility (CompassContainer) ← Visible
+Set Visibility (HintBar) ← Collapsed
+Play Animation: CompassReveal (fade in)
+```
+
+**`OnHintModeActivated(HintText)`**
+```
+Set Visibility (CompassContainer) ← Collapsed
+Set Visibility (HintBar) ← Visible
+Set Text (HintText) ← HintText param
+Play Animation: HintReveal
+```
+
+**`OnWaypointHidden()`**
+```
+Set Visibility (CompassContainer) ← Collapsed
+Set Visibility (HintBar) ← Collapsed
+```
+
+**`OnProximityReached()`**
+```
+Play Animation: ProximityPulse   (brief green flash on arrow)
+Play Sound: SFX_Waypoint_Arrived
+```
+
+### STEP C — Level Designer Checklist (per AVQuestWaypointActor placed)
+- [ ] Set `WaypointID` property to match `ObjectiveLocations[i].WaypointActorID` in the quest DataAsset
+- [ ] Add actor tag `"QuestWaypoint"` to the actor's Tags array (Details panel)
+- [ ] Optionally adjust `ProximityRadius` (default 800 cm)
+
+### STEP D — Checklist
+- [ ] `WBP_QuestWaypointCompass` added at ZOrder 19 in BP_VHUD BeginPlay
+- [ ] All 5 BIEs overridden
+- [ ] `OnCompassArrowUpdated` rotates the arrow image by `AngleDegrees` (not a normalized 0–1 value — use Set Render Angle directly)
+- [ ] `OnProximityReached` plays a sound and animation — silence is jarring at destination
+- [ ] Every placed AVQuestWaypointActor has the `"QuestWaypoint"` tag set

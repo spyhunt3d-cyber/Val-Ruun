@@ -4,6 +4,68 @@
 #include "Engine/DataAsset.h"
 #include "VQuestData.generated.h"
 
+
+// =============================================================================
+// PHASE 107 — Quest Waypoint Data
+// =============================================================================
+
+/**
+ * FVQuestObjectiveLocation
+ *
+ * Per-objective location hint for the quest waypoint system.
+ * One entry per objective in VQuestData::ObjectiveIDs.
+ *
+ * This struct is data-only — the waypoint actor is a separate level-placed
+ * AVQuestWaypointActor. This struct tells VQuestWaypointSubsystem WHICH actor
+ * to show for a given objective by matching WaypointActorID (a tag set on the
+ * level actor in the editor).
+ *
+ * ZONE HINT
+ * ──────────
+ * WaypointZoneID indicates which zone the objective is in. If the player is in
+ * a different zone, the HUD shows a zone-name hint ("Head to Fraterna") instead
+ * of a directional arrow. When the zones match, the arrow is shown.
+ *
+ * NONE-CASE
+ * ──────────
+ * If WaypointActorID is NAME_None, the objective has no waypoint (e.g. open-ended
+ * "explore" objectives). VQuestWaypointSubsystem hides the arrow entirely.
+ *
+ * Phase 107 — Quest Waypoint System
+ */
+USTRUCT(BlueprintType)
+struct FVQuestObjectiveLocation
+{
+    GENERATED_BODY()
+
+    /**
+     * Matches the WaypointID tag set on an AVQuestWaypointActor in the level.
+     * VQuestWaypointSubsystem iterates actors with tag "QuestWaypoint" and shows
+     * the one whose WaypointID == this value.
+     * NAME_None = no waypoint for this objective.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waypoint")
+    FName WaypointActorID;
+
+    /**
+     * Zone the objective is located in (from VZoneIDs namespace).
+     * Compared to the player's current zone:
+     *   • Same zone → show the directional arrow in the HUD compass.
+     *   • Different zone → show the ZoneHintName text instead of the arrow.
+     * Empty = always show the arrow (objective is accessible from any zone).
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waypoint")
+    FName WaypointZoneID;
+
+    /**
+     * Human-readable zone hint shown when the player is in the wrong zone.
+     * e.g. "Head to Fraterna" or "Travel to the Rimvael Highlands".
+     * Shown in the quest tracker widget and compass HUD.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waypoint")
+    FText ZoneHintName;
+};
+
 /**
  * Quest / commission tier — determines XP reward range, gold reward range,
  * and the minimum Unveiled Rank required to accept it from the Guild Post.
@@ -198,4 +260,28 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Guild",
               meta = (EditCondition = "bIsGuildCommission"))
     bool bRequiresBlackMarketAccess = false;
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // WAYPOINTS (Phase 107)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Per-objective location hints for the quest waypoint system.
+     * Indexed in parallel with ObjectiveIDs — entry [i] belongs to ObjectiveIDs[i].
+     * Empty or mismatched entries (shorter than ObjectiveIDs) are treated as
+     * NAME_None (no waypoint for that objective).
+     *
+     * VQuestWaypointSubsystem reads this array when an objective advances to
+     * determine which AVQuestWaypointActor to show and whether to display a
+     * zone-change hint instead of the directional arrow.
+     *
+     * Fill these in the editor on each DA_Quest_* DataAsset. Leave
+     * WaypointActorID as NAME_None for objectives with no map marker
+     * (e.g. "Wait until nightfall", open exploration objectives).
+     *
+     * Phase 107 — Quest Waypoint System
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waypoints")
+    TArray<FVQuestObjectiveLocation> ObjectiveLocations;
 };
