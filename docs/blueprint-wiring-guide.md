@@ -11565,3 +11565,86 @@ Play Sound: SFX_Waypoint_Arrived
 - [ ] `OnCompassArrowUpdated` rotates the arrow image by `AngleDegrees` (not a normalized 0–1 value — use Set Render Angle directly)
 - [ ] `OnProximityReached` plays a sound and animation — silence is jarring at destination
 - [ ] Every placed AVQuestWaypointActor has the `"QuestWaypoint"` tag set
+
+---
+
+## Part 25 — WBP_CampRestWidget (Phase 108)
+
+### Purpose
+Confirmation and feedback screen for the field camp rest mechanic. Shown when
+the player selects "Make Camp" from the pause menu or interacts with a campfire.
+
+### UMG Layout
+
+```
+[WBP_CampRestWidget] (Canvas, fills viewport)
+├── [Overlay] — darkened modal background
+└── [Border] — centre panel
+    ├── [TextBlock] TitleLabel     — "Make Camp"
+    ├── [TextBlock] RestoreLabel   — "Restores 60% HP/MP"
+    ├── [TextBlock] RiskLabel      — "20% dawn encounter risk"
+    ├── [VerticalBox] PartyRows   — one row per party member
+    │   └── [WBP_CampRestMemberRow] × N  (child widget)
+    │       ├── [TextBlock] MemberName
+    │       ├── [ProgressBar] HPBar (current → preview)
+    │       └── [ProgressBar] MPBar (current → preview)
+    ├── [Button] ConfirmButton     — "Make Camp"
+    └── [Button] CancelButton      — "Cancel"
+```
+
+### STEP A — Add Widget to VHUD
+
+In `BP_VHUD → BeginPlay`:
+1. Create Widget → `WBP_CampRestWidget` → `CampRestWidget` variable
+2. Add to Viewport → ZOrder **45**
+3. Store ref in `CampRestWidget` variable
+4. Call `IsRestAvailable()` → if false, set ConfirmButton `IsEnabled = false`
+
+### STEP B — Populate Info Text (in `OnWidgetDataReady`)
+
+```
+GetRestorePercent() → × 100 → format "Restores {X}% HP/MP"  → RestoreLabel
+GetDawnEncounterChance() → × 100 → format "{X}% dawn encounter risk" → RiskLabel
+GetPartyRestPreview() → ForEach → CreateWidget(WBP_CampRestMemberRow) →
+    InitRow(Preview) → Add to PartyRows
+```
+
+### STEP C — Button Wiring
+
+- `ConfirmButton.OnClicked` → `ConfirmRest()`
+- `CancelButton.OnClicked` → `CancelRest()`
+
+### STEP D — BIE Overrides
+
+| BIE | Blueprint action |
+|-----|-----------------|
+| `OnRestConfirmed()` | Disable both buttons; play night-fade animation |
+| `OnRestComplete(bHadDawnEncounter, GoldFound)` | Play dawn-fade animation; if `GoldFound > 0`, show gold pickup widget; if `bHadDawnEncounter`, show "Ambush!" banner; then `RemoveFromParent` |
+| `OnWidgetDataReady()` | Populate RestoreLabel, RiskLabel, and PartyRows |
+
+### STEP E — Encounter Registration (in BP_DataRegistry BeginPlay)
+
+```
+// For each DA_Encounter_* you create in the editor:
+Get Encounter Manager → RegisterEncounterAsset(DA_Encounter_Firstaria_Ambush)
+Get Encounter Manager → RegisterEncounterAsset(DA_Encounter_Rimvael_Patrol)
+// ... one call per DataAsset
+```
+
+Also assign `ZoneGroupID` on each `UVEncounterData` DataAsset in the Details
+panel (match to VZoneIDs values, e.g. `Firstaria`, `Rimvael`).
+
+### Checklist
+
+- [ ] `WBP_CampRestWidget` added to viewport at ZOrder 45 when camp option selected
+- [ ] All 3 BIEs implemented (`OnRestConfirmed`, `OnRestComplete`, `OnWidgetDataReady`)
+- [ ] `ConfirmButton.OnClicked` → `ConfirmRest()`; `CancelButton.OnClicked` → `CancelRest()`
+- [ ] `ZoneGroupID` assigned on every `UVEncounterData` DataAsset in editor
+- [ ] `RegisterEncounterAsset()` called from `BP_DataRegistry::BeginPlay` for each DA
+- [ ] `bForbidCampRest` set to `false` on any dungeon zone safe-rooms in editor (default = true)
+
+**Key rules:**
+- `OnRestComplete` fires **after** the rest is done — Blueprint drives all visual transitions
+- `GetPartyRestPreview()` uses `CeilToInt` — preview HP/MP values are always ≥ 1 when MaxHP > 0
+- Camp rest does NOT restore Waystone charges — only inn rest does
+- Dawn encounter uses `AmbushChance = 1.0` (guaranteed enemy-first turn) to simulate surprise

@@ -235,6 +235,7 @@ cd valdruun
 | 105 | Enemy Content Expansion — 30 new field enemies across 8 kingdoms (Traderna, Aethori, Rimvael, Embral, Durmghal, Lumaveth, Ferakhul, Noxvael, Selmyra); E/D/C/B tier; stat budgets follow Phase 92 tier reference; fills mid-game encounter gaps | ✅ Complete |
 | 106 | Combat Speed Toggle — UVCombatSpeedWidget HUD button cycles 1×/2×/3× combat speed; VBattleManager timer delays scaled by multiplier; CycleSpeed()/GetCombatSpeedMultiplier() UFUNCTIONs; locked-moment override via VGameSpeedManager | ✅ Complete |
 | 107 | Quest Waypoint System — AVQuestWaypointActor (invisible level marker + proximity sphere), UVQuestWaypointSubsystem (activates correct actor via OnTrackedQuestChanged), UVQuestWaypointWidget compass HUD (arrow mode + cross-zone hint mode); no floating 3D markers per GDD §5.2 | ✅ Complete |
+| 108 | Camp Rest System — UVCampRestSystem (3-gate CanRest, BeginCampRest, dawn encounter roll with 20%/35% chance), UVCampRestWidget confirmation screen (party HP/MP preview, FVCampRestMemberPreview); ZoneGroupID on UVEncounterData; RegisterEncounterAsset + GetRandomEncounterForZone on VEncounterManager; bForbidCampRest on AVDungeonZone | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -244,12 +245,12 @@ cd valdruun
 
 | Metric | Count |
 |--------|-------|
-| C++ source files | ~655 |
-| Total lines of C++ | ~186,200 |
-| Game subsystems (UGameInstanceSubsystem) | 54 |
+| C++ source files | ~662 |
+| Total lines of C++ | ~186,700 |
+| Game subsystems (UGameInstanceSubsystem) | 55 |
 | Actor components | 21 |
 | Data asset types (UDataAsset) | 57 |
-| UUserWidget screens | 70 |
+| UUserWidget screens | 71 |
 | Save structs | 14 |
 | Static data definitions (items/weapons/skills/quests/enemies/NPCs/zones) | 348 |
 
@@ -257,7 +258,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 108 — Camp Rest System (next pending phase)
+1. Phase 109 — Stagger Celebration (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

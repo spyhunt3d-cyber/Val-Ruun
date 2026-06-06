@@ -221,6 +221,40 @@ public:
     UFUNCTION(BlueprintPure, Category = "Encounter")
     float GetEffectiveAmbushChance(const UVEncounterData* Data) const;
 
+    /**
+     * Registers an encounter DataAsset with this manager so it can be selected
+     * by GetRandomEncounterForZone(). Call from BP_DataRegistry::BeginPlay for
+     * every DA_Encounter_* asset you create, similar to how armor/accessory
+     * DataAssets are registered in VDataRegistry.
+     *
+     * Duplicate registrations are silently ignored (idempotent).
+     *
+     * @param EncounterAsset  The encounter DataAsset to register. Must not be null.
+     *
+     * Phase 108 — Camp Rest System
+     */
+    UFUNCTION(BlueprintCallable, Category = "Encounter")
+    void RegisterEncounterAsset(UVEncounterData* EncounterAsset);
+
+    /**
+     * Returns a randomly selected encounter DataAsset whose ZoneGroupID matches
+     * the given ZoneID. Only non-boss encounters are eligible (bIsBossEncounter=false).
+     *
+     * Used by UVCampRestSystem::RollAndTriggerDawnEncounter() to find an
+     * appropriate encounter for the current zone without hardcoding names.
+     *
+     * Returns nullptr if:
+     *   • No encounter assets have been registered for that zone
+     *   • ZoneID is NAME_None
+     *   • All matching encounters are boss encounters
+     *
+     * @param ZoneID  The zone to find encounters for (matches VZoneIDs namespace).
+     *
+     * Phase 108 — Camp Rest System
+     */
+    UFUNCTION(BlueprintPure, Category = "Encounter")
+    UVEncounterData* GetRandomEncounterForZone(FName ZoneID) const;
+
 
 private:
 
@@ -268,4 +302,14 @@ private:
     /** For notifying boss encounter started (camera mode). */
     UPROPERTY()
     TObjectPtr<UVGameFlowManager> CachedFlowMgr = nullptr;
+
+    /**
+     * All registered encounter DataAssets — populated via RegisterEncounterAsset().
+     * Searched by GetRandomEncounterForZone() to find zone-appropriate encounters.
+     * UPROPERTY keeps UObjects alive and prevents GC between registration and use.
+     *
+     * Phase 108 — Camp Rest System
+     */
+    UPROPERTY()
+    TArray<TObjectPtr<UVEncounterData>> RegisteredEncounterAssets;
 };

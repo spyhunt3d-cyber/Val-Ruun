@@ -204,6 +204,17 @@ public:
         meta = (EditCondition = "bIsLocked"))
     FName LockFlagID;
 
+    /**
+     * If true, the player cannot use "Make Camp" while inside this dungeon zone.
+     * Default true — most dungeon zones forbid camping to maintain tension.
+     * Set false on safe-room zones (e.g. checkpointed antechambers, hub floors).
+     * Checked by UVCampRestSystem::CanRest() before the camp menu is shown.
+     *
+     * Phase 108 — Camp Rest System
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Zone")
+    bool bForbidCampRest = true;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // ZONE BOUNDING BOX

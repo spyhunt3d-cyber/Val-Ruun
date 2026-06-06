@@ -3835,6 +3835,42 @@ namespace ValdruunConstants
      */
     static constexpr int32 WaypointCompassWidgetZOrder = 19;
 
+    // ── Phase 108 — Camp Rest System ─────────────────────────────────────────
+
+    /**
+     * Probability (0–1) of a dawn encounter after camp rest on Normal/Easy.
+     * After resting, a random roll determines whether enemies ambush at dawn.
+     * 0.20 = 20% chance — present but not punishing on Normal difficulty.
+     */
+    static constexpr float CampRestDawnEncounterChanceNormal = 0.20f;
+
+    /**
+     * Probability (0–1) of a dawn encounter after camp rest on Nullborn (Hard).
+     * Rises to 35% — the wilderness is more hostile on Nullborn.
+     * Read at dawn-roll time, not at rest start, so difficulty changes mid-rest
+     * will apply correctly (consistent with the "live-read difficulty" rule).
+     */
+    static constexpr float CampRestDawnEncounterChanceNullborn = 0.35f;
+
+    /**
+     * Minimum gold reward found at the camp site when a dawn encounter fires.
+     * Represents looted supplies from the ambushers. Range applied uniformly.
+     */
+    static constexpr int32 CampRestDawnGoldMin = 12;
+
+    /**
+     * Maximum gold reward found at the camp site when a dawn encounter fires.
+     * Capped modestly — the ambush is a threat, not a farming opportunity.
+     */
+    static constexpr int32 CampRestDawnGoldMax = 40;
+
+    /**
+     * Z-order for the camp rest confirmation widget on the pause/world HUD.
+     * Sits above zone tooltip (14) and main HUD (15), below boss bars (16).
+     * Shown as a modal overlay — nothing beneath should be interactive.
+     */
+    static constexpr int32 CampRestWidgetZOrder = 45;
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants

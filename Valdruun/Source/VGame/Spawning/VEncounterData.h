@@ -143,6 +143,19 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Encounter")
     FName EncounterID = NAME_None;
 
+    /**
+     * The zone (or zone group) this encounter belongs to.
+     * Used by UVCampRestSystem to select a zone-appropriate dawn encounter via
+     * UVEncounterManager::GetRandomEncounterForZone(ZoneID).
+     * Matches VZoneIDs namespace values — e.g. VZoneIDs::Firstaria.
+     * NAME_None = encounter is not bound to a zone (scripted-only; never
+     * returned by GetRandomEncounterForZone).
+     *
+     * Phase 108 — Camp Rest System
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Encounter")
+    FName ZoneGroupID = NAME_None;
+
 
     // ─────────────────────────────────────────────────────────────────────
     // ENEMY COMPOSITION

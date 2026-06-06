@@ -258,3 +258,58 @@ float UVEncounterManager::GetEffectiveAmbushChance(const UVEncounterData* Data) 
     // Clamp to [0, 1]  -  ambush chance cannot exceed 100% or go negative.
     return FMath::Clamp(Chance, 0.0f, 1.0f);
 }
+
+void UVEncounterManager::RegisterEncounterAsset(UVEncounterData* EncounterAsset)
+{
+    // Null guard — never register a null asset.
+    if (!EncounterAsset)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[VEncounterManager] RegisterEncounterAsset: null asset passed. Ignored."));
+        return;
+    }
+
+    // Idempotent — don't add duplicates if BeginPlay is called more than once.
+    if (RegisteredEncounterAssets.Contains(EncounterAsset))
+    {
+        return;
+    }
+
+    RegisteredEncounterAssets.Add(EncounterAsset);
+
+    UE_LOG(LogTemp, Verbose, TEXT("[VEncounterManager] Registered encounter '%s' (zone '%s')."),
+        *EncounterAsset->EncounterID.ToString(),
+        *EncounterAsset->ZoneGroupID.ToString());
+}
+
+UVEncounterData* UVEncounterManager::GetRandomEncounterForZone(FName ZoneID) const
+{
+    // NAME_None means "no zone" — never select encounters for it.
+    if (ZoneID == NAME_None)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[VEncounterManager] GetRandomEncounterForZone: ZoneID is NAME_None. Returning null."));
+        return nullptr;
+    }
+
+    // Build a candidate list: non-boss encounters matching the zone.
+    TArray<UVEncounterData*> Candidates;
+    for (const TObjectPtr<UVEncounterData>& Asset : RegisteredEncounterAssets)
+    {
+        if (Asset
+            && Asset->ZoneGroupID == ZoneID
+            && !Asset->bIsBossEncounter)
+        {
+            Candidates.Add(Asset.Get());
+        }
+    }
+
+    if (Candidates.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[VEncounterManager] No registered non-boss encounters for zone '%s'. "
+            "Dawn encounter cannot fire."), *ZoneID.ToString());
+        return nullptr;
+    }
+
+    // Pick a random candidate uniformly.
+    const int32 PickIndex = FMath::RandRange(0, Candidates.Num() - 1);
+    return Candidates[PickIndex];
+}

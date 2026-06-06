@@ -1486,3 +1486,68 @@ OnTrackedQuestChanged fires
 - `ObjectiveLocations` is parallel with `ObjectiveIDs` — index 0 is the first objective, index 2 is the third; mismatched array lengths cause silent misses (shorter array = no waypoint for trailing objectives)
 - `WaypointZoneID == NAME_None` means "no zone restriction" → always show the arrow (useful for objectives accessible from any zone)
 - The compass angle is computed in 2D (XY plane) from protagonist forward vector — it correctly handles walking backwards or strafing
+
+---
+
+## Flow 25 — Camp Rest Sequence (Phase 108)
+
+### Trigger
+Player selects "Make Camp" from pause menu or campfire interactable →
+`BP_VHUD` creates `WBP_CampRestWidget` → `NativeConstruct` caches `UVCampRestSystem`
+
+### Confirm path
+
+```
+Player clicks "Make Camp" button
+  → WBP_CampRestWidget::ConfirmRest()
+      → UVCampRestSystem::CanRest()              [gates: battle, safe zone, dungeon]
+      → OnRestConfirmed BIE                       [Blueprint: disable buttons, night fade]
+      → UVCampRestSystem::BeginCampRest()
+          → OnCampRestBegun.Broadcast()           [Blueprint: campfire ambience, night sky]
+          → RestorePartyHPMP(RestorePercent)      [60%/40% by difficulty, CeilToInt]
+          → RollAndTriggerDawnEncounter(ZoneID)
+              → FRandRange(0,1) vs chance         [20% normal / 35% Nullborn]
+              → GetRandomEncounterForZone(ZoneID) [filters registered assets by ZoneGroupID]
+              → UVEncounterManager::InitiateEncounter(EncounterData, BattleCenter)
+              → UVCurrencyManager::AddGold(gold)  [12–40 Vethri dawn reward]
+          → OnCampRestComplete.Broadcast(bHadDawnEncounter, GoldFound)
+  → HandleCampRestComplete(bHad, Gold)
+      → RemoveDynamic (one-shot)
+      → OnRestComplete BIE(bHad, Gold)            [Blueprint: dawn fade, gold popup, remove widget]
+```
+
+### Cancel path
+
+```
+Player clicks "Cancel"
+  → WBP_CampRestWidget::CancelRest()
+      → RemoveFromParent()
+      → NativeDestruct() → RemoveDynamic from OnCampRestComplete
+```
+
+### Peaceful dawn (no encounter)
+
+```
+Roll >= threshold  →  RollAndTriggerDawnEncounter returns false, GoldOut = 0
+  → OnCampRestComplete(false, 0)
+  → OnRestComplete BIE(false, 0)  — Blueprint plays quiet dawn, no encounter banner
+```
+
+### Dawn ambush path
+
+```
+Roll < threshold  →  VEncounterManager::InitiateEncounter fires
+  → VBattleManager::HandleEncounterInitiated
+  → Combat begins (enemy-first turn, AmbushChance = 1.0)
+  → OnRestComplete BIE(true, GoldFound)  — Blueprint shows "Ambush!" banner
+```
+
+### No eligible encounters (zone has no registered assets)
+
+```
+GetRandomEncounterForZone() → nullptr
+  → RollAndTriggerDawnEncounter returns false (graceful skip)
+  → Peaceful wakeup even if dice said encounter
+  → Log Warning: "No registered non-boss encounters for zone..."
+  → Fix: call RegisterEncounterAsset() in BP_DataRegistry for this zone
+```

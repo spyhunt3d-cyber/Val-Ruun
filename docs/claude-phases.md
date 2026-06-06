@@ -809,3 +809,27 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `HandleTrackedQuestChanged(FName QuestID)` matches the existing `FOnTrackedQuestChanged` delegate signature (one param, FName only); objective index is read separately via `GetActiveObjectiveIndex(QuestID)` — do NOT add a two-param override to the delegate
 - IMPORTANT — `ProximitySphere` radius is set again in `ActivateWaypoint()` in case the designer changed `ProximityRadius` UPROPERTY in the editor after construction (ensures the sphere matches the property value at activation time)
 - IMPORTANT — `TWeakObjectPtr<AVQuestWaypointActor> ActiveWaypointActor` in the subsystem — weak because the actor is level-placed (not owned by the subsystem) and may be GC'd on level unload; always check `.IsValid()` before dereferencing
+
+---
+
+### Phase 108 — Camp Rest System
+
+**New files (4):**
+- `UVCampRestSystem` (World/VCampRestSystem.h/.cpp) — UGameInstanceSubsystem; field rest mechanic per GDD §7.4; caches 5 subsystems in Initialize(); `CanRest()` has 3 gates (battle active, safe zone, dungeon bForbidCampRest); `BeginCampRest()` restores HP/MP + rolls dawn encounter + broadcasts delegates; `RestorePartyHPMP()` uses CeilToInt to avoid zero-HP edge cases; `RollAndTriggerDawnEncounter()` uses FRandRange vs difficulty-scaled threshold
+- `UVCampRestWidget` (UI/VCampRestWidget.h/.cpp) — Abstract UUserWidget at ZOrder 45; `FVCampRestMemberPreview` USTRUCT for per-member HP/MP before/after display; `GetPartyRestPreview()` iterates protagonist+companions via TActorIterator; `ConfirmRest()` re-checks CanRest() at confirm time; `HandleCampRestComplete()` is one-shot (removes dynamic binding after firing); BIEs: `OnRestConfirmed`, `OnRestComplete(bHad, Gold)`, `OnWidgetDataReady`
+
+**Modified files (5):**
+- `VGameConstants.h` — Phase 108 block: `CampRestDawnEncounterChanceNormal` (0.20f), `CampRestDawnEncounterChanceNullborn` (0.35f), `CampRestDawnGoldMin` (12), `CampRestDawnGoldMax` (40), `CampRestWidgetZOrder` (45)
+- `AVDungeonZone.h` — added `bForbidCampRest bool` UPROPERTY (default `true`) in "Zone" category; `CanRest()` iterates dungeon zones checking `bHasBeenEntered && bForbidCampRest`; designers set to `false` on safe-room floors
+- `UVEncounterData` (Spawning/VEncounterData.h) — added `ZoneGroupID FName` UPROPERTY; used by `GetRandomEncounterForZone()` to filter candidates; NAME_None = not bound to any zone (scripted-only)
+- `UVEncounterManager` (Spawning/VEncounterManager.h/.cpp) — added `RegisterEncounterAsset(UVEncounterData*)` BlueprintCallable (idempotent); `GetRandomEncounterForZone(FName ZoneID)` BlueprintPure — filters `RegisteredEncounterAssets` by `ZoneGroupID` and `bIsBossEncounter=false`, returns a random match; `RegisteredEncounterAssets TArray<TObjectPtr<UVEncounterData>>` private UPROPERTY keeps assets alive
+
+**BP wiring guide:** Part 25 (WBP_CampRestWidget)
+**BP runtime guide:** Flow 25 (Camp Rest Sequence: confirm → night fade → restore → dawn roll → OnRestComplete)
+
+- IMPORTANT — `RegisterEncounterAsset()` must be called from `BP_DataRegistry::BeginPlay` for every `DA_Encounter_*` asset, AND `ZoneGroupID` must be set on each DataAsset in the editor before dawn encounters can fire
+- IMPORTANT — `GetCurrentDawnEncounterChance()` and `GetCurrentRestorePercent()` are live-read at rest time — difficulty changes between menu-open and confirm are reflected correctly
+- IMPORTANT — Dawn encounter uses `AmbushChance = 1.0f` set directly on the EncounterData object before calling `InitiateEncounter()` — enemies always act first (simulates surprise attack); note this mutates the DataAsset for the duration of the encounter
+- IMPORTANT — `bForbidCampRest = true` is the default on `AVDungeonZone` — ALL dungeon zones forbid camping unless the designer explicitly sets it to `false`; this is intentional
+- IMPORTANT — Camp rest DOES NOT restore Waystone charges — that is inn-rest-only per GDD §7.4
+- IMPORTANT — `GetRandomEncounterForZone()` returns `nullptr` if no registered non-boss encounters exist for the zone; `RollAndTriggerDawnEncounter()` treats nullptr as a peaceful wakeup (graceful degradation — no crash)
