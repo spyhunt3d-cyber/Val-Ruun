@@ -21,6 +21,7 @@
 // Phase 98: NG+ level cap gate in LevelUp() / AddXP().
 #include "Progression/VNewGamePlusManager.h"
 #include "Items/VEquipmentComponent.h"     // Phase 110 — equipment stat bonus wiring
+#include "Items/VInventoryComponent.h"    // Phase 113 — OnWeaponSlotUnlocked broadcast at Lv5
 
 
 // =============================================================================
@@ -639,10 +640,18 @@ void AVBaseCharacter::ApplyLandmarkBonus(int32 NewLevel)
 	{
 	case 5:
 		// Lv5: Second weapon slot unlocks  -  the character can now carry
-		// and swap between two weapons freely outside combat.
-		// Phase 4 TODO: Notify VInventoryComponent to enable the second weapon slot.
-		UE_LOG(LogTemp, Log,
-			TEXT("AVBaseCharacter [%s]: Lv5  -  Second weapon slot unlocked."), *GetName());
+		// and swap between two weapons freely outside combat (GDD § 5.2).
+		// VInventoryComponent::EquipWeapon() already self-gates on CharacterLevel >= 5;
+		// this broadcast lets the inventory UI reveal the second slot without polling.
+		{
+			UVInventoryComponent* InvComp = FindComponentByClass<UVInventoryComponent>();
+			if (InvComp)
+			{
+				InvComp->OnWeaponSlotUnlocked.Broadcast(1);
+			}
+			UE_LOG(LogTemp, Log,
+				TEXT("AVBaseCharacter [%s]: Lv5  -  Second weapon slot unlocked."), *GetName());
+		}
 		break;
 
 	case 10:

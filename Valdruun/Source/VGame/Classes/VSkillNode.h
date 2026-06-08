@@ -162,6 +162,16 @@ public:
 	float MPCost = 0.0f;
 
 	/**
+	 * Fraction of the caster's current HP sacrificed when this skill is used (GDD § 5.3).
+	 * Only meaningful when NodeType == EVSkillNodeType::Forbidden.
+	 * Default 0.15 = 15% HP self-damage. Clamped 0–1 in the editor.
+	 * VSkillEffectExecutor reads this value when building UVSkillEffectDamage for Forbidden skills.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Costs",
+		meta = (ClampMin = 0.0f, ClampMax = 1.0f, EditCondition = "NodeType == EVSkillNodeType::Forbidden"))
+	float ForbiddenSelfDamagePercent = 0.15f;
+
+	/**
 	 * True if this skill is passive — it applies automatically and has no MP cost.
 	 * Passive skills cannot be selected as actions in combat; they take effect
 	 * whenever their trigger condition is met.

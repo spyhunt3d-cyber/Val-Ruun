@@ -396,8 +396,23 @@ TArray<FVStatComparisonRow> UVEquipmentWidget::BuildWeaponComparisonRows(
             NewATK));
     }
 
-    // Phase 58 TODO: add BaseDamage comparison row when VWeaponData::BaseDamage
-    // comparison display is requested. For now, ATK is the only meaningful delta.
+    // Add a BaseDamage row to show the weapon's raw hit damage independent of character ATK.
+    // BaseDamage is the per-hit floor damage on each weapon (VWeaponData::BaseDamage).
+    // It is always compared directly — no equipment aggregate needed — because it is
+    // an intrinsic weapon property, not a stat bonus.
+    {
+        const float CurrentBase = CachedEquipComp.IsValid() && CachedEquipComp->GetEquippedWeapon(ActiveSlot)
+            ? CachedEquipComp->GetEquippedWeapon(ActiveSlot)->BaseDamage
+            : 0.0f;
+        const float NewBase = WeaponData->BaseDamage;
+        if (!FMath::IsNearlyEqual(CurrentBase, NewBase, 0.01f))
+        {
+            Rows.Add(MakeComparisonRow(
+                NSLOCTEXT("ValdruunUI", "StatLabel_BaseDmg", "Base Dmg"),
+                CurrentBase,
+                NewBase));
+        }
+    }
 
     return Rows;
 }

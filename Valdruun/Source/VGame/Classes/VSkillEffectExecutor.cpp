@@ -13,6 +13,7 @@
 #include "Combat/VBurstSystem.h"
 #include "VGameConstants.h"
 #include "Engine/World.h"
+#include "VSkillStateTracker.h"    // Phase 113 — Perfect Mirror reads available skills from attacker
 
 
 UVSkillEffectExecutor::UVSkillEffectExecutor()
@@ -226,16 +227,29 @@ void UVSkillEffectExecutor::ActivatePerfectMirror()
         return;
     }
 
-    // Phase 51 TODO: VCombatComponent::GetActiveSkillNodes() and SetActiveSkillNodes()
-    // will be added when skill slot management is implemented. For now, Mirror mode
-    // only sets the bMirrorSkillsActive flag and broadcasts the event so the HUD
-    // can display the "Mirroring" indicator. Actual skill slot swap is Phase 51.
+    // Snapshot the caster's own current skills so EndPerfectMirror() can restore them.
+    UVSkillStateTracker* OwnerTracker = Owner->FindComponentByClass<UVSkillStateTracker>();
+    OriginalSkillSlots.Empty();
+    if (OwnerTracker)
+    {
+        OriginalSkillSlots = OwnerTracker->GetAvailableSkills();
+    }
+
+    // Copy the attacker's available skills into MirroredSkillSlots.
+    // These are used by VCombatComponent to populate the in-battle skill menu
+    // for the duration of the mirror window.
+    UVSkillStateTracker* AttackerTracker = Attacker->FindComponentByClass<UVSkillStateTracker>();
     MirroredSkillSlots.Empty();
+    if (AttackerTracker)
+    {
+        MirroredSkillSlots = AttackerTracker->GetAvailableSkills();
+    }
+
     bMirrorSkillsActive = true;
 
-    // Broadcast so the HUD shows "Mirroring: [EnemyName]" indicator.
-    TArray<UVSkillNode*> CopiedRaw;  // Empty until Phase 51 wires GetActiveSkillNodes()
-    OnMirrorActivated.Broadcast(Attacker, CopiedRaw);
+    // Broadcast with the real copied skill list so the HUD "Mirroring" indicator
+    // can display the attacker's skill names.
+    OnMirrorActivated.Broadcast(Attacker, MirroredSkillSlots);
 
     UE_LOG(LogTemp, Log,
         TEXT("VSkillEffectExecutor: %s mirroring skill set from %s (%d skills)."),
@@ -252,8 +266,10 @@ void UVSkillEffectExecutor::EndPerfectMirror()
         return;
     }
 
-    // Phase 51 TODO: restore OriginalSkillSlots via VCombatComponent::SetActiveSkillNodes()
-    // once that method is added.
+    // The owner's skills are stored in VSkillStateTracker (source of truth).
+    // OriginalSkillSlots captured them at mirror-start — no SetActiveSkillNodes() call
+    // is needed because VCombatComponent reads from the tracker at action selection time.
+    // Clearing both arrays ends the mirror window; the tracker's skills are unchanged.
     bMirrorSkillsActive = false;
     OriginalSkillSlots.Empty();
     MirroredSkillSlots.Empty();
@@ -311,14 +327,12 @@ TArray<AVBaseCharacter*> UVSkillEffectExecutor::ResolveTargets(
     }
 
     // ── Identify which side the caster is on ─────────────────────────────
-    // Characters are treated as allies if they share the "party" tag or if
-    // they are the caster themselves. This is a simplified heuristic until
-    // Phase 51 adds an explicit team/faction system.
-    // For now: party members = player-controlled characters (bIsPlayerCharacter).
-    // Enemies = all others.
-    // We identify "allies" as characters whose OuterMost() is the same PlayerController
-    // — or more simply, as characters flagged with a party tag.
-    // Phase 51 TODO: replace with explicit IsAlly()/IsEnemy() methods.
+    // All player-controlled characters (protagonist + companions) carry the
+    // "PartyMember" actor tag, set at spawn time by VSpawnManager / VCompanionManager.
+    // All enemies carry the "CombatEnemy" tag (VBattleManager requirement).
+    // The ActorHasTag("PartyMember") check is the canonical faction test —
+    // it correctly handles the Mirrorclad Perfect Mirror case where the caster
+    // may be using an enemy's skills while still being a party member.
     const bool bCasterIsPartyMember = Caster->ActorHasTag(FName("PartyMember"));
 
     auto IsAllyOf = [&](AVBaseCharacter* Other) -> bool
@@ -469,11 +483,10 @@ TArray<UVSkillEffect*> UVSkillEffectExecutor::BuildEffectsFromSkillNode(
     {
         UVSkillEffectDamage* DamageEffect = NewObject<UVSkillEffectDamage>(GetTransientPackage());
 
-        // Set self-damage for Forbidden Techniques that specify it in GDD § 5.3.
-        // The self-damage amount is not in SkillNode yet — Phase 51 will add a
-        // ForbiddenSelfDamagePercent field. Stub with 0 for now.
+        // Set self-damage for Forbidden Techniques (GDD § 5.3).
+        // ForbiddenSelfDamagePercent is designer-assigned per skill node (default 0.15 = 15% HP).
         DamageEffect->bApplySelfDamage   = (SkillNode->NodeType == EVSkillNodeType::Forbidden);
-        DamageEffect->SelfDamagePercent  = 0.0f;  // Phase 51: read from SkillNode
+        DamageEffect->SelfDamagePercent  = SkillNode->ForbiddenSelfDamagePercent;
 
         Effects.Add(DamageEffect);
     }

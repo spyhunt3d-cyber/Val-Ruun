@@ -17,6 +17,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGoldChanged, int32, NewAmount);
 // Broadcast when a weapon is equipped or unequipped from a slot.
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeaponEquipped, int32, Slot, UVWeaponData*, WeaponData);
 
+// Broadcast when a weapon slot becomes available for the first time.
+// SlotIndex: 1 = second weapon slot (unlocked at Level 5 per GDD § 5.2).
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWeaponSlotUnlocked, int32, SlotIndex);
+
 /**
  * UVInventoryComponent
  *
@@ -326,6 +330,14 @@ public:
     /** Broadcast when a weapon slot changes. VBaseCharacter updates stat bonuses. */
     UPROPERTY(BlueprintAssignable, Category = "Equipment")
     FOnWeaponEquipped OnWeaponEquipped;
+
+    /**
+     * Broadcast once when a new weapon slot first becomes available.
+     * Fires from AVBaseCharacter::ApplyLandmarkBonus(5) when the character reaches Level 5.
+     * Blueprint inventory screen listens to show the newly-unlocked slot UI.
+     */
+    UPROPERTY(BlueprintAssignable, Category = "Equipment")
+    FOnWeaponSlotUnlocked OnWeaponSlotUnlocked;
 
 
 private:

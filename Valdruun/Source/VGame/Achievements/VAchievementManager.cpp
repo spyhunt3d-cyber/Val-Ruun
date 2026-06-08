@@ -690,12 +690,9 @@ bool UVAchievementManager::AllBeaconsUnlocked() const
 
     const TArray<FName> AllUnlocked = WaystoneSub->GetAllUnlockedBeacons();
 
-    // The total Ley Beacon count is defined in GDD § 10  -  Ley Network.
-    // Hardcoded here as a named constant so it's easy to update when Phase 38 fires.
-    // Phase 38 TODO: replace this with a query to a beacon registry DataTable.
-    constexpr int32 TotalLeyBeaconCount = 31; // GDD § 10  -  31 Ley Beacons across Valdruun
-
-    return AllUnlocked.Num() >= TotalLeyBeaconCount;
+    // The authoritative Ley Beacon total lives in VGameConstants.h (ValdruunConstants::TotalLeyBeacons = 47).
+    // That constant is incremented whenever a new DA_LeyBeacon_ asset is added.
+    return AllUnlocked.Num() >= ValdruunConstants::TotalLeyBeacons;
 }
 
 void UVAchievementManager::BuildDataMap()

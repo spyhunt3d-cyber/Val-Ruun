@@ -466,6 +466,42 @@ and update the CLAUDE.md archive reference block.
 
 ---
 
+### Phase 113 — Final Stub Closure
+
+**No new files created.** Six targeted fixes across 6 existing files closing the last actionable TODO stubs accumulated since Phases 4–72.
+
+**Fix A — VInventoryComponent.h + VBaseCharacter.cpp: Second weapon slot notification**
+- `FOnWeaponSlotUnlocked` — new `DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam` added to VInventoryComponent.h; `OnWeaponSlotUnlocked` `BlueprintAssignable` UPROPERTY added below `OnWeaponEquipped`
+- `AVBaseCharacter::ApplyLandmarkBonus()` case 5 (VBaseCharacter.cpp) — replaced Phase 4 TODO with `FindComponentByClass<UVInventoryComponent>()->OnWeaponSlotUnlocked.Broadcast(1)`; log preserved
+- New include: `Items/VInventoryComponent.h` in VBaseCharacter.cpp
+- Design: VInventoryComponent's `EquipWeapon()` already self-gates on `CharacterLevel >= SecondWeaponSlotLevel`; no "enable" call is needed — the broadcast is exclusively for UI refresh (inventory screen reveals the second slot without polling)
+- IMPORTANT — Blueprint inventory widget should bind `OnWeaponSlotUnlocked` in BeginPlay and use it only for visual reveal; the actual gate remains in EquipWeapon() — a companion without a slot-1 weapon simply can't equip there, the delegate fires for the UI only
+
+**Fix B — VSkillNode.h + VSkillEffectExecutor.cpp: ForbiddenSelfDamagePercent wired**
+- `VSkillNode.h` — added `float ForbiddenSelfDamagePercent = 0.15f` UPROPERTY in "Costs" category; `ClampMin=0, ClampMax=1`, `EditCondition = "NodeType == EVSkillNodeType::Forbidden"`; 0.15 default = 15% HP cost per GDD § 5.3
+- `VSkillEffectExecutor.cpp` section 1 (damage effect block) — replaced `SelfDamagePercent = 0.0f` stub with `SkillNode->ForbiddenSelfDamagePercent`
+- IMPORTANT — `ForbiddenSelfDamagePercent` defaults to 0.15 for all new Forbidden nodes; designers can lower it to 0 if a specific skill should have no self-cost, but must do so explicitly in the DataAsset
+
+**Fix C — VSkillEffectExecutor.cpp: Perfect Mirror skill slot population**
+- `ActivatePerfectMirror()` — replaced the Phase 51 TODO block with real `FindComponentByClass<UVSkillStateTracker>()` calls on both Owner and Attacker; `OriginalSkillSlots` captures owner's skills (for reference), `MirroredSkillSlots` captures attacker's `GetAvailableSkills()`; `OnMirrorActivated.Broadcast()` now passes the real `MirroredSkillSlots` array instead of an empty array
+- `EndPerfectMirror()` — replaced Phase 51 TODO comment with an accurate explanation: VSkillStateTracker is the source-of-truth, no `SetActiveSkillNodes()` method is needed; clearing the arrays ends the mirror window cleanly
+- New include: `VSkillStateTracker.h` in VSkillEffectExecutor.cpp
+- Design decision: `GetAvailableSkills()` on `UVSkillStateTracker` returns only unlocked, battle-registered skills — the mirror correctly excludes skills the attacker has data for but hasn't unlocked yet
+- IMPORTANT — `MirroredSkillSlots` is used read-only by VCombatComponent's action menu during `bMirrorSkillsActive`; it is never written back to the attacker's tracker; the attacker's skill data is completely unmodified by mirror
+
+**Fix D — VSkillEffectExecutor.cpp: IsAlly/IsEnemy comment accuracy**
+- `ResolveTargets()` ally/enemy identification block — replaced the "Phase 51 TODO: replace with explicit IsAlly()/IsEnemy()" comment with an accurate explanation: `ActorHasTag("PartyMember")` is the canonical final implementation; it correctly handles Perfect Mirror (caster is party member even while using enemy skills); "CombatEnemy" tag is the complementary enemy-side tag set by VBattleManager
+
+**Fix E — VEquipmentWidget.cpp: BaseDamage comparison row**
+- `BuildWeaponComparisonRows()` — replaced Phase 58 TODO comment with a new `BaseDamage` comparison block after the ATK row; reads `CurrentWeapon->BaseDamage` from the active slot and `WeaponData->BaseDamage` from the hovered weapon; uses the same `FMath::IsNearlyEqual` guard and `MakeComparisonRow` factory as the ATK row; localization key `"StatLabel_BaseDmg"` = "Base Dmg"
+- Design: BaseDamage is an intrinsic weapon property (not a stat bonus), so it is compared directly without routing through `GetAggregateStatBonuses()` — two weapons with the same ATKBonus can still have different BaseDamage
+
+**Fix F — VAchievementManager.cpp: Beacon count canonical constant**
+- `AllBeaconsUnlocked()` — replaced `constexpr int32 TotalLeyBeaconCount = 31` (wrong, stale) with `ValdruunConstants::TotalLeyBeacons` (47, defined in VGameConstants.h); removed the Phase 38 TODO comment (Phase 38 is complete; TotalLeyBeacons is already the authoritative constant)
+- IMPORTANT — `ValdruunConstants::TotalLeyBeacons` must be incremented in VGameConstants.h whenever a new `DA_LeyBeacon_*` DataAsset is created; the achievement manager reads it live, so no code change is needed at asset addition time
+
+---
+
 ## Template — Copy This For Each New Phase
 
 ```
