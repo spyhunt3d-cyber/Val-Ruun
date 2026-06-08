@@ -250,13 +250,14 @@ public:
 
     /**
      * Manages this companion's equipped weapons and armor.
-     * Phase 22 TODO: Implement UVEquipmentComponent.
+     * Wired in Phase 110 — was deferred pending UVEquipmentComponent completion.
      *
-     * GetStatWithModifiers() will call EquipmentComponent->ApplyEquipmentBonuses()
-     * once this component exists.
+     * VBaseCharacter::GetStatWithModifiers() reads this via FindComponentByClass
+     * when calculating live stat totals. Equipment changes propagate automatically
+     * through the existing stat pipeline without additional wiring.
      */
-    // EquipmentComponent — UVEquipmentComponent not yet implemented (future phase).
-    // TObjectPtr<UVEquipmentComponent> EquipmentComponent;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    TObjectPtr<UVEquipmentComponent> EquipmentComponent;
 
     /**
      * Tracks which skill tree nodes this companion has unlocked.

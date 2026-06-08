@@ -41,8 +41,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBurstPhaseEnded);
  *   • The Unveiled (Normal): × 1.0 (baseline)
  *   • The Nullborn (Hard):   × 0.75 (fills slower)
  *
- * Phase 4 TODO: Read the multiplier from VDifficultySubsystem instead of the
- * passthrough used here. The subsystem will be a UGameInstanceSubsystem.
+ * Phase 94 wired this to VDifficultySubsystem::GetBurstBarFillMultiplier() —
+ * AddBurstCharge() reads the live multiplier via the Game Instance subsystem.
  *
  * THE BURST PHASE
  * ───────────────
@@ -214,9 +214,10 @@ public:
 	 * Level is read live from the owner character's BaseStats.Level so the
 	 * bonus kicks in automatically upon reaching Level 10 without any extra state.
 	 *
-	 * Phase 4 TODO: Replace the difficulty check with a VDifficultySubsystem call.
+	 * Phase 94 wired TriggerBurstPhase() to pass the live difficulty via
+	 * VDifficultySubsystem::GetCurrentDifficulty() instead of a hardcoded value.
 	 *
-	 * @param CurrentDifficulty  The active difficulty setting.
+	 * @param CurrentDifficulty  The active difficulty setting (read live by VBurstSystem.cpp).
 	 */
 	UFUNCTION(BlueprintPure, Category = "Burst System")
 	float GetBurstPhaseDuration(EVDifficulty CurrentDifficulty) const;

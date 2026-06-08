@@ -16,6 +16,12 @@
 // Economy constants  -  shop discounts, premium multipliers.
 #include "VGameConstants.h"
 
+// Data registry — gold value lookup for items, weapons, and armor (Phase 110).
+#include "Data/VDataRegistry.h"
+#include "Items/VItemData.h"
+#include "Items/VWeaponData.h"
+#include "Items/VArmorData.h"
+
 // UE5 helpers.
 #include "Engine/GameInstance.h"
 
@@ -121,12 +127,9 @@ bool UVShopkeeperComponent::SellToPlayer(FName ItemID, int32 Quantity,
         return false;
     }
 
-    // Phase 48 TODO: look up BaseGoldValue from DT_Items DataTable.
-    // For now, we use a placeholder base value of 0 so the framework compiles.
-    // Once DataTable integration is live, this becomes:
-    //   const UVItemData* ItemData = ItemRegistry->GetItemData(ItemID);
-    //   const int32 BaseValue = ItemData ? ItemData->BaseGoldValue : 0;
-    const int32 BaseValue = 0;    // PHASE 48 TODO: real DataTable lookup
+    // Resolve gold value from DataRegistry — tries item, weapon, and armor registries in
+    // that order so shopkeepers can stock any of the three asset types.
+    const int32 BaseValue = ResolveGoldValue(ItemID);
 
     const int32 Price = CalculateSellPrice(ItemID, BaseValue) * Quantity;
 
@@ -199,8 +202,8 @@ bool UVShopkeeperComponent::BuyFromPlayer(FName ItemID, int32 Quantity,
         return false;
     }
 
-    // Phase 48 TODO: real DataTable lookup for BaseGoldValue.
-    const int32 BaseValue = 0;    // PHASE 48 TODO
+    // Resolve gold value via DataRegistry (item, weapon, or armor — whichever matches).
+    const int32 BaseValue = ResolveGoldValue(ItemID);
 
     const int32 GoldReceived = CalculateBuyBackPrice(BaseValue) * Quantity;
 
@@ -256,6 +259,41 @@ int32 UVShopkeeperComponent::CalculateBuyBackPrice(int32 BaseValue) const
     return FMath::RoundToInt(static_cast<float>(BaseValue) * 0.50f);
 }
 
+int32 UVShopkeeperComponent::ResolveGoldValue(FName ItemID) const
+{
+    // Try VItemData (consumables, key items, materials) first — the most common stock.
+    // Then VWeaponData, then VArmorData. Returns 0 for unregistered IDs (graceful fallback).
+    UVDataRegistry* Registry = UVDataRegistry::Get(this);
+    if (!Registry)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("UVShopkeeperComponent [%s]: ResolveGoldValue  -  DataRegistry unavailable. "
+                 "Returning 0 for '%s'. Check BP_DataRegistry is configured."),
+            *GetOwner()->GetName(), *ItemID.ToString());
+        return 0;
+    }
+
+    if (const UVItemData* Item = Registry->GetItem(ItemID))
+    {
+        return Item->GoldValue;
+    }
+    if (const UVWeaponData* Weapon = Registry->GetWeapon(ItemID))
+    {
+        return Weapon->GoldValue;
+    }
+    if (const UVArmorData* Armor = Registry->GetArmor(ItemID))
+    {
+        return Armor->GoldValue;
+    }
+
+    // Not found in any registry — likely a DataAsset not yet assigned in the editor.
+    UE_LOG(LogTemp, Warning,
+        TEXT("UVShopkeeperComponent [%s]: ResolveGoldValue  -  '%s' not found in item, "
+             "weapon, or armor registry. GoldValue defaults to 0."),
+        *GetOwner()->GetName(), *ItemID.ToString());
+    return 0;
+}
+
 
 // =============================================================================
 // INVENTORY QUERIES
@@ -289,15 +327,44 @@ TArray<FName> UVShopkeeperComponent::GetFilteredInventory(FName InShopCity) cons
         Result.Append(BlackMarketStockIDs);
     }
 
+    // Rotating stock refreshed by RefreshStock() each chapter transition (Phase 110).
+    // Active entries are already sampled from RotatingStockIDs — just append them.
+    // Empty by default; guards on Num() so shops with no rotating pool have no overhead.
+    if (ActiveRotatingStock.Num() > 0)
+    {
+        Result.Append(ActiveRotatingStock);
+    }
+
     return Result;
 }
 
 void UVShopkeeperComponent::RefreshStock()
 {
-    // Phase 27 (Loot System) TODO: rotate a random subset of stock items.
-    // For now this is a no-op  -  stock never depletes between sessions.
-    UE_LOG(LogTemp, Verbose,
-        TEXT("UVShopkeeperComponent::RefreshStock  -  stock refresh called on '%s'. "
-             "No-op until Phase 27 rotation is implemented."),
-        *GetOwner()->GetName());
+    // Rotate a random subset of RotatingStockIDs into the active stock list.
+    // RotatingStockIDs holds the full pool; RefreshStock() samples DisplayStockMaxItems
+    // of them without replacement, giving each visit a different selection.
+    // If RotatingStockIDs is empty (the default), no rotation occurs.
+    if (RotatingStockIDs.Num() == 0)
+    {
+        return;
+    }
+
+    // Shuffle the pool and take the first DisplayStockMaxItems entries.
+    TArray<FName> Pool = RotatingStockIDs;
+    for (int32 i = Pool.Num() - 1; i > 0; --i)
+    {
+        const int32 j = FMath::RandRange(0, i);
+        Pool.Swap(i, j);
+    }
+
+    const int32 Count = FMath::Min(Pool.Num(), ValdruunConstants::ShopRotatingStockDisplayCount);
+    ActiveRotatingStock.Reset(Count);
+    for (int32 i = 0; i < Count; ++i)
+    {
+        ActiveRotatingStock.Add(Pool[i]);
+    }
+
+    UE_LOG(LogTemp, Log,
+        TEXT("UVShopkeeperComponent [%s]: Stock refreshed  -  %d/%d rotating items active."),
+        *GetOwner()->GetName(), ActiveRotatingStock.Num(), RotatingStockIDs.Num());
 }

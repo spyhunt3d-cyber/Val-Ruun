@@ -234,9 +234,11 @@ public:
     TArray<FName> GetFilteredInventory(FName InShopCity) const;
 
     /**
-     * Replenish the shop's stock after a chapter transition.
-     * Currently a no-op (stock never depletes). Phase 27 (Loot System) TODO:
-     * randomly rotate some stock items for variety.
+     * Replenish the shop's stock after a chapter transition (Phase 110).
+     * If RotatingStockIDs is non-empty, shuffles the pool and picks
+     * ShopRotatingStockDisplayCount entries into ActiveRotatingStock.
+     * Call from BP_VFettlewickScheduler on chapter transition events or
+     * from VGameFlowManager when the player reaches a new chapter.
      */
     UFUNCTION(BlueprintCallable, Category = "Shop")
     void RefreshStock();
@@ -272,4 +274,28 @@ private:
      */
     UPROPERTY()
     TObjectPtr<UVUnveiledRankManager> CachedRankManager = nullptr;
+
+    /**
+     * Full pool of items eligible for the rotating stock slot (Phase 110).
+     * RefreshStock() samples ShopRotatingStockDisplayCount entries from this pool
+     * at random each chapter transition. Assign via the Details panel.
+     * Empty by default — most shops have fixed stock only.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+    TArray<FName> RotatingStockIDs;
+
+    /**
+     * The subset of RotatingStockIDs currently active (filled by RefreshStock).
+     * GetFilteredInventory() appends this to the standard inventory after the
+     * standing-gated results so rotating items are visible like permanent stock.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Shop")
+    TArray<FName> ActiveRotatingStock;
+
+    /**
+     * Looks up the GoldValue of ItemID across item, weapon, and armor registries.
+     * Returns 0 if the ID is not found or the DataRegistry is unavailable.
+     * Used by SellToPlayer() and BuyFromPlayer() to replace the Phase 48 zero stubs.
+     */
+    int32 ResolveGoldValue(FName ItemID) const;
 };

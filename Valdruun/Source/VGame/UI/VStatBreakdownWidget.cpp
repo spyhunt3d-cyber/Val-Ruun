@@ -5,6 +5,7 @@
 #include "../Characters/VHalfRaceComponent.h"
 #include "../Items/VInventoryComponent.h"
 #include "../Items/VWeaponData.h"
+#include "../Items/VEquipmentComponent.h"  // Phase 110 — armor/accessory/enchantment bonuses
 #include "../World/VDifficultySubsystem.h"
 #include "../VGameConstants.h"
 #include "Kismet/GameplayStatics.h"
@@ -108,10 +109,9 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     }
 
     // ── 6. Active buff modifier ───────────────────────────────────────────────
-    // Phase 70 TODO: VBuffStackManager does not exist yet.
-    // When it is implemented, iterate active positive buffs here and append
-    // lines for each one that affects this stat.
-    // Pattern: AppendLine(Lines, FText::Format("Buff: {0}", BuffName), BuffAmount, true);
+    // VActiveBuffPanelWidget (Phase 98) handles displaying active buffs separately
+    // in the pause menu. The breakdown widget only shows structural stat sources,
+    // not transient combat buffs — keeping the panel readable during exploration.
 
     // ── 7. Active debuff penalties (from VStatusEffectManager) ───────────────
     // Read debuff modifiers that affect this stat  -  only Slow, Brunt, Frenzy,
@@ -279,11 +279,31 @@ float UVStatBreakdownWidget::GetEquipmentBonus(AVBaseCharacter* Character,
             continue;
         }
 
-        // Currently weapons contribute ATKBonus to ATK only.
-        // Phase 70 TODO: when armor slots exist, add DEF/RES bonuses here.
+        // Weapons contribute ATKBonus to ATK only.
         if (StatID == EVCharacterStatID::ATK)
         {
             TotalBonus += Weapon->ATKBonus;
+        }
+    }
+
+    // Phase 110: add armor/accessory bonuses via VEquipmentComponent aggregate.
+    // GetAggregateStatBonuses() already sums weapon + armor + accessory + enchantments,
+    // so we subtract the weapon ATK we already counted above to avoid double-adding.
+    if (UVEquipmentComponent* EquipComp = Character->FindComponentByClass<UVEquipmentComponent>())
+    {
+        const FVEquipmentStatBonuses Bonuses = EquipComp->GetAggregateStatBonuses();
+
+        // Weapon ATK is already in TotalBonus from the loop above — skip it here.
+        // All other stats come exclusively from armor/accessories/enchantments.
+        switch (StatID)
+        {
+        case EVCharacterStatID::DEF:   TotalBonus += Bonuses.DEFBonus;   break;
+        case EVCharacterStatID::RES:   TotalBonus += Bonuses.RESBonus;   break;
+        case EVCharacterStatID::SPD:   TotalBonus += Bonuses.SPDBonus;   break;
+        case EVCharacterStatID::MAG:   TotalBonus += Bonuses.MAGBonus;   break;
+        case EVCharacterStatID::HP:    TotalBonus += Bonuses.MaxHPBonus; break;
+        case EVCharacterStatID::MP:    TotalBonus += Bonuses.MaxMPBonus; break;
+        default: break; // ATK already handled by weapon loop; None is a no-op
         }
     }
 

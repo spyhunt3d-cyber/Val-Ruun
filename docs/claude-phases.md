@@ -867,3 +867,53 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `NotifyBreakCompleted(Attacker, Target, BreakElement)` — the third param defaults to `EVElementType::Null`; existing Blueprint callers passing only 2 args continue to compile; new call sites should pass the actual skill element for correct particle tinting
 - IMPORTANT — `GetBaseShieldCount()` returns the count AFTER the difficulty modifier (e.g. Easy reduces by 1, Hard adds 1); on Nullborn difficulty a 3-shield enemy has `GetBaseShieldCount() == 4`; this is correct — we want the VFX to reflect what the player actually had to break
 - IMPORTANT — `ClearCombatState()` calls `ForceEndCelebration()` BEFORE clearing `AllCombatants` — `ForceEndCelebration` may broadcast `OnStaggerCelebrationEnded(Target)` to Blueprint; the Target weak pointer is valid at this point
+
+---
+
+### Phase 110 — TODO/Stub Closure
+
+**No new files created.** Targeted edits across 7 existing files to close the highest-impact deferred stubs accumulated over Phases 18–98.
+
+**Fix 1 — VBaseCharacter: Equipment stat bonuses wired (Phase 22 blocker)**
+- `VBaseCharacter.cpp::GetStatWithModifiers()` — replaced the Phase 22 TODO stub with `FindComponentByClass<UVEquipmentComponent>()` → `GetAggregateStatBonuses()`; all 7 stat fields (ATK/DEF/MAG/RES/SPD/MaxHP/MaxMP) now fold into the live stat pipeline; `CurrentHP/MP` clamped to new `MaxHP/MaxMP` after bonuses applied
+- The Phase 22 TODO said "blocked until VEquipmentComponent is a UPROPERTY" — `FindComponentByClass<T>()` works without a stored UPROPERTY since the component is already in the actor's component array; no new UPROPERTY needed
+- New include: `Items/VEquipmentComponent.h` added to VBaseCharacter.cpp
+
+**Fix 2 — VShopkeeperComponent: DataRegistry gold value + rotating stock (Phase 48/28 stubs)**
+- `SellToPlayer()` and `BuyFromPlayer()` — replaced `const int32 BaseValue = 0` stubs with `ResolveGoldValue(ItemID)` calls; shop transactions now use real item gold values
+- `ResolveGoldValue(FName ItemID)` — new private method; tries `UVDataRegistry::Get(this)->GetItem()`, then `->GetWeapon()`, then `->GetArmor()` in order, returning `GoldValue` from whichever matches; returns 0 with Warning log if none found; covers consumables, key items, weapons, and armor in a single code path
+- `RefreshStock()` — replaced the no-op stub with a Fisher-Yates shuffle of `RotatingStockIDs`, sampling `ShopRotatingStockDisplayCount (6)` entries into `ActiveRotatingStock`
+- `GetFilteredInventory()` — appended `ActiveRotatingStock` at the end (after the BlackMark check) with a `Num() > 0` guard; rotating items are now visible like permanent stock
+- New private UPROPERTYs on VShopkeeperComponent: `RotatingStockIDs TArray<FName>` (EditAnywhere — full pool assigned in editor) and `ActiveRotatingStock TArray<FName>` (BlueprintReadOnly — current sampled subset)
+- New includes: `Data/VDataRegistry.h`, `Items/VItemData.h`, `Items/VWeaponData.h`, `Items/VArmorData.h`
+
+**Fix 3 — VCompanion: Component creation wired (Phases 18/22/26 stubs)**
+- `VCompanion.cpp` — replaced the three `// Phase N: CreateDefaultSubobject<T>` comment-stubs with real `CreateDefaultSubobject<>` calls: `AnimationState`, `EquipmentComponent`, `SkillStateTracker` now created in the constructor
+- Replaced three "TODO include" comment stubs with real includes: `Characters/VAnimationStateComponent.h`, `Items/VEquipmentComponent.h`, `Classes/VSkillStateTracker.h`
+- `VCompanion.h` — uncommented `TObjectPtr<UVEquipmentComponent> EquipmentComponent` and added `UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")` to match AnimationState and SkillStateTracker
+
+**Fix 4 — VStatBreakdownWidget: Armor/accessory bonus rows (Phase 70 stub)**
+- `VStatBreakdownWidget.cpp::GetEquipmentBonus()` — extended past weapon ATK only; after the weapon loop, calls `FindComponentByClass<UVEquipmentComponent>()→GetAggregateStatBonuses()` and routes DEF/RES/SPD/MAG/MaxHP/MaxMP from armor+accessories+enchantments into the displayed breakdown; ATK is skipped (already counted by the weapon loop above)
+- New include: `Items/VEquipmentComponent.h`
+- The "Flat bonus from equipped weapons — expand when armor slots are added" comment was accurate; armor slots now exist (Phase 102)
+
+**Fix 5 — VStatBreakdownWidget: Stale TODO comment cleaned**
+- Section 6 "Active buff modifier" — replaced the "Phase 70 TODO: VBuffStackManager does not exist yet" comment with an explanatory note: VActiveBuffPanelWidget (Phase 98) handles active buff display separately; breakdown widget shows only structural stat sources, not transient combat buffs
+
+**Fix 6 — VBurstSystem.h: Stale Phase 4 TODO comments cleaned**
+- Class header comment and `GetBurstPhaseDuration()` doc comment — replaced two "Phase 4 TODO: Replace with VDifficultySubsystem call" notes with accurate references to Phase 94's live implementation in VBurstSystem.cpp
+
+**Fix 7 — VActiveBuffPanelWidget.h: Stale TODO comment cleaned**
+- `FVActiveBuffEntry` doc comment — replaced "Currently a stub — VBuffStackManager does not exist yet" with an accurate reference to Phase 98 wiring
+
+**VGameConstants.h additions (Phase 110 block):**
+- `ShopRotatingStockDisplayCount = 6` — how many items RefreshStock() samples from RotatingStockIDs into ActiveRotatingStock each chapter transition
+
+**VGameConstants.h correction:**
+- `BestiaryTotalEntryCount` — changed from `0` (Phase 22 placeholder) to `68` (actual enemy count after Phase 105 expansion); comment updated to say "increment when a new DA_Bestiary_ asset is added"
+
+- IMPORTANT — `ResolveGoldValue()` tries item → weapon → armor in order; items not yet assigned a DataAsset in the editor return 0 gold (graceful fallback per Phase 99 precedent)
+- IMPORTANT — `RotatingStockIDs` defaults to empty; `RefreshStock()` is a no-op on shops with no rotating pool (the `Num() == 0` early return); call `RefreshStock()` from `BP_VFettlewickScheduler` or `VGameFlowManager::HandleChapterTransition()` on each chapter change
+- IMPORTANT — `ActiveRotatingStock` is NOT saved — it is a session-only cache; shops restock fresh on each load/chapter transition, which is the intended design (GDD § 8.2 "stock refreshes on chapter transitions")
+- IMPORTANT — `VCompanion` now creates all three components in the constructor; Blueprint companion subclasses that previously assigned NULL to any of these must be updated in the editor to not override the defaults
+- IMPORTANT — Weapon ATK is NOT double-added in VStatBreakdownWidget: the weapon loop adds `Weapon->ATKBonus` to `TotalBonus`; the VEquipmentComponent block skips ATK entirely (`default: break`); DEF/RES/SPD/MAG/HP/MP come only from the aggregate path

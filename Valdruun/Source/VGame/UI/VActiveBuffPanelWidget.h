@@ -93,11 +93,9 @@ struct FVStatusEffectDisplayEntry
 
 /**
  * Display data for one active buff row in the positive-buff section.
- * Currently a stub — VBuffStackManager does not exist yet.
- * Populated in a future phase; Blueprint should prepare the buff-row widget
- * layout to accept these entries.
- *
- * Phase 70.
+ * Populated by VActiveBuffPanelWidget::RefreshBuffPanel() (Phase 98),
+ * which iterates VBuffStackManager::ActiveBuffs and filters for bIsDebuff == false.
+ * Blueprint receives this via OnBuffPanelDataReady.
  */
 USTRUCT(BlueprintType)
 struct FVActiveBuffEntry

@@ -1215,7 +1215,9 @@ namespace ValdruunConstants
      * Update this value whenever a new DA_Bestiary_ asset is created.
      * Phase 22 placeholder — fill in after all DA_Bestiary_ assets are created in the editor.
      */
-    constexpr int32 BestiaryTotalEntryCount = 0;   // TODO: update when DA_Bestiary_ assets exist
+    // 68 enemies across 9 kingdoms after Phase 105 enemy content expansion.
+    // Increment this whenever a new DA_Bestiary_ asset is added in the editor.
+    constexpr int32 BestiaryTotalEntryCount = 68;
 
     /**
      * Minimum Nullrift corruption level (0.0–1.0) in a zone at which
@@ -3914,6 +3916,20 @@ namespace ValdruunConstants
      * ≥ 3 shields = large shake. 1–2 shields = small shake.
      */
     static constexpr int32 StaggerLargeShakeThreshold = 3;
+
+    // =========================================================
+    // SHOP — Rotating Stock (Phase 110)
+    // =========================================================
+
+    /**
+     * How many items from the RotatingStockIDs pool are shown to the player
+     * at one time. RefreshStock() shuffles the pool and takes the first
+     * ShopRotatingStockDisplayCount entries into ActiveRotatingStock.
+     *
+     * 6 gives a good variety without overwhelming the shop UI.
+     * Fettlewick's traveling shop uses the same constant for parity.
+     */
+    static constexpr int32 ShopRotatingStockDisplayCount = 6;
 
     // ─────────────────────────────────────────────────────────────────────────
 

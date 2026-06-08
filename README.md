@@ -224,6 +224,7 @@ cd valdruun
 | 107 | Quest Waypoint System — AVQuestWaypointActor (invisible level marker + proximity sphere), UVQuestWaypointSubsystem (activates correct actor via OnTrackedQuestChanged), UVQuestWaypointWidget compass HUD (arrow mode + cross-zone hint mode); no floating 3D markers per GDD §5.2 | ✅ Complete |
 | 108 | Camp Rest System — UVCampRestSystem (3-gate CanRest, BeginCampRest, dawn encounter roll with 20%/35% chance), UVCampRestWidget confirmation screen (party HP/MP preview, FVCampRestMemberPreview); ZoneGroupID on UVEncounterData; RegisterEncounterAsset + GetRandomEncounterForZone on VEncounterManager; bForbidCampRest on AVDungeonZone | ✅ Complete |
 | 109 | Stagger Celebration System — UVStaggerCelebrationSystem (0.6 s locked-moment window via VGameSpeedManager, reentrancy guard for chain-reaction double-stagger, ForceEndCelebration on combat end); FVStaggerCelebrationParams; GetBaseShieldCount() on VBreakSystem; VBattleManager NotifyBreakCompleted extended with BreakElement param; BP wiring guide Part 26; runtime guide Flow 26 | ✅ Complete |
+| 110 | TODO/Stub Closure — equipment stat bonuses wired in VBaseCharacter::GetStatWithModifiers via FindComponentByClass; VShopkeeperComponent DataRegistry gold lookup + Fisher-Yates RefreshStock + ActiveRotatingStock pipeline; VCompanion constructor now creates AnimationState/EquipmentComponent/SkillStateTracker; VStatBreakdownWidget armor/accessory bonus rows; BestiaryTotalEntryCount corrected to 68; stale Phase 4/70 TODO comments cleaned | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -234,7 +235,7 @@ cd valdruun
 | Metric | Count |
 |--------|-------|
 | C++ source files | ~664 |
-| Total lines of C++ | ~187,100 |
+| Total lines of C++ | ~187,550 |
 | Game subsystems (UGameInstanceSubsystem) | 56 |
 | Actor components | 21 |
 | Data asset types (UDataAsset) | 57 |
@@ -246,7 +247,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 110 — (next pending phase)
+1. Phase 111 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

@@ -22,9 +22,14 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
-// Phase 18 TODO: Include "VAnimationStateComponent.h" when that phase is implemented.
-// Phase 22 TODO: Include "VEquipmentComponent.h" when that phase is implemented.
-// Phase 26 TODO: Include "VSkillStateTracker.h" when that phase is implemented.
+// Animation state machine  -  drives idle/walk/combat animations via Spine2D.
+#include "Characters/VAnimationStateComponent.h"
+
+// Equipment component  -  manages equipped weapons and armor; stat pipeline reads from it.
+#include "Items/VEquipmentComponent.h"
+
+// Skill state tracker  -  records which skill tree nodes are unlocked for this companion.
+#include "Classes/VSkillStateTracker.h"
 
 // Phase 79 — Underwater Movement & Tidestone System.
 #include "World/VUnderwaterMovementComponent.h"
@@ -41,12 +46,13 @@ AVCompanion::AVCompanion()
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.bStartWithTickEnabled = true;
 
-    // Phase 18: AnimationState = CreateDefaultSubobject<UVAnimationStateComponent>(TEXT("AnimationState"));
-    // Phase 22: EquipmentComponent = CreateDefaultSubobject<UVEquipmentComponent>(TEXT("EquipmentComponent"));
-    // Phase 26: SkillStateTracker = CreateDefaultSubobject<UVSkillStateTracker>(TEXT("SkillStateTracker"));
-    //
-    // These components are forward-declared only. They remain null until those
-    // phases are implemented. All code that uses them must null-check.
+    // Phase 110: all three companion components are now real headers — create them.
+    // The stat pipeline (VBaseCharacter::GetStatWithModifiers) already null-checks
+    // EquipmentComponent, so if a Blueprint subclass leaves one unassigned it
+    // gracefully returns zero bonuses rather than crashing.
+    AnimationState       = CreateDefaultSubobject<UVAnimationStateComponent>(TEXT("AnimationState"));
+    EquipmentComponent   = CreateDefaultSubobject<UVEquipmentComponent>(TEXT("EquipmentComponent"));
+    SkillStateTracker    = CreateDefaultSubobject<UVSkillStateTracker>(TEXT("SkillStateTracker"));
 
     // Phase 79 — Underwater Movement. BeginPlay caches VHalfRaceComponent (null on
     // companions, handled gracefully) and VEquipmentComponent for eligibility queries.

@@ -20,6 +20,7 @@
 
 // Phase 98: NG+ level cap gate in LevelUp() / AddXP().
 #include "Progression/VNewGamePlusManager.h"
+#include "Items/VEquipmentComponent.h"     // Phase 110 — equipment stat bonus wiring
 
 
 // =============================================================================
@@ -392,10 +393,30 @@ FVCharacterStats AVBaseCharacter::GetStatWithModifiers() const
 		Modified.RES = FMath::Max(1.0f, Modified.RES);
 	}
 
-	// Phase 22 TODO: Apply equipment bonuses (VInventoryComponent):
-	//   Modified.ATK += WeaponData->AttackBonus;
-	//   Modified.DEF += ArmorData->DefenseBonus; etc.
-	// Blocked until VEquipmentComponent is wired as a UPROPERTY on VBaseCharacter.
+	// ── Equipment bonuses (Phase 110: wired via FindComponentByClass) ───────────
+	// VEquipmentComponent lives on every character that has gear; FindComponentByClass
+	// is inexpensive for components stored in the component array (no iteration).
+	// Returns a zeroed FVEquipmentStatBonuses when the character has no EquipmentComponent
+	// (e.g. trivial enemies) so the logic below is always safe.
+	if (UVEquipmentComponent* EquipComp = FindComponentByClass<UVEquipmentComponent>())
+	{
+		const FVEquipmentStatBonuses Bonuses = EquipComp->GetAggregateStatBonuses();
+
+		// Additive flat bonuses on top of the growth-table / difficulty-scaled stats.
+		// MaxHP/MaxMP are stats on FVCharacterStats — adding here keeps them live-read
+		// and avoids permanently inflating BaseStats (matching the mastery bonus pattern).
+		Modified.ATK   += Bonuses.ATKBonus;
+		Modified.DEF   += Bonuses.DEFBonus;
+		Modified.MAG   += Bonuses.MAGBonus;
+		Modified.RES   += Bonuses.RESBonus;
+		Modified.SPD   += Bonuses.SPDBonus;
+		Modified.MaxHP += Bonuses.MaxHPBonus;
+		Modified.MaxMP += Bonuses.MaxMPBonus;
+
+		// Clamp CurrentHP/MP so they never exceed the new (higher) MaxHP/MP.
+		Modified.CurrentHP = FMath::Min(Modified.CurrentHP, Modified.MaxHP);
+		Modified.CurrentMP = FMath::Min(Modified.CurrentMP, Modified.MaxMP);
+	}
 
 	// ── Phase 97: Class Mastery bonus at Level 20+ ────────────────────────────────
 	// ClassDataAsset->MasteryPrimaryStat stores the EVStatGrowthGrade (e.g. S) that
