@@ -3871,6 +3871,50 @@ namespace ValdruunConstants
      */
     static constexpr int32 CampRestWidgetZOrder = 45;
 
+
+    // =========================================================
+    // COMBAT — Stagger Celebration (Phase 109)
+    // =========================================================
+
+    /**
+     * How long the stagger celebration window stays open in seconds.
+     *
+     * During this window VGameSpeedManager is locked to 1× so the VFX plays
+     * at real-time even when the player has set 2× or 3× combat speed.
+     * Blueprint VFX timelines (radial blur fade, particle burst) must finish
+     * within this duration.
+     *
+     * 0.6s: just long enough for the flash-and-settle to read clearly.
+     */
+    static constexpr float StaggerCelebrationDurationSeconds = 0.6f;
+
+    /**
+     * Peak radial-blur intensity to hand to the Material Parameter Collection
+     * when a stagger fires. Blueprint applies this to MPC_CombatPostProcess's
+     * "RadialBlurIntensity" parameter at the moment of celebration.
+     *
+     * 0 = no blur. 1 = maximum distortion. 0.35 is perceptible but not nauseating.
+     */
+    static constexpr float StaggerRadialBlurPeak = 0.35f;
+
+    /**
+     * Camera shake scale multiplier for a standard stagger (1–2 shields).
+     * Applied to whatever camera shake Blueprint triggers via PlayWorldCameraShake.
+     */
+    static constexpr float StaggerCameraShakeScaleSmall = 0.6f;
+
+    /**
+     * Camera shake scale multiplier for a big stagger (3–5 shields or a boss).
+     * The extra scale makes high-shield-count breaks feel more impactful.
+     */
+    static constexpr float StaggerCameraShakeScaleLarge = 1.2f;
+
+    /**
+     * Shield count threshold above which we use the "large" camera shake scale.
+     * ≥ 3 shields = large shake. 1–2 shields = small shake.
+     */
+    static constexpr int32 StaggerLargeShakeThreshold = 3;
+
     // ─────────────────────────────────────────────────────────────────────────
 
 } // namespace ValdruunConstants

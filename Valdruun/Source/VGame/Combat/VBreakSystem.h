@@ -227,6 +227,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Break System")
 	bool HasShields() const;
 
+	/**
+	 * Returns the total number of shield layers this character had at battle start,
+	 * AFTER the difficulty modifier was applied by InitializeShields().
+	 *
+	 * Used by Phase 109 (VStaggerCelebrationSystem) to scale VFX intensity —
+	 * a 5-shield boss shatter deserves a bigger explosion than a 1-shield mob.
+	 * Returns 0 if InitializeShields() was never called on this component.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Break System")
+	int32 GetBaseShieldCount() const;
+
 
 private:
 

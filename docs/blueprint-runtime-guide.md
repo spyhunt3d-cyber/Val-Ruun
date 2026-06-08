@@ -1551,3 +1551,94 @@ GetRandomEncounterForZone() → nullptr
   → Log Warning: "No registered non-boss encounters for zone..."
   → Fix: call RegisterEncounterAsset() in BP_DataRegistry for this zone
 ```
+
+---
+
+## Flow 26 — Stagger Celebration Chain (Phase 109)
+
+Full event flow from shield break to celebration end.
+
+### Stagger celebration triggered by skill hit
+
+```
+VSkillEffectDamage resolves hit
+  → VBreakSystem::TryBreakLayer(AttackElement) returns true
+  → VSkillEffectDamage calls:
+      BattleManager->NotifyBreakCompleted(Attacker, Target, AttackElement)
+
+VBattleManager::NotifyBreakCompleted:
+  → Casts Target to AVEnemyCharacter → EnemyTarget->NotifyHPBarShieldBroken(RemainingLayers)
+  → If RemainingLayers == 0:
+      EnemyTarget->NotifyHPBarStaggered(true)          // VEnemyHPBarWidget blink
+  → If CachedStaggerCelebration valid AND RemainingLayers == 0:
+      FVStaggerCelebrationParams built:
+        .Target            = Target
+        .LastBreakElement  = BreakElement (forwarded from skill)
+        .TotalShieldCount  = BreakSystem->GetBaseShieldCount()
+      CachedStaggerCelebration->TriggerCelebration(Params)
+
+VStaggerCelebrationSystem::TriggerCelebration:
+  → If bCelebrationActive (double-stagger chain): extend timer, skip re-lock
+  → Else:
+      VGameSpeedManager->NotifyLockedMomentStarted("StaggerCelebration")
+      bCelebrationActive = true
+      OnStaggerCelebrationStarted.Broadcast(Target, TotalShieldCount, BreakElement)
+      SetTimer(CelebrationTimerHandle, 0.6 s, OnCelebrationTimerFired)
+
+VHUD Blueprint HandleStaggerCelebrationStarted fires:
+  → SpawnSystemAtLocation(NS_ShieldShatter, Target.Location, scale)
+  → SetScalarParameterValue(MPC_CombatPostProcess, "RadialBlurIntensity", 0.35)
+  → PlayWorldCameraShake(BP_CameraShake_StaggerHit, scale)
+  → PlaySoundAtLocation(SFX_Shield_Shatter)
+```
+
+### Timer fires (0.6 s later)
+
+```
+OnCelebrationTimerFired:
+  → VGameSpeedManager->NotifyLockedMomentEnded("StaggerCelebration")
+  → OnStaggerCelebrationEnded.Broadcast(Target)
+  → bCelebrationActive = false; ActiveCelebrationTarget.Reset()
+
+VHUD Blueprint HandleStaggerCelebrationEnded fires:
+  → SetScalarParameterValue(MPC_CombatPostProcess, "RadialBlurIntensity", 0.0)
+```
+
+### Combat end mid-celebration (ForceEndCelebration path)
+
+```
+VBattleManager::ClearCombatState:
+  → CachedStaggerCelebration->ForceEndCelebration()
+
+VStaggerCelebrationSystem::ForceEndCelebration:
+  → If !bCelebrationActive: no-op
+  → Else:
+      ClearTimer(CelebrationTimerHandle)
+      VGameSpeedManager->NotifyLockedMomentEnded("StaggerCelebration")
+      OnStaggerCelebrationEnded.Broadcast(ActiveCelebrationTarget.Get())
+      bCelebrationActive = false; ActiveCelebrationTarget.Reset()
+
+VHUD Blueprint HandleStaggerCelebrationEnded fires (same handler):
+  → SetScalarParameterValue("RadialBlurIntensity", 0.0)
+  → Cleans up any in-flight VFX
+```
+
+### Double-stagger during chain reaction (reentrancy path)
+
+```
+First stagger:  TriggerCelebration → locked, timer set for 0.6 s
+Second stagger: TriggerCelebration → bCelebrationActive == true
+  → GetTimerRemaining → new duration = Max(0.6, remaining + 0.2 s)
+  → ClearTimer + SetTimer with extended duration
+  → OnStaggerCelebrationStarted.Broadcast again (Blueprint spawns extra particles)
+  → VGameSpeedManager NOT called again (already locked)
+```
+
+**Key rules:**
+- `NotifyBreakCompleted` only triggers celebration when `RemainingLayers == 0` — partial
+  shield breaks do NOT trigger celebrations (only full stagger does)
+- `GetBaseShieldCount()` returns difficulty-adjusted count (set at battle start by
+  `InitializeShields()`) — this is the correct "how impressive was this break" signal
+- The locked moment name is `"StaggerCelebration"` — if VGameSpeedManager logs a
+  "Locked moment ended but not started" warning, the ForceEndCelebration was called
+  without a matching TriggerCelebration; investigate double-clear paths

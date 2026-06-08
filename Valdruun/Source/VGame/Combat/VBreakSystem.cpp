@@ -240,6 +240,14 @@ bool UVBreakSystem::HasShields() const
 	return ShieldLayers.Num() > 0;
 }
 
+int32 UVBreakSystem::GetBaseShieldCount() const
+{
+	// BaseShieldConfiguration is saved by InitializeShields() after applying the
+	// difficulty modifier. Its size is the total shields this enemy started with.
+	// Returns 0 if InitializeShields() was never called (no-shield characters).
+	return BaseShieldConfiguration.Num();
+}
+
 
 // =============================================================================
 // PRIVATE HELPERS

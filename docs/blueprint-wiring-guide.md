@@ -11648,3 +11648,96 @@ panel (match to VZoneIDs values, e.g. `Firstaria`, `Rimvael`).
 - `GetPartyRestPreview()` uses `CeilToInt` — preview HP/MP values are always ≥ 1 when MaxHP > 0
 - Camp rest does NOT restore Waystone charges — only inn rest does
 - Dawn encounter uses `AmbushChance = 1.0` (guaranteed enemy-first turn) to simulate surprise
+
+---
+
+## Part 26 — WBP_StaggerCelebration (Phase 109)
+
+`UVStaggerCelebrationSystem` fires two delegates — Blueprint VHUD listens to both,
+drives all VFX. C++ owns zero Niagara/post-process knowledge.
+
+### Layout
+
+No UMG widget is created for this phase. The stagger celebration is pure
+VFX triggered from the existing VHUD Blueprint. No `WBP_*` asset required.
+
+### STEP A — Bind delegates in BP_VHUD BeginPlay
+
+```
+Get Game Instance → Get Subsystem (VStaggerCelebrationSystem)
+  → OnStaggerCelebrationStarted → Bind Event → HandleStaggerCelebrationStarted
+  → OnStaggerCelebrationEnded  → Bind Event → HandleStaggerCelebrationEnded
+```
+
+`HandleStaggerCelebrationStarted` receives three params:
+- `Target` — `AVBaseCharacter*` — the enemy that was staggered
+- `NumShieldsShattered` — `int32` — use to scale VFX intensity
+- `LastBreakElement` — `EVElementType` — use for element-tinted particle color
+
+`HandleStaggerCelebrationEnded` receives:
+- `Target` — `AVBaseCharacter*`
+
+### STEP B — HandleStaggerCelebrationStarted implementation
+
+```
+// 1. Spawn shield shatter particles at target location
+SpawnSystemAtLocation
+  → System = NS_ShieldShatter
+  → Location = Target.GetActorLocation()
+  → Scale = (NumShieldsShattered >= StaggerLargeShakeThreshold) ? 1.5 : 1.0
+
+// 2. Apply radial blur via MPC
+GetMaterialParameterCollectionInstance(MPC_CombatPostProcess)
+  → SetScalarParameterValue("RadialBlurIntensity", StaggerRadialBlurPeak)   // 0.35
+
+// 3. Compute shake scale
+Local bool bLargeShake = (NumShieldsShattered >= StaggerLargeShakeThreshold)   // 3
+Local float ShakeScale = bLargeShake
+    ? StaggerCameraShakeScaleLarge    // 1.2
+    : StaggerCameraShakeScaleSmall    // 0.6
+
+// 4. Play camera shake
+PlayWorldCameraShake
+  → ShakeClass = BP_CameraShake_StaggerHit
+  → Epicenter = Target.GetActorLocation()
+  → InnerRadius = 0; OuterRadius = 2000; Falloff = 1.0
+  → Scale = ShakeScale
+
+// 5. Play stagger sound cue
+PlaySoundAtLocation → SFX_Shield_Shatter → Target.GetActorLocation()
+```
+
+`StaggerLargeShakeThreshold`, `StaggerRadialBlurPeak`, `StaggerCameraShakeScaleSmall`,
+`StaggerCameraShakeScaleLarge` are all in `ValdruunConstants` — do NOT hardcode.
+
+### STEP C — HandleStaggerCelebrationEnded implementation
+
+```
+// 1. Reset radial blur
+GetMaterialParameterCollectionInstance(MPC_CombatPostProcess)
+  → SetScalarParameterValue("RadialBlurIntensity", 0.0)
+
+// 2. Optional: brief UI stagger icon flash on target HP bar
+// VEnemyHPBarWidget::SetStaggered(true) was already called by VBattleManager — no
+// extra call needed here; just ensure the blur reset happens reliably.
+```
+
+### Checklist
+
+- [ ] `OnStaggerCelebrationStarted` bound in VHUD BeginPlay
+- [ ] `OnStaggerCelebrationEnded` bound in VHUD BeginPlay
+- [ ] `NS_ShieldShatter` Niagara system exists and accepts scale parameter
+- [ ] `MPC_CombatPostProcess` has `RadialBlurIntensity` scalar parameter
+- [ ] `BP_CameraShake_StaggerHit` camera shake class exists
+- [ ] Radial blur reset to 0.0 in `HandleStaggerCelebrationEnded`
+- [ ] Scale thresholds read from `ValdruunConstants` (not hardcoded)
+
+**Key rules:**
+- `OnStaggerCelebrationEnded` is the ONLY correct place to reset `RadialBlurIntensity` —
+  the 0.6 s window is owned by the subsystem; do not use a Blueprint timer in parallel
+- During a locked moment (`IsCelebrationActive() == true`) the `VGameSpeedManager`
+  returns 1× effective speed; all Blueprint timeline/animation nodes will run at correct
+  perceived speed without any extra handling
+- `ForceEndCelebration()` is called by `VBattleManager::ClearCombatState()` on combat end —
+  if combat ends mid-celebration the blur will be reset via `OnStaggerCelebrationEnded`;
+  Blueprint must handle this delegate even if the timer hasn't fired

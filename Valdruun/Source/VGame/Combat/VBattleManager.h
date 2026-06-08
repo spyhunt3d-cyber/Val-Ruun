@@ -35,8 +35,9 @@ class UVQuestManager;        // for True Ending eligibility check
 class UVDownedStateSystem;   // companion downed-state window management
 class UVEscapeSystem;        // flee-from-combat mechanic
 struct FVEscapeResult;       // returned by AttemptEscape()
-class UVInventoryComponent;  // AttemptEscape() checks for SmokeBomb
-class UVGameSpeedManager;    // Phase 106 — speed-scaled timer delays + CycleSpeed()
+class UVInventoryComponent;        // AttemptEscape() checks for SmokeBomb
+class UVGameSpeedManager;          // Phase 106 — speed-scaled timer delays + CycleSpeed()
+class UVStaggerCelebrationSystem;  // Phase 109 — stagger celebration (time-dilation + delegate)
 
 
 // =============================================================================
@@ -280,14 +281,19 @@ public:
 
     /**
      * Notify the battle manager that a Break was completed this turn.
-     * Adds MomentumOnBreak to VMomentumGauge.
+     * Adds MomentumOnBreak to VMomentumGauge and fires the Phase 109
+     * stagger celebration (time-dilation + VFX delegate).
      * Call when VBreakSystem::OnStaggerApplied fires (all shields depleted).
      *
-     * @param Attacker  The character whose hit triggered the stagger.
-     * @param Target    The enemy that was staggered.
+     * @param Attacker      The character whose hit triggered the stagger.
+     * @param Target        The enemy that was staggered.
+     * @param BreakElement  The element of the skill that broke the final layer.
+     *                      Passed to the celebration for particle color tinting.
+     *                      Defaults to Null (safe fallback if element is unknown).
      */
     UFUNCTION(BlueprintCallable, Category = "Battle Manager")
-    void NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseCharacter* Target);
+    void NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseCharacter* Target,
+                              EVElementType BreakElement = EVElementType::Null);
 
     /**
      * Notify the battle manager that a damage calculation has resolved.
@@ -801,4 +807,13 @@ private:
 
     UPROPERTY()
     TObjectPtr<UVExperienceManager> CachedExpManager;
+
+    /**
+     * Phase 109 — cached reference to the stagger celebration subsystem.
+     * NotifyBreakCompleted() calls TriggerCelebration() on this when all
+     * shields are depleted. ClearCombatState() calls ForceEndCelebration()
+     * so the locked moment is always released when a battle ends.
+     */
+    UPROPERTY()
+    TObjectPtr<UVStaggerCelebrationSystem> CachedStaggerCelebration;
 };

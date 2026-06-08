@@ -52,7 +52,8 @@
 // Phase 106 — Combat Speed Toggle
 // Speed-scaled timer delays: timer durations are divided by the active combat
 // speed multiplier so they play back faster at 2× and 3× speed.
-#include "Core/VGameSpeedManager.h"        // GetEffectiveMultiplier(Combat), SetSpeedMultiplier
+#include "Core/VGameSpeedManager.h"              // GetEffectiveMultiplier(Combat), SetSpeedMultiplier
+#include "Combat/VStaggerCelebrationSystem.h"   // Phase 109 — trigger on full shield break
 
 // UE5 engine
 #include "Engine/World.h"
@@ -78,11 +79,13 @@ void UVBattleManager::Initialize(FSubsystemCollectionBase& Collection)
 
     // Cache subsystem references once rather than looking them up per-encounter.
     UGameInstance* GI = GetGameInstance();
-    CachedEncounterManager = GI->GetSubsystem<UVEncounterManager>();
-    CachedEventDispatcher  = GI->GetSubsystem<UVGameEventDispatcher>();
-    CachedFlowManager      = GI->GetSubsystem<UVGameFlowManager>();
-    CachedLootManager      = GI->GetSubsystem<UVLootManager>();
-    CachedExpManager       = GI->GetSubsystem<UVExperienceManager>();
+    CachedEncounterManager      = GI->GetSubsystem<UVEncounterManager>();
+    CachedEventDispatcher       = GI->GetSubsystem<UVGameEventDispatcher>();
+    CachedFlowManager           = GI->GetSubsystem<UVGameFlowManager>();
+    CachedLootManager           = GI->GetSubsystem<UVLootManager>();
+    CachedExpManager            = GI->GetSubsystem<UVExperienceManager>();
+    // Phase 109: cache so NotifyBreakCompleted can trigger the celebration.
+    CachedStaggerCelebration    = GI->GetSubsystem<UVStaggerCelebrationSystem>();
 
     if (!CachedEncounterManager)
     {
@@ -880,6 +883,13 @@ void UVBattleManager::ClearCombatState()
         ChainSystem->ClearAllPatterns();
     }
 
+    // Phase 109: end any active stagger celebration so VGameSpeedManager's
+    // locked-moment counter is always decremented, even if battle ends mid-window.
+    if (CachedStaggerCelebration)
+    {
+        CachedStaggerCelebration->ForceEndCelebration();
+    }
+
     AllCombatants.Reset();
     CanonicalCombatComponent.Reset();
     PendingTurnCharacter.Reset();
@@ -1027,7 +1037,8 @@ void UVBattleManager::NotifyEnemyKilled(AVBaseCharacter* Killer, AVBaseCharacter
     }
 }
 
-void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseCharacter* Target)
+void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseCharacter* Target,
+                                           EVElementType BreakElement)
 {
     if (!Attacker || !Target)
     {
@@ -1065,6 +1076,36 @@ void UVBattleManager::NotifyBreakCompleted(AVBaseCharacter* Attacker, AVBaseChar
             // All shields gone = stagger window open.
             EnemyTarget->NotifyHPBarStaggered(true);
         }
+    }
+
+    // ── Phase 109: Fire the stagger celebration window ───────────────────────
+    // This triggers time-dilation (locked to 1× via VGameSpeedManager) and
+    // broadcasts OnStaggerCelebrationStarted so Blueprint VHUD can spawn
+    // NS_ShieldShatter particles, apply radial blur, and play a screen shake.
+    //
+    // TotalShieldCount comes from VBreakSystem::GetBaseShieldCount() which
+    // returns how many layers this enemy had at battle start (after difficulty
+    // modifier). It's used to scale VFX intensity.
+    if (CachedStaggerCelebration && Target)
+    {
+        FVStaggerCelebrationParams CelebParams;
+        CelebParams.Target          = Target;
+        CelebParams.LastBreakElement = BreakElement;
+
+        // Read the original shield count from the target's BreakSystem.
+        // GetBaseShieldCount() returns the size of BaseShieldConfiguration (the
+        // difficulty-adjusted count set by InitializeShields at battle start).
+        if (UVBreakSystem* BreakSys = Target->FindComponentByClass<UVBreakSystem>())
+        {
+            CelebParams.TotalShieldCount = BreakSys->GetBaseShieldCount();
+        }
+        else
+        {
+            // Fallback: 1 shield — still fires the celebration, just no VFX scaling.
+            CelebParams.TotalShieldCount = 1;
+        }
+
+        CachedStaggerCelebration->TriggerCelebration(CelebParams);
     }
 }
 

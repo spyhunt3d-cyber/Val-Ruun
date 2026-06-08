@@ -833,3 +833,37 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `bForbidCampRest = true` is the default on `AVDungeonZone` — ALL dungeon zones forbid camping unless the designer explicitly sets it to `false`; this is intentional
 - IMPORTANT — Camp rest DOES NOT restore Waystone charges — that is inn-rest-only per GDD §7.4
 - IMPORTANT — `GetRandomEncounterForZone()` returns `nullptr` if no registered non-boss encounters exist for the zone; `RollAndTriggerDawnEncounter()` treats nullptr as a peaceful wakeup (graceful degradation — no crash)
+
+---
+
+### Phase 109 — Stagger Celebration System
+
+**New files (2):**
+- `UVStaggerCelebrationSystem` (Combat/VStaggerCelebrationSystem.h/.cpp) — UGameInstanceSubsystem; manages the "payoff moment" when all Null Shield layers are broken; C++ owns timing + dispatch, Blueprint owns all visual effects (Niagara particles, radial blur MPC, camera shake)
+- `FVStaggerCelebrationParams` (defined in VStaggerCelebrationSystem.h) — USTRUCT bundling `Target`, `TotalShieldCount`, `LastBreakElement` for the `TriggerCelebration()` call
+
+**VStaggerCelebrationSystem design:**
+- `Initialize()` — caches `UVGameSpeedManager`; the locked-moment system ensures the celebration plays at 1× speed even if the player has set 2× or 3× combat speed
+- `TriggerCelebration(Params)` — starts `NotifyLockedMomentStarted("StaggerCelebration")`, broadcasts `OnStaggerCelebrationStarted(Target, NumShields, LastElement)`, sets one-shot `FTimerHandle` for `StaggerCelebrationDurationSeconds` (0.6 s)
+- **Reentrancy guard:** if a second stagger fires while a celebration is active (chain reaction), `TriggerCelebration()` extends the existing timer instead of calling `NotifyLockedMomentStarted` a second time — prevents double-locking VGameSpeedManager
+- `ForceEndCelebration()` — called by `VBattleManager::ClearCombatState()`; always releases the locked moment even if the timer hasn't fired (prevents permanent speed lock on battle end mid-celebration)
+- `OnCelebrationTimerFired()` — private; calls `NotifyLockedMomentEnded("StaggerCelebration")`, broadcasts `OnStaggerCelebrationEnded(Target)`, resets state
+- Delegates: `FVOnStaggerCelebrationStarted` (ThreeParams: Target, NumShieldsShattered, LastBreakElement) + `FVOnStaggerCelebrationEnded` (OneParam: Target)
+
+**Modified files (4):**
+- `VBreakSystem.h/.cpp` — added `GetBaseShieldCount()` BlueprintPure returning `BaseShieldConfiguration.Num()` (total layers at battle start, after difficulty modifier); used by VBattleManager to scale VFX intensity
+- `VBattleManager.h` — added `CachedStaggerCelebration TObjectPtr<UVStaggerCelebrationSystem>` UPROPERTY; extended `NotifyBreakCompleted()` signature to accept `EVElementType BreakElement = EVElementType::Null` as a third parameter (Blueprint callers passing 2 args still work via the default)
+- `VBattleManager.cpp` — `Initialize()` caches `VStaggerCelebrationSystem`; `NotifyBreakCompleted()` calls `TriggerCelebration()` after HP bar update with target, base shield count, and break element; `ClearCombatState()` calls `ForceEndCelebration()` before clearing combatant arrays
+- `VGameConstants.h` — Phase 109 block: `StaggerCelebrationDurationSeconds` (0.6f), `StaggerRadialBlurPeak` (0.35f), `StaggerCameraShakeScaleSmall` (0.6f), `StaggerCameraShakeScaleLarge` (1.2f), `StaggerLargeShakeThreshold` (3)
+
+**Blueprint wiring (VHUD Blueprint):**
+1. Bind `OnStaggerCelebrationStarted` in BeginPlay
+2. Handler: spawn `NS_ShieldShatter` Niagara system at `Target->GetActorLocation()`; tint to `LastBreakElement` element color
+3. Compute shake scale: `TotalShieldCount >= StaggerLargeShakeThreshold` → use `StaggerCameraShakeScaleLarge`, else `StaggerCameraShakeScaleSmall`; call `PlayWorldCameraShake` with that scale
+4. Set `MPC_CombatPostProcess.RadialBlurIntensity = StaggerRadialBlurPeak`; play a timeline lerping it back to 0 over ~0.4 s
+5. Bind `OnStaggerCelebrationEnded` to ensure `RadialBlurIntensity` is reset to 0 if the timeline is still running when the window ends
+
+- IMPORTANT — `StaggerCelebrationDurationSeconds` (0.6 s) is the locked-moment window; Blueprint VFX timelines must complete within this duration — anything that runs past it will continue but combat speed will resume normally
+- IMPORTANT — `NotifyBreakCompleted(Attacker, Target, BreakElement)` — the third param defaults to `EVElementType::Null`; existing Blueprint callers passing only 2 args continue to compile; new call sites should pass the actual skill element for correct particle tinting
+- IMPORTANT — `GetBaseShieldCount()` returns the count AFTER the difficulty modifier (e.g. Easy reduces by 1, Hard adds 1); on Nullborn difficulty a 3-shield enemy has `GetBaseShieldCount() == 4`; this is correct — we want the VFX to reflect what the player actually had to break
+- IMPORTANT — `ClearCombatState()` calls `ForceEndCelebration()` BEFORE clearing `AllCombatants` — `ForceEndCelebration` may broadcast `OnStaggerCelebrationEnded(Target)` to Blueprint; the Target weak pointer is valid at this point
