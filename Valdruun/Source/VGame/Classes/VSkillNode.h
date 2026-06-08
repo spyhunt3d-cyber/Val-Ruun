@@ -6,6 +6,10 @@
 #include "VGameConstants.h"
 #include "VSkillNode.generated.h"
 
+// Forward declaration — used by the Summon category fields below.
+// Full include in the .cpp only.
+class AVBaseCharacter;
+
 /**
  * Which action slot a skill consumes when used in combat.
  * VSkillStateTracker reads this to decide whether the action is still available
@@ -358,6 +362,48 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Preview (Phase 49)",
 	          meta = (ClampMin = 0))
 	int32 StatusEffectDuration = 0;
+
+
+	// ─────────────────────────────────────────────────────────────────────
+	// SUMMON — Spiritcaller summon skill data
+	// Set bIsSummonSkill = true on any Spiritcaller skill that spawns a spirit
+	// beast. VSkillEffectExecutor reads these fields when building the effect list.
+	// All other classes leave bIsSummonSkill = false (default) so this path is a
+	// complete no-op for non-Spiritcaller skills.
+	//
+	// GDD reference: § 7 — Spiritcaller class
+	// Phase 112 — closes the Phase 51 TODO in VSkillEffectExecutor.cpp
+	// ─────────────────────────────────────────────────────────────────────
+
+	/**
+	 * True if this skill spawns a spirit beast into battle.
+	 * Only set this on Spiritcaller class skill nodes.
+	 * VSkillEffectExecutor will create a UVSkillEffectSummon effect object
+	 * using SpiritBeastClass and MaxSpiritBeasts when this is true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Summon")
+	bool bIsSummonSkill = false;
+
+	/**
+	 * The AVBaseCharacter subclass to spawn as the spirit beast.
+	 * Create a Blueprint subclass (e.g. BP_SpiritBeast_Ember) for each spirit form.
+	 * Only meaningful when bIsSummonSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Summon",
+	          meta = (EditCondition = "bIsSummonSkill"))
+	TSubclassOf<AVBaseCharacter> SpiritBeastClass;
+
+	/**
+	 * Maximum number of this spirit type the Spiritcaller can have active
+	 * at once. Spirit Confluence (Signature skill) bypasses this cap via
+	 * bConfluenceActive so all 6 forms can be summoned simultaneously.
+	 * Default 1 — most summon skills replace the previous spirit on cast.
+	 *
+	 * Only meaningful when bIsSummonSkill = true.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Summon",
+	          meta = (EditCondition = "bIsSummonSkill", ClampMin = 1, ClampMax = 6))
+	int32 MaxSpiritBeasts = 1;
 
 
 	// ─────────────────────────────────────────────────────────────────────

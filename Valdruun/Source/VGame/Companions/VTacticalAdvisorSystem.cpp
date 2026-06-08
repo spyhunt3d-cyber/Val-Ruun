@@ -8,6 +8,10 @@
 #include "Quests/VQuestManager.h"
 #include "AI/VEnemyCharacter.h"
 #include "AI/VEnemyData.h"
+#include "Characters/VCompanion.h"
+#include "Items/VInventoryComponent.h"
+#include "Items/VWeaponData.h"
+#include "EngineUtils.h"
 #include "Engine/GameInstance.h"
 
 /**
@@ -48,6 +52,26 @@ void UVTacticalAdvisorSystem::Initialize(FSubsystemCollectionBase& Collection)
     //   Ruinedge, Mirrorclad, Gravewarden, Loomcaster, Nullhunter,
     //   Spiritcaller, Veilthread, Voidtracker, Stormcaller, ResonanceBlade,
     //   BloodriteHealer, None
+    // Companion racial element map — origin kingdom per GDD § 12.
+    // Used for the +1 racial passive score when the companion's race has a
+    // natural affinity for the zone's dominant element.
+    //   Keth:    Firstaria (Stonemarked/Earth)
+    //   Seriva:  Tidegate — Maren Water kingdom
+    //   Voss:    Irongate — Rimvael/Frostkin lineage (Ice)
+    //   Sylara:  Dawnmere — Luminae Fae (Light)
+    //   Cassin:  Duskfall — Umbrel heritage (Shadow)
+    //   Talvara: Scorchwall — Embral Fire kingdom
+    //   Essa:    Cloudfall — Aethori Air kingdom
+    //   Davan:   Fraterna — Ferali beastkin (no elemental passive)
+    CompanionRaceElementMap.Add(VCompanionIDs::Keth,    EVElementType::Earth);
+    CompanionRaceElementMap.Add(VCompanionIDs::Seriva,  EVElementType::Water);
+    CompanionRaceElementMap.Add(VCompanionIDs::Voss,    EVElementType::Ice);
+    CompanionRaceElementMap.Add(VCompanionIDs::Sylara,  EVElementType::Light);
+    CompanionRaceElementMap.Add(VCompanionIDs::Cassin,  EVElementType::Shadow);
+    CompanionRaceElementMap.Add(VCompanionIDs::Talvara, EVElementType::Fire);
+    CompanionRaceElementMap.Add(VCompanionIDs::Essa,    EVElementType::Air);
+    CompanionRaceElementMap.Add(VCompanionIDs::Davan,   EVElementType::None);
+
     ClassElementMap.Add(EVClassType::Ruinedge,        EVElementType::Shadow);
     ClassElementMap.Add(EVClassType::Mirrorclad,      EVElementType::Light);
     ClassElementMap.Add(EVClassType::Gravewarden,     EVElementType::Earth);
@@ -236,6 +260,60 @@ FVCompanionRecommendation UVTacticalAdvisorSystem::ScoreCompanion(
         ThreatData->RecommendedElements.Contains(ClassElem))
     {
         Result.Score += ValdruunConstants::AdvisoryScoreEasyOffensiveBonus;
+    }
+
+    // +2: companion's equipped weapon has an element that matches the zone's recommended elements.
+    // Requires finding the companion actor in the world — only fires for spawned (active party)
+    // companions. Benched companions that are not spawned simply skip the bonus.
+    // Uses TActorIterator once per companion; acceptable cost for zone-transition frequency.
+    if (UWorld* World = GetWorld())
+    {
+        for (TActorIterator<AVCompanion> It(World); It; ++It)
+        {
+            if (It->CompanionID != CompanionID)
+            {
+                continue;
+            }
+
+            // Found the matching companion actor — check their weapon element.
+            UVInventoryComponent* Inv = It->FindComponentByClass<UVInventoryComponent>();
+            if (Inv)
+            {
+                for (int32 SlotIdx = 0; SlotIdx < ValdruunConstants::MaxWeaponSlots; ++SlotIdx)
+                {
+                    const UVWeaponData* Weapon = Inv->GetEquippedWeapon(SlotIdx);
+                    if (Weapon &&
+                        Weapon->ElementType != EVElementType::None &&
+                        ThreatData->RecommendedElements.Contains(Weapon->ElementType))
+                    {
+                        Result.Score += ValdruunConstants::AdvisoryScoreWeaponMatch;
+                        // Only override ReasonText if class affinity didn't already set it.
+                        if (Result.ReasonText.IsEmpty())
+                        {
+                            Result.ReasonText = FText::Format(
+                                NSLOCTEXT("Advisory", "WeaponMatch",
+                                    "{0}'s weapon is effective here."),
+                                FText::FromName(CompanionID));
+                        }
+                        break;   // One matching weapon slot is enough for the +2.
+                    }
+                }
+            }
+            break;   // Found the actor — stop iterating.
+        }
+    }
+
+    // +1: companion's racial element matches the zone's recommended elements.
+    // Uses CompanionRaceElementMap built in Initialize() from GDD § 12 origin kingdoms.
+    // Skips the bonus if the racial element is the same as the class element to avoid
+    // double-counting when a companion's class and race share the same affinity.
+    const EVElementType* RaceElemPtr = CompanionRaceElementMap.Find(CompanionID);
+    const EVElementType RaceElem = RaceElemPtr ? *RaceElemPtr : EVElementType::None;
+    if (RaceElem != EVElementType::None &&
+        RaceElem != ClassElem &&
+        ThreatData->RecommendedElements.Contains(RaceElem))
+    {
+        Result.Score += ValdruunConstants::AdvisoryScoreRacialPassive;
     }
 
     // -1: class element is in AvoidElements — less effective against zone enemies.

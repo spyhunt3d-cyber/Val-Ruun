@@ -30,6 +30,8 @@
 // Phase 97: OriginChoice reputation wiring (CompleteCharacterCreation).
 #include "Quests/VCityStanding.h"
 #include "Quests/VUnveiledRankManager.h"
+// Phase 112: Maren origin deep-diver access flag (CompleteCharacterCreation case 3).
+#include "Quests/VQuestManager.h"
 
 // Phase 97: ApplyStatGrowth uses the class data asset's grade table.
 #include "Classes/VClassBase.h"
@@ -348,10 +350,18 @@ void AVProtagonist::CompleteCharacterCreation(
 			break;
 
 		case 3:
-			// Maren Coastal Contact — surface-side trade connections in Tidegate.
-			// Phase 6 TODO: define the full Maren-origin mechanic (deep-diver access flag, etc.).
-			// Temporary implementation: +3 Tidegate standing as a placeholder.
-			if (CityStanding) { CityStanding->ModifyStanding(VCityIDs::Tidegate, 3); }
+			// Maren Coastal Contact — grew up near Tidegate's docks, familiar with
+			// the deep-water trade lanes and Maren surface-dweller culture.
+			// +5 Tidegate standing (matches other origins for balance).
+			// Sets the deep-diver access flag so VDungeonZone's lock gate allows
+			// entry to the Tidegate underwater city (Deepmarket Thalweg) without
+			// completing the introductory dive quest (VA_Quest_TheFirstDive).
+			if (CityStanding) { CityStanding->ModifyStanding(VCityIDs::Tidegate, 5); }
+			{
+				UVQuestManager* QuestMgr =
+					GetWorld()->GetGameInstance()->GetSubsystem<UVQuestManager>();
+				if (QuestMgr) { QuestMgr->SetFlag(FName("Protagonist_MarenDeepDiverAccess"), 1); }
+			}
 			break;
 
 		default:

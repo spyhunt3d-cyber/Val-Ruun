@@ -917,3 +917,71 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `ActiveRotatingStock` is NOT saved — it is a session-only cache; shops restock fresh on each load/chapter transition, which is the intended design (GDD § 8.2 "stock refreshes on chapter transitions")
 - IMPORTANT — `VCompanion` now creates all three components in the constructor; Blueprint companion subclasses that previously assigned NULL to any of these must be updated in the editor to not override the defaults
 - IMPORTANT — Weapon ATK is NOT double-added in VStatBreakdownWidget: the weapon loop adds `Weapon->ATKBonus` to `TotalBonus`; the VEquipmentComponent block skips ATK entirely (`default: break`); DEF/RES/SPD/MAG/HP/MP come only from the aggregate path
+
+---
+
+### Phase 111 — Combat Feedback Completion
+
+**No new files created.** Three targeted edits across three existing files. Phase 111 closes the last advisory scoring stubs and the last stat-breakdown display gap.
+
+**Fix 1 — VTacticalAdvisorSystem: Weapon element match scoring (+2)**
+- `VTacticalAdvisorSystem.h` — added `CompanionRaceElementMap TMap<FName, EVElementType>` UPROPERTY (BlueprintReadOnly, "Advisory|Internal"); removed "(stub)" annotations from `FVCompanionRecommendation::Score` comment and class docstring scoring formula lines
+- `VTacticalAdvisorSystem.cpp` — added includes: `Characters/VCompanion.h`, `Items/VInventoryComponent.h`, `Items/VWeaponData.h`, `EngineUtils.h`
+- `Initialize()` — `CompanionRaceElementMap` populated before `ClassElementMap`: all 8 companions mapped to their origin-kingdom racial element (Keth=Earth, Seriva=Water, Voss=Ice, Sylara=Light, Cassin=Shadow, Talvara=Fire, Essa=Air, Davan=None)
+- `ScoreCompanion()` — new block after `AdvisoryScoreEasyOffensiveBonus` check, before AvoidElements penalty: iterates `TActorIterator<AVCompanion>` matching by `CompanionID`, reads `VInventoryComponent::GetEquippedWeapon(SlotIdx)` for both slots, adds `AdvisoryScoreWeaponMatch (+2)` if `Weapon->ElementType` is in `ThreatData->RecommendedElements`; benched companions not spawned in level silently skip (graceful fallback)
+- Uses `UVWeaponData::ElementType` (not WeaponElement — confirmed field name); guards on `ElementType != EVElementType::None`; breaks after first matching slot to avoid double-scoring dual-wielders; sets `ReasonText` to "Companion's weapon is effective here." if ReasonText was empty
+
+**Fix 2 — VTacticalAdvisorSystem: Racial passive scoring (+1)**
+- `ScoreCompanion()` — new block after weapon match block: looks up `CompanionRaceElementMap.Find(CompanionID)`, guards on `RaceElem != EVElementType::None && RaceElem != ClassElem`; the `RaceElem != ClassElem` guard prevents double-scoring when a companion's racial element matches their class element (e.g. Cassin: Voidtracker class=Shadow/Null, racial=Shadow — treated separately); adds `AdvisoryScoreRacialPassive (+1)` if `ThreatData->RecommendedElements.Contains(RaceElem)`
+- No new constants needed — `AdvisoryScoreWeaponMatch=2` and `AdvisoryScoreRacialPassive=1` already existed in `VGameConstants.h` (Phase 72)
+
+**Fix 3 — VTurnOrderWidget: Stale Phase 35 stub comment cleaned**
+- `VTurnOrderWidget.cpp::InitializeForBattle()` — replaced the stale `// Phase 35 stub — intent icon system not yet implemented` comment with an accurate description: "Apply initial intent icons — reads enemy pending intent from GetPendingIntentType(), gated by difficulty: WovenPath=all shown, Unveiled=earned intel only, Nullborn=none."
+- `RefreshIntentIcons()` itself was already fully and correctly implemented since Phase 33/75 — the "stub" was only a comment in the call site, not in the implementation
+
+**Fix 4 — VStatBreakdownWidget: Active buff modifier rows (section 6)**
+- `VStatBreakdownWidget.cpp` — included `Combat/VBuffStackManager.h` and `Combat/VBuffData.h` (for `EVStatType`)
+- Section 6 "Active buff modifier" in `PopulateForStat()` — replaced the comment-only placeholder with real VBuffStackManager logic:
+  1. `FindComponentByClass<UVBuffStackManager>()` + `ActiveBuffs.Num() > 0` guard (no rows during most exploration)
+  2. Inline switch maps `EVCharacterStatID` → `EVStatType` (ATK/DEF/SPD/MAG/RES/HP/MP; default `bStatMapped=false` skips EVCharacterStatID::None)
+  3. `GetTotalStatModifier(TargetStatType)` → appended as `bMultiplier=true` row labelled "Active Buff (modifier)" if non-zero
+  4. `GetTotalFlatBonus(TargetStatType)` → appended as `bMultiplier=false` row labelled "Active Buff (flat bonus)" if non-zero
+- Both rows use `FMath::IsNearlyZero()` guards so zero-contribution buffs never generate empty rows
+- Design: both rows can appear simultaneously for buffs that apply both a multiplier and a flat bonus; each buff type shows its own row for clarity
+
+- IMPORTANT — `VHalfRaceComponent` is protagonist-only; companions have no racial data on their component tree; `CompanionRaceElementMap` in `VTacticalAdvisorSystem` is the canonical source for companion racial elements — do NOT try to call `FindComponentByClass<UVHalfRaceComponent>()` on companion actors
+- IMPORTANT — Benched companions (not currently spawned in the level) are correctly handled: `TActorIterator<AVCompanion>` simply finds nothing, the weapon match block fires no score, and the advisory continues — this is the intended fallback per GDD party-bench design
+- IMPORTANT — `EVStatType` (in VBuffData.h) and `EVCharacterStatID` (in VBaseCharacter/VTypes) are two separate enums; VBuffStackManager's API uses `EVStatType`; VStatBreakdownWidget's `PopulateForStat()` receives `EVCharacterStatID`; the inline switch in section 6 is the canonical mapping between them
+- IMPORTANT — `GetTotalStatModifier()` returns a signed fractional value (0.25 = +25%, −0.10 = −10%); it passes directly as `Value` to `AppendLine` with `bMultiplier=true`; the existing `AppendLine` color logic already handles negative multipliers as red — no special case needed
+
+---
+
+### Phase 112 — Character Systems Completion
+
+**No new files created.** Three targeted edits across three existing files closing the last class-system stubs.
+
+**Fix 1 — VSkillNode.h: Spiritcaller summon fields added**
+- Forward declaration `class AVBaseCharacter;` added before the UCLASS (matches the pattern in VSkillEffectSummon.h)
+- New "Summon" UPROPERTY category with three fields:
+  - `bIsSummonSkill bool` (default false) — designer toggle; only set on Spiritcaller DataAssets
+  - `SpiritBeastClass TSubclassOf<AVBaseCharacter>` (EditCondition bIsSummonSkill) — the BP_SpiritBeast_* subclass to spawn
+  - `MaxSpiritBeasts int32` (ClampMin=1, ClampMax=6, EditCondition bIsSummonSkill) — per-skill cap; Spirit Confluence bypasses this via bConfluenceOverride
+- All non-Spiritcaller skills leave `bIsSummonSkill = false`; the new fields are zero-cost for all other skill assets
+
+**Fix 2 — VSkillEffectExecutor.cpp: Section 6 summon wiring**
+- Replaced the "Phase 51 TODO" stub with a real `if (SkillNode->bIsSummonSkill)` block
+- Creates `UVSkillEffectSummon* SummonEffect = NewObject<>(GetTransientPackage())`; sets `SpiritBeastClass`, `MaxActiveSpiritBeasts`, and `bConfluenceOverride = bConfluenceActive`
+- Null-guards on `SpiritBeastClass` with a clear editor-actionable Warning log; non-null path adds to Effects array normally
+- `VSkillEffectSummon::Execute()` was already fully implemented since Phase 50 — this fix is the missing bridge from DataAsset data to that execution path
+
+**Fix 3 — VProtagonist.cpp: Maren origin closure (case 3)**
+- Added `#include "Quests/VQuestManager.h"` (Phase 112 comment in include block)
+- Replaced `+3 Tidegate standing (placeholder)` with two operations:
+  1. `CityStanding->ModifyStanding(VCityIDs::Tidegate, 5)` — raised from +3 to +5 to match the other three origins for balance
+  2. `QuestMgr->SetFlag("Protagonist_MarenDeepDiverAccess", 1)` — gates entry to the Tidegate underwater city (Deepmarket Thalweg) without completing the introductory dive quest; VDungeonZone lock gates check this flag
+- Removed Phase 6 TODO comment
+
+- IMPORTANT — `bIsSummonSkill = false` is the default on all skill nodes; adding these fields to VSkillNode.h does not change existing DataAsset behavior — the new fields appear as unchecked in the UE5 Editor and the executor block is guarded by `bIsSummonSkill`
+- IMPORTANT — `SpiritBeastClass` must be assigned in the DataAsset editor for every Spiritcaller skill with `bIsSummonSkill = true`; leaving it null logs a Warning with the NodeID and silently skips the summon (no crash)
+- IMPORTANT — `Protagonist_MarenDeepDiverAccess` flag is set once at character creation (CompleteCharacterCreation) and saved via VSaveManager's existing flag persistence path (VQuestManager decision flags are saved in `CollectSaveData`); no additional save wiring needed
+- IMPORTANT — Maren-origin standing is now +5 (not +3); the previous +3 was a placeholder; all four origins now grant equivalent reputation weight (+5 city standing or +5 Unveiled Marks) for balance

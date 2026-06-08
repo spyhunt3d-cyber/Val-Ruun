@@ -522,13 +522,32 @@ TArray<UVSkillEffect*> UVSkillEffectExecutor::BuildEffectsFromSkillNode(
     }
 
     // ── 6. Summon effect ─────────────────────────────────────────────────
-    // Spiritcaller summon skills do not currently have a bIsSummonSkill flag
-    // on UVSkillNode — that will be added in Phase 51 when Spiritcaller content
-    // is authored. For now, detect by Spiritcaller class type and node tier.
-    // Treat any Signature-tier Spiritcaller skill as a summon.
-    // Phase 51 TODO: add bIsSummonSkill and SpiritBeastClass to UVSkillNode.
+    // bIsSummonSkill is set by designers on Spiritcaller DataAssets only.
+    // UVSkillEffectSummon handles the spawn, active-cap check, and turn-queue
+    // injection. Spirit Confluence (bConfluenceActive) bypasses the cap so all
+    // 6 forms can be summoned simultaneously (GDD § 7 — "Spirit Confluence").
+    if (SkillNode->bIsSummonSkill)
+    {
+        if (!SkillNode->SpiritBeastClass)
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("VSkillEffectExecutor: Skill %s has bIsSummonSkill=true but "
+                     "SpiritBeastClass is null. Assign the BP_SpiritBeast_* subclass "
+                     "in the DataAsset editor."),
+                *SkillNode->NodeID.ToString());
+        }
+        else
+        {
+            UVSkillEffectSummon* SummonEffect =
+                NewObject<UVSkillEffectSummon>(GetTransientPackage());
+            SummonEffect->SpiritBeastClass      = SkillNode->SpiritBeastClass;
+            SummonEffect->MaxActiveSpiritBeasts  = SkillNode->MaxSpiritBeasts;
+            // Spirit Confluence bypasses the cap — all 6 forms at once.
+            SummonEffect->bConfluenceOverride    = bConfluenceActive;
 
-    // (No summon effect created here yet — see Phase 51.)
+            Effects.Add(SummonEffect);
+        }
+    }
 
     return Effects;
 }

@@ -118,7 +118,8 @@ void UVTurnOrderWidget::InitializeForBattle(
     for (const auto& P : OrderedPortraits) { RawPointers.Add(P.Get()); }
     OnQueueBuilt(RawPointers);
 
-    // Apply initial intent icons (Phase 35 stub  -  all Unknown until system exists).
+    // Apply initial intent icons — reads enemy pending intent from GetPendingIntentType(),
+    // gated by difficulty: WovenPath=all shown, Unveiled=earned intel only, Nullborn=none.
     RefreshIntentIcons();
 }
 

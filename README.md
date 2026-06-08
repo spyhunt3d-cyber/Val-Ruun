@@ -225,6 +225,8 @@ cd valdruun
 | 108 | Camp Rest System — UVCampRestSystem (3-gate CanRest, BeginCampRest, dawn encounter roll with 20%/35% chance), UVCampRestWidget confirmation screen (party HP/MP preview, FVCampRestMemberPreview); ZoneGroupID on UVEncounterData; RegisterEncounterAsset + GetRandomEncounterForZone on VEncounterManager; bForbidCampRest on AVDungeonZone | ✅ Complete |
 | 109 | Stagger Celebration System — UVStaggerCelebrationSystem (0.6 s locked-moment window via VGameSpeedManager, reentrancy guard for chain-reaction double-stagger, ForceEndCelebration on combat end); FVStaggerCelebrationParams; GetBaseShieldCount() on VBreakSystem; VBattleManager NotifyBreakCompleted extended with BreakElement param; BP wiring guide Part 26; runtime guide Flow 26 | ✅ Complete |
 | 110 | TODO/Stub Closure — equipment stat bonuses wired in VBaseCharacter::GetStatWithModifiers via FindComponentByClass; VShopkeeperComponent DataRegistry gold lookup + Fisher-Yates RefreshStock + ActiveRotatingStock pipeline; VCompanion constructor now creates AnimationState/EquipmentComponent/SkillStateTracker; VStatBreakdownWidget armor/accessory bonus rows; BestiaryTotalEntryCount corrected to 68; stale Phase 4/70 TODO comments cleaned | ✅ Complete |
+| 111 | Combat Feedback Completion — VTacticalAdvisorSystem weapon element match +2 scoring via TActorIterator + VInventoryComponent; racial passive +1 scoring via CompanionRaceElementMap (hardcoded per GDD §12 origin kingdoms); VTurnOrderWidget stale Phase 35 stub comment replaced; VStatBreakdownWidget active buff modifier rows via VBuffStackManager GetTotalStatModifier/GetTotalFlatBonus with EVCharacterStatID→EVStatType mapping | ✅ Complete |
+| 112 | Character Systems Completion — `bIsSummonSkill`/`SpiritBeastClass`/`MaxSpiritBeasts` added to `UVSkillNode`; `VSkillEffectExecutor` section 6 creates `UVSkillEffectSummon` with `bConfluenceOverride` when skill flag is set; Maren origin case 3 raised to +5 standing + `Protagonist_MarenDeepDiverAccess` quest flag via VQuestManager | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -235,7 +237,7 @@ cd valdruun
 | Metric | Count |
 |--------|-------|
 | C++ source files | ~664 |
-| Total lines of C++ | ~187,550 |
+| Total lines of C++ | ~187,650 |
 | Game subsystems (UGameInstanceSubsystem) | 56 |
 | Actor components | 21 |
 | Data asset types (UDataAsset) | 57 |
@@ -247,7 +249,7 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 111 — (next pending phase)
+1. Phase 113 — (next pending phase)
 2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
 3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems

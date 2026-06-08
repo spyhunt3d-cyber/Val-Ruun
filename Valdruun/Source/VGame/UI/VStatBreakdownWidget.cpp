@@ -2,6 +2,8 @@
 #include "../Characters/VBaseCharacter.h"
 #include "../Classes/VClassBase.h"         // UVClassBase::MasteryPrimaryStat (Phase 98)
 #include "../Combat/VStatusEffectManager.h"
+#include "../Combat/VBuffStackManager.h"   // Phase 111 — active buff modifier rows
+#include "../Combat/VBuffData.h"            // EVStatType
 #include "../Characters/VHalfRaceComponent.h"
 #include "../Items/VInventoryComponent.h"
 #include "../Items/VWeaponData.h"
@@ -109,9 +111,57 @@ void UVStatBreakdownWidget::PopulateForStat(AVBaseCharacter* Character, EVCharac
     }
 
     // ── 6. Active buff modifier ───────────────────────────────────────────────
-    // VActiveBuffPanelWidget (Phase 98) handles displaying active buffs separately
-    // in the pause menu. The breakdown widget only shows structural stat sources,
-    // not transient combat buffs — keeping the panel readable during exploration.
+    // Show buff contributions from VBuffStackManager so the player can see how
+    // their active combat buffs (Frenzy, potion effects, companion auras, etc.)
+    // are affecting this stat right now. Only shown when buffs are present.
+    // VActiveBuffPanelWidget (Phase 98) shows the buff list itself; we show the
+    // numeric delta here so the breakdown adds up to the displayed final value.
+    if (UVBuffStackManager* BuffMgr = Character->FindComponentByClass<UVBuffStackManager>())
+    {
+        if (BuffMgr->ActiveBuffs.Num() > 0)
+        {
+            // Map EVCharacterStatID → EVStatType for the BuffStackManager API.
+            EVStatType TargetStatType = EVStatType::ATK; // safe default; overridden below
+            bool bStatMapped = true;
+            switch (StatID)
+            {
+            case EVCharacterStatID::ATK: TargetStatType = EVStatType::ATK; break;
+            case EVCharacterStatID::DEF: TargetStatType = EVStatType::DEF; break;
+            case EVCharacterStatID::SPD: TargetStatType = EVStatType::SPD; break;
+            case EVCharacterStatID::MAG: TargetStatType = EVStatType::MAG; break;
+            case EVCharacterStatID::RES: TargetStatType = EVStatType::RES; break;
+            case EVCharacterStatID::HP:  TargetStatType = EVStatType::HP;  break;
+            case EVCharacterStatID::MP:  TargetStatType = EVStatType::MP;  break;
+            default: bStatMapped = false; break;
+            }
+
+            if (bStatMapped)
+            {
+                // Multiplicative modifier (e.g. Frenzy +25% ATK, potions %).
+                // GetTotalStatModifier() returns a signed fractional value
+                // (e.g. 0.25 = +25%, -0.10 = -10%) summed across all active buffs.
+                const float MultMod = BuffMgr->GetTotalStatModifier(TargetStatType);
+                if (!FMath::IsNearlyZero(MultMod))
+                {
+                    AppendLine(Lines,
+                        NSLOCTEXT("VStatBreakdown", "BuffMult", "Active Buff (modifier)"),
+                        MultMod,
+                        true); // bMultiplier — shown as %
+                }
+
+                // Flat additive bonus (e.g. a +10 ATK aura from a companion skill).
+                // GetTotalFlatBonus() returns a summed flat value across all active buffs.
+                const float FlatBonus = BuffMgr->GetTotalFlatBonus(TargetStatType);
+                if (!FMath::IsNearlyZero(FlatBonus))
+                {
+                    AppendLine(Lines,
+                        NSLOCTEXT("VStatBreakdown", "BuffFlat", "Active Buff (flat bonus)"),
+                        FlatBonus,
+                        false); // additive — shown as a raw number
+                }
+            }
+        }
+    }
 
     // ── 7. Active debuff penalties (from VStatusEffectManager) ───────────────
     // Read debuff modifiers that affect this stat  -  only Slow, Brunt, Frenzy,

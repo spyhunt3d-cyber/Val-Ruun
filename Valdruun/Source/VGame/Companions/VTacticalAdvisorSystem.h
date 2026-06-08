@@ -40,8 +40,8 @@ struct FVCompanionRecommendation
      * Computed suitability score. Higher = better match for this zone.
      * Scoring formula:
      *   +3: class element in RecommendedElements
-     *   +2: weapon element match (stub — deferred to Blueprint)
-     *   +1: racial passive relevant (stub — deferred to Blueprint)
+     *   +2: equipped weapon element matches RecommendedElements (Phase 111)
+     *   +1: racial element (from CompanionRaceElementMap) matches RecommendedElements (Phase 111)
      *   -1: class element in AvoidElements
      *   -2: currently benched
      */
@@ -259,8 +259,8 @@ struct FVZoneTooltipData
  * SCORING FORMULA (GetRecommendedCompanions)
  * ───────────────────────────────────────────
  *   +3: companion's class primary element is in ThreatData->RecommendedElements
- *   +2: weapon type elemental match (stub — deferred to Blueprint)
- *   +1: racial passive relevant resistance bonus (stub — deferred to Blueprint)
+ *   +2: companion's equipped weapon element matches RecommendedElements (Phase 111)
+ *   +1: companion's racial element (CompanionRaceElementMap) matches RecommendedElements (Phase 111)
  *   -1: companion's class element is in ThreatData->AvoidElements
  *   -2: companion is currently benched (not in active party)
  *
@@ -433,6 +433,18 @@ public:
      */
     UPROPERTY(BlueprintReadOnly, Category = "Advisory|Internal")
     TMap<EVClassType, EVElementType> ClassElementMap;
+
+    /**
+     * Maps companion FName ID → racial element for the +1 racial passive scoring.
+     * Based on each companion's origin kingdom from GDD § 12 companion roster:
+     *   Keth=Earth, Seriva=Water, Voss=Ice, Sylara=Light,
+     *   Cassin=Shadow, Talvara=Fire, Essa=Air, Davan=None
+     * Populated once in Initialize(). Read-only after that.
+     *
+     * Phase 111 — unblocked by Phase 110 adding VHalfRaceComponent infrastructure.
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "Advisory|Internal")
+    TMap<FName, EVElementType> CompanionRaceElementMap;
 
 
 private:
