@@ -1021,3 +1021,33 @@ IMPORTANT — `GetMultiplierForWeather()` returns 1.0 for any combination not in
 - IMPORTANT — `SpiritBeastClass` must be assigned in the DataAsset editor for every Spiritcaller skill with `bIsSummonSkill = true`; leaving it null logs a Warning with the NodeID and silently skips the summon (no crash)
 - IMPORTANT — `Protagonist_MarenDeepDiverAccess` flag is set once at character creation (CompleteCharacterCreation) and saved via VSaveManager's existing flag persistence path (VQuestManager decision flags are saved in `CollectSaveData`); no additional save wiring needed
 - IMPORTANT — Maren-origin standing is now +5 (not +3); the previous +3 was a placeholder; all four origins now grant equivalent reputation weight (+5 city standing or +5 Unveiled Marks) for balance
+
+
+---
+
+### Phase 114 — Development Gap Closure Prep
+
+**New files (2):**
+- `docs/development-gap-closure.md` — engine-facing acceptance checklist for the Firstaria vertical slice; includes Blueprint wiring matrix, DataRegistry/static-data validation notes, save/load coverage matrix, TODO marker policy, and non-UE readiness commands.
+- `tools/valdruun_readiness_check.py` — text-only Python readiness checker that runs without Unreal; checks TODO/STUB categories, static data namespace/count drift, and Blueprint-facing header surface hotspots.
+
+**Static-data fixes:**
+- `VDataRegistry.h` — aligned stale expected counts with the current static data headers: items 43, weapon assets 69 minimum, enemies 69 minimum, armor 31, accessories 22.
+- `VAllNPCsData.h` — added missing `VNPCDefs::HearthpostContact` entry for `VNPCIDs::GuildContacts::HearthpostContact` so the Guild Contact ID namespace and definition namespace both have 30 entries.
+
+**Stale comment cleanup:**
+- `VAchievementManager.h` — MemoryKeeper beacon comment now points to `ValdruunConstants::TotalLeyBeacons`.
+- `VCompanion.h` — removed stale future-phase wording for components that Phase 110 now creates in the constructor.
+- `VActiveBuffPanelWidget.h` and `VStatBreakdownWidget.h` — removed stale VBuffStackManager TODO wording; comments now describe the wired Phase 98/111 behavior.
+
+**README update:**
+- Added Phase 114 to the phase table.
+- Updated Next Steps to make Phase 115 the actual engine/editor vertical-slice implementation phase.
+- Added the readiness script as the pre-handoff command before future phases.
+
+**Validation scope:**
+- These checks do NOT inspect Blueprint default arrays or `.uasset` property values.
+- They are intended to catch repository/static-data/documentation drift before opening Unreal.
+- Final proof still requires UE5 editor/PIE validation: map start, encounter trigger, combat loop, rewards, save, reload.
+
+**IMPORTANT — Phase 114 is not the playable slice itself.** It creates the checklist and non-UE validation harness so Phase 115 can focus on engine/editor implementation without adding more backend systems first.

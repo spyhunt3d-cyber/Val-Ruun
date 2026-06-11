@@ -65,7 +65,7 @@ struct FVStatBreakdownLine
  *   Racial modifier (VHalfRaceComponent):         +XX
  *   Class Mastery (if Lv20+, +15% primary stat):  +XX%   [amber]
  *   Full Mastery (if Lv30+ and stat chosen):      +XX    [amber]
- *   Active buff modifier (Phase X TODO: VBuffStackManager):  +XX%
+ *   Active buff modifier (VBuffStackManager):               +XX%
  *   Active debuff modifier (VStatusEffectManager):          -XX%
  *   Difficulty modifier (party HP only):                    ×X.X
  *   ──────────────────────────────────────────────────────────

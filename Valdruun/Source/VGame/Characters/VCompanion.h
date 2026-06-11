@@ -6,10 +6,8 @@
 #include "VCompanion.generated.h"
 
 // Forward declarations — full headers in the .cpp.
-// These components are planned for future phases. They are forward-declared
-// here so VCompanion can hold TObjectPtr<> to them as UPROPERTY stubs.
-// When those phases are implemented, replace the TODO comments and add the
-// real #include in the .cpp.
+// VCompanion owns these components as UPROPERTY references while keeping this
+// header light. Component creation is wired in the constructor.
 class UVApprovalSystem;
 class UVAnimationStateComponent;   // Phase 18 — Spine2D animation driver
 class UVEquipmentComponent;        // Phase 22 — companion gear slots
@@ -234,12 +232,12 @@ public:
 
 
     // ─────────────────────────────────────────────────────────────────────
-    // FUTURE PHASE COMPONENTS (stubs — wired when those phases are implemented)
+    // COMPONENTS
     // ─────────────────────────────────────────────────────────────────────
 
     /**
      * Drives Spine2D skeletal animation for this companion.
-     * Phase 18 TODO: Implement UVAnimationStateComponent and replace forward decl.
+     * Wired in Phase 110. UVAnimationStateComponent is created in the constructor.
      *
      * The animation state machine switches between:
      *   Idle, Walk, Combat_Idle, Attack_*, Hurt, Death
@@ -261,7 +259,7 @@ public:
 
     /**
      * Tracks which skill tree nodes this companion has unlocked.
-     * Phase 26 TODO: Implement UVSkillStateTracker.
+     * Wired in Phase 110. UVSkillStateTracker is created in the constructor.
      *
      * VEnemyAIController and player action menus read this to determine
      * which skills are available on a given companion's turn.

@@ -133,10 +133,9 @@ struct FVActiveBuffEntry
  * and all active debuffs/status effects on a character.
  *
  * TWO SECTIONS:
- *   Top:    Active Buffs — positive effects (racial passives, skill buffs)
- *           Phase TODO: VBuffStackManager does not yet exist. The buff section
- *           will be empty until that system is implemented. Blueprint should
- *           show "No active buffs" when the array is empty.
+ *   Top:    Active Buffs — positive effects from VBuffStackManager, racial
+ *           passives, and skill buffs. Blueprint should show "No active buffs"
+ *           when the array is empty.
  *   Bottom: Active Debuffs / Status Effects — all 14 EVStatusEffect types.
  *
  * NULLRIFT SPECIAL TREATMENT:
@@ -215,7 +214,7 @@ public:
      * Fires after PopulateForCharacter() or RefreshFromCharacter() completes.
      * Blueprint creates one row widget per entry in each array.
      *
-     * @param Buffs    Active positive buffs (may be empty — Phase TODO).
+     * @param Buffs    Active positive buffs; empty means Blueprint should show the empty-state row.
      * @param Debuffs  Active status effects, one entry per effect type active.
      */
     UFUNCTION(BlueprintImplementableEvent, Category = "Buff Panel")

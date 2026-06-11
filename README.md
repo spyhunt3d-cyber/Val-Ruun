@@ -228,6 +228,7 @@ cd valdruun
 | 111 | Combat Feedback Completion — VTacticalAdvisorSystem weapon element match +2 scoring via TActorIterator + VInventoryComponent; racial passive +1 scoring via CompanionRaceElementMap (hardcoded per GDD §12 origin kingdoms); VTurnOrderWidget stale Phase 35 stub comment replaced; VStatBreakdownWidget active buff modifier rows via VBuffStackManager GetTotalStatModifier/GetTotalFlatBonus with EVCharacterStatID→EVStatType mapping | ✅ Complete |
 | 112 | Character Systems Completion — `bIsSummonSkill`/`SpiritBeastClass`/`MaxSpiritBeasts` added to `UVSkillNode`; `VSkillEffectExecutor` section 6 creates `UVSkillEffectSummon` with `bConfluenceOverride` when skill flag is set; Maren origin case 3 raised to +5 standing + `Protagonist_MarenDeepDiverAccess` quest flag via VQuestManager | ✅ Complete |
 | 113 | Final Stub Closure — `FOnWeaponSlotUnlocked` delegate on `VInventoryComponent` + Lv5 broadcast in `VBaseCharacter`; `ForbiddenSelfDamagePercent` field on `UVSkillNode` wired to `VSkillEffectExecutor`; Perfect Mirror populates `MirroredSkillSlots` via `VSkillStateTracker::GetAvailableSkills()`; `ActorHasTag("PartyMember")` heuristic documented as final implementation; `BaseDamage` comparison row in `VEquipmentWidget`; `VAchievementManager` beacon count replaced with `ValdruunConstants::TotalLeyBeacons` | ✅ Complete |
+| 114 | Development Gap Closure Prep — `docs/development-gap-closure.md` vertical-slice checklist, Blueprint/save-load/TODO matrices, `tools/valdruun_readiness_check.py` non-UE static readiness checks, stale DataRegistry expected counts aligned, and missing Hearthpost NPC definition added | ✅ Complete |
 
 > Architecture fixes applied alongside phases: VChainReactionSystem, VCompanion actor, VHalfRaceComponent, VDungeonZone, Overworld party breadcrumb trail (15B)
 
@@ -250,13 +251,13 @@ cd valdruun
 
 ## Next Steps
 
-1. Phase 114 — (next pending phase)
-2. Wire Blueprint visual implementations for all UI widgets (WBP_EnemyHPBar, WBP_BossHPBar, WBP_EnchantmentPanel, BP_LevelUpWidget, BP_DialogueWidget, BP_VMinimapWidget, BP_VAchievementWidget, WBP_TrueEndingWidget, WBP_VFastTravelWidget, etc.)
-3. Wire `VSkillPreviewWidget` Blueprint subclass — bind `OnPreviewRefreshed` and `OnPreviewHidden` to skill menu hover/select events
+1. Phase 115 — Firstaria playable vertical slice implementation (engine/editor work): one map, one encounter, one skill-preview path, one reward path, one save/load proof
+2. Use `docs/development-gap-closure.md` as the acceptance checklist before adding more backend systems
+3. Wire Blueprint visual implementations for all UI widgets needed by the slice (HUD, turn order, skill preview, enemy HP, combat log, rewards, save/load)
 4. Populate `BP_VAudioManager` → `VoiceLineRegistry` with VO assets for all FName-based dialogue systems
-5. Populate BP_DataRegistry Blueprint subclass with all DataAssets
-6. Level streaming and campfire trigger volumes
-7. First playable prototype: combat encounter in Firstaria
+5. Populate BP_DataRegistry Blueprint subclass with all DataAssets and run `python3 tools/valdruun_readiness_check.py static-data` before editor validation
+6. Level streaming, Firstaria encounter trigger, and campfire trigger volumes
+7. Run `python3 tools/valdruun_readiness_check.py all` before each phase handoff; resolve ERROR findings or document why they are engine/editor-only
 
 ---
 

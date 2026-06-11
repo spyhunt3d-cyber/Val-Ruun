@@ -389,6 +389,7 @@ namespace VNPCDefs
 
     inline const FVNPCDef AmberCourtContact    = { GuildContacts::AmberCourtContact,    EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Fraterna"),   1, EVStandingLevel::Neutral, false, TEXT("Amber Court handler. GDD §18.") };
     inline const FVNPCDef CoinVeilContact      = { GuildContacts::CoinVeilContact,      EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Traderna"),   1, EVStandingLevel::Neutral, false, TEXT("Coin & Veil merchant contact. GDD §18.") };
+    inline const FVNPCDef HearthpostContact    = { GuildContacts::HearthpostContact,    EVNPCType::GuildContact, EVRaceType::Rimvael,  TEXT("Firstaria"),  0, EVStandingLevel::Neutral, false, TEXT("Hearthpost Firstaria guild contact alias for Pelrath. GDD §18.") };
     inline const FVNPCDef StoneLedgerContact   = { GuildContacts::StoneLedgerContact,   EVNPCType::GuildContact, EVRaceType::Dwarf,    TEXT("Irongate"),   2, EVStandingLevel::Neutral, false, TEXT("Stone Ledger Durmghal contact. GDD §18.") };
     inline const FVNPCDef TidalExchangeContact = { GuildContacts::TidalExchangeContact, EVNPCType::GuildContact, EVRaceType::Maren,    TEXT("Tidegate"),   2, EVStandingLevel::Neutral, false, TEXT("Tidal Exchange Maren contact. GDD §18.") };
     inline const FVNPCDef BloomwatchContact    = { GuildContacts::BloomwatchContact,    EVNPCType::GuildContact, EVRaceType::LuminaeFae,TEXT("Dawnmere"),  3, EVStandingLevel::Neutral, false, TEXT("Bloomwatch Lumaveth contact. GDD §18.") };

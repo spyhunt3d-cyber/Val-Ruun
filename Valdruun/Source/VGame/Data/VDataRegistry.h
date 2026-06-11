@@ -550,11 +550,11 @@ private:
     // EXPECTED ASSET COUNTS (from data definition headers — used in validation)
     // ─────────────────────────────────────────────────────────────────────────
 
-    /** Total items: 14 consumables + 11 key items + 10 crafting materials. VAllItemsData.h. */
-    static constexpr int32 ExpectedItemCount        = 35;
+    /** Total items: current VAllItemsData.h static definitions. */
+    static constexpr int32 ExpectedItemCount        = 43;
 
-    /** Total weapon assets: 13 weapon types × 5 tiers + Runesword element variants + 2 specials. VAllWeaponsData.h. */
-    static constexpr int32 ExpectedWeaponMinCount   = 67;   // minimum (may be higher with elemental variants)
+    /** Total weapon assets: current VAllWeaponsData.h static definitions. */
+    static constexpr int32 ExpectedWeaponMinCount   = 69;   // minimum (may be higher with elemental variants)
 
     /** Total skill nodes: 11 classes × 8 + 13 weapons × 5 = 153. VAllSkillsData.h. */
     static constexpr int32 ExpectedSkillCount       = 153;
@@ -562,8 +562,8 @@ private:
     /** Total quests: 6 story + 20 side + 10 Black Board. VAllQuestsData.h. */
     static constexpr int32 ExpectedQuestMinCount    = 36;
 
-    /** Total enemies: 6+4+4+8+9+7 = 38 minimum. VAllEnemiesData.h. */
-    static constexpr int32 ExpectedEnemyMinCount    = 38;
+    /** Total enemies: current VAllEnemiesData.h static definitions. */
+    static constexpr int32 ExpectedEnemyMinCount    = 69;
 
     /** Total NPCs: ~30 named NPCs minimum. VAllNPCsData.h. */
     static constexpr int32 ExpectedNPCMinCount      = 30;
@@ -572,14 +572,14 @@ private:
     static constexpr int32 ExpectedZoneCount        = 36;
 
     /**
-     * Total armor pieces: 33 minimum (6 heavy + 6 medium + 6 light + 10 kingdom + 3 special).
+     * Total armor pieces: 31 current definitions (6 heavy + 6 medium + 6 light + 10 kingdom + 3 special).
      * VAllArmorData.h. Phase 102.
      */
-    static constexpr int32 ExpectedArmorMinCount    = 33;
+    static constexpr int32 ExpectedArmorMinCount    = 31;
 
     /**
-     * Total accessories: 21 minimum (6 survival + 4 ATK + 5 MAG + 4 SPD + 3 special).
+     * Total accessories: 22 current definitions (6 survival + 4 ATK + 5 MAG + 4 SPD + 3 special).
      * VAllAccessoriesData.h. Phase 102.
      */
-    static constexpr int32 ExpectedAccessoryMinCount = 21;
+    static constexpr int32 ExpectedAccessoryMinCount = 22;
 };

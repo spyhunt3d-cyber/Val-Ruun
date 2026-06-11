@@ -421,8 +421,8 @@ private:
 
     /**
      * Checks how many Ley Beacons have been unlocked by reading VWaystoneSubsystem.
-     * Used by MemoryKeeper. The total beacon count is a GDD constant (Phase 38 TODO).
-     * For now checks if all currently registered beacons are unlocked.
+     * Used by MemoryKeeper. The total beacon count is ValdruunConstants::TotalLeyBeacons.
+     * Checks whether all currently registered beacons are unlocked.
      */
     bool AllBeaconsUnlocked() const;
 
