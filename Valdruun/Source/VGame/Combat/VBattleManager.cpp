@@ -967,7 +967,7 @@ void UVBattleManager::NotifyDamageResolved(const FVDamageResult&  DamageResult,
     bool bWasStagger = false;
     if (UVStatusEffectManager* SEM = Target->FindComponentByClass<UVStatusEffectManager>())
     {
-        bWasStagger = SEM->HasStatusEffect(EVStatusEffect::Stagger);
+        bWasStagger = SEM->HasEffect(EVStatusEffect::Stagger);
     }
 
     EVHitType HitType = EVHitType::Normal;

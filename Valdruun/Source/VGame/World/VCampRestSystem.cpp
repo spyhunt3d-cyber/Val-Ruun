@@ -309,9 +309,9 @@ bool UVCampRestSystem::RollAndTriggerDawnEncounter(FName ZoneID, int32& GoldOut)
     }
 
     // Mark the encounter as an ambush — enemies act before the party
-    // (simulating a surprise dawn attack). AmbushChance = 1.0 = guaranteed.
+    // (simulating a surprise dawn attack). BaseAmbushChance = 1.0 = guaranteed.
     // VEncounterManager applies this to VBattleManager during InitiateEncounter.
-    EncounterData->AmbushChance = 1.0f;
+    EncounterData->BaseAmbushChance = 1.0f;
 
     // Spawn the encounter at the party's current world location.
     // Use FVector::ZeroVector if no protagonist is found (should not happen).

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "VTypes.h"
+#include "Companions/VCompanionData.h"  // EVApprovalTier
 #include "VCompanionAbilityData.generated.h"
 
 /**

@@ -217,9 +217,9 @@ void UVWeatherCombatModifier::ApplyWeatherTurnEffects(
                 // All characters have this component — it was added in Phase 9.
                 UVStatusEffectManager* StatusMgr =
                     Combatant->FindComponentByClass<UVStatusEffectManager>();
-                if (StatusMgr && StatusMgr->HasStatusEffect(EVStatusEffect::Burn))
+                if (StatusMgr && StatusMgr->HasEffect(EVStatusEffect::Burn))
                 {
-                    StatusMgr->RemoveStatusEffect(EVStatusEffect::Burn);
+                    StatusMgr->RemoveEffect(EVStatusEffect::Burn);
 
                     UE_LOG(LogTemp, Verbose,
                         TEXT("VWeatherCombatModifier: %s had Burn cleared by rain."),
@@ -253,7 +253,7 @@ void UVWeatherCombatModifier::ApplyWeatherTurnEffects(
                 {
                     // Apply Slow for 2 turns at the standard 1-stack amount.
                     // EVStatusEffect::Slow is a standard duration-based effect.
-                    StatusMgr->ApplyStatusEffect(EVStatusEffect::Slow, /*Stacks=*/1, /*Duration=*/2);
+                    StatusMgr->ApplyEffect(EVStatusEffect::Slow, Combatant);
 
                     UE_LOG(LogTemp, Verbose,
                         TEXT("VWeatherCombatModifier: %s received Slow from Snow at battle start."),
@@ -286,7 +286,7 @@ void UVWeatherCombatModifier::ApplyWeatherTurnEffects(
                 if (StatusMgr)
                 {
                     // Blizzard applies Slow to ALL combatants (enemies and companions).
-                    StatusMgr->ApplyStatusEffect(EVStatusEffect::Slow, /*Stacks=*/1, /*Duration=*/2);
+                    StatusMgr->ApplyEffect(EVStatusEffect::Slow, Combatant);
 
                     UE_LOG(LogTemp, Verbose,
                         TEXT("VWeatherCombatModifier: %s received Slow from Blizzard at battle start."),

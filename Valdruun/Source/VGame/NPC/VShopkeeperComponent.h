@@ -281,7 +281,7 @@ private:
      * at random each chapter transition. Assign via the Details panel.
      * Empty by default — most shops have fixed stock only.
      */
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop")
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shop", meta = (AllowPrivateAccess = "true"))
     TArray<FName> RotatingStockIDs;
 
     /**
@@ -289,7 +289,7 @@ private:
      * GetFilteredInventory() appends this to the standard inventory after the
      * standing-gated results so rotating items are visible like permanent stock.
      */
-    UPROPERTY(BlueprintReadOnly, Category = "Shop")
+    UPROPERTY(BlueprintReadOnly, Category = "Shop", meta = (AllowPrivateAccess = "true"))
     TArray<FName> ActiveRotatingStock;
 
     /**

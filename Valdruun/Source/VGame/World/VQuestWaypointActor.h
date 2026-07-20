@@ -42,7 +42,7 @@ class USphereComponent;
 
 // Fires when the protagonist enters WaypointProximityRadius around this actor.
 // VQuestWaypointSubsystem is bound to this and broadcasts its own delegate upward.
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnWaypointProximityReached, FName, WaypointID);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FVOnQuestWaypointActorProximityReached, FName, WaypointID);
 
 
 /**
@@ -101,7 +101,7 @@ public:
      * upward so Blueprint compass can play a "destination reached" pulse.
      */
     UPROPERTY(BlueprintAssignable, Category = "Waypoint")
-    FVOnWaypointProximityReached OnProximityReached;
+    FVOnQuestWaypointActorProximityReached OnProximityReached;
 
 
     // ─────────────────────────────────────────────────────────────────────
