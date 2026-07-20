@@ -221,10 +221,12 @@ private:
     /**
      * Cached reference to VBattleManager for GetActiveCombatant() and
      * GetBattleState() queries. Populated in NativeConstruct.
-     * TWeakObjectPtr because the subsystem can be torn down before the widget.
+     * TObjectPtr is correct here: UVBattleManager is a UGameInstanceSubsystem
+     * which outlives all widgets — it is never torn down before the widget.
+     * Using TWeakObjectPtr with UPROPERTY() is redundant for subsystem lifetimes.
      */
     UPROPERTY()
-    TWeakObjectPtr<UVBattleManager> CachedBattleManager;
+    TObjectPtr<UVBattleManager> CachedBattleManager;
 
 
     // ─────────────────────────────────────────────────────────────────────

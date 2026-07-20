@@ -101,14 +101,12 @@ void UVEnchantmentWidget::ConfirmApply()
         return;
     }
 
-    // Check gold
+    // Check gold before any state mutation
     if (CurrencyManager && CurrencyManager->GetGold() < Enchantment->GoldCost)
     {
-        // Reuse SlotsAtMax as a proxy — UI should be showing CanAffordSelected()
-        // but we handle it here as defense in depth
         UE_LOG(LogTemp, Warning, TEXT("[VEnchantmentWidget] ConfirmApply — not enough gold (need %d, have %d)."),
                Enchantment->GoldCost, CurrencyManager->GetGold());
-        OnEnchantmentFailed(EVEnchantFailReason::SlotsAtMax);
+        OnEnchantmentFailed(EVEnchantFailReason::InsufficientGold);
         return;
     }
 
@@ -129,21 +127,22 @@ void UVEnchantmentWidget::ConfirmApply()
         return;
     }
 
-    // Deduct gold
-    if (CurrencyManager && Enchantment->GoldCost > 0)
-    {
-        CurrencyManager->SpendGold(Enchantment->GoldCost);
-    }
-
-    // Apply the enchantment
+    // Apply the enchantment BEFORE deducting gold — if apply fails unexpectedly,
+    // gold must not be lost. ApplyEnchantment re-validates internally, so a false
+    // return here after CanApplyEnchantment passed indicates a programming error.
     if (!EnchantSystem->ApplyEnchantment(CurrentItemKey, CurrentItemMaxSlots,
                                           bCurrentItemIsWeapon, PlayerEnchantLevel, Enchantment))
     {
-        // Should not happen after CanApplyEnchantment passed, but guard anyway
         UE_LOG(LogTemp, Error, TEXT("[VEnchantmentWidget] ApplyEnchantment returned false after validation passed — item '%s'."),
                *CurrentItemKey.ToString());
         OnEnchantmentFailed(EVEnchantFailReason::NullData);
         return;
+    }
+
+    // Gold deducted only after successful apply — no partial state left on failure
+    if (CurrencyManager && Enchantment->GoldCost > 0)
+    {
+        CurrencyManager->SpendGold(Enchantment->GoldCost);
     }
 
     // Trigger stat recalculation so equipment bonuses are immediately reflected
@@ -244,17 +243,34 @@ TArray<UVEnchantmentData*> UVEnchantmentWidget::GetAvailableEnchantments() const
         if (IsValid(E)) { AppliedIDs.Add(E->EnchantmentID); }
     }
 
-    // Iterate registry — we expose all registered enchantments that match the item type
-    // The registry is private; iterate via a helper that returns all registered data assets
-    // Note: We call GetAppliedEnchantments to get the full registry indirectly — however,
-    // VEnchantmentSystem doesn't expose a "get all registered" method.
-    // Use the registry directly via GetEnchantmentData loop over known IDs is not possible.
-    // Instead we rely on Blueprint passing the full list at the enchanting station from
-    // the editor-assigned available enchantments list for the station's tier.
-    // This method returns an empty array as a fallback — Blueprint provides the full list
-    // via a separate UPROPERTY-assignable TArray<UVEnchantmentData*> on the station actor.
-    // TODO Phase 101 follow-up: Add GetAllRegisteredEnchantments() to VEnchantmentSystem
-    // if the pattern of station-local lists proves insufficient.
+    // Iterate all registered enchantments from the system registry.
+    // Filter by item-type match (Imprint = weapons only, Weave/Binding = armor only)
+    // and exclude any already applied to this item. Level-gated enchantments are
+    // included but Blueprint shows them grayed rather than hiding them entirely.
+    const bool bIsImprintItem = bCurrentItemIsWeapon;
+    for (UVEnchantmentData* E : EnchantSystem->GetAllRegisteredEnchantments())
+    {
+        if (!IsValid(E))
+        {
+            continue;
+        }
+
+        // Imprint enchantments only fit weapons; Weave/Binding only fit armor
+        const bool bIsImprint = (E->EnchantmentType == EVEnchantmentType::Imprint);
+        if (bIsImprint != bIsImprintItem)
+        {
+            continue;
+        }
+
+        // Skip already-applied enchantments on this item
+        if (AppliedIDs.Contains(E->EnchantmentID))
+        {
+            continue;
+        }
+
+        Available.Add(E);
+    }
+
     return Available;
 }
 

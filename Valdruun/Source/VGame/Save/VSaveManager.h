@@ -326,6 +326,50 @@ private:
      */
     void OnAutoSaveTimerFired();
 
+    /**
+     * Increments PlaytimeSeconds by 1.0f each second.
+     * Bound as a CreateUObject timer delegate (GC-safe) in StartPlaytimeTracking().
+     * Using CreateUObject instead of CreateLambda ensures the timer delegate holds
+     * a proper UObject reference that the GC can track and null-check.
+     */
+    void TickPlaytime();
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    // BLUEPRINT DATA CACHE
+    // These fields hold data populated by Blueprint widgets/subsystems so
+    // VSaveManager can include it when CollectSaveData() runs.
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Push updated sound-test unlock data from VSoundTestWidget (Blueprint-managed).
+     * Called by the sound test widget whenever a track is unlocked.
+     * Stored here so CollectSaveData() can write it to the save game object.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Save|SoundTest")
+    void UpdateSoundTestData(const FVSoundTestSaveData& Data);
+
+    /**
+     * Push updated post-game stats from gameplay systems (Blueprint or C++).
+     * Called when incremental stats change (e.g. enemy killed, gold spent).
+     * Stored here so CollectSaveData() can write it to the save game object.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Save|Stats")
+    void UpdatePostGameStats(const FVPostGameStatsData& Data);
+
+    /**
+     * Read the cached sound-test data for Blueprint display (e.g. VSoundTestWidget).
+     */
+    UFUNCTION(BlueprintPure, Category = "Save|SoundTest")
+    FVSoundTestSaveData GetSoundTestData() const;
+
+    /**
+     * Read the cached post-game stats for Blueprint display (e.g. VPostGameStatsWidget).
+     */
+    UFUNCTION(BlueprintPure, Category = "Save|Stats")
+    FVPostGameStatsData GetPostGameStats() const;
+
+
     // ─────────────────────────────────────────────────────────────────────
     // STATE
     // ─────────────────────────────────────────────────────────────────────
@@ -360,4 +404,20 @@ private:
 
     /** Human-readable chapter name for the slot-select display. */
     FString CurrentChapterName;
+
+    /**
+     * Cached sound-test unlock state.
+     * Written by UpdateSoundTestData() (called from VSoundTestWidget Blueprint).
+     * Read by CollectSaveData() and GetSoundTestData().
+     */
+    UPROPERTY()
+    FVSoundTestSaveData CachedSoundTestData;
+
+    /**
+     * Cached post-game stats counters.
+     * Written by UpdatePostGameStats() (called from gameplay systems).
+     * Read by CollectSaveData() and GetPostGameStats().
+     */
+    UPROPERTY()
+    FVPostGameStatsData CachedPostGameStats;
 };

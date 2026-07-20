@@ -326,12 +326,11 @@ void UVSaveManager::StartPlaytimeTracking()
     bTrackingPlaytime = true;
 
     // Tick once per second to accumulate playtime.
+    // CreateUObject binds through the GC — the timer is automatically cleaned up
+    // if the subsystem is destroyed, and the delegate doesn't capture a raw 'this'.
     World->GetTimerManager().SetTimer(
         PlaytimeTimerHandle,
-        FTimerDelegate::CreateLambda([this]()
-        {
-            PlaytimeSeconds += 1.0f;
-        }),
+        FTimerDelegate::CreateUObject(this, &UVSaveManager::TickPlaytime),
         1.0f,
         true);   // bLoop = true
 }
@@ -355,6 +354,33 @@ void UVSaveManager::PausePlaytimeTracking()
 float UVSaveManager::GetPlaytimeSeconds() const
 {
     return PlaytimeSeconds;
+}
+
+void UVSaveManager::TickPlaytime()
+{
+    // Called once per second by the playtime timer — GC-safe because it is bound
+    // via CreateUObject rather than a lambda capturing a raw 'this' pointer.
+    PlaytimeSeconds += 1.0f;
+}
+
+void UVSaveManager::UpdateSoundTestData(const FVSoundTestSaveData& Data)
+{
+    CachedSoundTestData = Data;
+}
+
+void UVSaveManager::UpdatePostGameStats(const FVPostGameStatsData& Data)
+{
+    CachedPostGameStats = Data;
+}
+
+FVSoundTestSaveData UVSaveManager::GetSoundTestData() const
+{
+    return CachedSoundTestData;
+}
+
+FVPostGameStatsData UVSaveManager::GetPostGameStats() const
+{
+    return CachedPostGameStats;
 }
 
 
@@ -870,6 +896,12 @@ UVValdruunSaveGame* UVSaveManager::CollectSaveData() const
         AchMgr->SaveToSaveGame(SaveGame);
     }
 
+    // ── Phase 85: Sound Test + Post-Game Stats (Blueprint-managed caches) ────
+    // These fields are populated by Blueprint widgets/systems via UpdateSoundTestData()
+    // and UpdatePostGameStats(). VSaveManager acts as the C++ cache here.
+    SaveGame->ProtagonistData.SoundTestData  = CachedSoundTestData;
+    SaveGame->ProtagonistData.PostGameStats  = CachedPostGameStats;
+
     return SaveGame;
 }
 
@@ -1278,6 +1310,12 @@ void UVSaveManager::DistributeLoadedData(UVValdruunSaveGame* SaveGame)
     {
         AchMgr->LoadFromSaveGame(SaveGame);
     }
+
+    // ── Phase 85: Sound Test + Post-Game Stats ────────────────────────────────
+    // Restore into the in-memory caches so GetSoundTestData()/GetPostGameStats()
+    // immediately return correct values when Blueprint widgets query them after load.
+    CachedSoundTestData = SaveGame->ProtagonistData.SoundTestData;
+    CachedPostGameStats = SaveGame->ProtagonistData.PostGameStats;
 
     UE_LOG(LogTemp, Log,
         TEXT("UVSaveManager: Loaded data distributed to all subsystems. "

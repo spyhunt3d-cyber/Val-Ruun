@@ -3,6 +3,25 @@
 #include "VGameConstants.h"
 #include "Engine/Engine.h"
 
+// ─── GC: manual reference reporting ──────────────────────────────────────────
+
+void UVEnchantmentSystem::AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector)
+{
+    // Walk the nested TMap<FName, TArray<TObjectPtr<>>> that UHT cannot track.
+    // Without this, the GC may collect UVEnchantmentData assets while the subsystem
+    // still holds live TObjectPtr references to them inside the inner arrays.
+    UVEnchantmentSystem* This = CastChecked<UVEnchantmentSystem>(InThis);
+    for (TPair<FName, TArray<TObjectPtr<UVEnchantmentData>>>& Pair : This->AppliedEnchantments)
+    {
+        for (TObjectPtr<UVEnchantmentData>& Ptr : Pair.Value)
+        {
+            Collector.AddReferencedObject(Ptr);
+        }
+    }
+    // Always call Super last so the base class reports its own references.
+    Super::AddReferencedObjects(InThis, Collector);
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
 
 void UVEnchantmentSystem::RegisterEnchantmentData(UVEnchantmentData* EnchantmentAsset)
@@ -23,6 +42,23 @@ UVEnchantmentData* UVEnchantmentSystem::GetEnchantmentData(FName EnchantmentID) 
 {
     const TObjectPtr<UVEnchantmentData>* Found = EnchantmentRegistry.Find(EnchantmentID);
     return Found ? Found->Get() : nullptr;
+}
+
+TArray<UVEnchantmentData*> UVEnchantmentSystem::GetAllRegisteredEnchantments() const
+{
+    // Iterate the registry and return all valid registered enchantment assets.
+    // Used by VEnchantmentWidget to build the available enchantment list for the
+    // current item, filtering by type and already-applied set.
+    TArray<UVEnchantmentData*> Result;
+    Result.Reserve(EnchantmentRegistry.Num());
+    for (const TPair<FName, TObjectPtr<UVEnchantmentData>>& Pair : EnchantmentRegistry)
+    {
+        if (IsValid(Pair.Value))
+        {
+            Result.Add(Pair.Value.Get());
+        }
+    }
+    return Result;
 }
 
 // ─── Query ───────────────────────────────────────────────────────────────────

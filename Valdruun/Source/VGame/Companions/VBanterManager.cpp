@@ -547,16 +547,10 @@ bool UVBanterManager::IsInCombat() const
     UGameInstance* GI = GetGameInstance();
     if (!GI) return false;
 
-    UWorld* World = GI->GetWorld();
-    if (!World) return false;
-
-    AGameModeBase* GM = World->GetAuthGameMode();
-    if (!GM) return false;
-
-    // VValdruunGameMode has a VGameFlowManager member that tracks flow state.
-    // We cast to access it. If the game mode isn't the expected type, return false
-    // (treat as exploration — longer cooldown is the safer fallback).
-    UVGameFlowManager* FlowMgr = Cast<UVGameFlowManager>(GM);
+    // VGameFlowManager is a UGameInstanceSubsystem — access it directly from GI,
+    // not via the GameMode. (The previous Cast<UVGameFlowManager>(GameMode) was wrong:
+    // you cannot cast a GameMode to a subsystem.)
+    UVGameFlowManager* FlowMgr = GI->GetSubsystem<UVGameFlowManager>();
     if (!FlowMgr) return false;
 
     return FlowMgr->GetCurrentFlowState() == EVGameFlowState::Combat;

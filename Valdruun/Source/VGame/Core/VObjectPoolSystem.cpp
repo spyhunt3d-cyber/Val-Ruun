@@ -108,7 +108,7 @@ AActor* UVObjectPoolSystem::GetFromPool(TSubclassOf<AActor> ActorClass)
     // If a parked actor exists, pop it off the stack (last element — O(1)).
     if (Pool && Pool->Num() > 0)
     {
-        AActor* Actor = Pool->Pop(/*bAllowShrinking=*/false);
+        AActor* Actor = Pool->Pop(EAllowShrinking::No);
 
         // Un-park: show the actor and re-enable collision so callers can configure it.
         Actor->SetActorHiddenInGame(false);
@@ -132,7 +132,7 @@ AActor* UVObjectPoolSystem::GetFromPool(TSubclassOf<AActor> ActorClass)
     //  Pop it out now.)
     if (Pool && Pool->Num() > 0)
     {
-        AActor* Actor = Pool->Pop(false);
+        AActor* Actor = Pool->Pop(EAllowShrinking::No);
         Actor->SetActorHiddenInGame(false);
         Actor->SetActorEnableCollision(true);
         return Actor;

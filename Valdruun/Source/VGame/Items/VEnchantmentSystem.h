@@ -49,12 +49,13 @@ struct FVEnchantmentSlotIDs
 UENUM(BlueprintType)
 enum class EVEnchantFailReason : uint8
 {
-    None            UMETA(DisplayName = "None"),
-    SlotsAtMax      UMETA(DisplayName = "Slots At Maximum"),
-    AlreadyApplied  UMETA(DisplayName = "Already Applied"),
-    WrongItemType   UMETA(DisplayName = "Wrong Item Type"),
-    LevelTooLow     UMETA(DisplayName = "Enchanting Level Too Low"),
-    NullData        UMETA(DisplayName = "Null Data"),
+    None              UMETA(DisplayName = "None"),
+    SlotsAtMax        UMETA(DisplayName = "Slots At Maximum"),
+    AlreadyApplied    UMETA(DisplayName = "Already Applied"),
+    WrongItemType     UMETA(DisplayName = "Wrong Item Type"),
+    LevelTooLow       UMETA(DisplayName = "Enchanting Level Too Low"),
+    NullData          UMETA(DisplayName = "Null Data"),
+    InsufficientGold  UMETA(DisplayName = "Insufficient Gold"),
 };
 
 /**
@@ -122,6 +123,14 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "Enchantment|Registry")
     UVEnchantmentData* GetEnchantmentData(FName EnchantmentID) const;
+
+    /**
+     * Returns all registered enchantment DataAssets.
+     * Used by VEnchantmentWidget::GetAvailableEnchantments() to populate the
+     * available enchantment list filtered by item type and already-applied set.
+     */
+    UFUNCTION(BlueprintPure, Category = "Enchantment|Registry")
+    TArray<UVEnchantmentData*> GetAllRegisteredEnchantments() const;
 
 
     // ─────────────────────────────────────────────────────────────────────
@@ -245,18 +254,33 @@ public:
     FVOnEnchantmentRemoved OnEnchantmentRemoved;
 
 
+    // ─────────────────────────────────────────────────────────────────────
+    // GC — manual reference reporting for nested container
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * UHT cannot generate GC tracking for TMap<FName, TArray<TObjectPtr<T>>>.
+     * We override AddReferencedObjects to manually report every inner TObjectPtr
+     * to the GC, preventing premature collection of applied enchantment assets.
+     */
+    static void AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector);
+
 private:
 
     /**
      * Runtime state — maps ItemKey to the ordered list of applied enchantment
      * DataAsset pointers. TObjectPtr used for GC safety.
      * This is the authoritative in-memory enchantment state.
+     * IMPORTANT: Not a UPROPERTY — nested TArray<TObjectPtr<>> unsupported by UHT.
+     * GC tracking is performed manually via AddReferencedObjects() above.
      */
     TMap<FName, TArray<TObjectPtr<UVEnchantmentData>>> AppliedEnchantments;
 
     /**
      * Registry of all known enchantment DataAssets, keyed by EnchantmentID.
      * Populated by RegisterEnchantmentData() at startup.
+     * Single-level TMap<FName, TObjectPtr<T>> is supported by UHT as UPROPERTY.
      */
+    UPROPERTY()
     TMap<FName, TObjectPtr<UVEnchantmentData>> EnchantmentRegistry;
 };

@@ -22,7 +22,7 @@ void UVSkillPreviewWidget::NativeConstruct()
     if (GI)
     {
         CachedBattleManager = GI->GetSubsystem<UVBattleManager>();
-        if (!CachedBattleManager.IsValid())
+        if (!IsValid(CachedBattleManager))
         {
             UE_LOG(LogTemp, Warning,
                    TEXT("VSkillPreviewWidget: VBattleManager subsystem not found during NativeConstruct."));
@@ -35,7 +35,7 @@ void UVSkillPreviewWidget::NativeDestruct()
     // Clear the panel cleanly if the widget is destroyed mid-combat.
     HidePreview();
 
-    CachedBattleManager.Reset();
+    CachedBattleManager = nullptr;
 
     Super::NativeDestruct();
 }
@@ -59,7 +59,7 @@ void UVSkillPreviewWidget::ShowPreviewForSkill(
     // VBattleManager provides the currently acting character as the attacker.
     // The preview only runs during AwaitingInput — if the battle state is wrong,
     // skip the calculation rather than show stale data.
-    if (!CachedBattleManager.IsValid())
+    if (!IsValid(CachedBattleManager))
     {
         UE_LOG(LogTemp, Warning,
                TEXT("VSkillPreviewWidget: ShowPreviewForSkill called but CachedBattleManager is invalid."));
